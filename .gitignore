@@ -15,3 +15,8 @@ quality_cache/
 data/game_db/
 site/
 death_heatmap_analysis/*.parquet
+# Same data dirs when symlinked in (trailing-slash patterns only match real dirs)
+/logged_in_games
+/unfiltered_partitioned
+/quality_filtered/encoded
+/late_tournament_games/encoded
