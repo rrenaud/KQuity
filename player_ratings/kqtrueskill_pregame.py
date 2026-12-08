@@ -31,24 +31,21 @@ import numpy as np
 import pandas as pd
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--kqtrueskill', default='../KQTrueSkill', help='path to a KQTrueSkill checkout')
-    ap.add_argument('--out', default='player_ratings/pregame_ratings.parquet')
-    args = ap.parse_args()
-
-    sys.path.insert(0, os.path.abspath(args.kqtrueskill))
+def setup_kqtrueskill(path: str) -> None:
+    """Make a KQTrueSkill checkout importable; it reads its checked-in corpus by default."""
+    sys.path.insert(0, os.path.abspath(path))
     os.environ.setdefault('KQ_CORPUS', '1')
+
+
+def replay(games: list, params: dict) -> pd.DataFrame:
+    """Run a Weng-Lin rater with `params` over `games` (time order) and return one row per
+    non-legacy game with the ratings as they stood before that game."""
     from kqtrueskill.data import seats
-    from kqtrueskill.grids import production_params
     from kqtrueskill.raters import WengLin
-    from kqtrueskill.stream import load_stream
     from kqtrueskill.tournament import ANON_BASE
 
-    games, _ = load_stream()
-    rater = WengLin(**production_params())
+    rater = WengLin(**params)
     n_games: dict[tuple[int, str], int] = defaultdict(int)
-
     rows = []
     for g in games:
         if g.source != 'legacy':
@@ -76,16 +73,33 @@ def main() -> None:
             for m in seats(g, team, rater.legacy_queen_p):
                 n_games[m] += 1
         rater.update(g)
+    return pd.DataFrame(rows)
 
-    df = pd.DataFrame(rows)
-    df.to_parquet(args.out, index=False)
-    print(f'wrote {len(df)} games to {args.out}')
+
+def report(df: pd.DataFrame) -> None:
     print(df['source'].value_counts().to_string())
     p = 1 / (1 + np.exp(-(df['skill_logit_blue'] + df['side_logit_blue'])))
     for src, d in df.assign(p=p).groupby('source'):
         y, q = d['blue_won'].to_numpy(), d['p'].clip(1e-6, 1 - 1e-6).to_numpy()
         ll = -np.mean(y * np.log2(q) + (1 - y) * np.log2(1 - q))
         print(f'  {src:10s} pregame log loss {ll:.4f} bits, acc {np.mean((q > 0.5) == y):.3f}')
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--kqtrueskill', default='../KQTrueSkill', help='path to a KQTrueSkill checkout')
+    ap.add_argument('--out', default='player_ratings/pregame_ratings.parquet')
+    args = ap.parse_args()
+
+    setup_kqtrueskill(args.kqtrueskill)
+    from kqtrueskill.grids import production_params
+    from kqtrueskill.stream import load_stream
+
+    games, _ = load_stream()
+    df = replay(games, production_params())
+    df.to_parquet(args.out, index=False)
+    print(f'wrote {len(df)} games to {args.out}')
+    report(df)
 
 
 if __name__ == '__main__':
