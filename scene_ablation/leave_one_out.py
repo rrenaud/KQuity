@@ -150,7 +150,9 @@ def main():
                     help='Top-N games of the (quality-sorted) pool, as in the preferred model')
     ap.add_argument('--min-train-games', type=int, default=1000,
                     help='Only ablate groups with at least this many training games')
-    ap.add_argument('--groups', nargs='*', default=None, help='Only ablate these groups')
+    ap.add_argument('--groups', nargs='*', default=None,
+                    help='Ablate exactly these groups (ignores --min-train-games). '
+                         "'a+b+c' drops the union of a, b and c in one run.")
     ap.add_argument('--seeds', type=int, nargs='+', default=[0, 1, 2])
     ap.add_argument('--random-fracs', type=float, nargs='*',
                     default=[0.01, 0.03, 0.06, 0.12, 0.25],
@@ -185,10 +187,15 @@ def main():
     counts = pd.Series(game_group).value_counts()
     print(f'  {len(pool):,} training games, {len(counts)} {args.group_by}s')
     print(f'  unmapped games: {int(counts.get(UNKNOWN, 0)):,}')
-    ablate = [g for g, n in counts.items() if n >= args.min_train_games]
     if args.groups:
-        ablate = [g for g in ablate if g in set(args.groups)]
-    print(f'  ablating {len(ablate)} {args.group_by}s with >= {args.min_train_games} games')
+        missing = {p for g in args.groups for p in g.split('+')} - set(counts.index)
+        if missing:
+            sys.exit(f'Unknown {args.group_by}s: {sorted(missing)}')
+        ablate = list(args.groups)
+        print(f'  ablating {len(ablate)} requested {args.group_by} sets')
+    else:
+        ablate = [g for g, n in counts.items() if n >= args.min_train_games]
+        print(f'  ablating {len(ablate)} {args.group_by}s with >= {args.min_train_games} games')
 
     res = load_results(out) or {
         'config': {k: v for k, v in vars(args).items()},
@@ -228,7 +235,7 @@ def main():
             if kind == 'baseline':
                 keep_games = np.ones(len(pool), dtype=bool)
             elif kind == 'drop_group':
-                keep_games = game_group != name
+                keep_games = ~np.isin(game_group, name.split('+'))
             else:
                 n_drop = int(round(float(name) * len(pool)))
                 keep_games = np.ones(len(pool), dtype=bool)

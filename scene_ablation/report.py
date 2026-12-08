@@ -77,6 +77,21 @@ def main():
     def scene_of(group):
         return group.split('/')[0] if group_by == 'cabinet' else group
 
+    def label(group):
+        """'a+b+c' -> 'scene except x' when it is a scene minus a few of its members."""
+        if '+' not in group:
+            return group
+        parts = set(group.split('+'))
+        if group_by == 'cabinet':
+            sc = scene_of(group)
+            members = {c for c in res['train_counts'] if c.startswith(sc + '/')}
+            rest = members - parts
+            if parts == members:
+                return f'{sc} (all cabinets)'
+            if parts <= members and len(rest) <= 2:
+                return f'{sc} except ' + ', '.join(sorted(c.split('/', 1)[1] for c in rest))
+        return ' + '.join(sorted(parts))
+
     per_group = collections.defaultdict(list)
     for r in runs:
         if r['kind'] == 'drop_group' and r['seed'] in base:
@@ -91,7 +106,7 @@ def main():
         d_out = [subset_ll(r, ~in_mask) - subset_ll(base_runs[r['seed']], ~in_mask) for r in rs]
         rand = expected_random(n_rm, xs, rmeans)
         rows.append({
-            'group': g, 'n_train': n_rm, 'n_holdout_in_scene': int(in_mask.sum()),
+            'group': label(g), 'n_train': n_rm, 'n_holdout_in_scene': int(in_mask.sum()),
             'seeds': len(rs), 'delta': deltas.mean(),
             'se': deltas.std(ddof=1) / np.sqrt(len(rs)) if len(rs) > 1 else np.nan,
             'rand': rand, 'excess': deltas.mean() - rand,
