@@ -37,9 +37,10 @@ def setup_kqtrueskill(path: str) -> None:
     os.environ.setdefault('KQ_CORPUS', '1')
 
 
-def replay(games: list, params: dict) -> pd.DataFrame:
+def replay(games: list, params: dict, predict_only: frozenset[int] = frozenset()) -> pd.DataFrame:
     """Run a Weng-Lin rater with `params` over `games` (time order) and return one row per
-    non-legacy game with the ratings as they stood before that game."""
+    non-legacy game with the ratings as they stood before that game. Games whose id is in
+    `predict_only` get a row but don't update the ratings."""
     from kqtrueskill.data import seats
     from kqtrueskill.raters import WengLin
     from kqtrueskill.tournament import ANON_BASE
@@ -69,6 +70,8 @@ def replay(games: list, params: dict) -> pd.DataFrame:
             row['skill_logit_blue'] = (mb - mg) / c
             row['side_logit_blue'] = rater.side(g)
             rows.append(row)
+        if g.id in predict_only:
+            continue
         for team in (g.blue, g.gold):
             for m in seats(g, team, rater.legacy_queen_p):
                 n_games[m] += 1

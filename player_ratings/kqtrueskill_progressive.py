@@ -10,6 +10,11 @@ Grid: KQTrueSkill's "Weng-Lin, queen/drone split" grid (kqtrueskill/grids.py FUL
 partial_weight in {0.5, 1}. The team-roles terms (b_wtime etc.) stay at 0: they are computed
 from the game's own event log, which would leak the result into a pregame feature.
 
+--predict-only-from DIR adds the HiveMind games with 1-4 logged-in seats from DIR (game.csv,
+usergame.csv): KQTrueSkill doesn't learn from those (5 logins is its tuned cutoff), so they get
+a pregame prediction from the current ratings, with empty seats as each cabinet's unknown
+player, but never update them. That covers every game with a login.
+
 Needs KQTrueSkill's Rust kernel (kqfast) for the grid search: `pip wheel fast/` in the checkout,
 then install the wheel.
 
@@ -36,6 +41,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--kqtrueskill', default='../KQTrueSkill')
     ap.add_argument('--tune-days', type=int, default=365)
+    ap.add_argument('--predict-only-from', metavar='DIR',
+                    help='HiveMind export dir: also predict (never learn from) games with 1-4 logins')
     ap.add_argument('--out', default='player_ratings/pregame_ratings_progressive.parquet')
     args = ap.parse_args()
 
@@ -78,11 +85,22 @@ def main() -> None:
     # Games before the first tuned period use its settings (there are only a few hundred).
     periods[0] = (periods[0][0], pd.Timestamp('1970-01-01', tz='UTC'), periods[0][2], periods[0][3])
 
+    predict_only: frozenset[int] = frozenset()
+    if args.predict_only_from:
+        from pathlib import Path
+        from dataclasses import replace
+        from kqtrueskill.data import load_partial_games
+        extra = load_partial_games({g.id for g in games}, min_logins=1, data_dir=Path(args.predict_only_from))
+        extra = [replace(g, source='predict_only') for g in extra]
+        predict_only = frozenset(g.id for g in extra)
+        games = sorted(games + extra, key=lambda g: (g.start, g.id))
+        print(f'added {len(extra):,} predict-only games with 1-4 logins ({time.time() - t0:.0f}s)')
+
     replays = {}
     for _, _, _, cfg in periods:
         key = json.dumps(cfg, sort_keys=True)
         if key not in replays:
-            replays[key] = replay(games, cfg).set_index('game_id')
+            replays[key] = replay(games, cfg, predict_only).set_index('game_id')
     print(f'{len(replays)} distinct settings replayed ({time.time() - t0:.0f}s)')
 
     parts = []
