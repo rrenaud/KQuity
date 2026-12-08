@@ -1,6 +1,6 @@
 # Ratings Experiment Log
 
-**Contents:** [Experiment 1](#experiment-1-per-player-ratings-10-shards) · [Experiment 2](#experiment-2-queen--avg-worker-ratings-10-shards) · [Experiment 4](#experiment-4-per-cabinet-anonymous-ratings-10-shards) · [Experiment 5](#experiment-5-anonymous-sigma-floor-sweep) · [Experiment 6](#experiment-6-anonymous-discount-sweep--remove-discount) · [Experiment 7: KQTrueSkill pregame ratings](#experiment-7-kqtrueskill-pregame-ratings) · [Experiment 8: Progressive and online raters](#experiment-8-progressive-and-online-raters)
+**Contents:** [Experiment 1](#experiment-1-per-player-ratings-10-shards) · [Experiment 2](#experiment-2-queen--avg-worker-ratings-10-shards) · [Experiment 4](#experiment-4-per-cabinet-anonymous-ratings-10-shards) · [Experiment 5](#experiment-5-anonymous-sigma-floor-sweep) · [Experiment 6](#experiment-6-anonymous-discount-sweep--remove-discount) · [Experiment 7: KQTrueSkill pregame ratings](#experiment-7-kqtrueskill-pregame-ratings) · [Experiment 8: Progressive and online raters](#experiment-8-progressive-and-online-raters) · [Experiment 9: Rating vs. training data](#experiment-9-rating-vs-training-data)
 
 ## Experiment 1: Per-Player Ratings (10 shards)
 
@@ -249,3 +249,36 @@ Weng-Lin vs Elo: +0.0001 [-0.0004, +0.0007], a tie. Elo led 2023H1-2024H1 and We
 
 - Combine the raters: Weng-Lin for games with 5+ logins or a tournament lineup, the online Elo otherwise. Or give the model both logits plus the login count.
 - Production: the live model needs KQTrueSkill's current ratings at game start. The online Elo is a no-dependency fallback that keeps about 70% of the gain on fully rated games.
+
+## Experiment 9: Rating vs. training data
+
+**Date**: 2026-12-08
+**Question**: How much training data is the pregame rating worth? How much smaller would the training set of the player-skill-agnostic model have to be to lose as much log loss as the rating gains?
+**Setup** (`player_ratings/rating_vs_data_scaling.py`, plot `player_ratings/plot_rating_vs_data.py`):
+- **Training pool**: random subsets of the 130,592 logged-in games before 2025, excluding late-tournament games.
+- **Test sets**: the same 2025 games for every model. One is the 14,761 games KQTrueSkill rates; the other is all 51,273 logged-in games.
+- **Variants**: base (52 in-game features) and base + progressive Weng-Lin logit (`pregame_ratings_wl_all.parquet`, so every logged-in game has one).
+- **Model capacity** grows with data, using the repo's scaling schedule (15 leaves / 25 trees at 1-2K up to 100/100 at full).
+- **States**: 80% dropped, train and test alike.
+- **Seeds**: 3 per size, 2 at 50K and up. Mean +/- std shown.
+
+![Log loss vs training games](player_ratings/rating_vs_data.png)
+
+| Training games | Rated: base | Rated: + rating | All logged-in: base | All logged-in: + rating |
+|---|---|---|---|---|
+| 1,000 | 0.5941 | 0.5732 | 0.5991 | 0.5926 |
+| 2,000 | 0.5951 | 0.5800 | 0.6002 | 0.5951 |
+| 5,000 | 0.5785 | 0.5577 | 0.5843 | 0.5772 |
+| 10,000 | 0.5704 | 0.5481 | 0.5767 | 0.5687 |
+| 20,000 | 0.5696 | 0.5477 | 0.5758 | 0.5676 |
+| 50,000 | 0.5651 | 0.5415 | 0.5717 | 0.5623 |
+| 130,592 | 0.5637 | 0.5395 | 0.5702 | 0.5607 |
+
+(1K and 2K use the same small model and are noisy; seed std is up to 0.004 there and 0.0001-0.0008 from 5K up.)
+
+### Takeaways
+
+1. **On rated games the rating is worth more than all the data we have.** With 5K training games, the model with the rating (0.5577) beats the base model trained on all 131K games (0.5637). That's 26x the data, and the comparison flatters base. A power-law fit to the base curve, L(N) = 0.553 + 0.43 N^-0.33, puts base at 0.5577 only around 1M games. The models with the rating at 10K+ games (0.548 and below) are under the fitted base asymptote (0.553): no amount of in-game data reaches them.
+2. **Across all logged-in games the rating is worth about 13x the data.** + rating at 10K games (0.5687) beats base at 131K (0.5702). The fit (asymptote 0.560) says base needs about 130K games to match 10K + rating, and about 8M to match 50K + rating.
+3. **The gain doesn't shrink with more data.** On rated games it's -0.021 at 1K, -0.022 at 10K and -0.024 at 131K. More games teach the model about game states; they can't tell it who is playing.
+4. **For scale:** going from 5K to 131K games, 26x the data, gains base 0.015 on rated games. The rating alone gains 0.024 at 131K.

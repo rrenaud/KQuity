@@ -1,0 +1,201 @@
+{
+ "args": {
+  "ratings": "player_ratings/pregame_ratings_wl_all.parquet",
+  "test_start": "2025-01-01",
+  "state_drop": 0.8,
+  "seeds": 3,
+  "out": "player_ratings/results_rating_vs_data.json"
+ },
+ "runs": [
+  {
+   "n_games": 1000,
+   "seed": 0,
+   "leaves": 15,
+   "trees": 25,
+   "rated_base": 0.5925087541130533,
+   "all_li_base": 0.5979807998414827,
+   "rated_logit": 0.5699368140717312,
+   "all_li_logit": 0.590637352572777
+  },
+  {
+   "n_games": 1000,
+   "seed": 1,
+   "leaves": 15,
+   "trees": 25,
+   "rated_base": 0.5974419301623091,
+   "all_li_base": 0.6023119508623012,
+   "rated_logit": 0.5738063485897192,
+   "all_li_logit": 0.594577474776547
+  },
+  {
+   "n_games": 1000,
+   "seed": 2,
+   "leaves": 15,
+   "trees": 25,
+   "rated_base": 0.5924098565193596,
+   "all_li_base": 0.5969407238954408,
+   "rated_logit": 0.57589852905167,
+   "all_li_logit": 0.5926932765740092
+  },
+  {
+   "n_games": 2000,
+   "seed": 0,
+   "leaves": 15,
+   "trees": 25,
+   "rated_base": 0.5939722191493328,
+   "all_li_base": 0.5993057832766643,
+   "rated_logit": 0.5765205044203617,
+   "all_li_logit": 0.593783703497753
+  },
+  {
+   "n_games": 2000,
+   "seed": 1,
+   "leaves": 15,
+   "trees": 25,
+   "rated_base": 0.5962773817552087,
+   "all_li_base": 0.6013445051293083,
+   "rated_logit": 0.5798199346764497,
+   "all_li_logit": 0.5961019831380162
+  },
+  {
+   "n_games": 2000,
+   "seed": 2,
+   "leaves": 15,
+   "trees": 25,
+   "rated_base": 0.5950172794169787,
+   "all_li_base": 0.5998133397423469,
+   "rated_logit": 0.5837781360003345,
+   "all_li_logit": 0.5953432009139766
+  },
+  {
+   "n_games": 5000,
+   "seed": 0,
+   "leaves": 35,
+   "trees": 35,
+   "rated_base": 0.5782469666934832,
+   "all_li_base": 0.5842337601919122,
+   "rated_logit": 0.5577923462689995,
+   "all_li_logit": 0.5766074041873669
+  },
+  {
+   "n_games": 5000,
+   "seed": 1,
+   "leaves": 35,
+   "trees": 35,
+   "rated_base": 0.5794572283388808,
+   "all_li_base": 0.5847758178159674,
+   "rated_logit": 0.5602428713091717,
+   "all_li_logit": 0.5782552294160147
+  },
+  {
+   "n_games": 5000,
+   "seed": 2,
+   "leaves": 35,
+   "trees": 35,
+   "rated_base": 0.577938232743257,
+   "all_li_base": 0.5839531995174195,
+   "rated_logit": 0.5549980716802598,
+   "all_li_logit": 0.5765936672572279
+  },
+  {
+   "n_games": 10000,
+   "seed": 0,
+   "leaves": 50,
+   "trees": 50,
+   "rated_base": 0.5697078584840432,
+   "all_li_base": 0.5763543965834093,
+   "rated_logit": 0.5475869177780349,
+   "all_li_logit": 0.568219803721496
+  },
+  {
+   "n_games": 10000,
+   "seed": 1,
+   "leaves": 50,
+   "trees": 50,
+   "rated_base": 0.5713427618525254,
+   "all_li_base": 0.5771949073069849,
+   "rated_logit": 0.5496592514527486,
+   "all_li_logit": 0.5690750320626775
+  },
+  {
+   "n_games": 10000,
+   "seed": 2,
+   "leaves": 50,
+   "trees": 50,
+   "rated_base": 0.5702254287741938,
+   "all_li_base": 0.5765478128887377,
+   "rated_logit": 0.5470864641027854,
+   "all_li_logit": 0.5687504456627982
+  },
+  {
+   "n_games": 20000,
+   "seed": 0,
+   "leaves": 50,
+   "trees": 50,
+   "rated_base": 0.5694933941961026,
+   "all_li_base": 0.5756740632009024,
+   "rated_logit": 0.5475642281618684,
+   "all_li_logit": 0.5673264831971614
+  },
+  {
+   "n_games": 20000,
+   "seed": 1,
+   "leaves": 50,
+   "trees": 50,
+   "rated_base": 0.5698402473033867,
+   "all_li_base": 0.5760742984986912,
+   "rated_logit": 0.5481409185002444,
+   "all_li_logit": 0.5676160742662963
+  },
+  {
+   "n_games": 20000,
+   "seed": 2,
+   "leaves": 50,
+   "trees": 50,
+   "rated_base": 0.5693548659671409,
+   "all_li_base": 0.5756703101331302,
+   "rated_logit": 0.5475225128982022,
+   "all_li_logit": 0.5677867597930569
+  },
+  {
+   "n_games": 50000,
+   "seed": 0,
+   "leaves": 75,
+   "trees": 75,
+   "rated_base": 0.5652402226919346,
+   "all_li_base": 0.5716660349425473,
+   "rated_logit": 0.54150131492136,
+   "all_li_logit": 0.5623900130434584
+  },
+  {
+   "n_games": 50000,
+   "seed": 1,
+   "leaves": 75,
+   "trees": 75,
+   "rated_base": 0.565015699727965,
+   "all_li_base": 0.5716710523110612,
+   "rated_logit": 0.5414117059781968,
+   "all_li_logit": 0.5622907801308948
+  },
+  {
+   "n_games": 130592,
+   "seed": 0,
+   "leaves": 100,
+   "trees": 100,
+   "rated_base": 0.5636682250149649,
+   "all_li_base": 0.570169822307852,
+   "rated_logit": 0.5393766696016461,
+   "all_li_logit": 0.5606257455864355
+  },
+  {
+   "n_games": 130592,
+   "seed": 1,
+   "leaves": 100,
+   "trees": 100,
+   "rated_base": 0.5637517524932342,
+   "all_li_base": 0.5701863497978491,
+   "rated_logit": 0.5395478122478808,
+   "all_li_logit": 0.5606978268744673
+  }
+ ]
+}
