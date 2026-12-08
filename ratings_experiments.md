@@ -1,6 +1,6 @@
 # Ratings Experiment Log
 
-**Contents:** [Experiment 1](#experiment-1-per-player-ratings-10-shards) · [Experiment 2](#experiment-2-queen--avg-worker-ratings-10-shards) · [Experiment 4](#experiment-4-per-cabinet-anonymous-ratings-10-shards) · [Experiment 5](#experiment-5-anonymous-sigma-floor-sweep) · [Experiment 6](#experiment-6-anonymous-discount-sweep--remove-discount) · [Experiment 7: KQTrueSkill pregame ratings](#experiment-7-kqtrueskill-pregame-ratings)
+**Contents:** [Experiment 1](#experiment-1-per-player-ratings-10-shards) · [Experiment 2](#experiment-2-queen--avg-worker-ratings-10-shards) · [Experiment 4](#experiment-4-per-cabinet-anonymous-ratings-10-shards) · [Experiment 5](#experiment-5-anonymous-sigma-floor-sweep) · [Experiment 6](#experiment-6-anonymous-discount-sweep--remove-discount) · [Experiment 7: KQTrueSkill pregame ratings](#experiment-7-kqtrueskill-pregame-ratings) · [Experiment 8: Progressive and online raters](#experiment-8-progressive-and-online-raters)
 
 ## Experiment 1: Per-Player Ratings (10 shards)
 
@@ -187,3 +187,65 @@ By game type (log loss, base → logit): fully logged-in 0.553 → 0.498, tourna
 - Live use would need Hivemind to supply current KQTrueSkill ratings for the seated players at game start. For games with no ratings, the feature could be set to 0, the same as an even matchup.
 - Try shrinking the logit for tournament elimination games, or training with the logit as a LightGBM `init_score` (an offset) so the trees can't overfit to it.
 - Train `base` on the full quality-filtered pool and add the logit to it, to check that the gain holds up with more training data.
+
+## Experiment 8: Progressive and online raters
+
+**Date**: 2026-12-08
+**Question**: Does Experiment 7's gain hold when nothing sees the future, and does KQuity need KQTrueSkill at all?
+**Setup**: rolling origin (`player_ratings/rating_features_rolling.py`). For each half-year 2023H1-2025H2, LightGBM (100 leaves, 100 trees, 2 bagged seeds, symmetry augmented) is trained on every earlier game and scored on the half-year. Late-tournament games are never trained on and are pooled as a holdout. Change in log loss gets a 95% CI from a paired bootstrap over games.
+
+Raters, all giving one pregame blue logit per game:
+- **KQTrueSkill fixed** (Experiment 7): production Weng-Lin settings, chosen with 2023+ in view.
+- **KQTrueSkill progressive** (`player_ratings/kqtrueskill_progressive.py`): for each half-year, the Weng-Lin settings with the lowest log loss over the previous 365 days. The search covers 3,456 settings (KQTrueSkill's queen/drone grid plus `partial_weight`) and runs on KQTrueSkill's Rust grid code (`kqfast`). The team-roles term stays at 0 because it would leak the result.
+- **Weng-Lin, all logged-in games** (`--predict-only-from unfiltered_partitioned`): the progressive Weng-Lin, plus a pregame prediction for every HiveMind game with 1-4 logins. Empty seats are the cabinet's unknown player, and these games never update the ratings, so KQTrueSkill's tuned stream is unchanged. 220K games.
+- **Online Elo** (`player_ratings/online_rater.py`): self-contained in KQuity, using only `usergame.csv` and `game.csv`. Each (user, role) has a rating; empty seats are rated per (cabinet, role); the update is `k_role * (outcome - p)`. All 96 settings of a small grid (k_queen, k_drone, unknown-player rate, login-count weighting) run in one 9-second pass over the 210K games with a login, and each half-year uses the best setting over the previous year. From 2023H2 on it chose k_queen 0.05, k_drone 0.02, and unknown players at half rate.
+
+Scored alone (2023+, pregame log loss in bits, the same games for both raters):
+
+| Logged-in seats | Games | Weng-Lin | Online Elo |
+|---|---|---|---|
+| 1-4 | 134,837 | 0.997 | **0.985** |
+| 5-9 | 42,079 | **0.931** | 0.939 |
+| 10 | 2,336 | **0.859** | 0.872 |
+
+### 8a: KQTrueSkill fixed vs progressive (KQTrueSkill-rated games, 44,005 test games)
+
+| Variant | Log Loss | Accuracy | dLL vs base [95% CI] |
+|---|---|---|---|
+| base | 0.5668 | 69.3% | |
+| + fixed logit | 0.5433 | 71.7% | -0.0235 [-0.0259, -0.0212] |
+| + progressive logit | **0.5421** | **71.8%** | -0.0247 [-0.0269, -0.0225] |
+
+Progressive vs fixed: -0.0012 [-0.0022, -0.0002]. Hindsight in the settings didn't create the gain; re-choosing the settings every half-year even helps a little. Per half-year, the gain is -0.014 (2023H1, 2.7K training games) to -0.029 (2024H1). Late-tournament holdout (524 games): +0.0010 [-0.0140, +0.0167].
+
+### 8b: Weng-Lin vs online Elo (games both rate, 44,005 test games)
+
+| Variant | Log Loss | Accuracy | dLL vs base [95% CI] |
+|---|---|---|---|
+| base | 0.5668 | 69.3% | |
+| + KQTrueSkill progressive logit | **0.5422** | **71.8%** | -0.0246 [-0.0268, -0.0224] |
+| + online Elo logit | 0.5492 | 71.2% | -0.0177 [-0.0196, -0.0155] |
+
+Online Elo vs Weng-Lin: +0.0069 [+0.0053, +0.0087]. Weng-Lin won every half-year, and its lead grew from 0.003 to 0.010. Holdout (480 games): Weng-Lin -0.0024 [-0.019, +0.014], Elo +0.0079 [-0.010, +0.025].
+
+### 8c: All logged-in games (168,128 test games; 20% of states sampled)
+
+| Variant | Log Loss | Accuracy | dLL vs base [95% CI] |
+|---|---|---|---|
+| base | 0.5689 | 69.2% | |
+| + online Elo logit | **0.5601** | **70.2%** | -0.0089 [-0.0097, -0.0082] |
+| + Weng-Lin (all games) logit | 0.5602 | 70.1% | -0.0087 [-0.0094, -0.0081] |
+
+Weng-Lin vs Elo: +0.0001 [-0.0004, +0.0007], a tie. Elo led 2023H1-2024H1 and Weng-Lin led 2024H2-2025H2. Holdout (604 games): Elo +0.0106 [-0.0039, +0.0260], Weng-Lin +0.0007 [-0.0113, +0.0122].
+
+### Takeaways
+
+1. **The rating gain is real and has no hindsight.** Rater settings and the win model are both chosen from earlier data only, yet the gain on KQTrueSkill-rated games is -0.025 log loss and +2.5 points of accuracy over 3 years.
+2. **Where players are known, use KQTrueSkill's Weng-Lin directly.** On games with 5+ logins or inferred tournament lineups, it beats a homemade online Elo by 0.007. Its uncertainty-aware updates, inferred tournament lineups and pre-HiveMind history together are worth about 30% of the total gain.
+3. **Across all logged-in games the gain shrinks to -0.009** because most of them have 1-4 logins. There the two raters tie overall: Elo learns from the low-login games and Weng-Lin is better on the rest.
+4. **Late-tournament games still show no gain** with any rater (all CIs span 0). The pregame logit is not informative between evenly matched top teams.
+
+### Next steps
+
+- Combine the raters: Weng-Lin for games with 5+ logins or a tournament lineup, the online Elo otherwise. Or give the model both logits plus the login count.
+- Production: the live model needs KQTrueSkill's current ratings at game start. The online Elo is a no-dependency fallback that keeps about 70% of the gain on fully rated games.

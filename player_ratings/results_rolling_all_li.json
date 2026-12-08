@@ -1,0 +1,151 @@
+{
+ "args": {
+  "rating": [
+   "online=player_ratings/online_ratings.parquet:online_logit_blue",
+   "wenglin=player_ratings/pregame_ratings_wl_all.parquet:skill_logit_blue"
+  ],
+  "li_only": true,
+  "first_test": "2023-01-01",
+  "last_test": "2026-01-01",
+  "train_drop": 0.0,
+  "state_drop": 0.8,
+  "seeds": 2,
+  "num_leaves": 100,
+  "num_trees": 100,
+  "out": "player_ratings/results_rolling_all_li.json"
+ },
+ "periods": [
+  {
+   "period": "2023H1",
+   "n_train_games": 12465,
+   "n_test_games": 27702,
+   "n_holdout_games": 65,
+   "test_base": 0.5733502324495866,
+   "holdout_base": 0.6163248970671767,
+   "test_online": 0.5662586136064895,
+   "holdout_online": 0.6528224571261485,
+   "test_wenglin": 0.5676084914719184,
+   "holdout_wenglin": 0.6222314558172933
+  },
+  {
+   "period": "2023H2",
+   "n_train_games": 40167,
+   "n_test_games": 27068,
+   "n_holdout_games": 92,
+   "test_base": 0.5673086951578487,
+   "holdout_base": 0.5052280603727195,
+   "test_online": 0.5597943398105497,
+   "holdout_online": 0.5422651030776364,
+   "test_wenglin": 0.5604000696219668,
+   "holdout_wenglin": 0.5172807186868229
+  },
+  {
+   "period": "2024H1",
+   "n_train_games": 67235,
+   "n_test_games": 31202,
+   "n_holdout_games": 81,
+   "test_base": 0.566899368178549,
+   "holdout_base": 0.6080872425415875,
+   "test_online": 0.5562019243165157,
+   "holdout_online": 0.6083904320703203,
+   "test_wenglin": 0.557881167722666,
+   "holdout_wenglin": 0.6073231487670698
+  },
+  {
+   "period": "2024H2",
+   "n_train_games": 98437,
+   "n_test_games": 32171,
+   "n_holdout_games": 165,
+   "test_base": 0.5682216449377534,
+   "holdout_base": 0.5876823517592006,
+   "test_online": 0.5574753321059602,
+   "holdout_online": 0.5810252395387907,
+   "test_wenglin": 0.5571282580594213,
+   "holdout_wenglin": 0.5905112743612085
+  },
+  {
+   "period": "2025H1",
+   "n_train_games": 130608,
+   "n_test_games": 27292,
+   "n_holdout_games": 140,
+   "test_base": 0.5679629947820575,
+   "holdout_base": 0.541266637362891,
+   "test_online": 0.5592216411672393,
+   "holdout_online": 0.5448180313614834,
+   "test_wenglin": 0.5577196860951469,
+   "holdout_wenglin": 0.529896690872301
+  },
+  {
+   "period": "2025H2",
+   "n_train_games": 157900,
+   "n_test_games": 22693,
+   "n_holdout_games": 61,
+   "test_base": 0.5706641954742326,
+   "holdout_base": 0.5769113510470778,
+   "test_online": 0.5630581560047471,
+   "holdout_online": 0.6046648023115516,
+   "test_wenglin": 0.5619896712432172,
+   "holdout_wenglin": 0.5814944005952615
+  }
+ ],
+ "test": {
+  "n_games": 168128,
+  "base": {
+   "log_loss": 0.5689466849674425,
+   "accuracy": 0.6920813659137154
+  },
+  "online": {
+   "log_loss": 0.5600705462535235,
+   "accuracy": 0.701587659820824,
+   "diff_vs_base": [
+    -0.008876138713919136,
+    -0.00965712187706295,
+    -0.008152617092985641
+   ]
+  },
+  "wenglin": {
+   "log_loss": 0.5602192029389607,
+   "accuracy": 0.7012927846806708,
+   "diff_vs_base": [
+    -0.008727482028481984,
+    -0.009419379204613809,
+    -0.008053583107822707
+   ],
+   "diff_vs_online": [
+    0.00014865668543714925,
+    -0.0004227281738503901,
+    0.0006632136923088261
+   ]
+  }
+ },
+ "holdout": {
+  "n_games": 604,
+  "base": {
+   "log_loss": 0.5701254618874143,
+   "accuracy": 0.6906932372270511
+  },
+  "online": {
+   "log_loss": 0.5807239412372845,
+   "accuracy": 0.6792629496148682,
+   "diff_vs_base": [
+    0.01059847934987029,
+    -0.0038733428083534112,
+    0.02600155105822075
+   ]
+  },
+  "wenglin": {
+   "log_loss": 0.5708296261391794,
+   "accuracy": 0.6901632393470426,
+   "diff_vs_base": [
+    0.0007041642517651042,
+    -0.011323050172223816,
+    0.012233707579764828
+   ],
+   "diff_vs_online": [
+    -0.00989431509810518,
+    -0.021448674428412813,
+    0.0017106421037360415
+   ]
+  }
+ }
+}
