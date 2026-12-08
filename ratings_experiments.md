@@ -1,5 +1,7 @@
 # Ratings Experiment Log
 
+**Contents:** [Experiment 1](#experiment-1-per-player-ratings-10-shards) · [Experiment 2](#experiment-2-queen--avg-worker-ratings-10-shards) · [Experiment 4](#experiment-4-per-cabinet-anonymous-ratings-10-shards) · [Experiment 5](#experiment-5-anonymous-sigma-floor-sweep) · [Experiment 6](#experiment-6-anonymous-discount-sweep--remove-discount) · [Experiment 7: KQTrueSkill pregame ratings](#experiment-7-kqtrueskill-pregame-ratings)
+
 ## Experiment 1: Per-Player Ratings (10 shards)
 
 **Date**: 2026-02-09
@@ -130,3 +132,58 @@ Correlation monotonically decreases with higher discount. Best at 0-1 (0.1883 vs
 | Accuracy | 69.10%        | 70.54%          | +1.44%  |
 
 Essentially identical to Experiment 4's 70.6% (within noise). Since discount=0 means anonymous players start at the same default mu as everyone else, the `anonymous_discount` parameter was removed from the code entirely. Deflation with discount=0: -1.5 mu (vs -2.7 at discount=6).
+
+## Experiment 7: KQTrueSkill pregame ratings
+
+**Date**: 2026-12-08
+**Ratings**: [KQTrueSkill](https://github.com/rrenaud/KQTrueSkill) production Weng-Lin rater (separate queen/drone ratings, queen weight 2, half-strength updates from partially logged-in games, inferred tournament lineups, pre-HiveMind tournament history as warm-up). `player_ratings/kqtrueskill_pregame.py` replays it over KQTrueSkill's checked-in corpus and records every game's ratings *before* that game updates them. The rater's team-roles term (`b_wtime`) is left out because it is computed from the game's own event log, which would leak the result.
+**Data**: the 47,526 games in KQTrueSkill's rating stream that have event logs (10 logged-in seats, 5-9 logged-in seats with empty seats rated as each cabinet's unknown player, or inferred tournament lineups).
+**Split**: train on games before 2025-01-01 (32,240 games, half the states dropped), test on games from 2025 on (14,761 games). The 525 rated late-tournament games are never trained on. Every split uses blue/gold swap (symmetry) augmentation.
+**Model**: LightGBM, 100 leaves, 100 trees, 3 seeds with 80% bagging, seed predictions averaged.
+**Script**: `player_ratings/rating_features_experiment.py`. Results: `player_ratings/results_test2025.json`.
+
+Variants:
+- `base`: the 52 in-game features.
+- `logit`: 52 + the rater's pregame skill logit (one number per game).
+- `ratings`: 52 + 9 features: the logit, plus per team the queen mu, the sum of drone mus, the team sigma, and log(1 + games played by the least experienced seat).
+- `prod`: `current_preferred_model.mdl` unchanged. Its 200K quality-filtered training games overlap the test window, so it is optimistic.
+- `prod+logit`: a logistic stack of prod's logit with the pregame logit, plus both terms times exp(-t/60s), fit on the training states.
+
+Change in log loss vs `base`: the mean over states, with a 95% CI from a paired bootstrap over games.
+
+### 2025 test (14,761 games)
+
+| Variant | Log Loss | Accuracy | dLL vs base [95% CI] | <30s | 30-60s | 60-90s | 90-120s | 2-3m | 3-5m | 5m+ |
+|---|---|---|---|---|---|---|---|---|---|---|
+| base | 0.5634 | 69.5% | | 0.651 | 0.569 | 0.519 | 0.513 | 0.526 | 0.548 | 0.588 |
+| logit | 0.5377 | 71.9% | -0.0257 [-0.0294, -0.0219] | 0.608 | 0.540 | 0.498 | 0.496 | 0.510 | 0.532 | 0.568 |
+| ratings | 0.5396 | 71.8% | -0.0238 [-0.0277, -0.0198] | 0.609 | 0.542 | 0.500 | 0.499 | 0.513 | 0.533 | 0.572 |
+| prod | 0.5610 | 69.7% | -0.0024 [-0.0030, -0.0019] | 0.650 | 0.567 | 0.517 | 0.510 | 0.524 | 0.542 | 0.575 |
+| prod+logit | **0.5354** | **72.0%** | -0.0280 [-0.0316, -0.0243] | 0.608 | 0.538 | 0.495 | 0.494 | 0.508 | 0.527 | 0.558 |
+
+Seed-to-seed spread of test log loss: about 0.0001 for `base` and `logit`, 0.0006 for `ratings`. `prod+logit` vs `prod`: -0.0255 [-0.0290, -0.0219]. Stack coefficients: 0.96 x prod logit + 0.49 x pregame logit + 0.33 x pregame logit x exp(-t/60s) + 0.14 x prod logit x exp(-t/60s).
+
+By game type (log loss, base → logit): fully logged-in 0.553 → 0.498, tournament 0.548 → 0.502, partially logged-in 0.572 → 0.560.
+
+### Late-tournament holdout (525 games)
+
+| Variant | Log Loss | Accuracy | dLL vs base [95% CI] |
+|---|---|---|---|
+| base | 0.5724 | 68.5% | |
+| logit | 0.5740 | 68.6% | +0.0015 [-0.0149, +0.0201] |
+| ratings | 0.5726 | 68.5% | +0.0001 [-0.0163, +0.0191] |
+| prod | **0.5672** | **69.0%** | -0.0052 [-0.0079, -0.0029] |
+| prod+logit | 0.5695 | 69.0% | -0.0029 [-0.0183, +0.0138] |
+
+### Takeaways
+
+1. **The ratings help a lot on ordinary games.** On the 2025 test set, the one pregame logit cuts log loss by 0.026 and raises accuracy by 2.4 points. That is about 10x the gain of the production model's 200K games of training data over 32K. The gain is largest early in the game (-0.043 in the first 30s) and still -0.020 after 5 minutes. Unlike Experiments 1-6, log loss improves, not just accuracy.
+2. **One number beats the breakdown.** The 9-feature block is slightly worse than the logit alone, and its extra features are noisier across seeds. The rater already combines the ratings well (queen weight, sigmas).
+3. **There is no gain on late-tournament games.** Scored alone, the pregame logit gets 0.694 nats there, the same as a coin flip (0.693), against 0.641 on the 2025 test set. Its average |logit| is still 0.53. Late bracket games pit evenly matched top teams against each other, and the rating differences between such teams don't predict the winner. A model trained on all games learns to trust the ratings and gains nothing on this slice, though with 525 games the CI (+/-0.017) can't rule out a small effect either way.
+4. **Partially logged-in games gain least** (-0.012). Their empty seats are rated as each cabinet's unknown player, which is weak information.
+
+### Caveats / next steps
+
+- Live use would need Hivemind to supply current KQTrueSkill ratings for the seated players at game start. For games with no ratings, the feature could be set to 0, the same as an even matchup.
+- Try shrinking the logit for tournament elimination games, or training with the logit as a LightGBM `init_score` (an offset) so the trees can't overfit to it.
+- Train `base` on the full quality-filtered pool and add the logit to it, to check that the gain holds up with more training data.
