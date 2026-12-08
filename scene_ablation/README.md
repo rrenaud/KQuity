@@ -3,7 +3,27 @@
 Leave-one-scene-out and leave-one-cabinet-out ablation: which training data hurts
 late-tournament holdout log loss the most?
 
-[Method](#method) · [Running](#running) · [Files](#files)
+[Findings](#findings) · [Method](#method) · [Running](#running) · [Files](#files)
+
+## Findings
+
+Scene run, 3 seeds, 18 scenes with at least 1K games. Full table in [`results_scene.md`](results_scene.md);
+plot in `results_scene.png`. Baseline holdout log loss is 0.56680 (seeds 0.56695 / 0.56642 / 0.56702).
+
+- **fpkql is the only scene whose data clearly hurts.** Dropping its 27K games (15% of the pool)
+  lowers tournament loss on every seed (-0.36 / -0.47 / -0.55 milli-nats). Dropping a similar
+  number of random games raises loss by about +0.2. The improvement comes from tournaments in other
+  scenes (d_out -0.53). fpkql's own 59 holdout games get worse (d_in +0.35).
+- **fpkql isn't obviously low quality by the existing measures.** Its median quality-classifier rank
+  is the 47th percentile, about the pool average, and its 2023–2025 date range matches everyone else.
+  Whatever hurts is something the quality score doesn't capture.
+- **chi, sf and kqpdx are the most useful scenes.** Dropping them raises loss on all 3 seeds
+  (chi +0.46, sf +0.53, kqpdx +0.33 mean).
+- **The rest is noise.** The other scenes (cha, nyc, cbus, …) have seed spreads of ±0.3–0.8, larger
+  than their means. The random-drop curve is itself noisy below 20K games, so `excess` for small
+  scenes is unreliable.
+- **Effects are small.** The biggest is about 0.1% of the loss. Confirm fpkql with more seeds and a
+  direct retrain without it before changing the data recipe.
 
 ## Method
 
