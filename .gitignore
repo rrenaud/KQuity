@@ -20,3 +20,5 @@ death_heatmap_analysis/*.parquet
 /unfiltered_partitioned
 /quality_filtered/encoded
 /late_tournament_games/encoded
+# In-progress ablation output (final results are force-added)
+/scene_ablation/results_*.json
