@@ -22,3 +22,4 @@ unfiltered_partitioned
 late_tournament_games/encoded
 player_ratings/pregame_ratings.parquet
 player_ratings/pregame_ratings_progressive.parquet
+player_ratings/online_ratings.parquet
