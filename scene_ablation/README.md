@@ -3,27 +3,47 @@
 Leave-one-scene-out and leave-one-cabinet-out ablation: which training data hurts
 late-tournament holdout log loss the most?
 
-[Findings](#findings) · [Method](#method) · [Running](#running) · [Files](#files)
+[Findings](#findings) · [fpkql by cabinet](#fpkql-by-cabinet) · [Method](#method) · [Running](#running) · [Files](#files)
 
 ## Findings
 
-Scene run, 3 seeds, 18 scenes with at least 1K games. Full table in [`results_scene.md`](results_scene.md);
+Scene run, 3 seeds (5 for fpkql, chi, sf, kqpdx), 18 scenes with at least 1K games. Full table in [`results_scene.md`](results_scene.md);
 plot in `results_scene.png`. Baseline holdout log loss is 0.56680 (seeds 0.56695 / 0.56642 / 0.56702).
 
 - **fpkql is the only scene whose data clearly hurts.** Dropping its 27K games (15% of the pool)
-  lowers tournament loss on every seed (-0.36 / -0.47 / -0.55 milli-nats). Dropping a similar
+  lowers tournament loss on all 5 seeds (-0.35 / -0.47 / -0.55 / -0.19 / -0.62 milli-nats). Dropping a similar
   number of random games raises loss by about +0.2. The improvement comes from tournaments in other
   scenes (d_out -0.53). fpkql's own 59 holdout games get worse (d_in +0.35).
 - **fpkql isn't obviously low quality by the existing measures.** Its median quality-classifier rank
   is the 47th percentile, about the pool average, and its 2023–2025 date range matches everyone else.
   Whatever hurts is something the quality score doesn't capture.
-- **chi, sf and kqpdx are the most useful scenes.** Dropping them raises loss on all 3 seeds
-  (chi +0.46, sf +0.53, kqpdx +0.33 mean).
+- **chi and sf are the most useful scenes.** Dropping either raises loss on all 5 seeds
+  (chi +0.63, sf +0.70 mean). kqpdx is +0.31 on 4 of 5 seeds, about what a same-size random drop costs.
 - **The rest is noise.** The other scenes (cha, nyc, cbus, …) have seed spreads of ±0.3–0.8, larger
   than their means. The random-drop curve is itself noisy below 20K games, so `excess` for small
   scenes is unreliable.
-- **Effects are small.** The biggest is about 0.1% of the loss. Confirm fpkql with more seeds and a
-  direct retrain without it before changing the data recipe.
+- **Effects are small.** The biggest is about 0.1% of the loss.
+
+## fpkql by cabinet
+
+5 seeds. Table in [`results_cabinet_fpkql.md`](results_cabinet_fpkql.md); plot in
+`results_cabinet_fpkql.png`. Each run drops either one cabinet, all of fpkql, or all of fpkql
+except one cabinet.
+
+- **No single cabinet is the culprit.** Dropping any one cabinet (3–6K games) gives a change
+  between -0.15 and +0.27, with seeds disagreeing in sign. A same-size random drop is noisy at
+  about ±0.5 per seed, so per-cabinet effects under about 0.4 can't be detected.
+- **The harm needs most of fpkql together.** Dropping all of fpkql gives -0.44. Keeping any one
+  cabinet back gives back part of the gain (-0.29 to +0.05) but none brings it all back. The effect
+  looks spread across the scene rather than concentrated in one cabinet.
+- **kqntx is the weak lead.** It has the most negative single drop (-0.15), and keeping it back
+  erases nearly the whole gain (+0.05). Neither number is significant on its own.
+- **kqagg helps its own tournaments.** It has 46 of fpkql's 59 tournament holdout games, and dropping
+  it raises loss on them (d_in +1.26). Dropping all of fpkql also hurts fpkql's own tournaments
+  (d_in +0.53) while helping everyone else's (d_out -0.52).
+- **Interpretation:** fpkql likely plays differently from other scenes. 27K games of it pull the
+  model toward fpkql patterns at the expense of other tournaments. Down-weighting fpkql, rather than
+  dropping it, might keep the in-scene benefit and remove the out-of-scene cost.
 
 ## Method
 
