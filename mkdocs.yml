@@ -28,6 +28,7 @@ exclude_docs: |
   .git/
   .github/
   tests/
+  kq-rs/target/
   unfiltered_partitioned/
   late_tournament_games/
   quality_filtered/encoded/
@@ -49,6 +50,7 @@ nav:
   - Docs:
     - Discord Ideas: docs/discord_ideas_plausibility_report.md
     - Training Guide: docs/training_lightgbm_win_predictor.md
+    - Rust Port: docs/rust_port.md
   - Game Quality Classifier:
     - Report: game_quality_classifier/quality_classifier_report.md
     - Rating-Based Quality: model_experiments/rating_based_quality_experiments.md
