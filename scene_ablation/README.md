@@ -3,7 +3,7 @@
 Leave-one-scene-out and leave-one-cabinet-out ablation: which training data hurts
 late-tournament holdout log loss the most?
 
-[Findings](#findings) · [fpkql by cabinet](#fpkql-by-cabinet) · [Method](#method) · [Running](#running) · [Files](#files)
+[Findings](#findings) · [fpkql by cabinet](#fpkql-by-cabinet) · [All cabinets](#all-cabinets) · [Does game quality predict it?](#does-game-quality-predict-it) · [Method](#method) · [Running](#running) · [Files](#files)
 
 ## Findings
 
@@ -44,6 +44,42 @@ except one cabinet.
 - **Interpretation:** fpkql likely plays differently from other scenes. 27K games of it pull the
   model toward fpkql patterns at the expense of other tournaments. Down-weighting fpkql, rather than
   dropping it, might keep the in-scene benefit and remove the out-of-scene cost.
+
+## All cabinets
+
+Leave-one-cabinet-out for the 37 cabinets with at least 1K training games, 3 seeds. Table in
+[`results_cabinet.md`](results_cabinet.md); plot in `results_cabinet.png`.
+
+- **Cabinets are mostly too small to measure.** Excess deltas range from -0.37 to +0.53, and most
+  standard errors are 0.15–0.4. Random drops of 1–18K games are themselves noisy at ±0.2–0.45 per seed.
+- **The two most harmful cabinets are fpkql's.** fpkql/kqntx (-0.37) and fpkql/kqfpddm (-0.30) top
+  the list, matching the fpkql breakdown. mpls/kqmplsupdowncab (-0.29) is third. None is
+  significant on its own.
+- **sf/sf is clearly useful** (+0.53, about 2.5 se). It's the main reason the sf scene helps.
+
+## Does game quality predict it?
+
+`group_quality.py` computes per-scene and per-cabinet quality stats (CSV: `group_quality.csv`).
+The quality-filtered data is sorted by classifier score, so a game's position in it is its quality
+rank. `quality_vs_ablation.py` correlates those stats with the ablation results; see
+`results_scene_vs_quality.md` and `results_cabinet_vs_quality.md`.
+
+- **Scenes (n=18): no metric correlates.** Pass rate, median quality percentile, top-quartile share,
+  logins and 10-player share all have Spearman correlations between -0.28 and +0.16, with p >= 0.25.
+- **Cabinets (n=37): weak trends that fpkql drives.** Higher pass rate looks more useful (+0.28,
+  p=0.09), and more 9+-login games looks *less* useful (-0.31, p=0.06). Without fpkql's cabinets
+  these fall to +0.20 (p=0.28) and -0.06 (p=0.74). With 14 tests run, neither survives a
+  multiple-comparisons check anyway.
+- **Quality percentile only describes games that passed the filter.** fpkql passes only 9% of its
+  games, but its passers are spread across the quality range like sf's (9.8% bottom decile vs 11.1%
+  top decile). Scenes that are low quality overall, like mad and mpls, instead pile up just above
+  the cutoff. fpkql seems to have a lot of casual play plus a competitive core that the classifier
+  rates as highly as sf's games.
+- **Conclusion: per-scene game quality isn't a useful signal for data selection beyond the existing
+  per-game filter.** The classifier rates the passing games from the most harmful scene (fpkql) and
+  the most useful one (sf) about the same. What matters looks like *which* scene and *how much* of
+  it, not how competitive its games look. Pass rate does matter in one way: fpkql's 296K raw
+  games make even 9% into 15% of the training data. A per-scene cap or weight handles that directly.
 
 ## Method
 
