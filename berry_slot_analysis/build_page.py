@@ -14,6 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 
+import numpy as np
 import pandas as pd
 from PIL import Image
 
@@ -26,6 +27,45 @@ ORDER = ['map_twilight', 'map_dusk', 'map_day', 'map_night']
 H = 1080  # game y is up; image y is down
 
 
+def art_offset(art, pts, spacing):
+    """(dx, dy) in image pixels that moves game-coordinate holes onto the hole sprites in the art.
+
+    The map art is not exactly registered to game coordinates (Day and Night sit ~50 px
+    higher). Coarse search on dy for the darkest fit, then refine both axes from the
+    centroids of dark pixels around each hole.
+    """
+    g = np.asarray(art.convert('L'), float)
+    img_pts = [(x, H - y) for x, y in pts]
+
+    def darkness(dx, dy):
+        return np.mean([g[y + dy - 2:y + dy + 3, x + dx - 2:x + dx + 3].mean() for x, y in img_pts])
+    dy = min(range(-90, 41), key=lambda d: darkness(0, d))
+    dx = 0
+    w = int(spacing * 0.45)
+    for _ in range(3):
+        offs = []
+        for x, y in img_pts:
+            cx, cy = x + dx, y + dy
+            win = g[cy - w:cy + w + 1, cx - w:cx + w + 1]
+            ys_, xs_ = np.nonzero(win < 50)
+            if len(xs_) > 5:
+                offs.append((xs_.mean() - w + dx, ys_.mean() - w + dy))
+        dx, dy = (int(round(np.median([o[0] for o in offs]))), int(round(np.median([o[1] for o in offs]))))
+    return dx, dy
+
+
+def trim_eggs(art, box, lowest_hole_y, gap=6):
+    """Move the crop's bottom edge above the first row of egg-yellow pixels below the holes."""
+    x0, y0, x1, y1 = box
+    px = art.load()
+    for y in range(lowest_hole_y + 12, y1):
+        yellow = sum(1 for x in range(x0, x1)
+                     if (lambda r, g, b: r > 190 and g > 160 and b < 190 and r - b > 40)(*px[x, y]))
+        if yellow >= 2:
+            return (x0, y0, x1, max(y - gap, lowest_hole_y + 20))
+    return box
+
+
 def main():
     geo = bs.slot_geometry()
     summ = pd.read_csv(os.path.join(RES, 'map_summary.csv'))
@@ -33,22 +73,24 @@ def main():
     data = {}
     for m in ORDER:
         t = pd.read_csv(os.path.join(RES, f'slots_{m}.csv'))
+        art = Image.open(os.path.join(ROOT, 'death_heatmap_analysis/maps', MAP_ART[m])).convert('RGB')
         xy = geo[m]['xy']
-        xs = [x for x, _ in xy]
-        ys = [H - y for _, y in xy]
+        d = min(((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5 for i, a in enumerate(xy) for b in xy[i + 1:])
+        ox, oy = art_offset(art, xy, d)
+        print(m, 'art offset', ox, oy)
+        xs = [x + ox for x, _ in xy]
+        ys = [H - y + oy for _, y in xy]
         pad_x, pad_y = 110, 80
         box = (max(min(xs) - pad_x, 0), max(min(ys) - pad_y, 0), min(max(xs) + pad_x, 1920), min(max(ys) + pad_y, H))
-        Image.open(os.path.join(ROOT, 'death_heatmap_analysis/maps', MAP_ART[m])).crop(box).save(
-            os.path.join(HERE, 'img', f'{m}.png'))
-        # nearest-neighbour hole spacing sets the circle size
-        d = min(((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5 for i, a in enumerate(xy) for b in xy[i + 1:])
+        box = trim_eggs(art, box, max(ys))
+        art.crop(box).save(os.path.join(HERE, 'img', f'{m}.png'))
         s = summ[summ['map'] == NICE[m].lower()].iloc[0]
         rows = []
         for i, r in t.iterrows():
             row = {k: (None if pd.isna(v) else (round(float(v), 4) if isinstance(v, float) else v))
                    for k, v in r.items()}
-            row['x'] = xy[i][0] - box[0]
-            row['y'] = (H - xy[i][1]) - box[1]
+            row['x'] = xs[i] - box[0]
+            row['y'] = ys[i] - box[1]
             rows.append(row)
         data[m] = {
             'name': NICE[m], 'w': box[2] - box[0], 'h': box[3] - box[1], 'r': round(0.42 * d, 1),
