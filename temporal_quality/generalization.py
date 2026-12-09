@@ -47,6 +47,9 @@ ARMS = {
     'ctxtow_300k': ('b05tow1', 300_000, None, 300_000),
     'ctx_60k': ('b05', 60_000, None, 60_000),
     'qfnew_200k': ('qfnew', 200_000, None, 200_000),  # needs --score-csv qfnew=...
+    'li_200k': ('li', 200_000, None, 200_000),  # rating_labels.py classifiers, via --score-csv
+    'skill_200k': ('skill', 200_000, None, 200_000),
+    'qrelax_200k': ('qrelax', 200_000, None, 200_000),
     # qfz: old-QF rank order for games in the old QF set, then the rest by own z
     'w_qfz_120k_D60k': ('qfz', 120_000, 60_000, 300_000),
     'w_qfz_176k_D150k': ('qfz', 176_000, 150_000, 400_000),

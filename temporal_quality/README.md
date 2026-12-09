@@ -52,6 +52,12 @@ game-bootstrap intervals; negative = better.
 | is_tournament feature | +0.14 [−0.15, +0.44] | +1.27 | −0.46 |
 | + all past tournament games, + feature | −0.12 [−0.41, +0.16] | +1.07 | −1.65 |
 
+Rating-based positive labels (`rating_labels.py`; Weng-Lin pregame ratings; same features and recipe; top 200K by
+score; no old-holdout exclusion; 3 seeds; vs a control classifier with >= 7-login positives): `skill` (>= 8 rated seats,
+above-median mean mu) +0.16 [+0.02, +0.30] on fresh tournament games; `qrelax` (>= 7 logins OR both queens rated
+above the median queen) +0.22 [+0.09, +0.35], and +1.23 on casual. Ratings as labels make the selection slightly
+worse, which matches `model_experiments/rating_based_quality_experiments.md`.
+
 Takeaways: on tournament play, size matters (60K → 180K is worth 1.6) and nothing else does. Session context helps
 only for small selections. Weighting a decaying tail of lower-quality games is free for tournament play and
 improves casual games by 1–4.
