@@ -1,6 +1,8 @@
 # How hard is each berry slot to run? (focus: Dusk and Twilight)
 
-[Data](#data) · [Slot naming](#slot-naming) · [Map-level summary](#map-level-summary) · [Dusk](#dusk) · [Twilight](#twilight) · [Kick-ins: own team vs opponents](#kick-ins-own-team-vs-opponents) · [Do skilled drones choose differently?](#do-skilled-drones-choose-differently) · [Reproducing](#reproducing)
+[Data](#data) · [Slot naming](#slot-naming) · [Map-level summary](#map-level-summary) · [Dusk](#dusk) · [Twilight](#twilight) · [Kick-ins: own team vs opponents](#kick-ins-own-team-vs-opponents) · [Do skilled drones choose differently?](#do-skilled-drones-choose-differently) · [A difficulty-adjusted berry count for win probability](#a-difficulty-adjusted-berry-count-for-win-probability) · [Reproducing](#reproducing)
+
+**Interactive version:** [slot map with a map dropdown](berry_slots.html).
 
 Script: [`berry_slots.py`](berry_slots.py). Outputs: [`qf_results/`](qf_results/), with per-slot CSVs for all four maps, the map summary, every last-hole event, and one figure per map.
 
@@ -100,6 +102,38 @@ At each `berryDeposit`, the slots still open on that team are the drone's option
 - **Dedicated runners are slightly flatter than casual drones.** They take avoided holes (Dusk `c1r1`, `c2r2`; Twilight `c2r3`, `c1r3`) 1.2–1.5× as often relative to chance, which fits a player who has to finish the board. They don't pick a different set of holes.
 - **The "no bots" split no longer means anything,** since 76% of these games qualify. A real skill comparison needs per-player ratings. The script takes `--skill-csv game_id,pid,skill` and adds top- and bottom-quartile preference columns.
 - **The Dusk data suggests a risk worth testing with skill data.** Drones fill the tops of `c2`/`c4` early, but leave the top of the side pairs (`c1r1`, `c5r1`) and center pair (`c3r1`) for later, and those are the slowest and most-lost last holes. Do strong runners clear `c1r1` early to avoid that?
+
+## A difficulty-adjusted berry count for win probability
+
+Script: [`difficulty_feature.py`](difficulty_feature.py). Results: `difficulty_feature_results_3seeds.json`.
+
+Each slot gets a difficulty weight `d_s` (mean 1 per map), fit on training games only. For each team:
+
+`adj_count = 12 − Σ d_s over the team's empty slots`
+
+This equals the raw berry count when all slots are equally hard. Three weightings were tried:
+
+- **`lasthole`:** the slot's Kaplan–Meier median wait when it is the last hole, shrunk toward the map median. Weights run 0.7–1.5.
+- **`pref`:** drone preference. A conditional logit on every deposit; a slot drones fill later counts as harder. Weights run 0.1–2.5.
+- **`prefhalf`:** `pref` with the spread halved.
+
+The protocol is the repo's standard one. Train on quality-filtered games minus the late-tournament holdout (163,597 games), drop 90% of states, add symmetry augmentation, and fit LightGBM with 100 leaves × 100 trees. Evaluate on the late-tournament holdout (693 games) and on a 10% random game split (18,192 games), using 3 seeds.
+
+Change in log loss vs the 52-feature baseline, in thousandths (mean ± sd over 3 seeds; negative is better):
+
+| variant | holdout | holdout, a team at 9+ berries | validation | Day | Night | Dusk | Twilight |
+|---|---|---|---|---|---|---|---|
+| **`lasthole` adjusted count, added** | **−1.68 ± 0.37** | **−10.1 ± 1.5** | **−1.14 ± 0.03** | −0.02 | −0.03 | **−2.20** | **−3.32** |
+| per-slot filled bits (24 features) | −0.91 ± 0.40 | −4.3 ± 2.7 | −0.53 ± 0.12 | +0.43 | +0.37 | −2.00 | −1.33 |
+| `pref` adjusted count, added | +0.05 ± 0.07 | +0.7 ± 1.2 | +0.06 ± 0.07 | +0.07 | +0.07 | +0.18 | −0.16 |
+| `pref` + hardest empty slot | −0.05 ± 0.04 | +0.4 ± 1.0 | +0.04 ± 0.08 | +0.18 | +0.31 | −0.17 | −0.36 |
+| `prefhalf` adjusted count, added | +0.03 ± 0.32 | +1.9 ± 2.4 | +0.14 ± 0.09 | +0.07 | +0.21 | +0.29 | −0.12 |
+| `pref` replacing the raw count | +4.62 ± 0.41 | +19.1 ± 0.6 | +7.27 ± 0.16 | +5.60 | +6.81 | +7.65 | +10.33 |
+
+- **The `lasthole` adjusted count is a real gain on every seed and both evaluation sets, and the gain is all on Dusk and Twilight.** Day and Night are unchanged. On states where a team has 9+ berries, holdout log loss falls by 0.010.
+- **It beats giving the model all 24 slot bits.** One number per team built from last-hole wait times is easier for 100 trees to use than 24 separate bits.
+- **Preference-based weights don't help, and they hurt badly as a replacement for the raw count.** Drones fill preferred slots first, so mid-game the empty slots are mostly the "hard" ones under `pref`. That drags the adjusted count below the raw count for nearly every team, so it shifts the count by habit rather than adding information.
+- **Next steps:** a centered version that is a true drop-in for the raw count (raw count minus the excess difficulty of the empty set, relative to what's typical at that count); porting the feature to `kq-rs` for parity; and retraining the preferred model with it.
 
 ## Reproducing
 

@@ -37,6 +37,7 @@ exclude_docs: |
   quality_cache/
   lockout_analysis/*.ipynb
   ratings_viewer/
+  berry_slot_analysis/page_template.html
 
 plugins:
   - same-dir
@@ -63,6 +64,9 @@ nav:
   - Queen-death Heatmap: death_heatmap_analysis/report.html
   - Break-even Combat Value: combat_value/break_even_vdecomp.html
   - Lockout Analysis: lockout_analysis/writeup.md
+  - Berry Slots:
+    - Interactive Slot Map: berry_slot_analysis/berry_slots.html
+    - Write-up: berry_slot_analysis/README.md
   - Scene Ablation: scene_ablation/writeup.html
   - Curated Game Subsets:
     - Logged-In Games: logged_in_games/README.md
