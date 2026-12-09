@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KQuity training data selection</title>
+<meta name="claude:search" content="Research write-up on choosing win-probability training games for Killer Queen arcade data. Shows how smaller, cleaner training sets and session and time-of-week quality priors change holdout log loss and the scene mix of the selected games. Report with dumbbell charts, diverging bar charts and tables, like a newspaper graphics desk analysis.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a lab report read by one researcher, newspaper-graphics precision
+   IDEA the two team colours of the cabinet: gold = current data, blue = proposed selection
+   PICTURE dumbbell of scene shares, current vs best selection, sorted by change
+   COLOUR white ground, near-black ink, gold #c98f00, blue #1f5fbf; night #101318
+   TYPE Schibsted Grotesk throughout, weights for hierarchy
+   LAYOUT title + verdict + figures across the top, dumbbell full width beneath; stacked on phones */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101318);--ink:light-dark(#121418,#e9ebef);--mute:light-dark(#5b6170,#9aa1b0);--rule:light-dark(#e3e5ea,#262b35);--panel:light-dark(#f6f7f9,#171b22);--gold:light-dark(#c98f00,#f0b72f);--blue:light-dark(#1f5fbf,#6ea2ff);--good:light-dark(#1f5fbf,#6ea2ff);--bad:light-dark(#b3361f,#ff7a5c)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4.4vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance;max-width:22ch}
+h2{font-size:26px;line-height:1.15;letter-spacing:-.01em;margin:0 0 8px;text-wrap:balance}
+h3{font-size:17px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:70ch}
+.lede{font-size:18px;max-width:62ch}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+.top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:end}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px}
+.fg b{display:block;font-size:clamp(28px,3.4vw,40px);line-height:1;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
+.fg span{font-size:14px;color:var(--mute);display:block;margin-top:6px}
+.key{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin:14px 0 6px}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:-1px;margin-right:6px}
+.db{margin-top:8px;border-top:1px solid var(--rule)}
+.dr{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5.5em;gap:12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--rule)}
+.dr .nm{font-weight:600}
+.dr .tr{position:relative;height:22px}
+.dr .ax{position:absolute;inset:10px 0 auto 0;height:2px;background:var(--rule)}
+.dr .ln{position:absolute;top:9px;height:4px;border-radius:2px;opacity:.55}
+.dr .pt{position:absolute;top:4px;width:14px;height:14px;border-radius:50%;margin-left:-7px;border:2px solid var(--bg)}
+.dr .ch{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.scale{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5.5em;gap:12px;font-size:13px;color:var(--mute)}
+.scale div{display:flex;justify-content:space-between}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,3vw,40px)}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:18px 20px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{font-weight:600;color:var(--mute);font-size:13px;vertical-align:bottom}
+td{font-variant-numeric:tabular-nums}
+tr.cur td:first-child{box-shadow:inset 3px 0 var(--gold);padding-left:12px}
+tr.best td:first-child{box-shadow:inset 3px 0 var(--blue);padding-left:12px}
+ol.rank{padding-left:1.3em;margin:0}
+ol.rank li{margin:0 0 12px;max-width:72ch}
+.bars{margin-top:10px}
+.br{display:grid;grid-template-columns:11em minmax(0,1fr) 7.5em;gap:12px;align-items:center;padding:5px 0;font-size:15px}
+.br .t{position:relative;height:18px}
+.br .z{position:absolute;left:50%;top:-4px;bottom:-4px;width:1px;background:var(--mute)}
+.br .bb{position:absolute;top:3px;height:12px;border-radius:2px}
+.br .ws{position:absolute;top:8px;height:2px;background:var(--ink);opacity:.55}
+.br .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.br.ref .nm{color:var(--mute)}
+.bscale{display:grid;grid-template-columns:11em minmax(0,1fr) 7.5em;gap:12px;font-size:13px;color:var(--mute)}
+.bscale div{display:flex;justify-content:space-between}
+.heat{display:grid;grid-template-columns:3.2em repeat(4,minmax(0,1fr));gap:3px;font-size:14px;max-width:460px}
+.heat div{padding:7px 4px;text-align:center;border-radius:3px;font-variant-numeric:tabular-nums}
+.heat .h{color:var(--mute);background:none;font-size:13px}
+.lag td,.lag th{text-align:right}
+.mv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.mv ul{margin:6px 0 0;padding-left:1.1em}
+.foot{border-top:1px solid var(--rule)}
+code{font-size:14px;overflow-wrap:anywhere}
+@media(max-width:820px){.top,.grid2,.mv{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.dr,.scale{grid-template-columns:5.6em minmax(0,1fr) 4.4em;gap:8px}.br,.bscale{grid-template-columns:7.5em minmax(0,1fr) 6em;gap:8px;font-size:14px}table{font-size:13px}th,td{padding:6px 5px}h2{font-size:22px}}
+</style>
+</head>
+<body>
+
+<section class="band" id="summary"><div class="wrap">
+<div class="top">
+<div>
+<h1>Train on fewer, cleaner games, picked by session and weekly-slot quality</h1>
+<p class="lede">Holdout loss improved steadily as the training set shrank from 250K to 60K games. On top of that, scoring each game by its session and its cabinet's weekly time slot moves the data away from fpkql and toward sf and Portland. That gives the best results so far, but the gains are under a milli-nat and depend on the size.</p>
+</div>
+<div class="figs">
+<div class="fg"><b>−0.74</b><span>milli-nats: own score + session context at 120K vs own score at 180K (all 5 seeds lower)</span></div>
+<div class="fg"><b>−0.53</b><span>milli-nats: top 60K vs top 120K by own score alone</span></div>
+<div class="fg"><b>15% → 0.7%</b><span>fpkql share of training games, current data vs the best 60K selection</span></div>
+<div class="fg"><b>0.84 vs 0.05</b><span>chance the next game on a cabinet passes, after a pass vs after a fail</span></div>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="scene-shift" style="padding-top:0"><div class="wrap">
+<h2>The best selection mostly swaps scenes: fpkql, sfl and jax out; sf and Portland in</h2>
+<p class="mute small">Share of training games by scene. Scenes sorted by change; the 12 largest scenes in the current data.</p>
+<div class="key"><span><i class="dot" style="background:var(--gold)"></i>Current preferred data (176K games)</span><span><i class="dot" style="background:var(--blue)"></i>Own score + session + time-of-week, 60K</span></div>
+<div class="db" id="dumbbell"></div>
+<div class="scale"><span></span><div><span>0%</span><span>10%</span><span>20%</span><span>30%</span></div><span></span></div>
+</div></section>
+
+<section class="band" id="how-changed" style="padding-top:0"><div class="wrap">
+<h2>How the selections differ</h2>
+<p>Same pool for every row: 908K unfiltered games, minus the holdout and anything played on the same cabinet and day as a holdout game. Cutting the size raises tournament share and logins. The context priors then trade some of that back for sf and Portland games, which have few logins but come from consistently competitive play.</p>
+<div class="scroll"><table id="cmp">
+<thead><tr><th>Selection</th><th>Games</th><th>Shared with current</th><th>Tournament games</th><th>Logins / game</th><th>10-player</th><th>Median length</th><th>Cabinets</th></tr></thead>
+<tbody></tbody></table></div>
+</div></section>
+
+<section class="band" id="moved" style="padding-top:0"><div class="wrap">
+<h2>What the context priors traded at 60K</h2>
+<p>Compared with the top 60K by own score, 26,022 games swap out and as many swap in. The games dropped look <em>more</em> competitive by every single-game measure. They are fpkql and other league-heavy cabinets whose casual play drags down the weekly-slot prior. The selection therefore ends up close to "down-weight fpkql, up-weight sf", which is also what the scene ablation found.</p>
+<div class="mv">
+<div class="panel"><h3>Dropped (26,022)</h3>
+<p class="small">Tournament games <b>24.9%</b> · logins <b>3.16</b> · 10-player <b>94.8%</b> · median own score <b>0.91</b></p>
+<ul class="small"><li>Scenes: fpkql 34%, kqpdx 12%, nyc 10%, chi 8%, sfl 7%, mpls 7%</li><li>Top cabinets: kqpdx/groundkontrol 2,963 · nyc/wonderville 2,490 · fpkql/kqfpddm 2,081 · fpkql/kqntx 2,010</li></ul></div>
+<div class="panel"><h3>Added (26,022)</h3>
+<p class="small">Tournament games <b>13.0%</b> · logins <b>1.84</b> · 10-player <b>96.7%</b> · median own score <b>0.81</b></p>
+<ul class="small"><li>Scenes: sf 34%, kqpdx 19%, nyc 11%, chi 7%, slc 6%, sea 6%</li><li>Top cabinets: sf/sf 6,091 · kqpdx/pdxprivate 2,159 · kqpdx/groundkontrol 1,742 · sf/kqsf0 1,727</li></ul></div>
+</div>
+</div></section>
+
+<section class="band" id="best" style="background:var(--panel)"><div class="wrap">
+<h2>Best approaches, ranked by how much I'd trust them</h2>
+<ol class="rank">
+<li><b>Shrink the training set.</b> Holdout log loss rose almost steadily with size: 60K → 0.56631, 90K → 0.56691, 120K → 0.56684 (run 3); 120K → 0.56658, 180K → 0.56715, 250K → 0.56740 (run 2). The current recipe's ~180K is past the sweet spot. Where the curve turns below 60K is untested.</li>
+<li><b>Add light session context to the per-game score.</b> Rank by <code>z + 0.5·ctx</code>, where z is the game's logit quality score and ctx is the mean z of the other games in its session, pulled toward the cabinet mean. At 120K this beat own score on all 5 seeds (−0.74 vs −0.57, same run). Heavier context (β ≥ 1, or whole sessions) pulls in warmup and partial-lobby games and gets worse.</li>
+<li><b>Add the weekly-slot prior at small sizes.</b> <code>z + 0.5·ctx + 1·tow</code> was the best arm at 60K (−0.38 ± 0.21 vs own), but it was worse at 120K. Treat it as a scene-reweighting device more than a per-game quality signal.</li>
+<li><b>Keep partial lobbies.</b> Requiring 10 players cost +0.28 to +0.35. Games with fewer than 10 players still teach the model something.</li>
+<li><b>The cabinet prior alone isn't enough.</b> Adding 0.5 × the cabinet mean helped in one run (−0.27) and was within noise in the other.</li>
+</ol>
+</div></section>
+
+<section class="band" id="results"><div class="wrap">
+<h2>All selection experiments</h2>
+<p>Change in late-tournament holdout log loss, milli-nats, paired by seed against each run's reference (grey). Bars to the left are better; whiskers are ± 1 standard error across seeds. Preferred-model recipe: state drop 0.9, symmetry augmentation, 100 leaves × 100 trees.</p>
+<div class="grid2">
+<div><h3>Run 2: size × rule, 5 seeds, reference own score @ 180K</h3><div class="bars" id="run2"></div><div class="bscale"><span></span><div><span>−1</span><span>0</span><span>+1</span></div><span></span></div></div>
+<div><h3>Run 3: small sizes + time-of-week, 5 seeds, reference own score @ 60K</h3><div class="bars" id="run3"></div><div class="bscale"><span></span><div><span>−1</span><span>0</span><span>+1</span></div><span></span></div></div>
+</div>
+<div style="margin-top:28px;max-width:600px"><h3>Run 1: context weight at 180K, 3 seeds, reference own score @ 180K</h3><div class="bars" id="run1"></div><div class="bscale"><span></span><div><span>−1</span><span>0</span><span>+1</span></div><span></span></div></div>
+</div></section>
+
+<section class="band" id="temporal" style="padding-top:0"><div class="wrap">
+<h2>Why context works: quality comes in blocks and weekly slots</h2>
+<div class="grid2">
+<div>
+<p>On one cabinet, whether a game passes the quality filter strongly predicts whether its neighbours do. Sessions (no game started for more than 20 minutes) explain 74% of the variance in logit quality score; the cabinet alone explains 32%.</p>
+<div class="scroll"><table class="lag"><thead><tr><th>Games later</th><th>P(pass | pass)</th><th>P(pass | fail)</th><th>Correlation</th></tr></thead><tbody id="lag"></tbody></table></div>
+<p class="small mute" style="margin-top:12px">Your two hypotheses: in strong sessions, 4.7% of 10-player games fail the filter. They are short (median 78s vs 106s) and 87% military wins, so likely blowouts. 3.9% of passing games come from near-empty sessions, averaging 0.66 logins vs 2.06.</p>
+</div>
+<div>
+<p>A cabinet's weekly schedule is just as visible. This prior is built only from other weeks, so it never sees the game's own session. It explains 52% of the variance.</p>
+<h3>SF cabinets: share of games passing, by local weekday and start time</h3>
+<div class="heat" id="heat"></div>
+<p class="small mute" style="margin-top:10px">Blank cells have fewer than 30 games. Other league nights: Portland Mon 8–10 PM (0.88 vs 0.31 cabinet average), NYC Wed 10 PM (0.84 vs 0.32), Minneapolis Wed 8 PM (0.64 vs 0.19).</p>
+</div>
+</div>
+</div></section>
+
+<section class="band foot" id="caveats"><div class="wrap grid2">
+<div><h2>Caveats</h2>
+<p>Every number is tuned against one holdout of 693 late-tournament games. Seed noise is about ±0.25 milli-nats, and arms that win at one size lose at another. Absolute losses differ between runs because each run samples states from a different pool, so compare arms only within a run.</p>
+<p>The quality classifier was retrained (5 bagged models, AUC 0.924, 99%-tournament-recall threshold 0.456): the model behind the current data isn't on disk. Its ranking agrees with the current data's ranking at only 0.55 Spearman.</p></div>
+<div><h2>Next</h2>
+<p>KQTrueSkill's cache on prune lists 9,737 newer tournament games (Jan to Nov 2026), about 14× the current holdout. Only 570 games have event logs; the fetcher <code>update_export.py</code> sits on an unmerged branch. Fetching them (about 1.5–3 hours at 2 requests/s) would give a second, later holdout to check whether these gains are real.</p>
+<p>After that, find where the size curve turns below 60K, and fit the context weights to a held-out label instead of choosing them by hand.</p>
+<p class="small mute">Code and raw results: <code>temporal_quality/</code> in KQuity (README.md, results_selection*.json, results_selection_diff.json).</p></div>
+</div></section>
+
+<script>
+{
+const scenes=[["fpkql",15.48,0.65],["kqpdx",14.31,22.86],["nyc",11.97,11.83],["sf",11.38,27.65],["mpls",8.53,2.68],["chi",7.46,6.88],["sfl",4.74,0.30],["bmore",4.56,4.24],["slc",3.88,6.03],["jax",3.52,0.02],["dfw",3.51,5.38],["sea",3.24,6.42],["other",7.42,5.08]];
+const MAX=30,pct=v=>Math.min(100,v/MAX*100);
+scenes.sort((a,b)=>(a[2]-a[1])-(b[2]-b[1]));
+document.getElementById('dumbbell').innerHTML=scenes.map(([n,c,b])=>{const lo=Math.min(c,b),hi=Math.max(c,b),d=b-c;return `<div class="dr"><span class="nm">${n}</span><div class="tr"><div class="ax"></div><div class="ln" style="left:${pct(lo)}%;width:${pct(hi)-pct(lo)}%;background:${d<0?'var(--gold)':'var(--blue)'}"></div><div class="pt" style="left:${pct(c)}%;background:var(--gold)" title="current ${c.toFixed(1)}%"></div><div class="pt" style="left:${pct(b)}%;background:var(--blue)" title="best 60K ${b.toFixed(1)}%"></div></div><span class="ch" style="color:${d<0?'var(--bad)':'var(--good)'}">${d>0?'+':'−'}${Math.abs(d).toFixed(1)} pt</span></div>`}).join('');
+
+const cmp=[["Current preferred data (old classifier)","cur",175696,1,16.1,2.22,91.2,104,104],["Own score, 180K","",180000,.889,15.9,2.20,91.3,104,103],["Own score, 60K","",60000,.996,28.7,3.06,97.0,128,97],["Own + session context, 120K","",120000,.945,20.8,2.54,96.0,111,95],["Own + session + time-of-week, 60K","best",60000,.953,23.5,2.48,97.9,117,81]];
+document.querySelector('#cmp tbody').innerHTML=cmp.map(r=>`<tr class="${r[1]}"><td>${r[0]}</td><td>${r[2].toLocaleString('en-US')}</td><td>${Math.round(r[3]*100)}%</td><td>${r[4].toFixed(1)}%</td><td>${r[5].toFixed(2)}</td><td>${r[6].toFixed(1)}%</td><td>${r[7]}s</td><td>${r[8]}</td></tr>`).join('');
+
+const R=1.0,x=v=>50+Math.max(-R,Math.min(R,v))/R*50;
+const bars=(id,rows)=>{document.getElementById(id).innerHTML=rows.map(([n,v,se])=>{const ref=v===0&&se===0,l=Math.min(x(v),50),w=Math.abs(x(v)-50);return `<div class="br${ref?' ref':''}"><span class="nm">${n}</span><div class="t"><div class="z"></div>${ref?'':`<div class="bb" style="left:${l}%;width:${w}%;background:${v<0?'var(--good)':'var(--bad)'}"></div><div class="ws" style="left:${x(v-se)}%;width:${x(v+se)-x(v-se)}%"></div>`}</div><span class="v">${ref?'reference':(v>0?'+':'−')+Math.abs(v).toFixed(2)+' ± '+se.toFixed(2)}</span></div>`}).join('')};
+bars('run2',[["own 180K",0,0],["own 120K",-.565,.220],["own 250K",.248,.181],["ctx 120K",-.741,.146],["ctx 180K",-.127,.219],["ctx 250K",.164,.140],["ctx+cab 120K",-.460,.095],["ctx+cab 180K",-.128,.138],["ctx+cab 250K",.125,.123],["ctx, 10p only 180K",.281,.160],["ctx, 10p only 250K",.351,.057],["cab 180K",-.303,.183],["current data 176K",-.036,.217]]);
+bars('run3',[["own 60K",0,0],["ctx×0.25 60K",.067,.187],["ctx 60K",.257,.172],["ctx×1 60K",.488,.150],["tow 60K",.169,.142],["ctx+tow 60K",-.219,.110],["ctx+tow×1 60K",-.380,.205],["own 90K",.598,.138],["ctx 90K",.496,.245],["ctx+tow×1 90K",.131,.229],["own 120K",.531,.193],["ctx 120K",.214,.252],["ctx+tow×1 120K",.645,.196]]);
+bars('run1',[["own 180K",0,0],["cab",-.269,.106],["ctx ×0.5",-.346,.072],["ctx ×1",-.090,.093],["ctx ×2",.111,.199],["whole sessions",.058,.095],["current data",-.402,.102]]);
+
+document.getElementById('lag').innerHTML=[[1,.844,.049,.79],[2,.814,.059,.76],[5,.772,.072,.70],[10,.731,.085,.65],[20,.674,.103,.57],[50,.546,.142,.40],[200,.467,.162,.30]].map(r=>`<tr><td>${r[0]}</td><td>${r[1].toFixed(2)}</td><td>${r[2].toFixed(2)}</td><td>${r[3].toFixed(2)}</td></tr>`).join('');
+
+const days=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],hrs=["4 PM","6 PM","8 PM","10 PM"];
+const H=[[null,.83,.96,.94],[null,.47,.46,.53],[null,.55,.88,.83],[.02,.07,.66,.93],[.73,.67,.77,.84],[.81,.78,.75,.80],[.93,.83,.79,.90]];
+document.getElementById('heat').innerHTML='<div class="h"></div>'+hrs.map(h=>`<div class="h">${h}</div>`).join('')+H.map((r,i)=>`<div class="h" style="text-align:left">${days[i]}</div>`+r.map(v=>v==null?'<div></div>':`<div style="background:color-mix(in srgb,var(--blue) ${Math.round(v*85)}%,var(--panel));color:${v>.55?'#fff':'var(--ink)'}">${v.toFixed(2)}</div>`).join('')).join('');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+cache/
+models/
+results_generalization.json
+results_time*.json
