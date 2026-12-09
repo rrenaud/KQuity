@@ -87,7 +87,7 @@
 <body>
 <main>
   <h1>Berry slots: which holes are hard to run?</h1>
-  <p class="sub">Quality-filtered HiveMind games. Each map shows the left-side team's berry stash; the right side is its mirror image.
+  <p class="sub"><b>Data: <span id="ngames">all</span> HiveMind games from a <a href="../quality_filtered/">quality-filtered subset</a></b>, games a classifier rates as competitive, so most casual pickup games are left out. Each map shows the left-side team's berry stash; the right side is its mirror image.
   Every hole shows its value and, underneath, the 95% interval from resampling whole games. Full write-up: <a href="./">berry slot analysis</a>.</p>
   <nav class="toc" id="toc"></nav>
   <details>
@@ -103,7 +103,6 @@
     </dl>
   </details>
   <div id="maps"></div>
-  <p class="fine">Source: <code>berry_slot_analysis/berry_slots.py</code> and <code>uncertainty.py</code> on <code>quality_filtered/encoded/all_games.bin</code>; page built by <code>build_page.py</code>.</p>
 </main>
 
 <script>
@@ -475,6 +474,7 @@ const DATA = /*__DATA__*/null;
   }
 
   DATA.maps_unc = Object.fromEntries(DATA.maps_rows.map((r) => [r.map, r]));
+  document.getElementById('ngames').textContent = d3.sum(DATA.maps_rows, (r) => r.games).toLocaleString('en-US');
   const root = document.getElementById('maps'), toc = document.getElementById('toc');
   toc.append('Jump to: ');
   const link = (text, href) => { const a = el('a', null, text); a.href = href; return a; };
