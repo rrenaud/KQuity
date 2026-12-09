@@ -8,10 +8,8 @@ Trained models:
   base      the 52 in-game features
   rating    52 + pregame logit
   dropout   52 + pregame logit, hidden (NaN) for a random --dropout share of training games,
-            so the model learns what to do without one
-  paired    52 + pregame logit, shown on one of each game's two symmetry-augmented copies and
-            hidden on the other (which copy keeps it is random per game): every game is seen
-            with and without the rating, on otherwise identical states
+            so the model learns what to do without one. (A "paired" variant, hiding it on one
+            symmetry copy of every game, tied dropout exactly and was removed: dropout_vs_paired.py.)
 
 Evaluations, each split into the first and second half of every game (by elapsed time
 relative to that game's length):
@@ -21,8 +19,6 @@ relative to that game's length):
   rating, logit=NaN     rating model with the logit missing
   dropout               dropout model, true logit
   dropout, logit=NaN    dropout model with the logit missing
-  paired                paired model, true logit
-  paired, logit=NaN     paired model with the logit missing
 """
 
 import argparse
@@ -83,21 +79,10 @@ def main() -> None:
     L_drop = tr['L'].copy()
     L_drop[np.isin(tr['gids'], list(hide_games))] = np.nan
 
-    # Paired: per game, a coin decides whether the original or the swapped copy keeps the logit.
-    # aug() stacks [originals; swapped copies], so row i and row i + n are the two copies.
-    n = len(tr['y']) // 2
-    keep_orig = np.random.default_rng(11).random(len(np.unique(tr['gids']))) < 0.5
-    keep_orig = dict(zip(np.unique(tr['gids']), keep_orig))
-    ko = np.array([keep_orig[g] for g in tr['gids'][:n]])
-    L_pair = tr['L'].copy()
-    L_pair[:n][~ko] = np.nan
-    L_pair[n:][ko] = np.nan
-
     models = {
         'base': train_bagged(tr['X'], tr['y'], args.seeds, 100, 100),
         'rating': train_bagged(np.hstack([tr['X'], tr['L']]), tr['y'], args.seeds, 100, 100),
         'dropout': train_bagged(np.hstack([tr['X'], L_drop]), tr['y'], args.seeds, 100, 100),
-        'paired': train_bagged(np.hstack([tr['X'], L_pair]), tr['y'], args.seeds, 100, 100),
     }
     print(f'trained ({time.time() - t0:.0f}s)', flush=True)
 
@@ -112,8 +97,6 @@ def main() -> None:
             'rating, logit=NaN': predict_bagged(models['rating'], np.hstack([Xe, np.full_like(L, np.nan)]))[0],
             'dropout': predict_bagged(models['dropout'], np.hstack([Xe, L]))[0],
             'dropout, logit=NaN': predict_bagged(models['dropout'], np.hstack([Xe, np.full_like(L, np.nan)]))[0],
-            'paired': predict_bagged(models['paired'], np.hstack([Xe, L]))[0],
-            'paired, logit=NaN': predict_bagged(models['paired'], np.hstack([Xe, np.full_like(L, np.nan)]))[0],
         }
         base_ll = log_loss(evals['base'], s['y'])
         res: dict[str, object] = {'n_games': int(len(np.unique(s['gids'])))}

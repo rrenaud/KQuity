@@ -1,0 +1,117 @@
+{
+ "args": {
+  "ratings": "player_ratings/pregame_ratings_progressive.parquet",
+  "test_start": "2025-01-01",
+  "train_drop": 0.5,
+  "seeds": 5,
+  "out": "player_ratings/results_dropout_vs_paired.json"
+ },
+ "seeds": [
+  {
+   "seed": 0,
+   "test|present|dropout": 0.5394452562030292,
+   "test|hidden|dropout": 0.5643027687994716,
+   "holdout|present|dropout": 0.5769374315067042,
+   "holdout|hidden|dropout": 0.5733230911718027,
+   "test|present|paired": 0.5392972762376959,
+   "test|hidden|paired": 0.5644076260815152,
+   "holdout|present|paired": 0.5789568337286999,
+   "holdout|hidden|paired": 0.5726613921044815
+  },
+  {
+   "seed": 1,
+   "test|present|dropout": 0.5391079639663211,
+   "test|hidden|dropout": 0.5644727574085728,
+   "holdout|present|dropout": 0.5770697902904494,
+   "holdout|hidden|dropout": 0.5724382638841888,
+   "test|present|paired": 0.5389235937223974,
+   "test|hidden|paired": 0.5641288126373569,
+   "holdout|present|paired": 0.5799552715545877,
+   "holdout|hidden|paired": 0.5718467793762815
+  },
+  {
+   "seed": 2,
+   "test|present|dropout": 0.5393263424282475,
+   "test|hidden|dropout": 0.5644462443790109,
+   "holdout|present|dropout": 0.5806922345434709,
+   "holdout|hidden|dropout": 0.571751288164871,
+   "test|present|paired": 0.5392848340528662,
+   "test|hidden|paired": 0.5642220333138104,
+   "holdout|present|paired": 0.5782832769518642,
+   "holdout|hidden|paired": 0.5720345930304884
+  },
+  {
+   "seed": 3,
+   "test|present|dropout": 0.538890617997379,
+   "test|hidden|dropout": 0.5640116943446882,
+   "holdout|present|dropout": 0.581063368294217,
+   "holdout|hidden|dropout": 0.5714938905304703,
+   "test|present|paired": 0.5390471638906611,
+   "test|hidden|paired": 0.5642098574691157,
+   "holdout|present|paired": 0.5785355000258489,
+   "holdout|hidden|paired": 0.5715840918071013
+  },
+  {
+   "seed": 4,
+   "test|present|dropout": 0.5390398915387163,
+   "test|hidden|dropout": 0.563984256999325,
+   "holdout|present|dropout": 0.5807442618810554,
+   "holdout|hidden|dropout": 0.5709988482284808,
+   "test|present|paired": 0.5391732402355519,
+   "test|hidden|paired": 0.564199443213377,
+   "holdout|present|paired": 0.5773652536662737,
+   "holdout|hidden|paired": 0.571993706683553
+  }
+ ],
+ "summary": {
+  "test|present": {
+   "dropout": 0.5373801207322486,
+   "paired": 0.5373048155394654,
+   "diff_ci": [
+    -7.530519278323088e-05,
+    -0.00041558593739574403,
+    0.00023390411801719178
+   ],
+   "per_seed_diff_mean": -1.6792798904141647e-05,
+   "per_seed_diff_std": 0.0001569170986439859,
+   "paired_wins_seeds": 3
+  },
+  "test|hidden": {
+   "dropout": 0.5636515959839814,
+   "paired": 0.5636260147352906,
+   "diff_ci": [
+    -2.558124869082654e-05,
+    -0.000131905809580315,
+    8.176183880442463e-05
+   ],
+   "per_seed_diff_mean": -9.989843178681568e-06,
+   "per_seed_diff_std": 0.00025721508644027365,
+   "paired_wins_seeds": 2
+  },
+  "holdout|present": {
+   "dropout": 0.57736495902645,
+   "paired": 0.576674768057006,
+   "diff_ci": [
+    -0.0006901909694438963,
+    -0.0028423294042044635,
+    0.001399814043084012
+   ],
+   "per_seed_diff_mean": -0.0006821901177245015,
+   "per_seed_diff_std": 0.002902066584876813,
+   "paired_wins_seeds": 3
+  },
+  "holdout|hidden": {
+   "dropout": 0.5713934543070983,
+   "paired": 0.5713860255020847,
+   "diff_ci": [
+    -7.4288050134760725e-06,
+    -0.0005275259718467519,
+    0.0005298021468585114
+   ],
+   "per_seed_diff_mean": 2.3036204418436233e-05,
+   "per_seed_diff_std": 0.0006824931333052164,
+   "paired_wins_seeds": 2
+  }
+ },
+ "keep_paired": false
+}
