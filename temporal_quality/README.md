@@ -154,3 +154,16 @@ python temporal_quality/explore.py && python temporal_quality/time_of_week.py   
 python late_tournament_games/build_fresh_holdout.py --encoded temporal_quality/cache/unfiltered_all.bin \
    --out-dir ~/projects/KQ_hivemind_data/late_tournament_games_2026
 ```
+
+Quality classifier rebuilt on the refreshed data (2026-12-09, `cache/qc_20261209/`, 13 min):
+
+```
+$K train-quality --unfiltered 'unfiltered_partitioned/gameevents_*0.csv.gz' \
+   --unfiltered-eval 'unfiltered_partitioned/gameevents_*5.csv.gz' --logged-in 'logged_in_games/gameevents_*.csv.gz' \
+   --tournament 'late_tournament_games/late_tournament_game_events.csv.gz' --bags 5 --out-dir temporal_quality/cache/qc_20261209
+```
+
+Validation AUC 0.908 and threshold_99 0.281 (vs 0.924 and 0.456 for the cached pre-refresh model; the validation sets
+differ). On all 1.09M games it agrees with the old model on pass/fail for 97.4% of games (Spearman 0.90). The pass
+sets are about the same size (283K vs 275K) and composition (tournament share 15.1% vs 15.4%). It is not used by the
+experiments above.
