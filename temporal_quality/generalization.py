@@ -46,6 +46,7 @@ ARMS = {
     'qf_old_1y': ('qf_old', 200_000, None, 200_000, None, 365),
     'ctxtow_300k': ('b05tow1', 300_000, None, 300_000),
     'ctx_60k': ('b05', 60_000, None, 60_000),
+    'qfnew_200k': ('qfnew', 200_000, None, 200_000),  # needs --score-csv qfnew=...
     # qfz: old-QF rank order for games in the old QF set, then the rest by own z
     'w_qfz_120k_D60k': ('qfz', 120_000, 60_000, 300_000),
     'w_qfz_176k_D150k': ('qfz', 176_000, 150_000, 400_000),
@@ -86,9 +87,18 @@ def main():
     ap.add_argument('--cutoff', default='2025-07-01')
     ap.add_argument('--extra-eval', nargs='*', default=[], metavar='NAME=BIN',
                     help='extra eval sets from packed .bin files (their games are also excluded from training)')
+    ap.add_argument('--score-csv', nargs='*', default=[], metavar='NAME=CSV',
+                    help='extra selection scores (game_id,quality_score CSV); arms may then use NAME as their score')
+    ap.add_argument('--no-holdout-exclusion', action='store_true',
+                    help='time split only: train on the old late-tournament holdout and its cabinet-days too '
+                         '(the cutoff already separates train from eval)')
     ap.add_argument('--output', default=None)
     args = ap.parse_args()
     tag = 'gen' if args.split == 'days' else f'time{args.cutoff.replace("-", "")}'
+    if args.no_holdout_exclusion:
+        if args.split != 'time':
+            raise SystemExit('--no-holdout-exclusion needs --split time')
+        tag += '_nohold'
     args.output = args.output or os.path.join(HERE, f'results_{"generalization" if tag == "gen" else tag}.json')
 
     df = pd.read_parquet(os.path.join(HERE, 'cache/games_feat.parquet'))
@@ -107,7 +117,10 @@ def main():
         name, path = spec.split('=', 1)
         extra[name] = np.array(sorted(g for g, _ in read_packed_games(os.path.join(ROOT, path))), dtype=np.int64)
     extra_ids = set().union(*map(set, extra.values())) if extra else set()
-    elig = enc & ~df.holdout.to_numpy() & ~bad & ~eval_day & ~df.game_id.isin(extra_ids).to_numpy()
+    if args.no_holdout_exclusion:
+        elig = enc & ~eval_day & ~df.game_id.isin(extra_ids).to_numpy()
+    else:
+        elig = enc & ~df.holdout.to_numpy() & ~bad & ~eval_day & ~df.game_id.isin(extra_ids).to_numpy()
     print(f'train-eligible {elig.sum():,}; held-out-day games {(eval_day & enc & ~df.holdout.to_numpy()).sum():,}')
 
     # ---- eval sets
@@ -134,6 +147,10 @@ def main():
 
     # ---- arms: game ids + weights
     base = selection_scores(df, 5.0, hold)
+    for spec in args.score_csv:
+        name, path = spec.split('=', 1)
+        sc = pd.read_csv(os.path.join(ROOT, path)).drop_duplicates('game_id').set_index('game_id')['quality_score']
+        base[name] = sc.reindex(df.game_id).fillna(-np.inf).to_numpy()
     base['qfz'] = np.where(np.isnan(df.qf_rank.to_numpy()), df.z.to_numpy() - 1e7, -df.qf_rank.to_numpy())
     arms = {}
     age = (pd.Timestamp(args.cutoff) - pd.to_datetime(df.day)).dt.days.to_numpy()
