@@ -38,8 +38,9 @@
   .panel svg { width: 100%; height: auto; display: block; border-radius: 6px; margin-top: auto; }
   .panel image { filter: saturate(0.75) brightness(1.05); image-rendering: pixelated; }
   .hole { outline: none; }
-  .hole circle.mark { stroke: var(--ring); stroke-width: 2; }
-  .hole:hover circle.mark, .hole:focus circle.mark { stroke: #1d1d1f; stroke-width: 3; }
+  .hole circle.mark { stroke: #0b1d3a; stroke-width: 1.5; }
+  .hole circle.mark.na { fill: none; stroke: #ffffff; stroke-width: 1.5; stroke-dasharray: 3 2; }
+  .hole:hover circle.mark, .hole:focus circle.mark { stroke: #ffffff; stroke-width: 3; }
   .hole text { pointer-events: none; font-weight: 700; font-variant-numeric: tabular-nums; }
   .axisnote { display: flex; justify-content: space-between; font-size: 11px; color: var(--ink2); padding: 4px 2px 0; }
   .legend { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--ink2); margin-top: 4px; }
@@ -71,7 +72,7 @@
   <nav class="toc" id="toc"></nav>
   <p class="fine">Slot names: <b>cN</b> is the column counted from the outer edge of the stash, <b>rN</b> the row counted from the top.
   "Last hole" means a team has 11 of 12 slots filled; its wait runs from the 11th fill to the 12th, censored at game end (Kaplan–Meier median).
-  Gray holes marked "n&lt;10" have fewer than 10 last-hole cases, too few to show.</p>
+  Dashed holes marked "n&lt;10" have fewer than 10 last-hole cases, too few to show.</p>
   <div id="maps"></div>
   <p class="fine">Source: <code>berry_slot_analysis/berry_slots.py</code> on <code>quality_filtered/encoded/all_games.bin</code>.
   Preference index = times a drone deposited in the slot ÷ times expected if it chose uniformly among the open slots.</p>
@@ -81,8 +82,10 @@
 <script>
 const DATA = /*__DATA__*/null;
 
-const SEQ = ['#cce3fd', '#9dc8f7', '#6aabf1', '#338ced', '#2370cd', '#1757ac', '#0e3d7e'];
-const DIV_LO = '#257de0', DIV_MID = '#efefef', DIV_HI = '#ec4647';
+// Warm colors on the opposite side of the wheel from the blue berry stash (#144fb1).
+// Validated against that surface: one hue, monotone lightness, every step >= 2.7:1 vs the stash.
+const SEQ = ['#fff5e6', '#ffd093', '#ffa94a', '#f58210'];
+const DIV_LO = '#3fe0c5', DIV_MID = '#f2f2f2', DIV_HI = '#f58210';
 
 const pct = v => (v * 100).toFixed(0) + '%';
 const METRICS = [
@@ -97,7 +100,7 @@ const METRICS = [
   { key: 'mean_fill_rank', label: 'Fill order', fmt: v => v.toFixed(1), kind: 'seqmin',
     desc: 'Average position in the team\'s fill order (1 = first, 12 = last).' },
   { key: 'pref_all', label: 'Drone preference', fmt: v => v.toFixed(1), kind: 'div',
-    desc: 'Picked vs. chance among open slots. Red = preferred, blue = avoided.' },
+    desc: 'Picked vs. chance among open slots. Orange = preferred, aqua = avoided.' },
   { key: 'kick_own_per_1k', label: 'Own-team kick-ins', fmt: v => v.toFixed(0), kind: 'kick',
     desc: 'Kick-ins by the slot owner\'s team, per 1,000 team-games.' },
   { key: 'kick_opp_per_1k', label: 'Opponent kick-ins', fmt: v => v.toFixed(0), kind: 'kick',
@@ -147,7 +150,6 @@ function mix(a, b, t) { const A = hex2rgb(a), B = hex2rgb(b);
   return 'rgb(' + A.map((x, i) => Math.round(x + (B[i] - x) * t)).join(',') + ')'; }
 function ramp(stops, t) { t = Math.max(0, Math.min(1, t)); const n = stops.length - 1, i = Math.min(Math.floor(t * n), n - 1);
   return mix(stops[i], stops[i + 1], t * n - i); }
-function lum(rgb) { const m = rgb.match(/\d+/g).map(Number); return (0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2]) / 255; }
 const valueOf = (metric, s) => (metric.lastOnly && s.last_n < 10) ? null : s[metric.key];
 
 function scaleFor(metric, slots) {
@@ -173,21 +175,20 @@ function panel(mapKey, M, metric) {
   const img = document.createElementNS(NS, 'image'); img.setAttribute('href', M.img);
   img.setAttribute('width', M.w); img.setAttribute('height', M.h); svg.append(img);
   const sc = scaleFor(metric, M.slots);
-  const emptyFill = getComputedStyle(document.body).getPropertyValue('--empty').trim() || '#e9e9ee';
   M.slots.forEach(s => {
     const v = valueOf(metric, s), g = document.createElementNS(NS, 'g');
     g.setAttribute('class', 'hole'); g.setAttribute('tabindex', '0');
     g.setAttribute('aria-label', `${M.name} ${s.label}, ${metric.label}: ${v == null ? 'too few cases' : metric.fmt(v)}`);
-    const fill = v == null ? emptyFill : sc.color(v);
+    const fill = v == null ? 'none' : sc.color(v);
     const hit = document.createElementNS(NS, 'circle');
     hit.setAttribute('cx', s.x); hit.setAttribute('cy', s.y); hit.setAttribute('r', M.r + 5); hit.setAttribute('fill', 'transparent');
-    const c = document.createElementNS(NS, 'circle'); c.setAttribute('class', 'mark');
+    const c = document.createElementNS(NS, 'circle'); c.setAttribute('class', v == null ? 'mark na' : 'mark');
     c.setAttribute('cx', s.x); c.setAttribute('cy', s.y); c.setAttribute('r', M.r); c.setAttribute('fill', fill);
     const t = document.createElementNS(NS, 'text'); t.setAttribute('x', s.x); t.setAttribute('y', s.y);
     t.setAttribute('text-anchor', 'middle'); t.setAttribute('dominant-baseline', 'central');
     const txt = v == null ? 'n<10' : metric.fmt(v);
     t.setAttribute('font-size', Math.min(0.72, 1.9 / Math.max(txt.length, 2)) * M.r);
-    t.setAttribute('fill', v != null && lum(fill) < 0.55 ? '#ffffff' : '#1d1d1f');
+    t.setAttribute('fill', v == null ? '#ffffff' : '#1d1d1f');
     t.textContent = txt;
     g.append(hit, c, t);
     const show = e => showTip(e, M, s, metric, g);
