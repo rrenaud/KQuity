@@ -24,6 +24,9 @@ RES = os.path.join(HERE, 'qf_results')
 MAP_ART = {'map_day': 'Day.png', 'map_night': 'Night.png', 'map_dusk': 'Dusk.png', 'map_twilight': 'twilight.png'}
 NICE = {'map_day': 'Day', 'map_night': 'Night', 'map_dusk': 'Dusk', 'map_twilight': 'Twilight'}
 ORDER = ['map_twilight', 'map_dusk', 'map_night', 'map_day']
+# Widen the crop toward the map center so the picture shows which side faces the middle
+# (Dusk's stash is symmetric; its center barrier at x~960 breaks the symmetry).
+CENTER_EDGE = {'map_dusk': 1015}
 H = 1080  # game y is up; image y is down
 
 
@@ -82,6 +85,8 @@ def main():
         ys = [H - y + oy for _, y in xy]
         pad_x, pad_y = int(1.7 * d), int(1.35 * d)  # margin scales with hole spacing
         box = (max(min(xs) - pad_x, 0), max(min(ys) - pad_y, 0), min(max(xs) + pad_x, 1920), min(max(ys) + pad_y, H))
+        if m in CENTER_EDGE:
+            box = (box[0], box[1], max(box[2], CENTER_EDGE[m]), box[3])
         box = trim_eggs(art, box, max(ys))
         art.crop(box).save(os.path.join(HERE, 'img', f'{m}.png'))
         s = summ[summ['map'] == NICE[m].lower()].iloc[0]
