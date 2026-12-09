@@ -62,10 +62,10 @@ def main() -> None:
                     L=np.concatenate([logit[m], -logit[m]])[:, None], gids=np.concatenate([gids[m], gids[m]]))
 
     tr = aug(is_train)
+    evs = {'test': aug((start >= test_start) & ~is_hold), 'holdout': aug(is_hold)}
     del X
     n = len(tr['y']) // 2  # rows i and i + n are a game state and its swapped copy
     games, inv = np.unique(tr['gids'][:n], return_inverse=True)
-    evs = {'test': aug((start >= test_start) & ~is_hold), 'holdout': aug(is_hold)}
 
     preds: dict[str, dict[str, list[np.ndarray]]] = {}
     seed_rows = []
