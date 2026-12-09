@@ -52,19 +52,17 @@
   .tip .row { display: flex; justify-content: space-between; gap: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .tip .k { color: var(--ink2); }
   .sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
-  .harm-wrap { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
-  .harm-mini { flex: 0 0 auto; display: flex; flex-direction: column; gap: 4px; }
   .harm-plot { flex: 1 1 260px; min-width: 0; }
   g.h, g.kh, .harm-pt { outline: none; }
-  section.has-hl .harm-pt:not(.hl), section.has-hl .harm-mini g.h:not(.hl) { opacity: 0.25; }
+  section.has-hl .harm-pt:not(.hl) { opacity: 0.25; }
   .harm-pt.hl circle { stroke: var(--ink); stroke-width: 2.5px; }
-  g.h.hl > circle:first-of-type { stroke: #ffffff; stroke-width: 3.5px; vector-effect: non-scaling-stroke; }
+  g.h.hl > circle:first-of-type, g.h:focus > circle:first-of-type { stroke: #ffffff; stroke-width: 3.5px; vector-effect: non-scaling-stroke; }
   .kmmap { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
   .kh:focus circle { stroke: #ff9a1f; }
   svg.has-em path.kc { opacity: 0.35; }
   svg.has-em path.kc.em { opacity: 1; stroke-width: 3.2; }
   svg.has-em path.kc.em:not(.on) { stroke: var(--ink) !important; }
-  @media (prefers-reduced-motion: no-preference) { .harm-pt, .harm-mini g.h { transition: opacity 120ms; } }
+  @media (prefers-reduced-motion: no-preference) { .harm-pt { transition: opacity 120ms; } }
   .fine { color: var(--ink2); font-size: 13px; max-width: 90ch; }
   a { color: var(--accent); }
   dl.defs { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 13px; margin: 8px 0 0; }
@@ -204,6 +202,8 @@ const DATA = {"maps":{"map_twilight":{"name":"Twilight","w":332,"h":438,"r":27.3
       .attr('fill', (d) => (has(d, metric) ? col(d[metric]) : 'none'))
       .attr('stroke', (d) => (has(d, metric) ? '#0b1d3a' : '#ffffff')).attr('stroke-width', 1.5 / k)
       .attr('stroke-dasharray', (d) => (has(d, metric) ? null : `${3 / k} ${3 / k}`));
+    g.attr('data-slot', (d) => d.slot).attr('tabindex', 0)
+      .on('pointerenter focus', (ev, d) => ctx.highlight(d.slot)).on('pointerleave blur', () => ctx.highlight(null));
     g.each(function (d) {
       const s = d3.select(this);
       if (!has(d, metric)) {
@@ -233,10 +233,7 @@ const DATA = {"maps":{"map_twilight":{"name":"Twilight","w":332,"h":438,"r":27.3
     const avg = info.last_loss;
     const col = colorScale('excess_loss', all);
     const fillOf = (d) => (d.excess_loss == null ? 'none' : col(d.excess_loss));
-    const highlight = (slot) => {
-      section.classList.toggle('has-hl', slot != null);
-      section.querySelectorAll('[data-slot]').forEach((n) => n.classList.toggle('hl', slot != null && n.getAttribute('data-slot') === String(slot)));
-    };
+    const highlight = ctx.highlight;
     const tip = makeTip(viz);
     const over = (ev, d) => {
       tip.replaceChildren();
@@ -248,21 +245,10 @@ const DATA = {"maps":{"map_twilight":{"name":"Twilight","w":332,"h":438,"r":27.3
       placeTip(viz, tip, ev); highlight(d.slot);
     };
     const out = () => { tip.hidden = true; highlight(null); };
-    const wrap = el('div', 'harm-wrap'), mini = el('div', 'harm-mini'), plot = el('div', 'harm-plot');
-    wrap.append(mini, plot); viz.append(wrap);
+    const plot = el('div', 'harm-plot'); viz.append(plot);
     const full = viz.clientWidth;
-    const mapW = Math.min(full >= 560 ? 170 : 150, full * (full >= 560 ? 0.3 : 0.5));
-    mini.style.width = mapW + 'px';
-    const { svg: ms, k: mk } = stashSvg(ctx, mapW);
-    ms.attr('aria-label', `${info.name} stash, holes colored by extra losses per 100 last-hole situations`);
-    const mh = ms.selectAll('g.h').data(all).join('g').attr('class', 'h').attr('data-slot', (d) => d.slot).attr('tabindex', 0);
-    mh.append('circle').attr('cx', (d) => d.x).attr('cy', (d) => d.y).attr('r', info.r).attr('fill', fillOf)
-      .attr('stroke', (d) => (d.excess_loss == null ? '#ffffff' : '#0b1d3a')).attr('stroke-width', 1.5 / mk)
-      .attr('stroke-dasharray', (d) => (d.excess_loss == null ? '3 3' : null));
-    mh.on('pointerenter focus', (ev, d) => highlight(d.slot)).on('pointerleave blur', () => highlight(null));
-    mini.append(ms.node(), el('p', 'legend', 'Orange costs games, aqua saves them. Point at a hole or a dot to find its partner.'));
-    const W = plot.clientWidth || full, H = Math.max(300, Math.min(420, W * 0.75));
-    const m = { l: 58, r: 16, t: 12, b: 36 };
+    const W = plot.clientWidth || full, H = Math.max(280, Math.min(420, W * 0.85));
+    const m = { l: 52, r: 12, t: 12, b: 36 };
     const svg = d3.select(plot).append('svg').attr('width', W).attr('height', H).attr('role', 'img')
       .attr('aria-label', `${info.name}: loss rate against how often each hole is last, with 95% intervals`);
     const x = d3.scaleLog().domain([d3.min(rows, (d) => d.last_share_lo) * 0.8, d3.max(rows, (d) => d.last_share_hi) * 1.25]).range([m.l, W - m.r]);
@@ -290,15 +276,16 @@ const DATA = {"maps":{"map_twilight":{"name":"Twilight","w":332,"h":438,"r":27.3
     svg.append('text').attr('class', 'sm').attr('x', m.l + 4).attr('y', y(avg) - 4).text('map average ' + d3.format('.0%')(avg));
     const pts = svg.append('g').selectAll('g').data(rows).join('g').attr('class', 'harm-pt').attr('data-slot', (d) => d.slot).attr('tabindex', 0);
     const cap = 4;
-    pts.append('path').attr('fill', 'none').attr('stroke', 'var(--ink2)').attr('stroke-width', 1.4)
-      .attr('d', (d) => {
-        const x0 = x(d.last_share_lo), x1 = x(d.last_share_hi), yc = y(d.last_loss);
-        const y0 = y(d.last_loss_lo), y1 = y(d.last_loss_hi), xc = x(d.last_share);
-        return `M${x0},${yc}H${x1}M${x0},${yc - cap}V${yc + cap}M${x1},${yc - cap}V${yc + cap}` +
-               `M${xc},${y0}V${y1}M${xc - cap},${y0}H${xc + cap}M${xc - cap},${y1}H${xc + cap}`;
-      });
-    pts.append('circle').attr('cx', (d) => x(d.last_share)).attr('cy', (d) => y(d.last_loss)).attr('r', 5)
+    const bars = (d) => {
+      const x0 = x(d.last_share_lo), x1 = x(d.last_share_hi), yc = y(d.last_loss);
+      const y0 = y(d.last_loss_lo), y1 = y(d.last_loss_hi), xc = x(d.last_share);
+      return `M${x0},${yc}H${x1}M${x0},${yc - cap}V${yc + cap}M${x1},${yc - cap}V${yc + cap}` +
+             `M${xc},${y0}V${y1}M${xc - cap},${y0}H${xc + cap}M${xc - cap},${y1}H${xc + cap}`;
+    };
+    pts.append('circle').attr('cx', (d) => x(d.last_share)).attr('cy', (d) => y(d.last_loss)).attr('r', 6)
       .attr('fill', fillOf).attr('stroke', '#0b1d3a').attr('stroke-width', 1);
+    pts.append('path').attr('d', bars).attr('fill', 'none').attr('stroke', 'var(--surface)').attr('stroke-width', 3.2).attr('stroke-linecap', 'round');
+    pts.append('path').attr('d', bars).attr('fill', 'none').attr('stroke', 'var(--ink)').attr('stroke-width', 1.3);
     pts.on('pointerenter pointermove', over).on('pointerleave blur', out).on('focus', (ev, d) => highlight(d.slot));
   }
 
@@ -388,6 +375,10 @@ const DATA = {"maps":{"map_twilight":{"name":"Twilight","w":332,"h":438,"r":27.3
     const rows = DATA.slots.filter((r) => r.map === mapKey).map((r) => ({ ...r, x: geo.get(r.slot).x, y: geo.get(r.slot).y }));
     const ctx = { info: { ...unc, name: G.name, w: G.w, h: G.h, r: G.r, img: G.img }, rows, km: DATA.km.filter((r) => r.map === mapKey) };
     const sec = el('section', 'map'); sec.id = G.name.toLowerCase();
+    ctx.highlight = (slot) => {
+      sec.classList.toggle('has-hl', slot != null);
+      sec.querySelectorAll('[data-slot]').forEach((n) => n.classList.toggle('hl', slot != null && n.getAttribute('data-slot') === String(slot)));
+    };
     sec.append(el('h2', null, G.name));
     const tiles = el('div', 'tiles');
     const p0 = d3.format('.0%');
@@ -398,13 +389,16 @@ const DATA = {"maps":{"map_twilight":{"name":"Twilight","w":332,"h":438,"r":27.3
       .forEach(([v, k]) => { const d = el('div', 'tile'); d.append(el('div', 'v', v), el('div', 'k', k)); tiles.append(d); });
     sec.append(tiles);
     const ul = el('ul', 'notes'); (NOTES[mapKey] || []).forEach((n) => ul.append(el('li', null, n))); sec.append(ul);
-    const g2 = el('div', 'grid2');
-    const e = panel('Which holes cost games', 'Each hole by how often it is the last one open (log scale) and the loss rate then, with 95% intervals both ways. Dotted curves mark equal extra losses per 100 last-hole situations.');
+    const e = panel('Loss rate against how often it’s last', 'The two maps to the left as one chart: each dot is a hole, with 95% intervals both ways. Dot color is extra losses (orange costs games); dotted curves mark equal extra losses per 100 last-hole situations. Point at a dot or a hole to find its partner.');
     const f = panel('How long the last hole stays open', 'Share of last-hole situations still open after t seconds (Kaplan–Meier; games that end first count as still open), with 95% bands.');
-    g2.append(e.p, f.p);
     const grid = el('div', 'grid');
-    const maps = PANELS.map((k) => { const q = panel(M[k].label, M[k].desc); grid.append(q.p); return [k, q.viz]; });
-    sec.append(grid, g2);
+    const maps = [];
+    PANELS.forEach((k) => {
+      const q = panel(M[k].label, M[k].desc); grid.append(q.p); maps.push([k, q.viz]);
+      if (k === 'last_share') grid.append(e.p);
+      if (k === 'km_median_s') grid.append(f.p);
+    });
+    sec.append(grid);
     const pick = new Set();
     draws.push(() => {
       maps.forEach(([k, viz]) => intervalMap(ctx, k, viz));
