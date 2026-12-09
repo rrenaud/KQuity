@@ -131,7 +131,7 @@ const DATA = /*__DATA__*/null;
     fill_rank: { label: 'Fill order', short: 'Avg fill order', f: d3.format('.1f'), s: d3.format('.1f'), kind: 'seq',
       desc: 'Average position in the team’s fill order (1 = first, 12 = last).' },
     kick_all: { label: 'Kick-ins', short: 'Kick-ins / 1k', f: d3.format('.0f'), s: d3.format('.0f'), kind: 'seq',
-      desc: 'Berries kicked into the hole, by either team, per 1,000 team-games. Who does the kicking is covered after Dusk.' },
+      desc: 'Berries kicked into the hole, by either team, per 1,000 team-games. Rates by team are in the section after Dusk.' },
     kick_own_share: { label: 'Own team’s share of kick-ins', short: 'Own share', f: d3.format('.0%'), s: pc, kind: 'div', ref: (i) => i.kick_own_share, minSpan: 0.1,
       desc: 'Share of the hole’s kick-ins made by the team that owns it. Orange = more own-team than the map as a whole, aqua = more opponent; full color would be 10 points off.' },
   };
@@ -388,10 +388,10 @@ const DATA = /*__DATA__*/null;
              km: DATA.km.filter((r) => r.map === mapKey), highlight: () => {} };
   }
 
-  // ours vs theirs: who kicks berries into a stash
-  function oursTheirs() {
-    const sec = el('section', 'map'); sec.id = 'ours-vs-theirs';
-    sec.append(el('h2', null, 'Ours vs theirs: who kicks berries in?'));
+  // berry kick-in rates by team
+  function kickinsByTeam() {
+    const sec = el('section', 'map'); sec.id = 'kickins-by-team';
+    sec.append(el('h2', null, 'Berry kick-in rates by team'));
     sec.append(el('p', 'lede', 'A berry kicked into a stash counts for the stash’s owner, whoever kicked it. The holes that get kicked into are the same for both teams: the map’s shape decides where kicked berries land, not who is kicking. The kick-in maps above therefore combine both teams.'));
     const tw = el('div', 'tablewrap'), tbl = el('table', 'data');
     const hd = el('tr');
@@ -479,8 +479,8 @@ const DATA = /*__DATA__*/null;
   const link = (text, href) => { const a = el('a', null, text); a.href = href; return a; };
   Object.keys(DATA.maps).forEach((k, i) => {
     if (k === 'map_night') {
-      root.append(oursTheirs(), completeness());
-      toc.append(' · ', link('Ours vs theirs', '#ours-vs-theirs'), ' · ');
+      root.append(kickinsByTeam(), completeness());
+      toc.append(' · ', link('Kick-ins by team', '#kickins-by-team'), ' · ');
       const sm = el('span', 'quiet'); sm.append('for completeness: '); toc.append(sm);
     } else if (i) toc.append(' · ');
     toc.append(link(DATA.maps[k].name, '#' + DATA.maps[k].name.toLowerCase()));
@@ -488,7 +488,7 @@ const DATA = /*__DATA__*/null;
   Object.keys(DATA.maps).forEach((k) => {
     const sec = section(k);
     if (k === 'map_night' || k === 'map_day') sec.classList.add('minor');
-    root.insertBefore(sec, k === 'map_twilight' || k === 'map_dusk' ? document.getElementById('ours-vs-theirs') : null);
+    root.insertBefore(sec, k === 'map_twilight' || k === 'map_dusk' ? document.getElementById('kickins-by-team') : null);
   });
   const drawAll = () => draws.forEach((f) => f());
   drawAll();
