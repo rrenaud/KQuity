@@ -29,3 +29,4 @@ kq-rs/target/
 quality_filtered/encoded
 # In-progress ablation output (final results are force-added)
 /scene_ablation/results_*.json
+berry_slot_analysis/difficulty_feature_results.json
