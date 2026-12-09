@@ -2,7 +2,7 @@
 
 [Data](#data) · [Slot naming](#slot-naming) · [Map-level summary](#map-level-summary) · [Dusk](#dusk) · [Twilight](#twilight) · [Kick-ins: own team vs opponents](#kick-ins-own-team-vs-opponents) · [Do skilled drones choose differently?](#do-skilled-drones-choose-differently) · [A difficulty-adjusted berry count for win probability](#a-difficulty-adjusted-berry-count-for-win-probability) · [Reproducing](#reproducing)
 
-**Interactive version:** [slot map with a map dropdown](berry_slots.html).
+**Interactive version:** [every metric for every map on one page](berry_slots.html).
 
 Script: [`berry_slots.py`](berry_slots.py). Outputs: [`qf_results/`](qf_results/), with per-slot CSVs for all four maps, the map summary, every last-hole event, and one figure per map.
 

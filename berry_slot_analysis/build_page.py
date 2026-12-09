@@ -23,7 +23,7 @@ import berry_slots as bs
 RES = os.path.join(HERE, 'qf_results')
 MAP_ART = {'map_day': 'Day.png', 'map_night': 'Night.png', 'map_dusk': 'Dusk.png', 'map_twilight': 'twilight.png'}
 NICE = {'map_day': 'Day', 'map_night': 'Night', 'map_dusk': 'Dusk', 'map_twilight': 'Twilight'}
-ORDER = ['map_twilight', 'map_dusk', 'map_day', 'map_night']
+ORDER = ['map_twilight', 'map_dusk', 'map_night', 'map_day']
 H = 1080  # game y is up; image y is down
 
 
@@ -80,7 +80,7 @@ def main():
         print(m, 'art offset', ox, oy)
         xs = [x + ox for x, _ in xy]
         ys = [H - y + oy for _, y in xy]
-        pad_x, pad_y = 110, 80
+        pad_x, pad_y = int(1.7 * d), int(1.35 * d)  # margin scales with hole spacing
         box = (max(min(xs) - pad_x, 0), max(min(ys) - pad_y, 0), min(max(xs) + pad_x, 1920), min(max(ys) + pad_y, H))
         box = trim_eggs(art, box, max(ys))
         art.crop(box).save(os.path.join(HERE, 'img', f'{m}.png'))
