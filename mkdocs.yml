@@ -63,6 +63,7 @@ nav:
   - Queen-death Heatmap: death_heatmap_analysis/report.html
   - Break-even Combat Value: combat_value/break_even_vdecomp.html
   - Lockout Analysis: lockout_analysis/writeup.md
+  - Scene Ablation: scene_ablation/writeup.html
   - Curated Game Subsets:
     - Logged-In Games: logged_in_games/README.md
     - Quality Filtered: quality_filtered/README.md

@@ -1,0 +1,684 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which scenes' games make tournament predictions better? — KQuity</title>
+<style>
+:root { color-scheme:light dark;
+  --plane:#f9f9f7; --surface:#fcfcfb; --ink:#0b0b0b; --ink2:#52514e; --mut:#898781;
+  --line:#e1e0d9; --axis:#9a998f; --ring:rgba(11,11,11,.10);
+  --up:#0ca30c; --down:#d03b3b; --noise:#a9a8a0; }
+@media (prefers-color-scheme: dark) { :root {
+  --plane:#0d0d0d; --surface:#1a1a19; --ink:#fff; --ink2:#c3c2b7; --mut:#898781;
+  --line:#2c2c2a; --axis:#6a6964; --ring:rgba(255,255,255,.10);
+  --up:#2fbf2f; --down:#e06767; --noise:#5f5e59; } }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--plane); color:var(--ink);
+  font-family:system-ui,-apple-system,"Segoe UI",sans-serif; line-height:1.55; }
+.wrap { max-width:860px; margin:0 auto; padding:40px 22px 80px; }
+h1 { font-size:28px; margin:0 0 8px; letter-spacing:-.01em; line-height:1.2; }
+h2 { font-size:20px; margin:48px 0 6px; letter-spacing:-.01em; }
+h3 { font-size:15px; margin:22px 0 2px; color:var(--ink2); }
+p, li { max-width:72ch; }
+.lede { color:var(--ink2); font-size:17px; }
+.toc { font-size:14px; color:var(--mut); margin:18px 0 0; }
+.toc a { color:var(--ink2); }
+.box { background:var(--surface); border:1px solid var(--ring); border-radius:12px; padding:14px 18px; margin:20px 0; }
+.box h3 { margin-top:0; color:var(--ink); }
+.panel { background:var(--surface); border:1px solid var(--ring); border-radius:12px; padding:12px 14px 6px; margin:14px 0; }
+.chart { width:100%; height:auto; display:block; font-size:12px; }
+.chart .grid { stroke:var(--line); } .chart .zero { stroke:var(--axis); stroke-width:1.4; }
+.chart .tick { fill:var(--mut); font-size:11px; } .chart .cap { fill:var(--ink2); font-size:12px; }
+.chart .lab { fill:var(--ink); font-size:13px; font-weight:600; }
+.chart .sublab { fill:var(--mut); font-size:10.5px; }
+.chart .val { fill:var(--ink2); font-size:12px; font-variant-numeric:tabular-nums; }
+.chart .err { stroke:var(--ink); stroke-width:1.3; opacity:.55; }
+.chart .dot { fill:var(--ink); opacity:.55; }
+.chart .typ { stroke:var(--ink); stroke-width:2; stroke-dasharray:3 2; opacity:.7; }
+.legend { font-size:12.5px; color:var(--ink2); display:flex; gap:18px; flex-wrap:wrap; margin:4px 0 8px; }
+.sw { display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:-1px; margin-right:5px; }
+.up { color:var(--up); font-weight:600; } .down { color:var(--down); font-weight:600; }
+table { border-collapse:collapse; font-size:12.5px; width:100%; font-variant-numeric:tabular-nums; }
+th, td { padding:5px 7px; border-bottom:1px solid var(--line); text-align:right; white-space:nowrap; }
+th:first-child, td:first-child { text-align:left; }
+th { color:var(--ink2); font-weight:600; font-size:11.5px; vertical-align:bottom; white-space:normal; }
+.scroll { overflow-x:auto; }
+details { margin-top:16px; } summary { cursor:pointer; font-weight:600; }
+code { font-size:12.5px; background:var(--surface); border:1px solid var(--ring); border-radius:4px; padding:0 4px; }
+.meta { color:var(--mut); font-size:13px; margin-top:40px; }
+</style></head><body><div class="wrap">
+
+<h1>Which scenes' games make tournament predictions better?</h1>
+<p class="lede">KQuity's win-probability model learns from about 181,789 games from scenes all over.
+We retrained it with one scene's games removed at a time and checked how well it predicted
+693 real tournament games. Most scenes' games help, or don't matter much. Chicago's and
+San Francisco's help most. <b>FPKQL is the one scene whose games made tournament predictions worse.</b></p>
+
+<p class="toc"><a href="#how-to-read">How to read this</a> · <a href="#by-scene">Scene by scene</a> ·
+<a href="#fpkql">What's going on with FPKQL?</a> · <a href="#cabinets">FPKQL cabinet by cabinet</a> ·
+<a href="#quality">Is it game quality?</a> · <a href="#what-next">What to do about it</a> ·
+<a href="#all-scenes">All scenes table</a> · <a href="#method">For the technically curious</a></p>
+
+<div class="box" id="how-to-read">
+<h3>How to read the numbers</h3>
+<p>Every number on this page answers one question: <b>how much better do a scene's games make the model's
+tournament predictions?</b></p>
+<ul>
+<li><span class="up">+ green</span>: keeping these games makes predictions <b>better</b>. Removing them hurts.</li>
+<li><span class="down">− red</span>: keeping these games makes predictions <b>worse</b>. Removing them helps.</li>
+<li><span style="color:var(--noise);font-weight:600">gray</span>: too close to zero to tell apart from luck.</li>
+</ul>
+<p>The percent is the change in prediction error (log loss) on the tournament games. These effects are small:
+the biggest is about a tenth of a percent. That's expected. Removing a few thousand games out of
+181,789 barely changes a model. What matters is which way they point and whether the direction holds
+up when we repeat the experiment.</p>
+<p><b>The "typical games" yardstick.</b> Throwing away <i>any</i> games costs the model a little, because it
+has less to learn from. So we also removed the same number of randomly chosen games. A scene whose bar lands
+right on that yardstick is about as useful as typical games. A bar far to the right is more useful than
+typical. A bar to the left of zero is worse than having nothing.</p>
+</div>
+
+<h2 id="by-scene">Scene by scene</h2>
+<p>Each bar is a scene's effect, averaged over repeated runs. Dots are the individual runs. The dashed tick is what
+removing the same number of random games would cost, i.e. what "typical games" are worth. The whisker is the
+uncertainty in the average.</p>
+<div class="legend"><span><span class="sw" style="background:var(--up)"></span>clearly better</span>
+<span><span class="sw" style="background:var(--down)"></span>clearly worse</span>
+<span><span class="sw" style="background:var(--noise)"></span>within noise</span>
+<span>┆ typical games of the same count</span></div>
+<div class="panel"><svg viewBox="0 0 760 604" role="img" class="chart">
+<line class="grid" x1="170.0" x2="170.0" y1="28" y2="578"/>
+<text class="tick" x="170.0" y="594" text-anchor="middle">-0.15%</text>
+<line class="grid" x1="244.3" x2="244.3" y1="28" y2="578"/>
+<text class="tick" x="244.3" y="594" text-anchor="middle">-0.10%</text>
+<line class="grid" x1="318.6" x2="318.6" y1="28" y2="578"/>
+<text class="tick" x="318.6" y="594" text-anchor="middle">-0.05%</text>
+<line class="zero" x1="392.9" x2="392.9" y1="28" y2="578"/>
+<text class="tick" x="392.9" y="594" text-anchor="middle">+0.00%</text>
+<line class="grid" x1="467.1" x2="467.1" y1="28" y2="578"/>
+<text class="tick" x="467.1" y="594" text-anchor="middle">+0.05%</text>
+<line class="grid" x1="541.4" x2="541.4" y1="28" y2="578"/>
+<text class="tick" x="541.4" y="594" text-anchor="middle">+0.10%</text>
+<line class="grid" x1="615.7" x2="615.7" y1="28" y2="578"/>
+<text class="tick" x="615.7" y="594" text-anchor="middle">+0.15%</text>
+<line class="grid" x1="690.0" x2="690.0" y1="28" y2="578"/>
+<text class="tick" x="690.0" y="594" text-anchor="middle">+0.20%</text>
+<text class="cap" x="170" y="16">◀ games make predictions worse</text>
+<text class="cap" x="690" y="16" text-anchor="end">games make predictions better ▶</text>
+<text class="lab" x="160" y="49" text-anchor="end">San Francisco</text>
+<text class="sublab" x="160" y="60" text-anchor="end">20,991 games · 5 runs</text>
+<rect x="392.9" y="39" width="183.5" height="16" rx="3" fill="var(--up)" opacity="0.85"><title>San Francisco: +0.123% ± 0.034</title></rect>
+<line class="err" x1="525.2" x2="627.5" y1="47" y2="47"/>
+<circle class="dot" cx="652.1" cy="47" r="2.6"/>
+<circle class="dot" cx="505.9" cy="47" r="2.6"/>
+<circle class="dot" cx="440.5" cy="47" r="2.6"/>
+<circle class="dot" cx="690.0" cy="47" r="2.6"/>
+<circle class="dot" cx="555.7" cy="47" r="2.6"/>
+<line class="typ" x1="464.5" x2="464.5" y1="36" y2="58"/>
+<text class="val" x="698" y="51">+0.12%</text>
+<text class="lab" x="160" y="79" text-anchor="end">Chicago</text>
+<text class="sublab" x="160" y="90" text-anchor="end">13,748 games · 5 runs</text>
+<rect x="392.9" y="69" width="166.0" height="16" rx="3" fill="var(--up)" opacity="0.85"><title>Chicago: +0.112% ± 0.030</title></rect>
+<line class="err" x1="513.9" x2="603.7" y1="77" y2="77"/>
+<circle class="dot" cx="512.9" cy="77" r="2.6"/>
+<circle class="dot" cx="550.2" cy="77" r="2.6"/>
+<circle class="dot" cx="478.3" cy="77" r="2.6"/>
+<circle class="dot" cx="690.0" cy="77" r="2.6"/>
+<circle class="dot" cx="519.7" cy="77" r="2.6"/>
+<line class="typ" x1="422.0" x2="422.0" y1="66" y2="88"/>
+<text class="val" x="698" y="81">+0.11%</text>
+<text class="lab" x="160" y="109" text-anchor="end">Portland</text>
+<text class="sublab" x="160" y="120" text-anchor="end">25,702 games · 5 runs</text>
+<rect x="392.9" y="99" width="82.0" height="16" rx="3" fill="var(--up)" opacity="0.85"><title>Portland: +0.055% ± 0.022</title></rect>
+<line class="err" x1="441.9" x2="507.9" y1="107" y2="107"/>
+<circle class="dot" cx="493.7" cy="107" r="2.6"/>
+<circle class="dot" cx="507.7" cy="107" r="2.6"/>
+<circle class="dot" cx="433.0" cy="107" r="2.6"/>
+<circle class="dot" cx="566.1" cy="107" r="2.6"/>
+<circle class="dot" cx="374.3" cy="107" r="2.6"/>
+<line class="typ" x1="476.5" x2="476.5" y1="96" y2="118"/>
+<text class="val" x="698" y="111">+0.06%</text>
+<text class="lab" x="160" y="139" text-anchor="end">Madison</text>
+<text class="sublab" x="160" y="150" text-anchor="end">1,219 games · 3 runs</text>
+<rect x="392.9" y="129" width="58.7" height="16" rx="3" fill="var(--up)" opacity="0.85"><title>Madison: +0.040% ± 0.006</title></rect>
+<line class="err" x1="441.9" x2="461.2" y1="137" y2="137"/>
+<circle class="dot" cx="469.2" cy="137" r="2.6"/>
+<circle class="dot" cx="435.8" cy="137" r="2.6"/>
+<circle class="dot" cx="449.8" cy="137" r="2.6"/>
+<line class="typ" x1="438.2" x2="438.2" y1="126" y2="148"/>
+<text class="val" x="698" y="141">+0.04%</text>
+<text class="lab" x="160" y="169" text-anchor="end">Seattle</text>
+<text class="sublab" x="160" y="180" text-anchor="end">6,121 games · 3 runs</text>
+<rect x="392.9" y="159" width="45.9" height="16" rx="3" fill="var(--noise)" opacity="0.85"><title>Seattle: +0.031% ± 0.045</title></rect>
+<line class="err" x1="372.5" x2="505.0" y1="167" y2="167"/>
+<circle class="dot" cx="540.2" cy="167" r="2.6"/>
+<circle class="dot" cx="314.0" cy="167" r="2.6"/>
+<circle class="dot" cx="462.4" cy="167" r="2.6"/>
+<line class="typ" x1="433.0" x2="433.0" y1="156" y2="178"/>
+<text class="val" x="698" y="171">+0.03%</text>
+<text class="lab" x="160" y="199" text-anchor="end">Indianapolis</text>
+<text class="sublab" x="160" y="210" text-anchor="end">2,058 games · 3 runs</text>
+<rect x="392.9" y="189" width="35.4" height="16" rx="3" fill="var(--noise)" opacity="0.85"><title>Indianapolis: +0.024% ± 0.055</title></rect>
+<line class="err" x1="346.4" x2="510.1" y1="197" y2="197"/>
+<circle class="dot" cx="576.0" cy="197" r="2.6"/>
+<circle class="dot" cx="294.2" cy="197" r="2.6"/>
+<circle class="dot" cx="414.4" cy="197" r="2.6"/>
+<line class="typ" x1="459.1" x2="459.1" y1="186" y2="208"/>
+<text class="val" x="698" y="201">+0.02%</text>
+<text class="lab" x="160" y="229" text-anchor="end">Baltimore</text>
+<text class="sublab" x="160" y="240" text-anchor="end">9,039 games · 3 runs</text>
+<rect x="392.9" y="219" width="34.9" height="16" rx="3" fill="var(--noise)" opacity="0.85"><title>Baltimore: +0.024% ± 0.076</title></rect>
+<line class="err" x1="315.0" x2="540.5" y1="227" y2="227"/>
+<circle class="dot" cx="629.1" cy="227" r="2.6"/>
+<circle class="dot" cx="238.6" cy="227" r="2.6"/>
+<circle class="dot" cx="415.1" cy="227" r="2.6"/>
+<line class="typ" x1="416.2" x2="416.2" y1="216" y2="238"/>
+<text class="val" x="698" y="231">+0.02%</text>
+<text class="lab" x="160" y="259" text-anchor="end">Salt Lake City</text>
+<text class="sublab" x="160" y="270" text-anchor="end">7,717 games · 3 runs</text>
+<rect x="392.9" y="249" width="33.9" height="16" rx="3" fill="var(--noise)" opacity="0.85"><title>Salt Lake City: +0.023% ± 0.038</title></rect>
+<line class="err" x1="370.9" x2="482.6" y1="257" y2="257"/>
+<circle class="dot" cx="527.9" cy="257" r="2.6"/>
+<circle class="dot" cx="417.5" cy="257" r="2.6"/>
+<circle class="dot" cx="334.6" cy="257" r="2.6"/>
+<line class="typ" x1="423.8" x2="423.8" y1="246" y2="268"/>
+<text class="val" x="698" y="261">+0.02%</text>
+<text class="lab" x="160" y="289" text-anchor="end">Cincinnati</text>
+<text class="sublab" x="160" y="300" text-anchor="end">1,482 games · 3 runs</text>
+<rect x="392.9" y="279" width="32.5" height="16" rx="3" fill="var(--noise)" opacity="0.85"><title>Cincinnati: +0.022% ± 0.037</title></rect>
+<line class="err" x1="370.6" x2="480.2" y1="287" y2="287"/>
+<circle class="dot" cx="532.8" cy="287" r="2.6"/>
+<circle class="dot" cx="389.0" cy="287" r="2.6"/>
+<circle class="dot" cx="354.1" cy="287" r="2.6"/>
+<line class="typ" x1="448.1" x2="448.1" y1="276" y2="298"/>
+<text class="val" x="698" y="291">+0.02%</text>
+<text class="lab" x="160" y="319" text-anchor="end">South Florida</text>
+<text class="sublab" x="160" y="330" text-anchor="end">8,719 games · 3 runs</text>
+<rect x="392.9" y="309" width="24.1" height="16" rx="3" fill="var(--noise)" opacity="0.85"><title>South Florida: +0.016% ± 0.014</title></rect>
+<line class="err" x1="396.0" x2="437.9" y1="317" y2="317"/>
+<circle class="dot" cx="445.6" cy="317" r="2.6"/>
+<circle class="dot" cx="376.4" cy="317" r="2.6"/>
+<circle class="dot" cx="429.3" cy="317" r="2.6"/>
+<line class="typ" x1="418.0" x2="418.0" y1="306" y2="328"/>
+<text class="val" x="698" y="321">+0.02%</text>
+<text class="lab" x="160" y="349" text-anchor="end">Jacksonville</text>
+<text class="sublab" x="160" y="360" text-anchor="end">6,378 games · 3 runs</text>
+<rect x="392.9" y="339" width="4.8" height="16" rx="3" fill="var(--noise)" opacity="0.85"><title>Jacksonville: +0.003% ± 0.048</title></rect>
+<line class="err" x1="325.7" x2="469.5" y1="347" y2="347"/>
+<circle class="dot" cx="513.2" cy="347" r="2.6"/>
+<circle class="dot" cx="413.5" cy="347" r="2.6"/>
+<circle class="dot" cx="265.7" cy="347" r="2.6"/>
+<line class="typ" x1="431.3" x2="431.3" y1="336" y2="358"/>
+<text class="val" x="698" y="351">+0.00%</text>
+<text class="lab" x="160" y="379" text-anchor="end">BumbleBear</text>
+<text class="sublab" x="160" y="390" text-anchor="end">1,951 games · 3 runs</text>
+<rect x="392.9" y="369" width="2.7" height="16" rx="3" fill="var(--noise)" opacity="0.85"><title>BumbleBear: +0.002% ± 0.050</title></rect>
+<line class="err" x1="321.1" x2="470.0" y1="377" y2="377"/>
+<circle class="dot" cx="520.0" cy="377" r="2.6"/>
+<circle class="dot" cx="403.6" cy="377" r="2.6"/>
+<circle class="dot" cx="262.6" cy="377" r="2.6"/>
+<line class="typ" x1="459.7" x2="459.7" y1="366" y2="388"/>
+<text class="val" x="698" y="381">+0.00%</text>
+<text class="lab" x="160" y="409" text-anchor="end">Minneapolis</text>
+<text class="sublab" x="160" y="420" text-anchor="end">15,084 games · 3 runs</text>
+<rect x="381.6" y="399" width="11.3" height="16" rx="3" fill="var(--noise)" opacity="0.85"><title>Minneapolis: -0.008% ± 0.036</title></rect>
+<line class="err" x1="327.3" x2="435.8" y1="407" y2="407"/>
+<circle class="dot" cx="488.8" cy="407" r="2.6"/>
+<circle class="dot" cx="314.3" cy="407" r="2.6"/>
+<circle class="dot" cx="341.5" cy="407" r="2.6"/>
+<line class="typ" x1="429.9" x2="429.9" y1="396" y2="418"/>
+<text class="val" x="698" y="411">-0.01%</text>
+<text class="lab" x="160" y="439" text-anchor="end">Columbus</text>
+<text class="sublab" x="160" y="450" text-anchor="end">2,511 games · 3 runs</text>
+<rect x="379.5" y="429" width="13.4" height="16" rx="3" fill="var(--noise)" opacity="0.85"><title>Columbus: -0.009% ± 0.050</title></rect>
+<line class="err" x1="305.3" x2="453.6" y1="437" y2="437"/>
+<circle class="dot" cx="516.9" cy="437" r="2.6"/>
+<circle class="dot" cx="262.3" cy="437" r="2.6"/>
+<circle class="dot" cx="359.6" cy="437" r="2.6"/>
+<line class="typ" x1="456.0" x2="456.0" y1="426" y2="448"/>
+<text class="val" x="698" y="441">-0.01%</text>
+<text class="lab" x="160" y="469" text-anchor="end">New York</text>
+<text class="sublab" x="160" y="480" text-anchor="end">21,131 games · 3 runs</text>
+<rect x="372.9" y="459" width="19.9" height="16" rx="3" fill="var(--noise)" opacity="0.85"><title>New York: -0.013% ± 0.061</title></rect>
+<line class="err" x1="282.0" x2="463.9" y1="467" y2="467"/>
+<circle class="dot" cx="449.5" cy="467" r="2.6"/>
+<circle class="dot" cx="477.5" cy="467" r="2.6"/>
+<circle class="dot" cx="191.5" cy="467" r="2.6"/>
+<line class="typ" x1="465.2" x2="465.2" y1="456" y2="478"/>
+<text class="val" x="698" y="471">-0.01%</text>
+<text class="lab" x="160" y="499" text-anchor="end">Dallas</text>
+<text class="sublab" x="160" y="510" text-anchor="end">6,174 games · 3 runs</text>
+<rect x="362.7" y="489" width="30.2" height="16" rx="3" fill="var(--noise)" opacity="0.85"><title>Dallas: -0.020% ± 0.020</title></rect>
+<line class="err" x1="333.1" x2="392.3" y1="497" y2="497"/>
+<circle class="dot" cx="422.3" cy="497" r="2.6"/>
+<circle class="dot" cx="333.3" cy="497" r="2.6"/>
+<circle class="dot" cx="332.8" cy="497" r="2.6"/>
+<line class="typ" x1="432.4" x2="432.4" y1="486" y2="508"/>
+<text class="val" x="698" y="501">-0.02%</text>
+<text class="lab" x="160" y="529" text-anchor="end">Chattanooga</text>
+<text class="sublab" x="160" y="540" text-anchor="end">2,080 games · 3 runs</text>
+<rect x="343.8" y="519" width="49.0" height="16" rx="3" fill="var(--noise)" opacity="0.85"><title>Chattanooga: -0.033% ± 0.036</title></rect>
+<line class="err" x1="290.6" x2="397.0" y1="527" y2="527"/>
+<circle class="dot" cx="411.7" cy="527" r="2.6"/>
+<circle class="dot" cx="381.3" cy="527" r="2.6"/>
+<circle class="dot" cx="238.6" cy="527" r="2.6"/>
+<line class="typ" x1="459.0" x2="459.0" y1="516" y2="538"/>
+<text class="val" x="698" y="531">-0.03%</text>
+<text class="lab" x="160" y="559" text-anchor="end">FPKQL</text>
+<text class="sublab" x="160" y="570" text-anchor="end">27,329 games · 5 runs</text>
+<rect x="278.3" y="549" width="114.5" height="16" rx="3" fill="var(--down)" opacity="0.85"><title>FPKQL: -0.077% ± 0.013</title></rect>
+<line class="err" x1="258.7" x2="297.9" y1="557" y2="557"/>
+<circle class="dot" cx="299.9" cy="557" r="2.6"/>
+<circle class="dot" cx="269.1" cy="557" r="2.6"/>
+<circle class="dot" cx="249.5" cy="557" r="2.6"/>
+<circle class="dot" cx="342.5" cy="557" r="2.6"/>
+<circle class="dot" cx="230.6" cy="557" r="2.6"/>
+<line class="typ" x1="479.6" x2="479.6" y1="546" y2="568"/>
+<text class="val" x="698" y="561">-0.08%</text>
+</svg></div>
+<ul>
+<li><b>San Francisco (+0.123%) and Chicago (+0.112%)</b> are the most useful scenes. Every repeat run agrees,
+and both land past the typical-games yardstick: Chicago clearly, San Francisco probably.</li>
+<li><b>Portland (+0.055%)</b> helps by about as much as typical games (+0.056%). Most of that is on Portland's
+own tournaments (+0.40%).</li>
+<li><b>FPKQL (-0.077%)</b> is the only scene clearly on the wrong side of zero. All five runs agree:
+-0.063%, -0.083%, -0.097%, -0.034%, -0.109%. Random games of the same count would be worth +0.058%.</li>
+<li>Everyone else is within noise. Madison is consistently a bit positive, but no more than typical games.
+Small scenes have only a few thousand games, too few for their effect to rise above the run-to-run noise.</li>
+</ul>
+
+<h3>Compared to typical games</h3>
+<p>The same results with the yardstick subtracted: how much better or worse a scene's games are than the same
+number of typical games. The whisker now also includes the noise in the yardstick itself. FPKQL ends up
+-0.136% relative to typical, the only clear outlier on the low side. Chicago is the clear outlier on the high side.</p>
+<div class="panel"><svg viewBox="0 0 760 604" role="img" class="chart">
+<line class="grid" x1="170.0" x2="170.0" y1="28" y2="578"/>
+<text class="tick" x="170.0" y="594" text-anchor="middle">-0.15%</text>
+<line class="grid" x1="274.0" x2="274.0" y1="28" y2="578"/>
+<text class="tick" x="274.0" y="594" text-anchor="middle">-0.10%</text>
+<line class="grid" x1="378.0" x2="378.0" y1="28" y2="578"/>
+<text class="tick" x="378.0" y="594" text-anchor="middle">-0.05%</text>
+<line class="zero" x1="482.0" x2="482.0" y1="28" y2="578"/>
+<text class="tick" x="482.0" y="594" text-anchor="middle">+0.00%</text>
+<line class="grid" x1="586.0" x2="586.0" y1="28" y2="578"/>
+<text class="tick" x="586.0" y="594" text-anchor="middle">+0.05%</text>
+<line class="grid" x1="690.0" x2="690.0" y1="28" y2="578"/>
+<text class="tick" x="690.0" y="594" text-anchor="middle">+0.10%</text>
+<text class="cap" x="170" y="16">◀ games make predictions worse</text>
+<text class="cap" x="690" y="16" text-anchor="end">games make predictions better ▶</text>
+<text class="lab" x="160" y="49" text-anchor="end">Chicago</text>
+<text class="sublab" x="160" y="60" text-anchor="end">typical: +0.02%</text>
+<rect x="482.0" y="39" width="191.6" height="16" rx="3" fill="var(--up)" opacity="0.85"><title>Chicago: +0.092% ± 0.041</title></rect>
+<line class="err" x1="588.9" x2="690.0" y1="47" y2="47"/>
+<text class="val" x="698" y="51">+0.09%</text>
+<text class="lab" x="160" y="79" text-anchor="end">San Francisco</text>
+<text class="sublab" x="160" y="90" text-anchor="end">typical: +0.05%</text>
+<rect x="482.0" y="69" width="157.0" height="16" rx="3" fill="var(--noise)" opacity="0.85"><title>San Francisco: +0.075% ± 0.044</title></rect>
+<line class="err" x1="547.7" x2="690.0" y1="77" y2="77"/>
+<text class="val" x="698" y="81">+0.08%</text>
+<text class="lab" x="160" y="109" text-anchor="end">Madison</text>
+<text class="sublab" x="160" y="120" text-anchor="end">typical: +0.03%</text>
+<rect x="482.0" y="99" width="18.7" height="16" rx="3" fill="var(--noise)" opacity="0.85"><title>Madison: +0.009% ± 0.028</title></rect>
+<line class="err" x1="442.3" x2="559.1" y1="107" y2="107"/>
+<text class="val" x="698" y="111">+0.01%</text>
+<text class="lab" x="160" y="139" text-anchor="end">Baltimore</text>
+<text class="sublab" x="160" y="150" text-anchor="end">typical: +0.02%</text>
+<rect x="482.0" y="129" width="16.2" height="16" rx="3" fill="var(--noise)" opacity="0.85"><title>Baltimore: +0.008% ± 0.081</title></rect>
+<line class="err" x1="330.4" x2="666.0" y1="137" y2="137"/>
+<text class="val" x="698" y="141">+0.01%</text>
+<text class="lab" x="160" y="169" text-anchor="end">Seattle</text>
+<text class="sublab" x="160" y="180" text-anchor="end">typical: +0.03%</text>
+<rect x="482.0" y="159" width="8.5" height="16" rx="3" fill="var(--noise)" opacity="0.85"><title>Seattle: +0.004% ± 0.052</title></rect>
+<line class="err" x1="381.7" x2="599.3" y1="167" y2="167"/>
+<text class="val" x="698" y="171">+0.00%</text>
+<text class="lab" x="160" y="199" text-anchor="end">Salt Lake City</text>
+<text class="sublab" x="160" y="210" text-anchor="end">typical: +0.02%</text>
+<rect x="482.0" y="189" width="4.0" height="16" rx="3" fill="var(--noise)" opacity="0.85"><title>Salt Lake City: +0.002% ± 0.046</title></rect>
+<line class="err" x1="389.3" x2="582.6" y1="197" y2="197"/>
+<text class="val" x="698" y="201">+0.00%</text>
+<text class="lab" x="160" y="229" text-anchor="end">South Florida</text>
+<text class="sublab" x="160" y="240" text-anchor="end">typical: +0.02%</text>
+<rect x="481.0" y="219" width="1.0" height="16" rx="3" fill="var(--noise)" opacity="0.85"><title>South Florida: -0.001% ± 0.031</title></rect>
+<line class="err" x1="417.0" x2="544.9" y1="227" y2="227"/>
+<text class="val" x="698" y="231">-0.00%</text>
+<text class="lab" x="160" y="259" text-anchor="end">Portland</text>
+<text class="sublab" x="160" y="270" text-anchor="end">typical: +0.06%</text>
+<rect x="479.7" y="249" width="2.3" height="16" rx="3" fill="var(--noise)" opacity="0.85"><title>Portland: -0.001% ± 0.035</title></rect>
+<line class="err" x1="406.5" x2="552.9" y1="257" y2="257"/>
+<text class="val" x="698" y="261">-0.00%</text>
+<text class="lab" x="160" y="289" text-anchor="end">Cincinnati</text>
+<text class="sublab" x="160" y="300" text-anchor="end">typical: +0.04%</text>
+<rect x="450.0" y="279" width="32.0" height="16" rx="3" fill="var(--noise)" opacity="0.85"><title>Cincinnati: -0.015% ± 0.046</title></rect>
+<line class="err" x1="354.5" x2="545.5" y1="287" y2="287"/>
+<text class="val" x="698" y="291">-0.02%</text>
+<text class="lab" x="160" y="319" text-anchor="end">Indianapolis</text>
+<text class="sublab" x="160" y="330" text-anchor="end">typical: +0.04%</text>
+<rect x="438.7" y="309" width="43.3" height="16" rx="3" fill="var(--noise)" opacity="0.85"><title>Indianapolis: -0.021% ± 0.062</title></rect>
+<line class="err" x1="310.8" x2="566.7" y1="317" y2="317"/>
+<text class="val" x="698" y="321">-0.02%</text>
+<text class="lab" x="160" y="349" text-anchor="end">Jacksonville</text>
+<text class="sublab" x="160" y="360" text-anchor="end">typical: +0.03%</text>
+<rect x="434.6" y="339" width="47.4" height="16" rx="3" fill="var(--noise)" opacity="0.85"><title>Jacksonville: -0.023% ± 0.056</title></rect>
+<line class="err" x1="319.0" x2="550.2" y1="347" y2="347"/>
+<text class="val" x="698" y="351">-0.02%</text>
+<text class="lab" x="160" y="379" text-anchor="end">Minneapolis</text>
+<text class="sublab" x="160" y="390" text-anchor="end">typical: +0.02%</text>
+<rect x="414.4" y="369" width="67.6" height="16" rx="3" fill="var(--noise)" opacity="0.85"><title>Minneapolis: -0.033% ± 0.046</title></rect>
+<line class="err" x1="319.6" x2="509.2" y1="377" y2="377"/>
+<text class="val" x="698" y="381">-0.03%</text>
+<text class="lab" x="160" y="409" text-anchor="end">BumbleBear</text>
+<text class="sublab" x="160" y="420" text-anchor="end">typical: +0.04%</text>
+<rect x="391.7" y="399" width="90.3" height="16" rx="3" fill="var(--noise)" opacity="0.85"><title>BumbleBear: -0.043% ± 0.057</title></rect>
+<line class="err" x1="273.0" x2="510.4" y1="407" y2="407"/>
+<text class="val" x="698" y="411">-0.04%</text>
+<text class="lab" x="160" y="439" text-anchor="end">Dallas</text>
+<text class="sublab" x="160" y="450" text-anchor="end">typical: +0.03%</text>
+<rect x="384.4" y="429" width="97.6" height="16" rx="3" fill="var(--noise)" opacity="0.85"><title>Dallas: -0.047% ± 0.034</title></rect>
+<line class="err" x1="314.1" x2="454.8" y1="437" y2="437"/>
+<text class="val" x="698" y="441">-0.05%</text>
+<text class="lab" x="160" y="469" text-anchor="end">Columbus</text>
+<text class="sublab" x="160" y="480" text-anchor="end">typical: +0.04%</text>
+<rect x="374.9" y="459" width="107.1" height="16" rx="3" fill="var(--noise)" opacity="0.85"><title>Columbus: -0.051% ± 0.057</title></rect>
+<line class="err" x1="256.5" x2="493.2" y1="467" y2="467"/>
+<text class="val" x="698" y="471">-0.05%</text>
+<text class="lab" x="160" y="499" text-anchor="end">New York</text>
+<text class="sublab" x="160" y="510" text-anchor="end">typical: +0.05%</text>
+<rect x="352.8" y="489" width="129.2" height="16" rx="3" fill="var(--noise)" opacity="0.85"><title>New York: -0.062% ± 0.067</title></rect>
+<line class="err" x1="213.4" x2="492.2" y1="497" y2="497"/>
+<text class="val" x="698" y="501">-0.06%</text>
+<text class="lab" x="160" y="529" text-anchor="end">Chattanooga</text>
+<text class="sublab" x="160" y="540" text-anchor="end">typical: +0.04%</text>
+<rect x="320.8" y="519" width="161.2" height="16" rx="3" fill="var(--noise)" opacity="0.85"><title>Chattanooga: -0.077% ± 0.045</title></rect>
+<line class="err" x1="227.1" x2="414.5" y1="527" y2="527"/>
+<text class="val" x="698" y="531">-0.08%</text>
+<text class="lab" x="160" y="559" text-anchor="end">FPKQL</text>
+<text class="sublab" x="160" y="570" text-anchor="end">typical: +0.06%</text>
+<rect x="200.2" y="549" width="281.8" height="16" rx="3" fill="var(--down)" opacity="0.85"><title>FPKQL: -0.136% ± 0.030</title></rect>
+<line class="err" x1="170.0" x2="263.3" y1="557" y2="557"/>
+<text class="val" x="698" y="561">-0.14%</text>
+</svg></div>
+
+<h2 id="fpkql">What's going on with FPKQL?</h2>
+<p>FPKQL has a lot of games on Hivemind: 296,354. Only 9% pass the quality filter, but that is still
+27,329 games, or 15% of all the training data. That is more than any other scene.</p>
+<p>Split the tournament games into a scene's <i>own</i> tournaments and <i>everyone else's</i>, and the picture
+gets clearer:</p>
+<div class="panel"><svg viewBox="0 0 760 248" role="img" class="chart">
+<line class="grid" x1="170.0" x2="170.0" y1="28" y2="222"/>
+<line class="grid" x1="213.3" x2="213.3" y1="28" y2="222"/>
+<text class="tick" x="213.3" y="238" text-anchor="middle">-0.1%</text>
+<line class="grid" x1="256.7" x2="256.7" y1="28" y2="222"/>
+<line class="zero" x1="300.0" x2="300.0" y1="28" y2="222"/>
+<text class="tick" x="300.0" y="238" text-anchor="middle">+0.0%</text>
+<line class="grid" x1="343.3" x2="343.3" y1="28" y2="222"/>
+<line class="grid" x1="386.7" x2="386.7" y1="28" y2="222"/>
+<text class="tick" x="386.7" y="238" text-anchor="middle">+0.1%</text>
+<line class="grid" x1="430.0" x2="430.0" y1="28" y2="222"/>
+<line class="grid" x1="473.3" x2="473.3" y1="28" y2="222"/>
+<text class="tick" x="473.3" y="238" text-anchor="middle">+0.2%</text>
+<line class="grid" x1="516.7" x2="516.7" y1="28" y2="222"/>
+<line class="grid" x1="560.0" x2="560.0" y1="28" y2="222"/>
+<text class="tick" x="560.0" y="238" text-anchor="middle">+0.3%</text>
+<line class="grid" x1="603.3" x2="603.3" y1="28" y2="222"/>
+<line class="grid" x1="646.7" x2="646.7" y1="28" y2="222"/>
+<text class="tick" x="646.7" y="238" text-anchor="middle">+0.4%</text>
+<line class="grid" x1="690.0" x2="690.0" y1="28" y2="222"/>
+<text class="cap" x="170" y="16">◀ worse</text>
+<text class="cap" x="690" y="16" text-anchor="end">better ▶</text>
+<text class="lab" x="160" y="54" text-anchor="end">San Francisco</text>
+<rect x="300.0" y="38" width="257.1" height="14" rx="3" fill="var(--up)" opacity="1.0"><title>own tournaments (81 games): +0.297%</title></rect>
+<text class="sublab" x="563.1" y="49">+0.30% own tournaments (81 games)</text>
+<rect x="300.0" y="56" width="82.9" height="14" rx="3" fill="var(--up)" opacity="0.45"><title>everyone else's tournaments: +0.096%</title></rect>
+<text class="sublab" x="388.9" y="67">+0.10% everyone else&#x27;s tournaments</text>
+<text class="lab" x="160" y="100" text-anchor="end">Chicago</text>
+<rect x="300.0" y="84" width="52.8" height="14" rx="3" fill="var(--up)" opacity="1.0"><title>own tournaments (69 games): +0.061%</title></rect>
+<text class="sublab" x="358.8" y="95">+0.06% own tournaments (69 games)</text>
+<rect x="300.0" y="102" width="101.7" height="14" rx="3" fill="var(--up)" opacity="0.45"><title>everyone else's tournaments: +0.117%</title></rect>
+<text class="sublab" x="407.7" y="113">+0.12% everyone else&#x27;s tournaments</text>
+<text class="lab" x="160" y="146" text-anchor="end">Portland</text>
+<rect x="300.0" y="130" width="347.4" height="14" rx="3" fill="var(--up)" opacity="1.0"><title>own tournaments (64 games): +0.401%</title></rect>
+<text class="sublab" x="653.4" y="141">+0.40% own tournaments (64 games)</text>
+<rect x="300.0" y="148" width="17.9" height="14" rx="3" fill="var(--up)" opacity="0.45"><title>everyone else's tournaments: +0.021%</title></rect>
+<text class="sublab" x="323.9" y="159">+0.02% everyone else&#x27;s tournaments</text>
+<text class="lab" x="160" y="192" text-anchor="end">FPKQL</text>
+<rect x="300.0" y="176" width="81.2" height="14" rx="3" fill="var(--up)" opacity="1.0"><title>own tournaments (59 games): +0.094%</title></rect>
+<text class="sublab" x="387.2" y="187">+0.09% own tournaments (59 games)</text>
+<rect x="220.6" y="194" width="79.4" height="14" rx="3" fill="var(--down)" opacity="0.45"><title>everyone else's tournaments: -0.092%</title></rect>
+<text class="sublab" x="306.0" y="205">-0.09% everyone else&#x27;s tournaments</text>
+</svg></div>
+<p>FPKQL's games make predictions <span class="up">better</span> for FPKQL's own tournaments (+0.09%) and
+<span class="down">worse</span> for everyone else's (-0.09%). San Francisco and Chicago help both.</p>
+<p>The best guess: FPKQL plays a bit differently from other scenes. With that many games, the model learns
+FPKQL's habits and applies them everywhere. That helps when predicting FPKQL and hurts when predicting other
+tournaments.</p>
+
+<h2 id="cabinets">FPKQL cabinet by cabinet</h2>
+<p>Is one FPKQL cabinet the problem? We tried removing all of FPKQL, all of it except one cabinet, and one
+cabinet at a time (5 runs each).</p>
+<div class="panel"><h3>Removing all of FPKQL</h3><svg viewBox="0 0 760 94" role="img" class="chart">
+<line class="grid" x1="170.0" x2="170.0" y1="28" y2="68"/>
+<text class="tick" x="170.0" y="84" text-anchor="middle">-0.15%</text>
+<line class="grid" x1="274.0" x2="274.0" y1="28" y2="68"/>
+<text class="tick" x="274.0" y="84" text-anchor="middle">-0.10%</text>
+<line class="grid" x1="378.0" x2="378.0" y1="28" y2="68"/>
+<text class="tick" x="378.0" y="84" text-anchor="middle">-0.05%</text>
+<line class="zero" x1="482.0" x2="482.0" y1="28" y2="68"/>
+<text class="tick" x="482.0" y="84" text-anchor="middle">+0.00%</text>
+<line class="grid" x1="586.0" x2="586.0" y1="28" y2="68"/>
+<text class="tick" x="586.0" y="84" text-anchor="middle">+0.05%</text>
+<line class="grid" x1="690.0" x2="690.0" y1="28" y2="68"/>
+<text class="tick" x="690.0" y="84" text-anchor="middle">+0.10%</text>
+<text class="cap" x="170" y="16">◀ games make predictions worse</text>
+<text class="cap" x="690" y="16" text-anchor="end">games make predictions better ▶</text>
+<text class="lab" x="160" y="49" text-anchor="end">All FPKQL cabinets</text>
+<text class="sublab" x="160" y="60" text-anchor="end">27,329 games</text>
+<rect x="321.6" y="39" width="160.4" height="16" rx="3" fill="var(--down)" opacity="0.85"><title>All FPKQL cabinets: -0.077% ± 0.013</title></rect>
+<line class="err" x1="294.2" x2="349.1" y1="47" y2="47"/>
+<text class="val" x="698" y="51">-0.08%</text>
+</svg><h3>Removing FPKQL but keeping one cabinet</h3><svg viewBox="0 0 760 244" role="img" class="chart">
+<line class="grid" x1="170.0" x2="170.0" y1="28" y2="218"/>
+<text class="tick" x="170.0" y="234" text-anchor="middle">-0.15%</text>
+<line class="grid" x1="274.0" x2="274.0" y1="28" y2="218"/>
+<text class="tick" x="274.0" y="234" text-anchor="middle">-0.10%</text>
+<line class="grid" x1="378.0" x2="378.0" y1="28" y2="218"/>
+<text class="tick" x="378.0" y="234" text-anchor="middle">-0.05%</text>
+<line class="zero" x1="482.0" x2="482.0" y1="28" y2="218"/>
+<text class="tick" x="482.0" y="234" text-anchor="middle">+0.00%</text>
+<line class="grid" x1="586.0" x2="586.0" y1="28" y2="218"/>
+<text class="tick" x="586.0" y="234" text-anchor="middle">+0.05%</text>
+<line class="grid" x1="690.0" x2="690.0" y1="28" y2="218"/>
+<text class="tick" x="690.0" y="234" text-anchor="middle">+0.10%</text>
+<text class="cap" x="170" y="16">◀ games make predictions worse</text>
+<text class="cap" x="690" y="16" text-anchor="end">games make predictions better ▶</text>
+<text class="lab" x="160" y="49" text-anchor="end">All except kqntx</text>
+<text class="sublab" x="160" y="60" text-anchor="end">21,083 games</text>
+<rect x="482.0" y="39" width="19.1" height="16" rx="3" fill="var(--noise)" opacity="0.85"><title>All except kqntx: +0.009% ± 0.043</title></rect>
+<line class="err" x1="412.7" x2="589.5" y1="47" y2="47"/>
+<text class="val" x="698" y="51">+0.01%</text>
+<text class="lab" x="160" y="79" text-anchor="end">All except fpabs</text>
+<text class="sublab" x="160" y="90" text-anchor="end">26,420 games</text>
+<rect x="438.3" y="69" width="43.7" height="16" rx="3" fill="var(--noise)" opacity="0.85"><title>All except fpabs: -0.021% ± 0.043</title></rect>
+<line class="err" x1="349.9" x2="526.7" y1="77" y2="77"/>
+<text class="val" x="698" y="81">-0.02%</text>
+<text class="lab" x="160" y="109" text-anchor="end">All except kqfpddm</text>
+<text class="sublab" x="160" y="120" text-anchor="end">21,237 games</text>
+<rect x="429.8" y="99" width="52.2" height="16" rx="3" fill="var(--noise)" opacity="0.85"><title>All except kqfpddm: -0.025% ± 0.033</title></rect>
+<line class="err" x1="362.2" x2="497.4" y1="107" y2="107"/>
+<text class="val" x="698" y="111">-0.03%</text>
+<text class="lab" x="160" y="139" text-anchor="end">All except kqfpr</text>
+<text class="sublab" x="160" y="150" text-anchor="end">23,977 games</text>
+<rect x="416.3" y="129" width="65.7" height="16" rx="3" fill="var(--noise)" opacity="0.85"><title>All except kqfpr: -0.032% ± 0.038</title></rect>
+<line class="err" x1="337.6" x2="494.9" y1="137" y2="137"/>
+<text class="val" x="698" y="141">-0.03%</text>
+<text class="lab" x="160" y="169" text-anchor="end">All except kqagg</text>
+<text class="sublab" x="160" y="180" text-anchor="end">21,023 games</text>
+<rect x="396.5" y="159" width="85.5" height="16" rx="3" fill="var(--noise)" opacity="0.85"><title>All except kqagg: -0.041% ± 0.031</title></rect>
+<line class="err" x1="332.2" x2="460.8" y1="167" y2="167"/>
+<text class="val" x="698" y="171">-0.04%</text>
+<text class="lab" x="160" y="199" text-anchor="end">All except kqfpddr</text>
+<text class="sublab" x="160" y="210" text-anchor="end">22,972 games</text>
+<rect x="374.9" y="189" width="107.1" height="16" rx="3" fill="var(--noise)" opacity="0.85"><title>All except kqfpddr: -0.051% ± 0.031</title></rect>
+<line class="err" x1="311.0" x2="438.7" y1="197" y2="197"/>
+<text class="val" x="698" y="201">-0.05%</text>
+</svg><h3>Removing one cabinet only</h3><svg viewBox="0 0 760 244" role="img" class="chart">
+<line class="grid" x1="170.0" x2="170.0" y1="28" y2="218"/>
+<text class="tick" x="170.0" y="234" text-anchor="middle">-0.15%</text>
+<line class="grid" x1="274.0" x2="274.0" y1="28" y2="218"/>
+<text class="tick" x="274.0" y="234" text-anchor="middle">-0.10%</text>
+<line class="grid" x1="378.0" x2="378.0" y1="28" y2="218"/>
+<text class="tick" x="378.0" y="234" text-anchor="middle">-0.05%</text>
+<line class="zero" x1="482.0" x2="482.0" y1="28" y2="218"/>
+<text class="tick" x="482.0" y="234" text-anchor="middle">+0.00%</text>
+<line class="grid" x1="586.0" x2="586.0" y1="28" y2="218"/>
+<text class="tick" x="586.0" y="234" text-anchor="middle">+0.05%</text>
+<line class="grid" x1="690.0" x2="690.0" y1="28" y2="218"/>
+<text class="tick" x="690.0" y="234" text-anchor="middle">+0.10%</text>
+<text class="cap" x="170" y="16">◀ games make predictions worse</text>
+<text class="cap" x="690" y="16" text-anchor="end">games make predictions better ▶</text>
+<text class="lab" x="160" y="49" text-anchor="end">kqagg only</text>
+<text class="sublab" x="160" y="60" text-anchor="end">6,306 games</text>
+<rect x="482.0" y="39" width="97.3" height="16" rx="3" fill="var(--noise)" opacity="0.85"><title>kqagg only: +0.047% ± 0.042</title></rect>
+<line class="err" x1="492.4" x2="666.3" y1="47" y2="47"/>
+<text class="val" x="698" y="51">+0.05%</text>
+<text class="lab" x="160" y="79" text-anchor="end">kqfpr only</text>
+<text class="sublab" x="160" y="90" text-anchor="end">3,352 games</text>
+<rect x="482.0" y="69" width="46.6" height="16" rx="3" fill="var(--up)" opacity="0.85"><title>kqfpr only: +0.022% ± 0.010</title></rect>
+<line class="err" x1="508.4" x2="548.8" y1="77" y2="77"/>
+<text class="val" x="698" y="81">+0.02%</text>
+<text class="lab" x="160" y="109" text-anchor="end">fpabs only</text>
+<text class="sublab" x="160" y="120" text-anchor="end">909 games</text>
+<rect x="482.0" y="99" width="41.4" height="16" rx="3" fill="var(--noise)" opacity="0.85"><title>fpabs only: +0.020% ± 0.024</title></rect>
+<line class="err" x1="473.5" x2="573.3" y1="107" y2="107"/>
+<text class="val" x="698" y="111">+0.02%</text>
+<text class="lab" x="160" y="139" text-anchor="end">kqfpddr only</text>
+<text class="sublab" x="160" y="150" text-anchor="end">4,357 games</text>
+<rect x="482.0" y="129" width="25.0" height="16" rx="3" fill="var(--noise)" opacity="0.85"><title>kqfpddr only: +0.012% ± 0.022</title></rect>
+<line class="err" x1="460.4" x2="553.6" y1="137" y2="137"/>
+<text class="val" x="698" y="141">+0.01%</text>
+<text class="lab" x="160" y="169" text-anchor="end">kqfpddm only</text>
+<text class="sublab" x="160" y="180" text-anchor="end">6,092 games</text>
+<rect x="467.6" y="159" width="14.4" height="16" rx="3" fill="var(--noise)" opacity="0.85"><title>kqfpddm only: -0.007% ± 0.038</title></rect>
+<line class="err" x1="388.0" x2="547.3" y1="167" y2="167"/>
+<text class="val" x="698" y="171">-0.01%</text>
+<text class="lab" x="160" y="199" text-anchor="end">kqntx only</text>
+<text class="sublab" x="160" y="210" text-anchor="end">6,246 games</text>
+<rect x="426.7" y="189" width="55.3" height="16" rx="3" fill="var(--noise)" opacity="0.85"><title>kqntx only: -0.027% ± 0.028</title></rect>
+<line class="err" x1="369.1" x2="484.3" y1="197" y2="197"/>
+<text class="val" x="698" y="201">-0.03%</text>
+</svg></div>
+<ul>
+<li><b>No single cabinet is the culprit.</b> Removing any one cabinet on its own is within noise.</li>
+<li><b>It takes most of FPKQL together.</b> Every "all except one" run recovers only part of the effect
+of removing everything.</li>
+<li><b>kqntx is the closest thing to a lead.</b> It's the most negative cabinet alone, and keeping it is the
+one choice that erases the effect. Neither result is conclusive by itself.</li>
+<li><b>kqagg helps FPKQL's own tournaments.</b> Most of FPKQL's tournament games were played there.</li>
+</ul>
+
+<h2 id="quality">Is it game quality?</h2>
+<p>A natural guess is that FPKQL's games are just lower quality. The data says no.</p>
+<p>The quality filter already throws out casual and incomplete games. FPKQL passes only 9% of its games
+against 72% for San Francisco. But the FPKQL games that <i>do</i> pass rank about as high in quality as
+San Francisco's: median percentile 53 for FPKQL vs 54 for SF. FPKQL looks like a lot of casual play
+plus a strong competitive core, and the filter already separates the two.</p>
+<p>Across all 18 scenes, no quality measure predicts which scenes help. Rank correlation with "better than typical"
+(1 = perfect, 0 = none; p below 0.05 would suggest a real pattern):</p>
+<div class="panel"><table><tr><th>Scene quality measure</th><th>Correlation</th><th>p</th></tr><tr><td>Share of games passing the quality filter</td><td>-0.02</td><td>0.95</td></tr><tr><td>Median quality rank of passing games (percentile)</td><td>-0.21</td><td>0.40</td></tr><tr><td>Logged-in players per game</td><td>-0.28</td><td>0.25</td></tr><tr><td>Share of games with all 10 players</td><td>+0.10</td><td>0.70</td></tr></table></div>
+<div class="panel"><svg viewBox="0 0 760 340" role="img" class="chart">
+<line class="grid" x1="60" x2="730" y1="280.4" y2="280.4"/>
+<text class="tick" x="52" y="284.4" text-anchor="end">-0.15%</text>
+<line class="grid" x1="60" x2="730" y1="232.1" y2="232.1"/>
+<text class="tick" x="52" y="236.1" text-anchor="end">-0.10%</text>
+<line class="grid" x1="60" x2="730" y1="183.9" y2="183.9"/>
+<text class="tick" x="52" y="187.9" text-anchor="end">-0.05%</text>
+<line class="zero" x1="60" x2="730" y1="135.7" y2="135.7"/>
+<text class="tick" x="52" y="139.7" text-anchor="end">+0.00%</text>
+<line class="grid" x1="60" x2="730" y1="87.5" y2="87.5"/>
+<text class="tick" x="52" y="91.5" text-anchor="end">+0.05%</text>
+<line class="grid" x1="60" x2="730" y1="39.3" y2="39.3"/>
+<text class="tick" x="52" y="43.3" text-anchor="end">+0.10%</text>
+<text class="tick" x="60.0" y="312" text-anchor="middle">0%</text>
+<text class="tick" x="194.0" y="312" text-anchor="middle">17%</text>
+<text class="tick" x="328.0" y="312" text-anchor="middle">34%</text>
+<text class="tick" x="462.0" y="312" text-anchor="middle">51%</text>
+<text class="tick" x="596.0" y="312" text-anchor="middle">68%</text>
+<text class="tick" x="730.0" y="312" text-anchor="middle">85%</text>
+<text class="cap" x="395.0" y="332" text-anchor="middle">Share of the scene&#x27;s games that pass the quality filter</text>
+<circle cx="132.9" cy="266.4" r="6" fill="var(--down)" opacity="0.85"><title>FPKQL: 9%, -0.136%</title></circle>
+<text class="sublab" x="141.9" y="270.4">FPKQL</text>
+<circle cx="376.9" cy="210.4" r="6" fill="var(--noise)" opacity="0.85"><title>Chattanooga: 40%, -0.077%</title></circle>
+<text class="sublab" x="385.9" y="214.4">Chattanooga</text>
+<circle cx="250.9" cy="195.6" r="6" fill="var(--noise)" opacity="0.85"><title>New York: 24%, -0.062%</title></circle>
+<text class="sublab" x="259.9" y="199.6">New York</text>
+<circle cx="213.7" cy="185.4" r="6" fill="var(--noise)" opacity="0.85"><title>Columbus: 19%, -0.051%</title></circle>
+<text class="sublab" x="222.7" y="189.4">Columbus</text>
+<circle cx="545.7" cy="180.9" r="6" fill="var(--noise)" opacity="0.85"><title>Dallas: 61%, -0.047%</title></circle>
+<text class="sublab" x="554.7" y="184.9">Dallas</text>
+<circle cx="680.4" cy="177.6" r="6" fill="var(--noise)" opacity="0.85"><title>BumbleBear: 78%, -0.043%</title></circle>
+<text class="sublab" x="689.4" y="181.6">BumbleBear</text>
+<circle cx="178.8" cy="167.1" r="6" fill="var(--noise)" opacity="0.85"><title>Minneapolis: 15%, -0.033%</title></circle>
+<text class="sublab" x="187.8" y="171.1">Minneapolis</text>
+<circle cx="219.3" cy="157.7" r="6" fill="var(--noise)" opacity="0.85"><title>Jacksonville: 20%, -0.023%</title></circle>
+<text class="sublab" x="228.3" y="161.7">Jacksonville</text>
+<circle cx="100.4" cy="155.8" r="6" fill="var(--noise)" opacity="0.85"><title>Indianapolis: 5%, -0.021%</title></circle>
+<text class="sublab" x="109.4" y="159.8">Indianapolis</text>
+<circle cx="231.1" cy="150.6" r="6" fill="var(--noise)" opacity="0.85"><title>Cincinnati: 22%, -0.015%</title></circle>
+<text class="sublab" x="240.1" y="154.6">Cincinnati</text>
+<circle cx="318.3" cy="136.8" r="6" fill="var(--noise)" opacity="0.85"><title>Portland: 33%, -0.001%</title></circle>
+<text class="sublab" x="327.3" y="140.8">Portland</text>
+<circle cx="122.6" cy="136.2" r="6" fill="var(--noise)" opacity="0.85"><title>South Florida: 8%, -0.001%</title></circle>
+<text class="sublab" x="131.6" y="140.2">South Florida</text>
+<circle cx="191.5" cy="133.9" r="6" fill="var(--noise)" opacity="0.85"><title>Salt Lake City: 17%, +0.002%</title></circle>
+<text class="sublab" x="200.5" y="137.9">Salt Lake City</text>
+<circle cx="425.2" cy="131.8" r="6" fill="var(--noise)" opacity="0.85"><title>Seattle: 46%, +0.004%</title></circle>
+<text class="sublab" x="434.2" y="135.8">Seattle</text>
+<circle cx="209.0" cy="128.2" r="6" fill="var(--noise)" opacity="0.85"><title>Baltimore: 19%, +0.008%</title></circle>
+<text class="sublab" x="218.0" y="132.2">Baltimore</text>
+<circle cx="104.4" cy="127.0" r="6" fill="var(--noise)" opacity="0.85"><title>Madison: 6%, +0.009%</title></circle>
+<text class="sublab" x="113.4" y="131.0">Madison</text>
+<circle cx="626.5" cy="62.9" r="6" fill="var(--noise)" opacity="0.85"><title>San Francisco: 72%, +0.075%</title></circle>
+<text class="sublab" x="635.5" y="66.9">San Francisco</text>
+<circle cx="350.8" cy="46.9" r="6" fill="var(--up)" opacity="0.85"><title>Chicago: 37%, +0.092%</title></circle>
+<text class="sublab" x="359.8" y="50.9">Chicago</text>
+</svg></div>
+<p><b>So per-scene quality isn't a useful knob.</b> What matters is <i>which</i> scene and <i>how much</i> of it.</p>
+
+<h2 id="what-next">What to do about it</h2>
+<ul>
+<li><b>Don't drop FPKQL.</b> Its games help FPKQL's own tournaments, and the overall effect is small.</li>
+<li><b>Cap or down-weight it instead.</b> FPKQL makes up about 15% of training data because it has so many
+games. Limiting any one scene's share of the training data should keep the local benefit and remove most of the cost.</li>
+<li><b>More SF/Chicago-style data would help most.</b> These scenes are the most useful per game.</li>
+</ul>
+
+<h2 id="all-scenes">All scenes</h2>
+<div class="panel scroll"><table>
+<tr><th>Scene</th><th>Training games</th><th>Own tournament games</th><th>Effect</th><th>Typical games</th>
+<th>vs typical</th><th>±</th><th>Own tourneys</th><th>Others' tourneys</th><th>Pass filter</th><th>Quality pct</th></tr>
+<tr><td>San Francisco</td><td>20,991</td><td>81</td><td style="color:var(--up)">+0.123%</td><td>+0.048%</td><td style="color:var(--noise)">+0.075%</td><td>±0.034%</td><td>+0.30%</td><td>+0.10%</td><td>72%</td><td>54</td></tr><tr><td>Chicago</td><td>13,748</td><td>69</td><td style="color:var(--up)">+0.112%</td><td>+0.020%</td><td style="color:var(--up)">+0.092%</td><td>±0.030%</td><td>+0.06%</td><td>+0.12%</td><td>37%</td><td>46</td></tr><tr><td>Portland</td><td>25,702</td><td>64</td><td style="color:var(--up)">+0.055%</td><td>+0.056%</td><td style="color:var(--noise)">-0.001%</td><td>±0.022%</td><td>+0.40%</td><td>+0.02%</td><td>33%</td><td>62</td></tr><tr><td>Madison</td><td>1,219</td><td>0</td><td style="color:var(--up)">+0.040%</td><td>+0.030%</td><td style="color:var(--noise)">+0.009%</td><td>±0.006%</td><td>–</td><td>+0.04%</td><td>6%</td><td>30</td></tr><tr><td>Seattle</td><td>6,121</td><td>44</td><td style="color:var(--noise)">+0.031%</td><td>+0.027%</td><td style="color:var(--noise)">+0.004%</td><td>±0.045%</td><td>-0.05%</td><td>+0.04%</td><td>46%</td><td>60</td></tr><tr><td>Indianapolis</td><td>2,058</td><td>0</td><td style="color:var(--noise)">+0.024%</td><td>+0.045%</td><td style="color:var(--noise)">-0.021%</td><td>±0.055%</td><td>–</td><td>+0.02%</td><td>5%</td><td>40</td></tr><tr><td>Baltimore</td><td>9,039</td><td>130</td><td style="color:var(--noise)">+0.024%</td><td>+0.016%</td><td style="color:var(--noise)">+0.008%</td><td>±0.076%</td><td>+0.04%</td><td>+0.02%</td><td>19%</td><td>45</td></tr><tr><td>Salt Lake City</td><td>7,717</td><td>66</td><td style="color:var(--noise)">+0.023%</td><td>+0.021%</td><td style="color:var(--noise)">+0.002%</td><td>±0.038%</td><td>+0.03%</td><td>+0.02%</td><td>17%</td><td>50</td></tr><tr><td>Cincinnati</td><td>1,482</td><td>0</td><td style="color:var(--noise)">+0.022%</td><td>+0.037%</td><td style="color:var(--noise)">-0.015%</td><td>±0.037%</td><td>–</td><td>+0.02%</td><td>22%</td><td>39</td></tr><tr><td>South Florida</td><td>8,719</td><td>22</td><td style="color:var(--noise)">+0.016%</td><td>+0.017%</td><td style="color:var(--noise)">-0.001%</td><td>±0.014%</td><td>+0.04%</td><td>+0.02%</td><td>8%</td><td>44</td></tr><tr><td>Jacksonville</td><td>6,378</td><td>15</td><td style="color:var(--noise)">+0.003%</td><td>+0.026%</td><td style="color:var(--noise)">-0.023%</td><td>±0.048%</td><td>+0.06%</td><td>+0.00%</td><td>20%</td><td>45</td></tr><tr><td>BumbleBear</td><td>1,951</td><td>18</td><td style="color:var(--noise)">+0.002%</td><td>+0.045%</td><td style="color:var(--noise)">-0.043%</td><td>±0.050%</td><td>-0.02%</td><td>+0.00%</td><td>78%</td><td>60</td></tr><tr><td>Minneapolis</td><td>15,084</td><td>21</td><td style="color:var(--noise)">-0.008%</td><td>+0.025%</td><td style="color:var(--noise)">-0.033%</td><td>±0.036%</td><td>+0.05%</td><td>-0.01%</td><td>15%</td><td>37</td></tr><tr><td>Columbus</td><td>2,511</td><td>0</td><td style="color:var(--noise)">-0.009%</td><td>+0.043%</td><td style="color:var(--noise)">-0.051%</td><td>±0.050%</td><td>–</td><td>-0.01%</td><td>19%</td><td>53</td></tr><tr><td>New York</td><td>21,131</td><td>44</td><td style="color:var(--noise)">-0.013%</td><td>+0.049%</td><td style="color:var(--noise)">-0.062%</td><td>±0.061%</td><td>-0.01%</td><td>-0.01%</td><td>24%</td><td>47</td></tr><tr><td>Dallas</td><td>6,174</td><td>0</td><td style="color:var(--noise)">-0.020%</td><td>+0.027%</td><td style="color:var(--noise)">-0.047%</td><td>±0.020%</td><td>–</td><td>-0.02%</td><td>61%</td><td>50</td></tr><tr><td>Chattanooga</td><td>2,080</td><td>60</td><td style="color:var(--noise)">-0.033%</td><td>+0.044%</td><td style="color:var(--noise)">-0.077%</td><td>±0.036%</td><td>-0.02%</td><td>-0.03%</td><td>40%</td><td>55</td></tr><tr><td>FPKQL</td><td>27,329</td><td>59</td><td style="color:var(--down)">-0.077%</td><td>+0.058%</td><td style="color:var(--down)">-0.136%</td><td>±0.013%</td><td>+0.09%</td><td>-0.09%</td><td>9%</td><td>53</td></tr></table></div>
+<p style="font-size:13px;color:var(--mut)">Effect and the other percents: + = the scene's games make tournament predictions
+better. ± is one standard error of the average over runs. Colors in "vs typical" also count the yardstick's own noise.</p>
+
+<details id="method"><summary>For the technically curious</summary>
+<ul>
+<li><b>Model:</b> the preferred KQuity recipe: LightGBM, 100 leaves / 100 trees, blue/gold symmetry
+augmentation, states sampled with drop_prob 0.9, trained on all 181,789 quality-filtered games that aren't in the
+holdout.</li>
+<li><b>Test set:</b> the 693 <code>late_tournament_games</code> holdout games. Baseline log loss 0.5667.
+An effect of +0.10% means removing the scene raises log loss by 0.10% of that, i.e. the scene's games lower it.</li>
+<li><b>Paired runs:</b> each seed materializes the training pool once. The baseline and every ablation then
+train on row subsets of the same LightGBM Dataset, with identical sampled states and bin edges, so the
+difference isolates the removed games. 3 seeds per scene, 5 for FPKQL, SF, Chicago and Portland.</li>
+<li><b>Typical-games yardstick:</b> random drops of 1–25% of games, 5 seeds each, interpolated by count.
+Random drops are noisy themselves: 1,818 games: +0.046% (±0.043% per run), 5,454 games: +0.029% (±0.086% per run), 10,907 games: +0.009% (±0.075% per run), 21,815 games: +0.051% (±0.041% per run), 45,447 games: +0.082% (±0.061% per run).</li>
+<li><b>Own vs others' tournaments:</b> per-game holdout losses are saved, so each effect can be split into
+tournament games played in the scene vs everywhere else.</li>
+<li><b>Scenes:</b> game → cabinet from Hivemind's game table, cabinet → scene from the public Hivemind API.
+Only scenes with at least 1,000 training games were tested.</li>
+<li><b>Code and raw results:</b> <a href="https://github.com/rrenaud/KQuity/tree/main/scene_ablation">scene_ablation/</a>
+(<a href="https://github.com/rrenaud/KQuity/blob/main/scene_ablation/README.md">technical write-up</a>).
+This page is generated by <code>scene_ablation/html_writeup.py</code>.</li>
+</ul>
+</details>
+
+<p class="meta"><a href="../">← KQuity home</a></p>
+</div></body></html>
