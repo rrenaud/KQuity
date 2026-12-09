@@ -8,12 +8,12 @@
 <style>
   :root {
     --bg: #ffffff; --surface: #f7f7f8; --ink: #1d1d1f; --ink2: #5b5b63; --rule: #e3e3e8;
-    --accent: #2370cd; --axis: #b9b9c0; --ref: #8a8a92; --muted-line: #cfcfd6;
+    --accent: #2370cd; --warn: #c62828; --axis: #b9b9c0; --ref: #8a8a92; --muted-line: #cfcfd6;
     --c1: #2370cd; --c2: #1f9e63; --c3: #e0731a; --c4: #8b5cc8; --c5: #d0457b; --c6: #2a9db5;
   }
   @media (prefers-color-scheme: dark) {
     :root { --bg: #191919; --surface: #232325; --ink: #ededf0; --ink2: #a4a4ad; --rule: #36363a;
-            --accent: #519ced; --axis: #55555c; --ref: #8a8a92; --muted-line: #44444a;
+            --accent: #519ced; --warn: #ff6b6b; --axis: #55555c; --ref: #8a8a92; --muted-line: #44444a;
             --c1: #519ced; --c2: #3fc488; --c3: #f08a3c; --c4: #a988e0; --c5: #e86b9c; --c6: #4cc0d6; }
   }
   * { box-sizing: border-box; }
@@ -78,6 +78,7 @@
   aside.fyi { margin: 40px 0 0; padding: 16px 18px; border-radius: 12px; background: var(--surface); border-left: 4px solid var(--ref); max-width: 80ch; }
   aside.fyi b { display: block; font-size: 16px; margin-bottom: 4px; }
   aside.fyi p { margin: 0 0 8px; color: var(--ink2); }
+  aside.fyi p.warn { color: var(--warn); font-style: italic; font-size: 16px; }
   section.minor h2 { color: var(--ink2); }
   .quiet { color: var(--ink2); }
   details summary { cursor: pointer; font-weight: 600; font-size: 14px; }
@@ -427,7 +428,7 @@ const DATA = {"maps":{"map_twilight":{"name":"Twilight","w":332,"h":438,"r":27.3
   function completeness() {
     const a = el('aside', 'fyi');
     a.append(el('b', null, 'Night and Day: here for completeness'));
-    a.append(el('p', null, 'Both stashes are simple shapes and berries decide few games on these maps, so there is little below that a player would act on. If you came for Twilight and Dusk, you have seen everything worth seeing.'));
+    a.append(el('p', 'warn', 'Save your time, nothing useful to see below.'));
     const back = el('a', null, '↑ Back to the top'); back.href = '#';
     a.append(back);
     return a;
