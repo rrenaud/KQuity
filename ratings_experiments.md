@@ -1,6 +1,6 @@
 # Ratings Experiment Log
 
-**Contents:** [Experiment 1](#experiment-1-per-player-ratings-10-shards) · [Experiment 2](#experiment-2-queen--avg-worker-ratings-10-shards) · [Experiment 4](#experiment-4-per-cabinet-anonymous-ratings-10-shards) · [Experiment 5](#experiment-5-anonymous-sigma-floor-sweep) · [Experiment 6](#experiment-6-anonymous-discount-sweep--remove-discount) · [Experiment 7: KQTrueSkill pregame ratings](#experiment-7-kqtrueskill-pregame-ratings) · [Experiment 8: Progressive and online raters](#experiment-8-progressive-and-online-raters) · [Experiment 9: Rating vs. training data](#experiment-9-rating-vs-training-data)
+**Contents:** [Experiment 1](#experiment-1-per-player-ratings-10-shards) · [Experiment 2](#experiment-2-queen--avg-worker-ratings-10-shards) · [Experiment 4](#experiment-4-per-cabinet-anonymous-ratings-10-shards) · [Experiment 5](#experiment-5-anonymous-sigma-floor-sweep) · [Experiment 6](#experiment-6-anonymous-discount-sweep--remove-discount) · [Experiment 7: KQTrueSkill pregame ratings](#experiment-7-kqtrueskill-pregame-ratings) · [Experiment 8: Progressive and online raters](#experiment-8-progressive-and-online-raters) · [Experiment 9: Rating vs. training data](#experiment-9-rating-vs-training-data) · [Experiment 10: Game halves and hidden ratings](#experiment-10-game-halves-and-hidden-ratings)
 
 ## Experiment 1: Per-Player Ratings (10 shards)
 
@@ -282,3 +282,45 @@ Weng-Lin vs Elo: +0.0001 [-0.0004, +0.0007], a tie. Elo led 2023H1-2024H1 and We
 2. **Across all logged-in games the rating is worth about 13x the data.** + rating at 10K games (0.5687) beats base at 131K (0.5702). The fit (asymptote 0.560) says base needs about 130K games to match 10K + rating, and about 8M to match 50K + rating.
 3. **The gain doesn't shrink with more data.** On rated games it's -0.021 at 1K, -0.022 at 10K and -0.024 at 131K. More games teach the model about game states; they can't tell it who is playing.
 4. **For scale:** going from 5K to 131K games, 26x the data, gains base 0.015 on rated games. The rating alone gains 0.024 at 131K.
+
+## Experiment 10: Game halves and hidden ratings
+
+**Date**: 2026-12-09
+**Questions**: Where in the game does the rating help? What happens when the rating is missing at evaluation time (no logins)?
+**Setup** (`player_ratings/rating_ablation_halves.py`): the Experiment 7 split (train: rated games before 2025; test: 14,761 rated 2025 games; holdout: 525 late-tournament games), with progressive KQTrueSkill ratings. 100 leaves, 100 trees, 2 bagged seeds. A state is in the second half if its time is at least half the game's length.
+
+Models:
+- **base**: the 52 in-game features.
+- **rating**: 52 + pregame logit.
+- **dropout**: the logit hidden (NaN) on a random 50% of training games.
+- **paired**: the symmetry trick. The logit is shown on one of each game's two blue/gold copies and hidden on the other, with a per-game coin flip picking which. Every game is seen with and without the rating, on otherwise identical states.
+
+### Test (14,761 games): dLL vs base [95% CI]
+
+| Eval | Whole game | First half | Second half |
+|---|---|---|---|
+| base (LL) | 0.5635 | 0.6669 | 0.4583 |
+| rating | -0.0260 [-0.0296, -0.0225] | **-0.0363** [-0.0409, -0.0317] | -0.0156 [-0.0185, -0.0128] |
+| dropout | -0.0251 [-0.0286, -0.0215] | -0.0363 [-0.0409, -0.0319] | -0.0137 [-0.0165, -0.0109] |
+| paired | -0.0248 [-0.0284, -0.0212] | -0.0354 [-0.0400, -0.0309] | -0.0140 [-0.0167, -0.0111] |
+| rating, logit hidden | +0.0011 [+0.0005, +0.0016] | +0.0002 [-0.0005, +0.0009] | +0.0020 [+0.0014, +0.0027] |
+| dropout, logit hidden | +0.0004 [+0.0001, +0.0008] | +0.0010 [+0.0007, +0.0013] | -0.0002 [-0.0006, +0.0003] |
+| paired, logit hidden | +0.0006 [+0.0003, +0.0008] | +0.0004 [+0.0001, +0.0006] | +0.0008 [+0.0004, +0.0011] |
+
+"rating, logit hidden" is the same with logit=0 and logit=NaN. LightGBM treats NaN as 0 for a feature it never saw missing in training.
+
+### Late-tournament holdout (525 games): dLL vs base [95% CI]
+
+| Eval | Whole game | First half | Second half |
+|---|---|---|---|
+| rating | +0.0040 [-0.0116, +0.0210] | +0.0015 | +0.0065 |
+| rating, logit=0 | **-0.0034 [-0.0060, -0.0007]** | -0.0056 [-0.0091, -0.0024] | -0.0011 |
+| dropout, logit hidden | +0.0005 [-0.0013, +0.0022] | +0.0008 | +0.0002 |
+| paired, logit hidden | -0.0012 [-0.0024, +0.0001] | -0.0013 | -0.0010 |
+
+### Takeaways
+
+1. **The rating matters most early, but still helps late.** First-half gain -0.036, about 2.3x the second half (-0.016). Early on the board says little and the prior dominates; by the second half the game state has absorbed much of it, but not all.
+2. **Hiding the rating costs almost nothing, and gives nothing extra.** Every rating-trained model with the rating hidden scores within 0.001 of base on test. Training with ratings doesn't make the in-game features better on their own, and it doesn't break them either.
+3. **Masking buys robustness for about 0.001.** Dropout and paired lose about 0.001 of the gain when the rating is present, all in the second half, and stay closest to base when it's hidden. The paired symmetry trick is as good as random dropout, not better, with the same seed count. Either lets one model serve games with and without logins.
+4. **Possible de-confounding on evenly matched games.** On the late-tournament holdout, the rating model told the teams are even (logit=0) beats base: -0.0034 [-0.0060, -0.0007], mostly in the first half. One reading: base partly learns "the team ahead early is the better team", and the rating model hands that to the rating feature. Told the teams are even, it reads early leads more cautiously, which suits evenly matched bracket games. This rests on 525 games and one seed set, so it needs confirmation with more seeds or tournament data before acting on it.
