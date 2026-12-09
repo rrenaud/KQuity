@@ -26,9 +26,12 @@ RES = os.path.join(HERE, 'qf_results')
 MAP_ART = {'map_day': 'Day.png', 'map_night': 'Night.png', 'map_dusk': 'Dusk.png', 'map_twilight': 'twilight.png'}
 NICE = {'map_day': 'Day', 'map_night': 'Night', 'map_dusk': 'Dusk', 'map_twilight': 'Twilight'}
 ORDER = ['map_twilight', 'map_dusk', 'map_night', 'map_day']
-# Widen the crop toward the map center so the picture shows which side faces the middle
-# (Dusk's stash is symmetric; its center barrier at x~960 breaks the symmetry).
-CENTER_EDGE = {'map_dusk': 1015}
+# Widen the crop toward the map center so the picture shows which side faces the middle,
+# since the hole patterns are left-right symmetric: Dusk's center barrier at x~960, the
+# waterfall beside Night's stash (stash edge x~355), Day's center pole and a strip of the
+# gold stash (x~945-1000).
+CENTER_EDGE = {'map_dusk': 1015, 'map_night': 390, 'map_day': 1000}
+OUTER_EDGE = {'map_day': 700}  # Day: a strip of sky outside the stash's outer wall
 H = 1080  # game y is up; image y is down
 
 
@@ -89,7 +92,10 @@ def main():
         box = (max(min(xs) - pad_x, 0), max(min(ys) - pad_y, 0), min(max(xs) + pad_x, 1920), min(max(ys) + pad_y, H))
         if m in CENTER_EDGE:
             box = (box[0], box[1], max(box[2], CENTER_EDGE[m]), box[3])
+        if m in OUTER_EDGE:
+            box = (min(box[0], OUTER_EDGE[m]), box[1], box[2], box[3])
         box = trim_eggs(art, box, max(ys))
+        print(m, 'crop', box)
         art.crop(box).save(os.path.join(HERE, 'img', f'{m}.png'))
         s = summ[summ['map'] == NICE[m].lower()].iloc[0]
         rows = []

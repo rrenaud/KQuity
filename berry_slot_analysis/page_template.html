@@ -32,6 +32,7 @@
   ul.notes { font-size: 14.5px; margin: 0 0 16px; padding-left: 20px; }
   ul.notes li { margin-bottom: 4px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
+  .grid.wide { grid-template-columns: repeat(auto-fill, minmax(min(480px, 100%), 1fr)); }
   .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 14px; margin-top: 14px; }
   @media (max-width: 440px) { .grid2 { grid-template-columns: 1fr; } }
   .panel { background: var(--surface); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -304,7 +305,7 @@ const DATA = /*__DATA__*/null;
       curves.classed('has-em', slot != null);
       curves.selectAll('path.kc').classed('em', function () { return slot != null && this.dataset.s === String(slot); });
     };
-    const mw = Math.min(viz.clientWidth || 300, Math.max(150, (info.w * 14) / info.r), 190), k = mw / info.w;
+    const mw = Math.min(viz.clientWidth || 300, Math.max(150, (info.w * 14) / info.r), info.w / info.h > 2 ? 360 : 190), k = mw / info.w;
     const box = el('div', 'kmmap');
     const { svg: msvg } = stashSvg(ctx, mw);
     msvg.attr('role', 'group').attr('aria-label', 'Stash map: choose holes to compare');
@@ -391,7 +392,8 @@ const DATA = /*__DATA__*/null;
     const ul = el('ul', 'notes'); (NOTES[mapKey] || []).forEach((n) => ul.append(el('li', null, n))); sec.append(ul);
     const e = panel('Loss rate against how often it’s last', 'The two maps to the left as one chart: each dot is a hole, with 95% intervals both ways. Dot color is extra losses (orange costs games); dotted curves mark equal extra losses per 100 last-hole situations. Point at a dot or a hole to find its partner.');
     const f = panel('How long the last hole stays open', 'Share of last-hole situations still open after t seconds (Kaplan–Meier; games that end first count as still open), with 95% bands.');
-    const grid = el('div', 'grid');
+    // Night and Day stashes are short and wide: two to a row so the printed intervals stay legible
+    const grid = el('div', G.w / G.h > 2 ? 'grid wide' : 'grid');
     const maps = [];
     PANELS.forEach((k) => {
       const q = panel(M[k].label, M[k].desc); grid.append(q.p); maps.push([k, q.viz]);
