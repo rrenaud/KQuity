@@ -26,3 +26,6 @@ player_ratings/online_ratings.parquet
 player_ratings/pregame_ratings_wl_all.parquet
 
 kq-rs/target/
+quality_filtered/encoded
+# In-progress ablation output (final results are force-added)
+/scene_ablation/results_*.json
