@@ -69,6 +69,17 @@
   dl.defs { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 13px; margin: 8px 0 0; }
   dl.defs dt { font-weight: 600; }
   dl.defs dd { margin: 0; color: var(--ink2); }
+  .lede { max-width: 80ch; margin: 0 0 12px; }
+  .tablewrap { overflow-x: auto; margin-bottom: 8px; }
+  table.data { border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  table.data th, table.data td { padding: 5px 12px; border-bottom: 1px solid var(--rule); text-align: right; }
+  table.data th:first-child, table.data td:first-child { text-align: left; }
+  table.data th { color: var(--ink2); font-weight: 600; white-space: normal; vertical-align: bottom; max-width: 14em; }
+  aside.fyi { margin: 40px 0 0; padding: 16px 18px; border-radius: 12px; background: var(--surface); border-left: 4px solid var(--ref); max-width: 80ch; }
+  aside.fyi b { display: block; font-size: 16px; margin-bottom: 4px; }
+  aside.fyi p { margin: 0 0 8px; color: var(--ink2); }
+  section.minor h2 { color: var(--ink2); }
+  .quiet { color: var(--ink2); }
   details summary { cursor: pointer; font-weight: 600; font-size: 14px; }
 </style>
 </head>
@@ -119,12 +130,12 @@ const DATA = /*__DATA__*/null;
       desc: 'Picked vs. chance among the open holes. Orange = preferred, aqua = avoided.' },
     fill_rank: { label: 'Fill order', short: 'Avg fill order', f: d3.format('.1f'), s: d3.format('.1f'), kind: 'seq',
       desc: 'Average position in the team’s fill order (1 = first, 12 = last).' },
-    kick_own: { label: 'Own-team kick-ins', short: 'Own kick-ins / 1k', f: d3.format('.0f'), s: d3.format('.0f'), kind: 'seq',
-      desc: 'Kick-ins by the hole owner’s own team, per 1,000 team-games.' },
-    kick_opp: { label: 'Opponent kick-ins', short: 'Opp kick-ins / 1k', f: d3.format('.0f'), s: d3.format('.0f'), kind: 'seq',
-      desc: 'Kick-ins by the opposing team, per 1,000 team-games.' },
+    kick_all: { label: 'Kick-ins', short: 'Kick-ins / 1k', f: d3.format('.0f'), s: d3.format('.0f'), kind: 'seq',
+      desc: 'Berries kicked into the hole, by either team, per 1,000 team-games. Who does the kicking is covered after Dusk.' },
+    kick_own_share: { label: 'Own team’s share of kick-ins', short: 'Own share', f: d3.format('.0%'), s: pc, kind: 'div', ref: (i) => i.kick_own_share, minSpan: 0.1,
+      desc: 'Share of the hole’s kick-ins made by the team that owns it. Orange = more own-team than the map as a whole, aqua = more opponent; full color would be 10 points off.' },
   };
-  const PANELS = ['last_loss', 'last_share', 'excess_loss', 'km_median_s', 'first_share', 'pref_all', 'fill_rank', 'kick_own', 'kick_opp'];
+  const PANELS = ['last_loss', 'last_share', 'excess_loss', 'km_median_s', 'first_share', 'pref_all', 'fill_rank', 'kick_all'];
   const NOTES = {
     map_twilight: [
       'The outer column is the hard one: when the last hole is there the team loses far more often than when it is in the inner column.',
@@ -146,13 +157,13 @@ const DATA = /*__DATA__*/null;
   const has = (d, k) => d[k] != null && lo(d, k) != null && hi(d, k) != null;
   const span = (d, k) => { const small = hi(d, k) < 0.1; return M[k].s(lo(d, k), small) + '–' + M[k].s(hi(d, k), small); };
 
-  function colorScale(metric, rows) {
+  function colorScale(metric, rows, info) {
     const cfg = M[metric];
     const vals = rows.map((r) => r[metric]).filter((v) => v != null);
     if (cfg.kind === 'div') {
       const tr = cfg.log ? Math.log : (v) => v;
-      const ref = tr(cfg.ref());
-      const m = d3.max(vals, (v) => Math.abs(tr(v) - ref)) || 1;
+      const ref = tr(cfg.ref(info));
+      const m = Math.max(d3.max(vals, (v) => Math.abs(tr(v) - ref)) || 1e-9, cfg.minSpan || 0);
       const sc = d3.scaleLinear().domain([ref - m, ref, ref + m]).range(DIV).interpolate(d3.interpolateLab).clamp(true);
       return (v) => sc(tr(v));
     }
@@ -197,7 +208,7 @@ const DATA = /*__DATA__*/null;
     const { svg, k } = stashSvg(ctx, width);
     const r = info.r;
     svg.attr('aria-label', `${info.name} stash, ${cfg.label} with its 95% interval in each hole`);
-    const col = colorScale(metric, rows);
+    const col = colorScale(metric, rows, info);
     const g = svg.selectAll('g.h').data(rows).join('g').attr('class', 'h');
     g.append('circle').attr('cx', (d) => d.x).attr('cy', (d) => d.y).attr('r', r)
       .attr('fill', (d) => (has(d, metric) ? col(d[metric]) : 'none'))
@@ -232,7 +243,7 @@ const DATA = /*__DATA__*/null;
     viz.replaceChildren();
     const rows = all.filter((d) => d.last_loss != null && d.last_share > 0);
     const avg = info.last_loss;
-    const col = colorScale('excess_loss', all);
+    const col = colorScale('excess_loss', all, info);
     const fillOf = (d) => (d.excess_loss == null ? 'none' : col(d.excess_loss));
     const highlight = ctx.highlight;
     const tip = makeTip(viz);
@@ -369,12 +380,64 @@ const DATA = /*__DATA__*/null;
   }
 
   const draws = [];
+  function makeCtx(mapKey) {
+    const G = DATA.maps[mapKey], unc = DATA.maps_unc[mapKey];
+    const geo = new Map(G.slots.map((s, i) => [i, s]));
+    const rows = DATA.slots.filter((r) => r.map === mapKey).map((r) => ({ ...r, x: geo.get(r.slot).x, y: geo.get(r.slot).y }));
+    return { info: { ...unc, name: G.name, w: G.w, h: G.h, r: G.r, img: G.img }, rows,
+             km: DATA.km.filter((r) => r.map === mapKey), highlight: () => {} };
+  }
+
+  // ours vs theirs: who kicks berries into a stash
+  function oursTheirs() {
+    const sec = el('section', 'map'); sec.id = 'ours-vs-theirs';
+    sec.append(el('h2', null, 'Ours vs theirs: who kicks berries in?'));
+    sec.append(el('p', 'lede', 'A berry kicked into a stash counts for the stash’s owner, whoever kicked it. The holes that get kicked into are the same for both teams: the map’s shape decides where kicked berries land, not who is kicking. The kick-in maps above therefore combine both teams.'));
+    const tw = el('div', 'tablewrap'), tbl = el('table', 'data');
+    const hd = el('tr');
+    ['Map', 'Kick-ins per game', 'Made by the stash’s own team', 'Across holes', 'Own vs. opponent counts per hole (correlation)'].forEach((h) => hd.append(el('th', null, h)));
+    const thead = el('thead'); thead.append(hd); tbl.append(thead);
+    const tb = el('tbody');
+    const p0 = d3.format('.0%');
+    Object.keys(DATA.maps).forEach((m) => {
+      const u = DATA.maps_unc[m], S = DATA.maps[m].summary;
+      const sh = DATA.slots.filter((r) => r.map === m).map((r) => r.kick_own_share);
+      const tr = el('tr');
+      [DATA.maps[m].name, (S.own_kicks_per_game + S.opp_kicks_per_game).toFixed(2),
+       `${d3.format('.1%')(u.kick_own_share)} (${d3.format('.1f')(100 * u.kick_own_share_lo)}–${d3.format('.1%')(u.kick_own_share_hi)})`,
+       `${p0(d3.min(sh))}–${p0(d3.max(sh))}`, u.kick_own_opp_corr.toFixed(2)].forEach((v) => tr.append(el('td', null, v)));
+      tb.append(tr);
+    });
+    tbl.append(tb); tw.append(tbl); sec.append(tw);
+    const ul = el('ul', 'notes');
+    ['On Twilight and Dusk the split is close to even. Night leans toward the opponents, and on Day, where the two stashes sit side by side at the top of the map, about 70% of kick-ins come from the opponents.',
+     'Hole by hole the split moves only a few points around the map’s figure. The differences are real but small; the maps below show them with 95% intervals.',
+     'Queens make about a third of kick-ins on every map, into their own stash or the other team’s.'].forEach((t) => ul.append(el('li', null, t)));
+    sec.append(ul);
+    const grid = el('div', 'grid');
+    const vs = ['map_twilight', 'map_dusk'].map((m) => {
+      const q = panel(`${DATA.maps[m].name}: own team’s share of kick-ins`, M.kick_own_share.desc);
+      grid.append(q.p); return [makeCtx(m), q.viz];
+    });
+    sec.append(grid);
+    draws.push(() => vs.forEach(([ctx, viz]) => intervalMap(ctx, 'kick_own_share', viz)));
+    return sec;
+  }
+
+  function completeness() {
+    const a = el('aside', 'fyi');
+    a.append(el('b', null, 'Night and Day: here for completeness'));
+    a.append(el('p', null, 'Both stashes are simple shapes and berries decide few games on these maps, so there is little below that a player would act on. If you came for Twilight and Dusk, you have seen everything worth seeing.'));
+    const back = el('a', null, '↑ Back to the top'); back.href = '#';
+    a.append(back);
+    return a;
+  }
+
   function section(mapKey) {
     const G = DATA.maps[mapKey], S = G.summary;
     const unc = DATA.maps_unc[mapKey];
     const geo = new Map(G.slots.map((s, i) => [i, s]));
-    const rows = DATA.slots.filter((r) => r.map === mapKey).map((r) => ({ ...r, x: geo.get(r.slot).x, y: geo.get(r.slot).y }));
-    const ctx = { info: { ...unc, name: G.name, w: G.w, h: G.h, r: G.r, img: G.img }, rows, km: DATA.km.filter((r) => r.map === mapKey) };
+    const ctx = makeCtx(mapKey);
     const sec = el('section', 'map'); sec.id = G.name.toLowerCase();
     ctx.highlight = (slot) => {
       sec.classList.toggle('has-hl', slot != null);
@@ -386,7 +449,7 @@ const DATA = /*__DATA__*/null;
     [[S.games.toLocaleString(), 'games'], [p0(S.econ_win_share), 'games won on berries'],
      [p0(S.team_reached_11), 'teams that reach 11 berries'], [unc.km_median_s.toFixed(1) + ' s', 'median last-hole wait'],
      [p0(unc.last_loss), 'lose after reaching 11'],
-     [S.own_kicks_per_game.toFixed(2) + ' / ' + S.opp_kicks_per_game.toFixed(2), 'own / opponent kick-ins per game']]
+     [(S.own_kicks_per_game + S.opp_kicks_per_game).toFixed(2), 'kick-ins per game']]
       .forEach(([v, k]) => { const d = el('div', 'tile'); d.append(el('div', 'v', v), el('div', 'k', k)); tiles.append(d); });
     sec.append(tiles);
     const ul = el('ul', 'notes'); (NOTES[mapKey] || []).forEach((n) => ul.append(el('li', null, n))); sec.append(ul);
@@ -413,10 +476,19 @@ const DATA = /*__DATA__*/null;
   DATA.maps_unc = Object.fromEntries(DATA.maps_rows.map((r) => [r.map, r]));
   const root = document.getElementById('maps'), toc = document.getElementById('toc');
   toc.append('Jump to: ');
+  const link = (text, href) => { const a = el('a', null, text); a.href = href; return a; };
   Object.keys(DATA.maps).forEach((k, i) => {
-    root.append(section(k));
-    if (i) toc.append(' · ');
-    const a = el('a', null, DATA.maps[k].name); a.href = '#' + DATA.maps[k].name.toLowerCase(); toc.append(a);
+    if (k === 'map_night') {
+      root.append(oursTheirs(), completeness());
+      toc.append(' · ', link('Ours vs theirs', '#ours-vs-theirs'), ' · ');
+      const sm = el('span', 'quiet'); sm.append('for completeness: '); toc.append(sm);
+    } else if (i) toc.append(' · ');
+    toc.append(link(DATA.maps[k].name, '#' + DATA.maps[k].name.toLowerCase()));
+  });
+  Object.keys(DATA.maps).forEach((k) => {
+    const sec = section(k);
+    if (k === 'map_night' || k === 'map_day') sec.classList.add('minor');
+    root.insertBefore(sec, k === 'map_twilight' || k === 'map_dusk' ? document.getElementById('ours-vs-theirs') : null);
   });
   const drawAll = () => draws.forEach((f) => f());
   drawAll();

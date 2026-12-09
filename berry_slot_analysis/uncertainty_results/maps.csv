@@ -1,5 +1,5 @@
-map,games,last_n,last_loss,last_loss_lo,last_loss_hi,km_median_s,name,w,h,r
-map_twilight,34892,26818,0.2176,0.2139,0.222,11.77,Twilight,332,438,27.3
-map_dusk,47427,15170,0.2077,0.2016,0.2125,15.53,Dusk,361,259,20.3
-map_night,50943,15573,0.1639,0.159,0.1693,13.71,Night,327,118,11.3
-map_day,49185,7855,0.1642,0.1567,0.1721,12.93,Day,300,118,11.3
+map,games,last_n,last_loss,last_loss_lo,last_loss_hi,km_median_s,kicks_own,kicks_opp,kick_own_share,kick_own_share_lo,kick_own_share_hi,kick_own_opp_corr,name,w,h,r
+map_twilight,34892,26818,0.2176,0.2139,0.222,11.77,33432,36364,0.479,0.4751,0.4822,0.963,Twilight,332,438,27.3
+map_dusk,47427,15170,0.2077,0.2016,0.2125,15.53,22069,21771,0.5034,0.4979,0.5079,0.988,Dusk,361,259,20.3
+map_night,50943,15573,0.1639,0.159,0.1693,13.71,9835,12527,0.4398,0.4333,0.4465,0.993,Night,327,118,11.3
+map_day,49185,7855,0.1642,0.1567,0.1721,12.93,1555,3825,0.289,0.2778,0.3009,0.972,Day,300,118,11.3

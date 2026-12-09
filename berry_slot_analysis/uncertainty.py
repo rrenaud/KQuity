@@ -106,6 +106,12 @@ def main():
         two = np.full((n, 12), 2.0)
         for how in ('kick_own', 'kick_opp'):
             out[how] = ratio_ci(per_game(F[F.how == how]), two, W, scale=1000)
+        kown, kopp = per_game(F[F.how == 'kick_own']), per_game(F[F.how == 'kick_opp'])
+        out['kick_all'] = ratio_ci(kown + kopp, two, W, scale=1000)
+        # ours vs theirs: own team's share of the kick-ins into a hole, and map-wide
+        out['kick_own_share'] = ratio_ci(kown, kown + kopp, W)
+        ko, kt = kown.sum(1), (kown + kopp).sum(1)
+        own_share_rep = (W @ ko) / (W @ kt)
         # preference = chosen / expected-under-uniform-among-open
         masks = D['mask'].to_numpy(np.int64)
         inv = 1.0 / np.maximum(D['n_open'].to_numpy(float), 1)
@@ -148,14 +154,19 @@ def main():
                          'last_loss': round(tot_loss.sum() / tot_n.sum(), 4),
                          'last_loss_lo': round(np.percentile(map_loss_rep, 2.5), 4),
                          'last_loss_hi': round(np.percentile(map_loss_rep, 97.5), 4),
-                         'km_median_s': round(float(km_median_from(S0[None], np.sort(L.wait.to_numpy()))[0]), 2)})
+                         'km_median_s': round(float(km_median_from(S0[None], np.sort(L.wait.to_numpy()))[0]), 2),
+                         'kicks_own': int(ko.sum()), 'kicks_opp': int(kopp.sum()),
+                         'kick_own_share': round(ko.sum() / kt.sum(), 4),
+                         'kick_own_share_lo': round(np.percentile(own_share_rep, 2.5), 4),
+                         'kick_own_share_hi': round(np.percentile(own_share_rep, 97.5), 4),
+                         'kick_own_opp_corr': round(float(np.corrcoef(kown.sum(0), kopp.sum(0))[0, 1]), 3)})
         for s in range(12):
             ps = pdata[m]['slots'][s]
             r = {'map': m, 'map_name': pdata[m]['name'], 'slot': s, 'label': ps['label'],
                  'x': ps['x'], 'y': ps['y'], 'last_n': int(lcount[:, s].sum()),
                  'fills': int(per_game(F)[:, s].sum())}
             for k, (pt, lo, hi, _) in out.items():
-                nd = 1 if k.startswith('kick') or k == 'excess_loss' else 4
+                nd = 1 if (k.startswith('kick') and k != 'kick_own_share') or k == 'excess_loss' else 4
                 r[k], r[k + '_lo'], r[k + '_hi'] = (round(float(v), nd) for v in (pt[s], lo[s], hi[s]))
             r['km_median_s'], r['km_median_s_lo'], r['km_median_s_hi'] = (
                 None if np.isnan(v) else round(float(v), 2) for v in km_med[:, s])
