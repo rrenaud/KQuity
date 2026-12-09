@@ -3,8 +3,10 @@
 
     python berry_slot_analysis/build_page.py
 
-Writes berry_slot_analysis/berry_slots.html and berry_slot_analysis/img/<map>.png
-(crops of the map art around the left-side berry stash).
+Writes berry_slot_analysis/berry_slots.html, berry_slot_analysis/img/<map>.png
+(crops of the map art around the left-side berry stash) and img/geometry.json (hole
+positions on those crops). The page's intervals come from uncertainty_results/, which
+uncertainty.py writes from img/geometry.json: run build_page.py, uncertainty.py, build_page.py.
 """
 import json
 import os
@@ -108,6 +110,15 @@ def main():
                 'last_fill_rate': float(s.last_fill_rate),
             },
         }
+    with open(os.path.join(HERE, 'img', 'geometry.json'), 'w') as f:
+        json.dump(data, f, separators=(',', ':'))
+    unc = {}
+    for name in ('slots', 'km', 'maps'):
+        path = os.path.join(HERE, 'uncertainty_results', f'{name}.json')
+        unc[name] = json.load(open(path))['rows'] if os.path.exists(path) else []
+    if not unc['slots'] or {r['map'] for r in unc['slots']} != set(ORDER):
+        print('uncertainty_results/ is missing maps: run uncertainty.py, then build_page.py again', file=sys.stderr)
+    data = {'maps': data, 'slots': unc['slots'], 'km': unc['km'], 'maps_rows': unc['maps']}
     html = open(os.path.join(HERE, 'page_template.html')).read()
     html = html.replace('/*__DATA__*/null', json.dumps(data, separators=(',', ':')))
     with open(os.path.join(HERE, 'berry_slots.html'), 'w') as f:

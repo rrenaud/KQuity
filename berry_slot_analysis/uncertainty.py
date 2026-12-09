@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Per-slot berry stats with uncertainty for Twilight and Dusk (feeds the variations artifact).
+"""Per-slot berry stats with uncertainty for every map (feeds berry_slots.html and the variations artifact).
 
     python berry_slot_analysis/uncertainty.py --bin /path/to/quality_filtered/all_games.bin
 
@@ -24,7 +24,7 @@ import pandas as pd
 import berry_slots as bs
 import event_codec as ec
 
-MAPS = ['map_twilight', 'map_dusk']
+MAPS = ['map_twilight', 'map_dusk', 'map_night', 'map_day']
 B = 500
 
 
@@ -60,9 +60,8 @@ def main():
     games, last, fill, dec = bs.collect(entries, jobs=args.jobs)
     print(games['map'].value_counts().to_dict(), file=sys.stderr)
 
-    # hole positions on the cropped art, from the published page
-    page = open(os.path.join(HERE, 'berry_slots.html')).read()
-    pdata = json.loads(re.search(r'const DATA = (\{.*?\});\n', page, re.S).group(1))
+    # hole positions on the cropped art, written by build_page.py
+    pdata = json.load(open(os.path.join(HERE, 'img', 'geometry.json')))
 
     rng = np.random.default_rng(7)
     rows, km_rows, map_rows = [], [], []
@@ -175,7 +174,7 @@ def main():
     code = open(os.path.abspath(__file__)).read()
     meta = [{'label': 'uncertainty.py', 'value': code, 'type': 'code', 'lang': 'python'},
             {'label': 'Input', 'value': 'quality_filtered/encoded/all_games.bin (kq_hivemind_data), '
-                                        'Twilight and Dusk games; hole positions from berry_slots.html'},
+                                        'all four maps; hole positions from img/geometry.json (build_page.py)'},
             {'label': 'Bootstrap', 'value': f'game-level Poisson bootstrap, B={B}, seed 7'}]
 
     def clean(rs):

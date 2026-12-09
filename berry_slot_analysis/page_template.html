@@ -4,23 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Berry Slots — KQuity</title>
+<script src="vendor/d3.min.js"></script>
 <style>
   :root {
     --bg: #ffffff; --surface: #f7f7f8; --ink: #1d1d1f; --ink2: #5b5b63; --rule: #e3e3e8;
-    --accent: #2370cd; --empty: #e9e9ee; --ring: #ffffff;
+    --accent: #2370cd; --axis: #b9b9c0; --ref: #8a8a92; --muted-line: #cfcfd6;
+    --c1: #2370cd; --c2: #1f9e63; --c3: #e0731a; --c4: #8b5cc8; --c5: #d0457b; --c6: #2a9db5;
   }
   @media (prefers-color-scheme: dark) {
     :root { --bg: #191919; --surface: #232325; --ink: #ededf0; --ink2: #a4a4ad; --rule: #36363a;
-            --accent: #519ced; --empty: #3a3a3e; --ring: #191919; }
+            --accent: #519ced; --axis: #55555c; --ref: #8a8a92; --muted-line: #44444a;
+            --c1: #519ced; --c2: #3fc488; --c3: #f08a3c; --c4: #a988e0; --c5: #e86b9c; --c6: #4cc0d6; }
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink);
          font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
   main { max-width: 1240px; margin: 0 auto; padding: 28px 20px 60px; }
   h1 { font-size: 26px; margin: 0 0 4px; }
-  .sub { color: var(--ink2); margin: 0 0 8px; }
+  .sub { color: var(--ink2); margin: 0 0 8px; max-width: 80ch; }
   nav.toc { font-size: 14px; margin: 4px 0 8px; }
-  nav.toc a { margin-right: 4px; }
   section.map { border-top: 1px solid var(--rule); margin-top: 34px; padding-top: 18px; }
   section.map h2 { font-size: 24px; margin: 0 0 10px; }
   .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 0 0 14px; }
@@ -29,234 +31,405 @@
   .tile .k { font-size: 12.5px; color: var(--ink2); }
   ul.notes { font-size: 14.5px; margin: 0 0 16px; padding-left: 20px; }
   ul.notes li { margin-bottom: 4px; }
-  .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-  @media (max-width: 1000px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
-  .panel { background: var(--surface); border-radius: 12px; padding: 10px 10px 8px; display: flex; flex-direction: column; }
-  .panel h3 { font-size: 14px; margin: 0; }
-  .panel .desc { font-size: 12px; color: var(--ink2); margin: 2px 0 8px; min-height: 3.2em; }
-  .panel svg { width: 100%; height: auto; display: block; border-radius: 6px; margin-top: auto; }
-  .panel image { filter: saturate(0.75) brightness(1.05); image-rendering: pixelated; }
-  .hole { outline: none; }
-  .hole circle.mark { stroke: #0b1d3a; stroke-width: 1.5; }
-  .hole circle.mark.na { fill: none; stroke: #ffffff; stroke-width: 1.5; stroke-dasharray: 3 2; }
-  .hole:hover circle.mark, .hole:focus circle.mark { stroke: #ffffff; stroke-width: 3; }
-  .hole text { pointer-events: none; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .axisnote { display: flex; justify-content: space-between; font-size: 11px; color: var(--ink2); padding: 4px 2px 0; }
-  .legend { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--ink2); margin-top: 4px; }
-  .legend .bar { height: 8px; flex: 1; border-radius: 3px; }
-  #tip { position: fixed; pointer-events: none; z-index: 10; background: var(--bg); color: var(--ink);
-         border: 1px solid var(--rule); border-radius: 10px; padding: 9px 11px; font-size: 13px;
-         box-shadow: 0 6px 24px rgba(0,0,0,.18); min-width: 220px; display: none; }
-  #tip .hd { font-weight: 650; margin-bottom: 4px; }
-  #tip table { border-collapse: collapse; width: 100%; }
-  #tip td { padding: 1px 0; }
-  #tip td.v { text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; padding-left: 14px; }
-  #tip td.k { color: var(--ink2); }
-  #tip tr.cur td { color: var(--accent); }
-  h4 { font-size: 15px; margin: 20px 0 6px; }
-  .tablewrap { overflow-x: auto; }
-  table.data { border-collapse: collapse; font-size: 13px; width: 100%; font-variant-numeric: tabular-nums; }
-  table.data th, table.data td { padding: 4px 8px; border-bottom: 1px solid var(--rule); text-align: right; white-space: nowrap; }
-  table.data th:first-child, table.data td:first-child { text-align: left; }
-  table.data th { color: var(--ink2); font-weight: 600; }
-  .fine { color: var(--ink2); font-size: 13px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 14px; margin-top: 14px; }
+  @media (max-width: 440px) { .grid2 { grid-template-columns: 1fr; } }
+  .panel { background: var(--surface); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .panel h3 { font-size: 14.5px; margin: 0; }
+  .panel .desc { font-size: 12.5px; color: var(--ink2); margin: 0; }
+  .viz { position: relative; min-width: 0; }
+  .viz svg { display: block; max-width: 100%; }
+  .viz .tick text { fill: var(--ink2); font-size: 11px; }
+  .viz .axis path, .viz .axis line { stroke: var(--axis); }
+  .viz .ref { stroke: var(--ref); stroke-dasharray: 4 3; }
+  .viz .sm { fill: var(--ink2); font-size: 10.5px; }
+  .legend { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--ink2); flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+  .legend .ramp { width: 110px; height: 9px; border-radius: 3px; }
+  .axisnote { display: flex; justify-content: space-between; font-size: 11px; color: var(--ink2); }
+  .tip { position: absolute; pointer-events: none; z-index: 5; background: var(--bg); color: var(--ink); border: 1px solid var(--rule);
+         box-shadow: 0 6px 24px rgba(0,0,0,.18); border-radius: 8px; padding: 6px 10px; font-size: 12px; line-height: 1.45; }
+  .tip b { display: block; font-size: 13px; }
+  .tip .row { display: flex; justify-content: space-between; gap: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tip .k { color: var(--ink2); }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+  .harm-wrap { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
+  .harm-mini { flex: 0 0 auto; display: flex; flex-direction: column; gap: 4px; }
+  .harm-plot { flex: 1 1 260px; min-width: 0; }
+  g.h, g.kh, .harm-pt { outline: none; }
+  section.has-hl .harm-pt:not(.hl), section.has-hl .harm-mini g.h:not(.hl) { opacity: 0.25; }
+  .harm-pt.hl circle { stroke: var(--ink); stroke-width: 2.5px; }
+  g.h.hl > circle:first-of-type { stroke: #ffffff; stroke-width: 3.5px; vector-effect: non-scaling-stroke; }
+  .kmmap { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+  .kh:focus circle { stroke: #ff9a1f; }
+  svg.has-em path.kc { opacity: 0.35; }
+  svg.has-em path.kc.em { opacity: 1; stroke-width: 3.2; }
+  svg.has-em path.kc.em:not(.on) { stroke: var(--ink) !important; }
+  @media (prefers-reduced-motion: no-preference) { .harm-pt, .harm-mini g.h { transition: opacity 120ms; } }
+  .fine { color: var(--ink2); font-size: 13px; max-width: 90ch; }
   a { color: var(--accent); }
+  dl.defs { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 13px; margin: 8px 0 0; }
+  dl.defs dt { font-weight: 600; }
+  dl.defs dd { margin: 0; color: var(--ink2); }
+  details summary { cursor: pointer; font-weight: 600; font-size: 14px; }
 </style>
 </head>
 <body>
 <main>
   <h1>Berry slots: which holes are hard to run?</h1>
-  <p class="sub">All 182,447 quality-filtered games. Each map shows the left-side team's berry stash; the right side is its mirror image.
-  Hover or tab to a hole for every stat. Full write-up: <a href="./">berry slot analysis</a>.</p>
+  <p class="sub">Quality-filtered HiveMind games. Each map shows the left-side team's berry stash; the right side is its mirror image.
+  Every hole shows its value and, underneath, the 95% interval from resampling whole games. Full write-up: <a href="./">berry slot analysis</a>.</p>
   <nav class="toc" id="toc"></nav>
-  <p class="fine">Slot names: <b>cN</b> is the column counted from the outer edge of the stash, <b>rN</b> the row counted from the top.
-  "Last hole" means a team has 11 of 12 slots filled; its wait runs from the 11th fill to the 12th, censored at game end (Kaplan–Meier median).
-  Dashed holes marked "n&lt;10" have fewer than 10 last-hole cases, too few to show.</p>
+  <details>
+    <summary>What the numbers mean</summary>
+    <dl class="defs">
+      <dt>Last hole</dt><dd>The one hole still empty after a team has filled 11. Each team has at most one per game.</dd>
+      <dt>Loss rate when last</dt><dd>Share of those situations the team went on to lose, by any win condition. Holes with fewer than 10 cases are dashed.</dd>
+      <dt>Extra losses per 100</dt><dd>How many more losses, per 100 last-hole situations on the map, this hole causes than an average hole would: share × (its loss rate − map loss rate) × 100.</dd>
+      <dt>Median wait</dt><dd>Kaplan–Meier median time from the 11th fill to the 12th; games that end first count as still open.</dd>
+      <dt>Preference</dt><dd>Times a drone deposited in the hole, divided by the times expected if it picked at random among the holes open at that moment.</dd>
+      <dt>Kick-ins</dt><dd>Berries kicked into the team's stash, by its own players or by the opponents, per 1,000 team-games.</dd>
+      <dt>Intervals</dt><dd>95% intervals from a game-level bootstrap (500 resamples); survival bands are Greenwood intervals.</dd>
+    </dl>
+  </details>
   <div id="maps"></div>
-  <p class="fine">Source: <code>berry_slot_analysis/berry_slots.py</code> on <code>quality_filtered/encoded/all_games.bin</code>.
-  Preference index = times a drone deposited in the slot ÷ times expected if it chose uniformly among the open slots.</p>
+  <p class="fine">Source: <code>berry_slot_analysis/berry_slots.py</code> and <code>uncertainty.py</code> on <code>quality_filtered/encoded/all_games.bin</code>; page built by <code>build_page.py</code>.</p>
 </main>
-<div id="tip" role="tooltip"></div>
 
 <script>
 const DATA = /*__DATA__*/null;
 
-// Warm colors on the opposite side of the wheel from the blue berry stash (#144fb1).
-// Validated against that surface: one hue, monotone lightness, every step >= 2.7:1 vs the stash.
-const SEQ = ['#fff5e6', '#ffd093', '#ffa94a', '#f58210'];
-const DIV_LO = '#3fe0c5', DIV_MID = '#f2f2f2', DIV_HI = '#f58210';
+(function () {
+  const SEQ = ['#fff5e6', '#ffd093', '#ffa94a', '#f58210'];
+  const DIV = ['#3fe0c5', '#f2f2f2', '#f58210'];
+  const LINES = ['--c1', '--c2', '--c3', '--c4', '--c5', '--c6'].map((v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim());
+  const pctS = (v) => (v < 0.1 ? d3.format('.1%')(v) : d3.format('.0%')(v));
+  const pc = (v, small) => (v * 100).toFixed(small ? 1 : 0);
+  const sgn = (v) => { const t = d3.format('+.1f')(v); return /^[−+-]0\.0$/.test(t) ? '0.0' : t; };
+  const M = {
+    last_loss: { label: 'Loss rate when it’s the last hole', short: 'Loss rate when last', f: d3.format('.0%'), s: pc, kind: 'seq',
+      desc: 'How often the team loses when this is its last open hole.' },
+    last_share: { label: 'How often it’s the last hole', short: 'How often it’s last', f: pctS, s: pc, kind: 'seq',
+      desc: 'Share of 11-of-12 situations where this is the hole left open.' },
+    excess_loss: { label: 'Extra losses per 100 last-hole situations', short: 'Extra losses / 100', f: sgn, s: sgn, kind: 'div', ref: () => 0,
+      desc: 'Games this hole costs beyond an average hole. Orange costs games, aqua saves them.' },
+    km_median_s: { label: 'Median wait as the last hole', short: 'Median wait', f: (v) => d3.format('.1f')(v) + ' s', s: d3.format('.0f'), kind: 'seq',
+      desc: 'Seconds until it is filled once it is the last hole open.' },
+    first_share: { label: 'First deposit', short: 'First deposit', f: pctS, s: pc, kind: 'seq',
+      desc: 'Share of games where this is the first hole a team fills.' },
+    pref_all: { label: 'Drone preference', short: 'Preference', f: (v) => d3.format('.2f')(v) + '×', s: d3.format('.2f'), kind: 'div', ref: () => 1, log: true,
+      desc: 'Picked vs. chance among the open holes. Orange = preferred, aqua = avoided.' },
+    fill_rank: { label: 'Fill order', short: 'Avg fill order', f: d3.format('.1f'), s: d3.format('.1f'), kind: 'seq',
+      desc: 'Average position in the team’s fill order (1 = first, 12 = last).' },
+    kick_own: { label: 'Own-team kick-ins', short: 'Own kick-ins / 1k', f: d3.format('.0f'), s: d3.format('.0f'), kind: 'seq',
+      desc: 'Kick-ins by the hole owner’s own team, per 1,000 team-games.' },
+    kick_opp: { label: 'Opponent kick-ins', short: 'Opp kick-ins / 1k', f: d3.format('.0f'), s: d3.format('.0f'), kind: 'seq',
+      desc: 'Kick-ins by the opposing team, per 1,000 team-games.' },
+  };
+  const PANELS = ['last_loss', 'last_share', 'excess_loss', 'km_median_s', 'first_share', 'pref_all', 'fill_rank', 'kick_own', 'kick_opp'];
+  const NOTES = {
+    map_twilight: [
+      'The outer column is the hard one: when the last hole is there the team loses far more often than when it is in the inner column.',
+      'The bottom outer and bottom middle holes are the usual last holes, about a quarter of last-hole situations each.',
+      'The top outer hole is the worst last hole to be stuck with, but it is rarely last.',
+      'The middle of the inner column is the most-kicked hole on any map, by both teams.',
+    ],
+    map_dusk: [
+      'The top hole of every column is where berry games stall: long waits and about a third of games lost when it is last.',
+      'Drones fill the tops of the 3-hole columns first, so those are almost never last.',
+      'The top outer hole is last about 15% of the time, and those situations go badly.',
+    ],
+    map_night: ['Night’s usual last hole is the top of the fourth column.', 'The inner pair draws the most kick-ins on Night.'],
+    map_day: ['Day has few berry wins (about 10% of games) and almost no kick-ins.', 'The top outer hole is the usual last hole.'],
+  };
 
-const pct = v => (v * 100).toFixed(0) + '%';
-const METRICS = [
-  { key: 'last_share', label: 'Last-hole share', fmt: pct, kind: 'seq',
-    desc: 'Share of 11-of-12 states where this slot is the one left open.' },
-  { key: 'last_km_median_s', label: 'Last hole: seconds open', fmt: v => v.toFixed(0), kind: 'seq', lastOnly: true,
-    desc: 'Median seconds this slot stays open once it is the last hole.' },
-  { key: 'last_loss_rate', label: 'Last hole: loss rate', fmt: pct, kind: 'seqmin', lastOnly: true,
-    desc: 'How often the team loses when this is its last open hole.' },
-  { key: 'first_share', label: 'First deposit', fmt: pct, kind: 'seq',
-    desc: 'Share of games where this is the first slot a team fills.' },
-  { key: 'mean_fill_rank', label: 'Fill order', fmt: v => v.toFixed(1), kind: 'seqmin',
-    desc: 'Average position in the team\'s fill order (1 = first, 12 = last).' },
-  { key: 'pref_all', label: 'Drone preference', fmt: v => v.toFixed(1), kind: 'div',
-    desc: 'Picked vs. chance among open slots. Orange = preferred, aqua = avoided.' },
-  { key: 'kick_own_per_1k', label: 'Own-team kick-ins', fmt: v => v.toFixed(0), kind: 'kick',
-    desc: 'Kick-ins by the slot owner\'s team, per 1,000 team-games.' },
-  { key: 'kick_opp_per_1k', label: 'Opponent kick-ins', fmt: v => v.toFixed(0), kind: 'kick',
-    desc: 'Kick-ins by the opposing team (counts for the owner), per 1,000 team-games.' },
-];
-const TIP_ROWS = [
-  ['last_n', 'Last-hole cases', v => v.toLocaleString()],
-  ['last_share', 'Last-hole share', pct],
-  ['last_km_median_s', 'Last hole: median s open', v => v.toFixed(1) + ' s'],
-  ['last_fill_rate', 'Last hole: filled before end', pct],
-  ['last_loss_rate', 'Last hole: loss rate', pct],
-  ['first_share', 'First deposit', pct],
-  ['mean_fill_rank', 'Mean fill order', v => v.toFixed(1)],
-  ['pref_all', 'Drone preference', v => v.toFixed(2)],
-  ['pref_runner', '… dedicated runners', v => v.toFixed(2)],
-  ['pref_casual', '… casual drones', v => v.toFixed(2)],
-  ['kick_own_per_1k', 'Own kick-ins / 1k', v => v.toFixed(1)],
-  ['kick_opp_per_1k', 'Opp kick-ins / 1k', v => v.toFixed(1)],
-];
-const NOTES = {
-  map_twilight: [
-    'The outer column is the hard one: when the last hole is there the team loses 27%, versus 14% for the inner column.',
-    'Bottom outer (c1r3) and bottom middle (c2r4) are the usual last holes, about 27% each.',
-    'The top outer hole (c1r1) is the worst last hole (22 s, 32% loss) but is rarely last.',
-    'The middle of the inner column (c3r3) is the most-kicked hole on any map, by both teams.',
-  ],
-  map_dusk: [
-    'The top hole of every column is where berry games stall: 24–34 s open and about 34% loss when it is last, versus 16% for other holes.',
-    'Drones fill the tops of the 3-hole columns (c2r1, c4r1) first, so those are almost never last.',
-    'The top outer hole (c1r1) is last 15% of the time: median 34 s, 33% loss.',
-    'The middle of c2 (c2r2) gets twice the kick-ins of any other Dusk hole.',
-  ],
-  map_night: [
-    'Night\'s usual last hole is the top of c4 (c4r1, 26% of 11-berry states).',
-    'The inner pair (c5) draws the most kick-ins on Night.',
-  ],
-  map_day: [
-    'Day has few berry wins (10% of games) and almost no kick-ins.',
-    'The top outer hole (c1r1) is the usual last hole (40% of 11-berry states).',
-  ],
-};
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const lo = (d, k) => d[k + '_lo'], hi = (d, k) => d[k + '_hi'];
+  const has = (d, k) => d[k] != null && lo(d, k) != null && hi(d, k) != null;
+  const span = (d, k) => { const small = hi(d, k) < 0.1; return M[k].s(lo(d, k), small) + '–' + M[k].s(hi(d, k), small); };
 
-const NS = 'http://www.w3.org/2000/svg';
-const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-function hex2rgb(h) { return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); }
-function mix(a, b, t) { const A = hex2rgb(a), B = hex2rgb(b);
-  return 'rgb(' + A.map((x, i) => Math.round(x + (B[i] - x) * t)).join(',') + ')'; }
-function ramp(stops, t) { t = Math.max(0, Math.min(1, t)); const n = stops.length - 1, i = Math.min(Math.floor(t * n), n - 1);
-  return mix(stops[i], stops[i + 1], t * n - i); }
-const valueOf = (metric, s) => (metric.lastOnly && s.last_n < 10) ? null : s[metric.key];
-
-function scaleFor(metric, slots) {
-  const vals = slots.map(s => valueOf(metric, s)).filter(v => v != null);
-  if (metric.kind === 'div') {
-    const lo = Math.min(...vals, 0.99), hi = Math.max(...vals, 1.01);
-    return { color: v => v < 1 ? mix(DIV_MID, DIV_LO, (1 - v) / (1 - lo)) : mix(DIV_MID, DIV_HI, (v - 1) / (hi - 1)),
-             lo, hi, stops: [DIV_LO, DIV_MID, DIV_HI] };
+  function colorScale(metric, rows) {
+    const cfg = M[metric];
+    const vals = rows.map((r) => r[metric]).filter((v) => v != null);
+    if (cfg.kind === 'div') {
+      const tr = cfg.log ? Math.log : (v) => v;
+      const ref = tr(cfg.ref());
+      const m = d3.max(vals, (v) => Math.abs(tr(v) - ref)) || 1;
+      const sc = d3.scaleLinear().domain([ref - m, ref, ref + m]).range(DIV).interpolate(d3.interpolateLab).clamp(true);
+      return (v) => sc(tr(v));
+    }
+    const [a, b] = d3.extent(vals);
+    return d3.scaleLinear().domain(d3.range(4).map((i) => a + (i * (b - a)) / 3)).range(SEQ).interpolate(d3.interpolateLab);
   }
-  let lo = 0, hi = Math.max(...vals);
-  if (metric.kind === 'kick') hi = Math.max(...slots.flatMap(s => [s.kick_own_per_1k, s.kick_opp_per_1k]));
-  if (metric.kind === 'seqmin') lo = Math.min(...vals);
-  return { color: v => ramp(SEQ, (v - lo) / ((hi - lo) || 1)), lo, hi, stops: SEQ };
-}
 
-function panel(mapKey, M, metric) {
-  const p = el('div', 'panel');
-  p.append(el('h3', null, metric.label), el('p', 'desc', metric.desc));
-  const svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('viewBox', `0 0 ${M.w} ${M.h}`);
-  svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', `${M.name} berry stash, colored by ${metric.label}`);
-  const img = document.createElementNS(NS, 'image'); img.setAttribute('href', M.img);
-  img.setAttribute('width', M.w); img.setAttribute('height', M.h); svg.append(img);
-  const sc = scaleFor(metric, M.slots);
-  M.slots.forEach(s => {
-    const v = valueOf(metric, s), g = document.createElementNS(NS, 'g');
-    g.setAttribute('class', 'hole'); g.setAttribute('tabindex', '0');
-    g.setAttribute('aria-label', `${M.name} ${s.label}, ${metric.label}: ${v == null ? 'too few cases' : metric.fmt(v)}`);
-    const fill = v == null ? 'none' : sc.color(v);
-    const hit = document.createElementNS(NS, 'circle');
-    hit.setAttribute('cx', s.x); hit.setAttribute('cy', s.y); hit.setAttribute('r', M.r + 5); hit.setAttribute('fill', 'transparent');
-    const c = document.createElementNS(NS, 'circle'); c.setAttribute('class', v == null ? 'mark na' : 'mark');
-    c.setAttribute('cx', s.x); c.setAttribute('cy', s.y); c.setAttribute('r', M.r); c.setAttribute('fill', fill);
-    const t = document.createElementNS(NS, 'text'); t.setAttribute('x', s.x); t.setAttribute('y', s.y);
-    t.setAttribute('text-anchor', 'middle'); t.setAttribute('dominant-baseline', 'central');
-    const txt = v == null ? 'n<10' : metric.fmt(v);
-    t.setAttribute('font-size', Math.min(0.72, 1.9 / Math.max(txt.length, 2)) * M.r);
-    t.setAttribute('fill', v == null ? '#ffffff' : '#1d1d1f');
-    t.textContent = txt;
-    g.append(hit, c, t);
-    const show = e => showTip(e, M, s, metric, g);
-    g.addEventListener('pointermove', show); g.addEventListener('focus', show);
-    g.addEventListener('pointerleave', hideTip); g.addEventListener('blur', hideTip);
-    svg.append(g);
+  function legendRamp(parent, metric, rows, col) {
+    const cfg = M[metric];
+    const [a, b] = d3.extent(rows.map((r) => r[metric]).filter((v) => v != null));
+    const lg = el('div', 'legend');
+    const ramp = el('span', 'ramp');
+    const stops = d3.range(0, 1.0001, 0.1).map((t) => col(cfg.log ? Math.exp(Math.log(a) + t * (Math.log(b) - Math.log(a))) : a + t * (b - a)));
+    ramp.style.background = `linear-gradient(90deg, ${stops.join(',')})`;
+    lg.append(el('span', null, cfg.f(a)), ramp, el('span', null, cfg.f(b)));
+    parent.append(lg);
+  }
+
+  function makeTip(parent) { const t = el('div', 'tip'); t.hidden = true; parent.append(t); return t; }
+  function placeTip(parent, tip, ev) {
+    const box = parent.getBoundingClientRect();
+    const x = ev.clientX - box.left, y = ev.clientY - box.top;
+    tip.hidden = false;
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = Math.max(0, Math.min(x + 14, parent.clientWidth - w)) + 'px';
+    tip.style.top = Math.max(0, y - h - 10) + 'px';
+  }
+
+  function stashSvg(ctx, width) {
+    const { info } = ctx, k = width / info.w;
+    const svg = d3.create('svg').attr('viewBox', `0 0 ${info.w} ${info.h}`).attr('width', width).attr('height', info.h * k).attr('role', 'img');
+    svg.append('image').attr('href', info.img).attr('width', info.w).attr('height', info.h)
+      .attr('preserveAspectRatio', 'none').style('filter', 'saturate(0.75) brightness(1.05)').style('image-rendering', 'pixelated');
+    return { svg, k };
+  }
+
+  // one stash map per metric: hole colored by the estimate, value and 95% interval printed inside
+  function intervalMap(ctx, metric, viz) {
+    const { info, rows } = ctx, cfg = M[metric];
+    // big enough that two lines of text fit in a hole, small maps (Night, Day) scaled up
+    const width = Math.min(viz.clientWidth || 300, Math.max(info.w * 1.35, (info.w * 23) / info.r));
+    const { svg, k } = stashSvg(ctx, width);
+    const r = info.r;
+    svg.attr('aria-label', `${info.name} stash, ${cfg.label} with its 95% interval in each hole`);
+    const col = colorScale(metric, rows);
+    const g = svg.selectAll('g.h').data(rows).join('g').attr('class', 'h');
+    g.append('circle').attr('cx', (d) => d.x).attr('cy', (d) => d.y).attr('r', r)
+      .attr('fill', (d) => (has(d, metric) ? col(d[metric]) : 'none'))
+      .attr('stroke', (d) => (has(d, metric) ? '#0b1d3a' : '#ffffff')).attr('stroke-width', 1.5 / k)
+      .attr('stroke-dasharray', (d) => (has(d, metric) ? null : `${3 / k} ${3 / k}`));
+    g.each(function (d) {
+      const s = d3.select(this);
+      if (!has(d, metric)) {
+        s.append('title').text(`${cfg.label}: fewer than 10 cases`);
+        return;
+      }
+      s.append('title').text(`${cfg.label}: ${cfg.f(d[metric])} (95% interval ${cfg.f(lo(d, metric))} – ${cfg.f(hi(d, metric))})`);
+      s.append('text').attr('x', d.x).attr('y', d.y - r * 0.2).attr('text-anchor', 'middle').attr('dominant-baseline', 'central')
+        .attr('font-size', Math.min(Math.max(r * 0.44, 10.5 / k), (1.75 * r) / (0.6 * cfg.f(d[metric]).length))).attr('font-weight', 650).attr('fill', '#1d1d1f')
+        .style('font-variant-numeric', 'tabular-nums').text(cfg.f(d[metric]));
+      s.append('text').attr('x', d.x).attr('y', d.y + r * 0.4).attr('text-anchor', 'middle').attr('dominant-baseline', 'central')
+        .attr('font-size', Math.min(Math.max(r * 0.32, 9 / k), (1.7 * r) / (0.56 * span(d, metric).length)))
+        .attr('fill', '#3a3a3c').style('font-variant-numeric', 'tabular-nums').text(span(d, metric));
+    });
+    viz.replaceChildren(svg.node());
+    const ax = el('div', 'axisnote'); ax.style.width = width + 'px';
+    ax.append(el('span', null, '← outer'), el('span', null, 'map center →'));
+    viz.append(ax);
+    legendRamp(viz, metric, rows, col);
+  }
+
+  // which holes cost games: share of last-hole situations (log x) vs loss rate, both with 95% intervals
+  function harm(ctx, viz, section) {
+    const { info, rows: all } = ctx;
+    viz.replaceChildren();
+    const rows = all.filter((d) => d.last_loss != null && d.last_share > 0);
+    const avg = info.last_loss;
+    const col = colorScale('excess_loss', all);
+    const fillOf = (d) => (d.excess_loss == null ? 'none' : col(d.excess_loss));
+    const highlight = (slot) => {
+      section.classList.toggle('has-hl', slot != null);
+      section.querySelectorAll('[data-slot]').forEach((n) => n.classList.toggle('hl', slot != null && n.getAttribute('data-slot') === String(slot)));
+    };
+    const tip = makeTip(viz);
+    const over = (ev, d) => {
+      tip.replaceChildren();
+      [['last_share', 'How often it’s last'], ['last_loss', 'Loss rate when last'], ['excess_loss', 'Extra losses / 100']].forEach(([key, lab]) => {
+        const row = el('div', 'row');
+        row.append(el('span', 'k', lab), el('span', null, `${M[key].f(d[key])}  (${M[key].f(lo(d, key))} – ${M[key].f(hi(d, key))})`));
+        tip.append(row);
+      });
+      placeTip(viz, tip, ev); highlight(d.slot);
+    };
+    const out = () => { tip.hidden = true; highlight(null); };
+    const wrap = el('div', 'harm-wrap'), mini = el('div', 'harm-mini'), plot = el('div', 'harm-plot');
+    wrap.append(mini, plot); viz.append(wrap);
+    const full = viz.clientWidth;
+    const mapW = Math.min(full >= 560 ? 170 : 150, full * (full >= 560 ? 0.3 : 0.5));
+    mini.style.width = mapW + 'px';
+    const { svg: ms, k: mk } = stashSvg(ctx, mapW);
+    ms.attr('aria-label', `${info.name} stash, holes colored by extra losses per 100 last-hole situations`);
+    const mh = ms.selectAll('g.h').data(all).join('g').attr('class', 'h').attr('data-slot', (d) => d.slot).attr('tabindex', 0);
+    mh.append('circle').attr('cx', (d) => d.x).attr('cy', (d) => d.y).attr('r', info.r).attr('fill', fillOf)
+      .attr('stroke', (d) => (d.excess_loss == null ? '#ffffff' : '#0b1d3a')).attr('stroke-width', 1.5 / mk)
+      .attr('stroke-dasharray', (d) => (d.excess_loss == null ? '3 3' : null));
+    mh.on('pointerenter focus', (ev, d) => highlight(d.slot)).on('pointerleave blur', () => highlight(null));
+    mini.append(ms.node(), el('p', 'legend', 'Orange costs games, aqua saves them. Point at a hole or a dot to find its partner.'));
+    const W = plot.clientWidth || full, H = Math.max(300, Math.min(420, W * 0.75));
+    const m = { l: 58, r: 16, t: 12, b: 36 };
+    const svg = d3.select(plot).append('svg').attr('width', W).attr('height', H).attr('role', 'img')
+      .attr('aria-label', `${info.name}: loss rate against how often each hole is last, with 95% intervals`);
+    const x = d3.scaleLog().domain([d3.min(rows, (d) => d.last_share_lo) * 0.8, d3.max(rows, (d) => d.last_share_hi) * 1.25]).range([m.l, W - m.r]);
+    const ylo = Math.min(d3.min(rows, (d) => d.last_loss_lo), avg) - 0.02, yhi = Math.max(d3.max(rows, (d) => d.last_loss_hi), avg) + 0.02;
+    const y = d3.scaleLinear().domain([Math.max(0, ylo), yhi]).nice().range([H - m.b, m.t]);
+    svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`)
+      .call(d3.axisBottom(x).tickValues([0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5].filter((v) => v >= x.domain()[0] && v <= x.domain()[1])).tickFormat(d3.format('~%')));
+    svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(6, '.0%'));
+    svg.append('text').attr('class', 'sm').attr('transform', `translate(12,${(m.t + H - m.b) / 2}) rotate(-90)`).attr('text-anchor', 'middle')
+      .text('loss rate when it is the last hole →');
+    svg.append('text').attr('class', 'sm').attr('x', W - m.r).attr('y', H - 4).attr('text-anchor', 'end').text('how often it is the last hole →');
+    [-1, 1, 2].forEach((kk) => {
+      const pts = d3.range(0, 1.0001, 0.02).map((t) => {
+        const s = Math.exp(Math.log(x.domain()[0]) + t * (Math.log(x.domain()[1]) - Math.log(x.domain()[0])));
+        return [s, avg + kk / (100 * s)];
+      }).filter((p) => p[1] >= y.domain()[0] && p[1] <= y.domain()[1]);
+      if (pts.length < 2) return;
+      svg.append('path').attr('d', d3.line((p) => x(p[0]), (p) => y(p[1]))(pts)).attr('fill', 'none')
+        .attr('stroke', 'var(--ref)').attr('stroke-dasharray', '1 3');
+      const last = pts[pts.length - 1];
+      svg.append('text').attr('class', 'sm').attr('x', x(last[0]) - 2).attr('y', y(last[1]) + (kk > 0 ? -4 : 12)).attr('text-anchor', 'end')
+        .text((kk > 0 ? '+' : '') + kk + ' / 100');
+    });
+    svg.append('line').attr('class', 'ref').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(avg)).attr('y2', y(avg));
+    svg.append('text').attr('class', 'sm').attr('x', m.l + 4).attr('y', y(avg) - 4).text('map average ' + d3.format('.0%')(avg));
+    const pts = svg.append('g').selectAll('g').data(rows).join('g').attr('class', 'harm-pt').attr('data-slot', (d) => d.slot).attr('tabindex', 0);
+    const cap = 4;
+    pts.append('path').attr('fill', 'none').attr('stroke', 'var(--ink2)').attr('stroke-width', 1.4)
+      .attr('d', (d) => {
+        const x0 = x(d.last_share_lo), x1 = x(d.last_share_hi), yc = y(d.last_loss);
+        const y0 = y(d.last_loss_lo), y1 = y(d.last_loss_hi), xc = x(d.last_share);
+        return `M${x0},${yc}H${x1}M${x0},${yc - cap}V${yc + cap}M${x1},${yc - cap}V${yc + cap}` +
+               `M${xc},${y0}V${y1}M${xc - cap},${y0}H${xc + cap}M${xc - cap},${y1}H${xc + cap}`;
+      });
+    pts.append('circle').attr('cx', (d) => x(d.last_share)).attr('cy', (d) => y(d.last_loss)).attr('r', 5)
+      .attr('fill', fillOf).attr('stroke', '#0b1d3a').attr('stroke-width', 1);
+    pts.on('pointerenter pointermove', over).on('pointerleave blur', out).on('focus', (ev, d) => highlight(d.slot));
+  }
+
+  // how long the last hole stays open: Kaplan-Meier per hole, holes picked on a small stash map
+  function survival(ctx, viz, pick) {
+    const { info, rows: holeRows, km } = ctx;
+    viz.replaceChildren();
+    const byHole = d3.groups(km, (r) => r.slot).map(([slot, v]) => ({ slot, v: v.sort((a, b) => a.t - b.t), n: v[0].at_risk }));
+    byHole.sort((a, b) => d3.descending(a.n, b.n));
+    if (!pick.size) byHole.slice(0, 4).forEach((h) => pick.add(h.slot));
+    const chosen = byHole.filter((h) => pick.has(h.slot));
+    const colorOf = new Map(chosen.map((h, i) => [h.slot, LINES[i % LINES.length]]));
+    let curves = null;
+    const emph = (slot) => {
+      if (!curves) return;
+      curves.classed('has-em', slot != null);
+      curves.selectAll('path.kc').classed('em', function () { return slot != null && this.dataset.s === String(slot); });
+    };
+    const mw = Math.min(viz.clientWidth || 300, Math.max(150, (info.w * 14) / info.r), 190), k = mw / info.w;
+    const box = el('div', 'kmmap');
+    const { svg: msvg } = stashSvg(ctx, mw);
+    msvg.attr('role', 'group').attr('aria-label', 'Stash map: choose holes to compare');
+    const hg = msvg.selectAll('g.kh').data(holeRows.filter((d) => byHole.some((h) => h.slot === d.slot))).join('g').attr('class', 'kh')
+      .attr('tabindex', 0).attr('role', 'button').attr('aria-pressed', (d) => String(pick.has(d.slot)))
+      .attr('aria-label', (d) => `Hole ${d.label}`).style('cursor', 'pointer');
+    hg.append('circle').attr('cx', (d) => d.x).attr('cy', (d) => d.y).attr('r', info.r * 1.15)
+      .attr('fill', (d) => colorOf.get(d.slot) || 'rgba(255,255,255,0.18)')
+      .attr('stroke', (d) => (pick.has(d.slot) ? '#0b1d3a' : '#ffffff'))
+      .attr('stroke-width', (d) => (pick.has(d.slot) ? 2 : 1.2) / k)
+      .attr('stroke-dasharray', (d) => (pick.has(d.slot) ? null : `${3 / k} ${3 / k}`));
+    const toggle = (d) => { if (pick.has(d.slot)) pick.delete(d.slot); else pick.add(d.slot); survival(ctx, viz, pick); };
+    hg.on('click', (ev, d) => toggle(d))
+      .on('keydown', (ev, d) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toggle(d); } })
+      .on('pointerenter focus', (ev, d) => emph(d.slot)).on('pointerleave blur', () => emph(null));
+    box.append(msvg.node(), el('div', 'legend', 'Tap holes to add or remove curves'));
+    viz.append(box);
+    const W = viz.clientWidth, H = Math.max(260, Math.min(360, W * 0.6));
+    const m = { l: 40, r: 12, t: 12, b: 34 };
+    const svg = d3.select(viz).append('svg').attr('width', W).attr('height', H).attr('role', 'img')
+      .attr('aria-label', `${info.name}: share of last holes still open over time, per hole`);
+    curves = svg;
+    const x = d3.scaleLinear().domain([0, 60]).range([m.l, W - m.r]);
+    const y = d3.scaleLinear().domain([0, 1]).range([H - m.b, m.t]);
+    svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(6).tickFormat((d) => d + ' s'));
+    svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5, '.0%'));
+    svg.append('line').attr('class', 'ref').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(0.5)).attr('y2', y(0.5));
+    const line = d3.line((r) => x(r.t), (r) => y(r.surv)).curve(d3.curveStepAfter);
+    svg.append('g').selectAll('path').data(byHole.filter((h) => !pick.has(h.slot))).join('path')
+      .attr('class', 'kc').attr('data-s', (h) => h.slot)
+      .attr('d', (h) => line(h.v)).attr('fill', 'none').style('stroke', 'var(--muted-line)').attr('stroke-width', 1);
+    const band = d3.area((r) => x(r.t), (r) => y(r.lo), (r) => y(r.hi)).curve(d3.curveStepAfter);
+    svg.append('g').selectAll('path').data(chosen).join('path').attr('d', (h) => band(h.v)).style('fill', (h) => colorOf.get(h.slot)).attr('opacity', 0.18);
+    svg.append('g').selectAll('path').data(chosen).join('path')
+      .attr('class', 'kc on').attr('data-s', (h) => h.slot)
+      .attr('d', (h) => line(h.v)).attr('fill', 'none').style('stroke', (h) => colorOf.get(h.slot)).attr('stroke-width', 2.2);
+    const tip = makeTip(viz);
+    svg.on('pointermove', (ev) => {
+      const [px] = d3.pointer(ev);
+      const t = Math.max(0, Math.min(60, Math.round(x.invert(px))));
+      tip.replaceChildren(el('b', null, `Still open after ${t} s`));
+      chosen.forEach((h) => {
+        const r = h.v.find((q) => q.t === t);
+        if (!r) return;
+        const row = el('div', 'row'), a = el('span', 'k'), sw = el('span', 'sw');
+        sw.style.background = colorOf.get(h.slot); a.append(sw);
+        row.append(a, el('span', null, `${d3.format('.0%')(r.surv)}  (${d3.format('.0%')(r.lo)} – ${d3.format('.0%')(r.hi)})`));
+        tip.append(row);
+      });
+      placeTip(viz, tip, ev);
+    }).on('pointerleave', () => { tip.hidden = true; });
+  }
+
+  function panel(title, desc) {
+    const p = el('div', 'panel');
+    p.append(el('h3', null, title));
+    if (desc) p.append(el('p', 'desc', desc));
+    const viz = el('div', 'viz');
+    p.append(viz);
+    return { p, viz };
+  }
+
+  const draws = [];
+  function section(mapKey) {
+    const G = DATA.maps[mapKey], S = G.summary;
+    const unc = DATA.maps_unc[mapKey];
+    const geo = new Map(G.slots.map((s, i) => [i, s]));
+    const rows = DATA.slots.filter((r) => r.map === mapKey).map((r) => ({ ...r, x: geo.get(r.slot).x, y: geo.get(r.slot).y }));
+    const ctx = { info: { ...unc, name: G.name, w: G.w, h: G.h, r: G.r, img: G.img }, rows, km: DATA.km.filter((r) => r.map === mapKey) };
+    const sec = el('section', 'map'); sec.id = G.name.toLowerCase();
+    sec.append(el('h2', null, G.name));
+    const tiles = el('div', 'tiles');
+    const p0 = d3.format('.0%');
+    [[S.games.toLocaleString(), 'games'], [p0(S.econ_win_share), 'games won on berries'],
+     [p0(S.team_reached_11), 'teams that reach 11 berries'], [unc.km_median_s.toFixed(1) + ' s', 'median last-hole wait'],
+     [p0(unc.last_loss), 'lose after reaching 11'],
+     [S.own_kicks_per_game.toFixed(2) + ' / ' + S.opp_kicks_per_game.toFixed(2), 'own / opponent kick-ins per game']]
+      .forEach(([v, k]) => { const d = el('div', 'tile'); d.append(el('div', 'v', v), el('div', 'k', k)); tiles.append(d); });
+    sec.append(tiles);
+    const ul = el('ul', 'notes'); (NOTES[mapKey] || []).forEach((n) => ul.append(el('li', null, n))); sec.append(ul);
+    const g2 = el('div', 'grid2');
+    const e = panel('Which holes cost games', 'Each hole by how often it is the last one open (log scale) and the loss rate then, with 95% intervals both ways. Dotted curves mark equal extra losses per 100 last-hole situations.');
+    const f = panel('How long the last hole stays open', 'Share of last-hole situations still open after t seconds (Kaplan–Meier; games that end first count as still open), with 95% bands.');
+    g2.append(e.p, f.p);
+    const grid = el('div', 'grid');
+    const maps = PANELS.map((k) => { const q = panel(M[k].label, M[k].desc); grid.append(q.p); return [k, q.viz]; });
+    sec.append(grid, g2);
+    const pick = new Set();
+    draws.push(() => {
+      maps.forEach(([k, viz]) => intervalMap(ctx, k, viz));
+      harm(ctx, e.viz, sec);
+      survival(ctx, f.viz, pick);
+    });
+    return sec;
+  }
+
+  DATA.maps_unc = Object.fromEntries(DATA.maps_rows.map((r) => [r.map, r]));
+  const root = document.getElementById('maps'), toc = document.getElementById('toc');
+  toc.append('Jump to: ');
+  Object.keys(DATA.maps).forEach((k, i) => {
+    root.append(section(k));
+    if (i) toc.append(' · ');
+    const a = el('a', null, DATA.maps[k].name); a.href = '#' + DATA.maps[k].name.toLowerCase(); toc.append(a);
   });
-  p.append(svg);
-  const ax = el('div', 'axisnote'); ax.append(el('span', null, '← outer'), el('span', null, 'map center →')); p.append(ax);
-  const lg = el('div', 'legend'); const bar = el('div', 'bar');
-  bar.style.background = `linear-gradient(90deg, ${sc.stops.join(',')})`;
-  lg.append(el('span', null, metric.fmt(sc.lo)), bar, el('span', null, metric.fmt(sc.hi)));
-  p.append(lg);
-  return p;
-}
-
-function table(M) {
-  const cols = [['label', 'Slot', v => v]].concat(TIP_ROWS);
-  const tbl = el('table', 'data'), thead = el('thead'), tr = el('tr');
-  cols.forEach(([, lab]) => tr.append(el('th', null, lab)));
-  thead.append(tr); tbl.append(thead);
-  const tb = el('tbody');
-  M.slots.forEach(s => { const r = el('tr');
-    cols.forEach(([k, , f]) => r.append(el('td', null, s[k] == null ? '–' : f(s[k]))));
-    tb.append(r); });
-  tbl.append(tb);
-  const w = el('div', 'tablewrap'); w.append(tbl); return w;
-}
-
-function section(mapKey) {
-  const M = DATA[mapKey], S = M.summary;
-  const sec = el('section', 'map'); sec.id = M.name.toLowerCase();
-  sec.append(el('h2', null, M.name));
-  const tiles = el('div', 'tiles');
-  [[S.games.toLocaleString(), 'games'], [pct(S.econ_win_share), 'games won on berries'],
-   [pct(S.team_reached_11), 'teams that reach 11 berries'], [S.last_km_median_s.toFixed(1) + ' s', 'median last-hole wait'],
-   [pct(S.last_loss_rate), 'lose after reaching 11'],
-   [S.own_kicks_per_game.toFixed(2) + ' / ' + S.opp_kicks_per_game.toFixed(2), 'own / opponent kick-ins per game']]
-    .forEach(([v, k]) => { const d = el('div', 'tile'); d.append(el('div', 'v', v), el('div', 'k', k)); tiles.append(d); });
-  sec.append(tiles);
-  const ul = el('ul', 'notes'); (NOTES[mapKey] || []).forEach(n => ul.append(el('li', null, n))); sec.append(ul);
-  const grid = el('div', 'grid'); METRICS.forEach(m => grid.append(panel(mapKey, M, m))); sec.append(grid);
-  sec.append(el('h4', null, `All ${M.name} slots`), table(M));
-  return sec;
-}
-
-function showTip(e, M, s, metric, g) {
-  const tip = document.getElementById('tip'); tip.replaceChildren();
-  const t = el('table');
-  TIP_ROWS.forEach(([k, lab, f]) => { const r = el('tr', k === metric.key ? 'cur' : null);
-    r.append(el('td', 'k', lab), el('td', 'v', s[k] == null ? '–' : f(s[k]))); t.append(r); });
-  tip.append(el('div', 'hd', `${M.name} · ${s.label}`), t); tip.style.display = 'block';
-  let x, y;
-  if (e.type === 'focus') { const bb = g.getBoundingClientRect(); x = bb.right; y = bb.top; }
-  else { x = e.clientX; y = e.clientY; }
-  const w = tip.offsetWidth, h = tip.offsetHeight;
-  tip.style.left = Math.min(x + 14, innerWidth - w - 8) + 'px';
-  tip.style.top = Math.min(y + 14, innerHeight - h - 8) + 'px';
-}
-function hideTip() { document.getElementById('tip').style.display = 'none'; }
-
-const root = document.getElementById('maps'), toc = document.getElementById('toc');
-toc.append('Jump to: ');
-Object.keys(DATA).forEach((k, i) => {
-  root.append(section(k));
-  if (i) toc.append(' · ');
-  const a = el('a', null, DATA[k].name); a.href = '#' + DATA[k].name.toLowerCase(); toc.append(a);
-});
+  const drawAll = () => draws.forEach((f) => f());
+  drawAll();
+  let lastW = innerWidth, timer = null;
+  addEventListener('resize', () => {
+    if (innerWidth === lastW) return;
+    lastW = innerWidth; clearTimeout(timer); timer = setTimeout(drawAll, 150);
+  });
+})();
 </script>
 </body>
 </html>
