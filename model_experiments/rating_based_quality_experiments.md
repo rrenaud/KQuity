@@ -1,6 +1,8 @@
 # Rating-Based Quality Classifier Experiments
 
-**Date**: 2026-02-15
+**Date**: 2026-02-15 (Experiment 11 added 2026-12-09)
+
+[Background](#background-the-data-quality-problem-in-killer-queen) · [Setup](#experimental-setup) · [Exp 1–5: ratings vs logins](#experiment-1-rating-sorted-positives-old-cache-shards-000-019) · [Exp 6–10: self-distillation and bagging](#experiment-6-bootstrapping-with-quality-filtered-games) · [Exp 11: Weng-Lin labels, judged downstream](#experiment-11-weng-lin-rating-labels-judged-by-the-win-probability-model-2026-12-09) · [Summary](#summary-what-worked-and-what-didnt)
 
 ## Background: The Data Quality Problem in Killer Queen
 
@@ -250,12 +252,66 @@ The ensemble's averaged predictions beat every single individual model on both o
 
 ---
 
+## Experiment 11: Weng-Lin rating labels, judged by the win-probability model (2026-12-09)
+
+Experiments 1–5 used a homebrew OpenSkill rater and judged classifiers by their own AUC and pass rates. This rerun
+differs in three ways:
+- **Rater:** KQTrueSkill's production Weng-Lin rater, with separate queen and drone ratings
+  (`player_ratings/kqtrueskill_pregame.py`, pregame ratings for 61K games).
+- **Judge:** the downstream win-probability model, trained on each classifier's top 200K games and scored on a fresh
+  holdout: 164K games played after the 2026-01-16 data refresh, which no model or label had seen.
+- **Labels:** only from games before 2026-01-16.
+
+Code: `temporal_quality/rating_labels.py` (classifiers) and `temporal_quality/generalization.py`
+(`--split time --cutoff 2026-01-16 --no-holdout-exclusion`). Results: `temporal_quality/README.md`.
+
+**Do ratings carry information that logins don't?** Somewhat, at the top end. Among games with ≥8 rated seats, mean skill
+correlates with the existing quality score (Spearman +0.20) where login count does not (+0.003):
+
+| skill quartile (≥8 rated seats) | games | pass rate | tournament share | mean quality logit |
+|---|---:|---:|---:|---:|
+| Q1 (lowest) | 5,842 | 0.964 | 0.75 | 1.92 |
+| Q4 (highest) | 5,841 | 0.995 | 0.89 | 2.47 |
+
+But 95–99% of rated games already pass the filter, so ratings can only redefine positives, not negatives.
+
+**Classifiers.** Same 69 features and LightGBM recipe as `kq train-quality` (5 bags). Negatives: a random 16K
+pre-cutoff games. Positives:
+
+| classifier | positives | positives used | val AUC | Spearman vs existing classifier |
+|---|---|---:|---:|---:|
+| `li` (control) | ≥7 logins | 16,000 of 20,895 | 0.923 | 0.93 |
+| `skill` | ≥8 rated seats, mean mu above median | 9,226 | 0.953 | 0.88 |
+| `qrelax` | ≥7 logins, OR both queens rated with mu above the median queen | 16,000 of 24,987 | 0.922 | 0.94 |
+
+The relaxed queen rule adds 4,092 games that fail the 7-login cutoff. `skill`'s higher AUC partly reflects a
+narrower positive class, so AUCs aren't comparable across rows.
+
+**Downstream result.** Change in win-probability log loss vs the `li` control, in milli-nats, 3 seeds, with 95% paired game-bootstrap
+intervals (negative = better):
+
+| classifier | tournament (10,168) | late tournament, wide (1,238) | competitive (10K) | casual (10K) |
+|---|---:|---:|---:|---:|
+| `skill` | +0.16 [+0.02, +0.30] | +0.10 [−0.31, +0.50] | +0.06 | +0.25 |
+| `qrelax` | +0.22 [+0.09, +0.35] | −0.12 [−0.43, +0.21] | +0.13 | +1.23 [+0.92, +1.55] |
+
+Per-seed tournament deltas: `skill` +0.01/+0.30/+0.17, `qrelax` +0.19/+0.21/+0.26. The `li` control ties the current
+preferred model (−0.00 [−0.21, +0.22]), so the new pipeline reproduces the existing setup.
+
+**Takeaway:** rating-based positives make the downstream model slightly worse. Two strong queens alone is a
+worse positive label than many logins, especially for casual games. This confirms Experiments 1–5 with a better
+rater and a stricter, outcome-based test.
+
+---
+
 ## Summary: What worked and what didn't
 
 ### Failed approaches (Experiments 1-7)
 - **Skill ratings for positive selection**: No meaningful dynamic range. Averaging 10 positions compresses individual variation to std=1.75 across games, with only 1.0 mu separating median from p25.
 - **Queen rating filters**: Too loose (mu>25) or too selective (mu>30), neither improved on login-count thresholds.
 - **Union filters**: Combining login thresholds with rating filters diluted the positive set.
+- **Weng-Lin rating labels, judged downstream (Exp 11)**: Skill-based positives (+0.16 milli-nats) and relaxing the login
+  requirement for strong-queen games (+0.22) both made the win-probability model slightly worse on fresh tournament games.
 - **Adding quality-filtered games**: Circularity problem — games selected by the current classifier reinforce existing biases. Multi-seed testing revealed the apparent +2K improvement was seed noise.
 
 ### What worked (Experiments 8-10)
@@ -272,7 +328,7 @@ The final pipeline that achieved the best results:
 
 ### Key lessons
 
-1. **Login count is the dominant positive signal.** Requiring >=9 logins was the single most impactful choice. Ratings added nothing beyond what login count already captured.
+1. **Login count is the dominant positive signal.** Requiring >=9 logins was the single most impactful choice. Ratings added nothing beyond what login count already captured. Exp 11 confirms this with KQTrueSkill's Weng-Lin ratings and a downstream win-probability test on fresh data.
 
 2. **Self-distillation works when the classifier is already decent.** Using the existing model to prune bad positives and select good 8-login games both helped, because the model is good enough at spotting junk even if it's imperfect.
 
