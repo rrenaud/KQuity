@@ -42,7 +42,7 @@ from fast_materialize import (
     _MAP_LOOKUPS, MAP_INDEX, MAP_NAMES, SCREEN_WIDTH,
     SKIP_EVENTS, VANILLA_SNAIL_PPS, SPEED_SNAIL_PPS, _snail_mult,
     _parse_ts, COL_TS, COL_TYPE, COL_VALUES, COL_GAME_ID,
-    _vectorize_state, NUM_FEATURES,
+    _vectorize_state, NUM_FEATURES, NUM_BERRY_DIFFICULTY_FEATURES, berry_difficulty_counts,
 )
 import map_structure
 from _types import MaterializeResult
@@ -705,7 +705,8 @@ def _game_state_to_vectorize_args(game_state: GameState) -> tuple[
 
 def materialize_entries(entries: collections.abc.Iterable[tuple[int, bytes]],
                         drop_state_probability: float = 0.0,
-                        seed: int = 42) -> MaterializeResult:
+                        seed: int = 42,
+                        berry_difficulty: bool = False) -> MaterializeResult:
     """Materialize features from an iterable of (game_id, encoded_bytes).
 
     This is the shared materialization core used by both
@@ -716,12 +717,14 @@ def materialize_entries(entries: collections.abc.Iterable[tuple[int, bytes]],
         entries: iterable of (game_id, encoded_bytes) tuples.
         drop_state_probability: Probability of dropping each eligible state.
         seed: RNG seed for state dropping (default: 42).
+        berry_difficulty: Append the 2 difficulty-adjusted berry counts (54 columns).
 
     Returns:
         (states, labels, game_ids, timestamps): numpy arrays.
     """
+    nf = NUM_FEATURES + (NUM_BERRY_DIFFICULTY_FEATURES if berry_difficulty else 0)
     capacity = 100_000
-    output_buf = np.empty((capacity, NUM_FEATURES), dtype=np.float32)
+    output_buf = np.empty((capacity, nf), dtype=np.float32)
     label_buf = np.empty(capacity, dtype=np.int8)
     game_id_buf = np.empty(capacity, dtype=np.int64)
     timestamp_buf = np.empty(capacity, dtype=np.float32)
@@ -735,7 +738,7 @@ def materialize_entries(entries: collections.abc.Iterable[tuple[int, bytes]],
         """Grow buffers by 50% (not 2x) to limit peak memory overhead."""
         nonlocal capacity, output_buf, label_buf, game_id_buf, timestamp_buf
         new_cap = max(capacity + capacity // 2, needed)
-        new_out = np.empty((new_cap, NUM_FEATURES), dtype=np.float32)
+        new_out = np.empty((new_cap, nf), dtype=np.float32)
         new_out[:write_idx] = output_buf[:write_idx]
         output_buf = new_out
         new_lbl = np.empty(new_cap, dtype=np.int8)
@@ -765,7 +768,11 @@ def materialize_entries(entries: collections.abc.Iterable[tuple[int, bytes]],
                     _vectorize_state(output_buf, write_idx, w, eggs, food_count,
                                      maiden_states, map_idx, snail_x,
                                      snail_vel, snail_last_ts,
-                                     rel_ts, berries_avail, gold_sym)
+                                     rel_ts, berries_avail, gold_sym, None,
+                                     berry_difficulty_counts(
+                                         [game_state.teams[0].food_deposited,
+                                          game_state.teams[1].food_deposited], map_idx)
+                                     if berry_difficulty else None)
                     timestamp_buf[write_idx] = rel_ts
                     write_idx += 1
         except Exception as e:
@@ -796,7 +803,8 @@ def fast_materialize_from_codec(bin_path: str,
                                 drop_state_probability: float = 0.0,
                                 max_games: int | None = None,
                                 exclude_game_ids: set[int] | None = None,
-                                seed: int = 42) -> MaterializeResult:
+                                seed: int = 42,
+                                berry_difficulty: bool = False) -> MaterializeResult:
     """Materialize features from a packed binary file.
 
     Args:
@@ -806,6 +814,7 @@ def fast_materialize_from_codec(bin_path: str,
             Excluded games do not count toward this limit.
         exclude_game_ids: Set of game IDs to skip entirely.
         seed: RNG seed for state dropping (default: 42).
+        berry_difficulty: Append the 2 difficulty-adjusted berry counts (54 columns).
 
     Returns:
         (states, labels, game_ids, timestamps): numpy arrays matching
@@ -822,4 +831,4 @@ def fast_materialize_from_codec(bin_path: str,
             yield game_id, encoded
 
     return materialize_entries(_iter_entries(), drop_state_probability,
-                              seed=seed)
+                              seed=seed, berry_difficulty=berry_difficulty)

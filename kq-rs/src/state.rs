@@ -8,10 +8,55 @@
 //!   [40:45] maiden control (+1 blue, -1 gold, 0 neutral)
 //!   [45:49] map one-hot
 //!   [49]    snail position, [50] snail velocity, [51] berries_available / 70
+//!
+//! Opt-in (`berry_difficulty`), 54 features: [52] blue, [53] gold difficulty-adjusted
+//! berry count, 12 - sum of the weights of the team's empty holes
+//! (fast_materialize.berry_difficulty_counts; weights in berry_difficulty_weights.json).
 
 use anyhow::{anyhow, Result};
+use std::sync::OnceLock;
 
 pub const NUM_FEATURES: usize = 52;
+pub const NUM_BERRY_DIFFICULTY_FEATURES: usize = 2;
+pub const NUM_FEATURES_WITH_BERRY_DIFFICULTY: usize = NUM_FEATURES + NUM_BERRY_DIFFICULTY_FEATURES;
+
+/// Feature width for a materialization with or without the berry difficulty columns.
+pub fn num_features(berry_difficulty: bool) -> usize {
+    if berry_difficulty { NUM_FEATURES_WITH_BERRY_DIFFICULTY } else { NUM_FEATURES }
+}
+
+/// Per-map (MAP_NAMES order) per-hole difficulty weights, embedded at build time.
+pub fn berry_difficulty_weights() -> &'static [[f64; 12]; 4] {
+    static W: OnceLock<[[f64; 12]; 4]> = OnceLock::new();
+    W.get_or_init(|| {
+        let v: serde_json::Value = serde_json::from_str(include_str!("../../berry_difficulty_weights.json"))
+            .expect("berry_difficulty_weights.json");
+        let mut out = [[0f64; 12]; 4];
+        for (m, name) in crate::maps::MAP_NAMES.iter().enumerate() {
+            let a = v[*name].as_array().expect("12 weights per map");
+            assert_eq!(a.len(), 12, "{name}: need 12 weights");
+            for (s, x) in a.iter().enumerate() {
+                out[m][s] = x.as_f64().expect("weight");
+            }
+        }
+        out
+    })
+}
+
+/// Difficulty-adjusted berry counts [blue, gold]; same subtraction order as Python (f64).
+#[inline]
+pub fn berry_difficulty(food_dep: &[[bool; 12]; 2], map_idx: usize) -> [f64; 2] {
+    let wts = &berry_difficulty_weights()[map_idx];
+    let mut out = [12.0f64; 2];
+    for team in 0..2 {
+        for s in 0..12 {
+            if !food_dep[team][s] {
+                out[team] -= wts[s];
+            }
+        }
+    }
+    out
+}
 pub const VANILLA_SNAIL_PPS: f64 = 20.896215463;
 pub const SPEED_SNAIL_PPS: f64 = 28.209890875;
 pub const SCREEN_WIDTH: f64 = 1920.0;
@@ -130,14 +175,20 @@ impl State {
         w[HAS_WINGS] = false;
     }
 
-    /// Vectorize at `event_ts` (seconds since gamestart) into `out` (len 52).
+    /// Vectorize at `event_ts` (seconds since gamestart) into `out`: len 52, or 54
+    /// with the berry difficulty columns appended.
     #[inline]
     pub fn vectorize(&self, event_ts: f64, out: &mut [f32]) {
         vectorize_parts(
             &self.w, &self.eggs, &self.food_count, &self.maidens, self.map_idx,
             self.snail_x, self.snail_vel, self.snail_last_ts, event_ts,
-            self.berries_avail, self.gold_sym(), out,
+            self.berries_avail, self.gold_sym(), &mut out[..NUM_FEATURES],
         );
+        if out.len() == NUM_FEATURES_WITH_BERRY_DIFFICULTY {
+            let bd = berry_difficulty(&self.food_dep, self.map_idx);
+            out[NUM_FEATURES] = bd[0] as f32;
+            out[NUM_FEATURES + 1] = bd[1] as f32;
+        }
     }
 }
 
@@ -200,8 +251,11 @@ pub fn vectorize_parts(
     out[51] = (berries_avail as f64 / 70.0) as f32;
 }
 
-/// Blue/Gold perspective swap (symmetry.swap_teams) for 52-feature rows, in place.
+/// Blue/Gold perspective swap (symmetry.swap_teams) for 52- or 54-feature rows, in place.
 pub fn swap_teams_row(row: &mut [f32]) {
+    if row.len() == NUM_FEATURES_WITH_BERRY_DIFFICULTY {
+        row.swap(NUM_FEATURES, NUM_FEATURES + 1);
+    }
     for i in 0..20 {
         row.swap(i, i + 20);
     }

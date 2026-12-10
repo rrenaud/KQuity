@@ -14,13 +14,21 @@ pub mod quality;
 pub mod state;
 pub mod ts;
 
-/// (features [N x 52] row-major, labels (1 = blue won), game_ids, seconds since gamestart)
-#[derive(Default, Debug, Clone)]
+/// (features [N x nf] row-major, labels (1 = blue won), game_ids, seconds since gamestart).
+/// nf is 52, or 54 with the opt-in berry difficulty columns.
+#[derive(Debug, Clone)]
 pub struct Materialized {
     pub features: Vec<f32>,
     pub labels: Vec<i8>,
     pub game_ids: Vec<i64>,
     pub timestamps: Vec<f32>,
+    pub nf: usize,
+}
+
+impl Default for Materialized {
+    fn default() -> Self {
+        Materialized { features: vec![], labels: vec![], game_ids: vec![], timestamps: vec![], nf: state::NUM_FEATURES }
+    }
 }
 
 impl Materialized {
@@ -33,10 +41,10 @@ impl Materialized {
     /// Append the Blue/Gold-swapped copy of every row (symmetry augmentation).
     pub fn symmetry_augment(&mut self) {
         let n = self.len();
-        let nf = state::NUM_FEATURES;
+        let nf = self.nf;
         self.features.reserve(n * nf);
+        let mut row = vec![0f32; nf];
         for i in 0..n {
-            let mut row = [0f32; state::NUM_FEATURES];
             row.copy_from_slice(&self.features[i * nf..(i + 1) * nf]);
             state::swap_teams_row(&mut row);
             self.features.extend_from_slice(&row);

@@ -29,6 +29,9 @@ MAP_INDEX: dict[str, int] = {name: i for i, name in enumerate(MAP_NAMES)}
 
 NUM_FEATURES = 52
 NUM_FEATURES_WITH_RATINGS = 62
+# Opt-in: 2 difficulty-adjusted berry counts (blue, gold) appended after the base features.
+NUM_BERRY_DIFFICULTY_FEATURES = 2
+NUM_FEATURES_WITH_BERRY_DIFFICULTY = NUM_FEATURES + NUM_BERRY_DIFFICULTY_FEATURES
 
 SKIP_EVENTS = frozenset({
     'gameend', 'playernames',
@@ -116,6 +119,38 @@ def _build_map_lookups(json_path: str | None = None) -> dict[tuple[str, bool], d
 _MAP_LOOKUPS = _build_map_lookups()
 
 
+# --- Berry difficulty (opt-in features) ---
+
+def _load_berry_difficulty(json_path: str | None = None) -> list[list[float]]:
+    """Per-map (MAP_NAMES order) list of 12 per-hole difficulty weights, mean 1."""
+    if json_path is None:
+        json_path = os.path.join(os.path.dirname(__file__), 'berry_difficulty_weights.json')
+    with open(json_path) as f:
+        raw = json.load(f)
+    return [[float(x) for x in raw[name]] for name in MAP_NAMES]
+
+
+BERRY_DIFFICULTY_WEIGHTS = _load_berry_difficulty()
+
+
+def berry_difficulty_counts(food_dep: list[list[bool]], map_idx: int) -> list[float]:
+    """Difficulty-adjusted berry counts [blue, gold]: 12 - sum of weights of empty holes.
+
+    Equals the raw berry count when every hole weighs 1. Subtraction runs in hole
+    order in float64; kq-rs state::berry_difficulty matches it bit for bit.
+    """
+    wts = BERRY_DIFFICULTY_WEIGHTS[map_idx]
+    out = []
+    for team in (0, 1):
+        adj = 12.0
+        dep = food_dep[team]
+        for s in range(12):
+            if not dep[s]:
+                adj -= wts[s]
+        out.append(adj)
+    return out
+
+
 # --- Timestamp parsing ---
 
 def _parse_ts(ts_str: str) -> datetime.datetime:
@@ -201,10 +236,12 @@ def _vectorize_state(buf: npt.NDArray[np.float32] | list[list[float] | None],
                      event_ts: float,
                      berries_avail: int,
                      gold_sym: float,
-                     game_ratings: npt.NDArray[np.float32] | None = None) -> None:
+                     game_ratings: npt.NDArray[np.float32] | None = None,
+                     extra: list[float] | None = None) -> None:
     """Write features directly into buf[idx] via list assignment.
 
-    52 features when game_ratings is None, 62 when provided.
+    52 features when game_ratings is None, 62 when provided; `extra` (e.g. the
+    berry difficulty counts) is appended at the end.
     """
     inferred_pos = snail_x + (event_ts - snail_last_ts) * snail_vel
     snail_pos = (inferred_pos / SCREEN_WIDTH - 0.5) * gold_sym
@@ -233,6 +270,7 @@ def _vectorize_state(buf: npt.NDArray[np.float32] | list[list[float] | None],
            float(maiden_states[4])]
         + _MAP_ONE_HOT[map_idx]
         + [snail_pos, snail_spd, berries_avail / 70.0]
+        + (extra or [])
     )
 
 
@@ -245,7 +283,8 @@ def _process_game(raw_events: list[tuple[datetime.datetime, str, str]],
                   write_idx: int,
                   drop_prob: float,
                   rng: random.Random,
-                  game_ratings: npt.NDArray[np.float32] | None = None) -> int:
+                  game_ratings: npt.NDArray[np.float32] | None = None,
+                  berry_difficulty: bool = False) -> int:
     """Process one game's events, write feature vectors into output_buf.
 
     raw_events: list of (datetime, event_type, values_str)
@@ -318,7 +357,8 @@ def _process_game(raw_events: list[tuple[datetime.datetime, str, str]],
             _vectorize_state(output_buf, write_idx,
                              w, eggs, food_count, maiden_states,
                              map_idx, snail_x, snail_vel, snail_last_ts,
-                             rel_ts, berries_avail, gold_sym, game_ratings)
+                             rel_ts, berries_avail, gold_sym, game_ratings,
+                             berry_difficulty_counts(food_dep, map_idx) if berry_difficulty else None)
             label_buf[write_idx] = label
             timestamp_buf[write_idx] = rel_ts
             write_idx += 1
@@ -433,7 +473,8 @@ def _process_game(raw_events: list[tuple[datetime.datetime, str, str]],
 def fast_materialize(csv_path: str,
                      drop_state_probability: float = 0.0,
                      ratings_by_game: dict[int, npt.NDArray[np.float32]] | None = None,
-                     max_games: int | None = None) -> MaterializeResult:
+                     max_games: int | None = None,
+                     berry_difficulty: bool = False) -> MaterializeResult:
     """Fast path: CSV events -> (feature_matrix, labels, game_ids, timestamps).
 
     Args:
@@ -443,12 +484,16 @@ def fast_materialize(csv_path: str,
             When provided, output has 62 features (with rating features).
             When None, output has 52 features (original layout).
         max_games: Optional limit on number of games to process.
+        berry_difficulty: Append the 2 difficulty-adjusted berry counts (blue, gold)
+            as the last columns (52 -> 54, or 62 -> 64 with ratings).
 
     Returns:
         (states, labels, game_ids, timestamps): numpy arrays of shape
         (N, num_features), (N,), (N,), (N,). timestamps are seconds since gamestart.
     """
     num_features = NUM_FEATURES_WITH_RATINGS if ratings_by_game is not None else NUM_FEATURES
+    if berry_difficulty:
+        num_features += NUM_BERRY_DIFFICULTY_FEATURES
 
     # Phase 1: Read all CSV rows, group by game_id
     games: dict[int, list[tuple[datetime.datetime, str, str]]] = {}
@@ -493,7 +538,8 @@ def fast_materialize(csv_path: str,
         try:
             write_idx = _process_game(raw_events, output_buf, label_buf,
                                       timestamp_buf, write_idx,
-                                      drop_state_probability, rng, game_ratings)
+                                      drop_state_probability, rng, game_ratings,
+                                      berry_difficulty)
         except Exception:
             continue
         game_id_buf[start_idx:write_idx] = game_id

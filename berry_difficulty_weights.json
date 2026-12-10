@@ -1,0 +1,59 @@
+{
+ "_doc": "Per-hole berry difficulty weights for the opt-in adj_berry_count features (fast_materialize.berry_difficulty_counts, kq-rs state::berry_difficulty). Index = berry hole index from map_structure_info.json (left_berries/right_berries order, shared by both teams). Weight = Kaplan-Meier median wait when the hole is a team's last open hole, shrunk toward the map median with a 200-event prior and normalized to mean 1 per map. Fit on quality-filtered games excluding the late-tournament holdout (berry_slot_analysis/difficulty_feature.py, fit_lasthole_weights).",
+ "map_day": [
+  1.025146,
+  0.977177,
+  1.015857,
+  1.038376,
+  0.990715,
+  0.9497,
+  0.996895,
+  0.973001,
+  1.01864,
+  0.974088,
+  0.985034,
+  1.055371
+ ],
+ "map_night": [
+  1.089536,
+  1.072679,
+  0.990595,
+  0.994515,
+  1.043809,
+  0.984222,
+  1.039536,
+  0.94608,
+  0.959029,
+  0.972568,
+  0.9387,
+  0.968731
+ ],
+ "map_dusk": [
+  0.708056,
+  1.844114,
+  0.653425,
+  0.797826,
+  1.011229,
+  0.679088,
+  1.186827,
+  0.705149,
+  0.815603,
+  1.230261,
+  0.663719,
+  1.704702
+ ],
+ "map_twilight": [
+  1.167601,
+  1.148573,
+  1.545623,
+  0.8706,
+  1.014757,
+  1.075384,
+  1.081054,
+  0.586569,
+  0.684745,
+  0.86052,
+  0.948235,
+  1.016339
+ ]
+}

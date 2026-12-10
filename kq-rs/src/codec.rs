@@ -357,7 +357,9 @@ fn scan(data: &[u8]) -> Scan {
 }
 
 /// Parallel, bit-exact equivalent of `materialize_entries(entries, drop_prob, seed)`.
-pub fn materialize_entries(entries: &[(u32, &[u8])], drop_prob: f64, seed: u64) -> Materialized {
+/// `berry_difficulty` appends the 2 difficulty-adjusted berry counts (54 columns).
+pub fn materialize_entries(entries: &[(u32, &[u8])], drop_prob: f64, seed: u64, berry_difficulty: bool) -> Materialized {
+    let nf = num_features(berry_difficulty);
     let scans: Vec<Scan> = entries.par_iter().map(|(_, d)| scan(d)).collect();
 
     // Sequential RNG pass: Python draws once per eligible state, in game order,
@@ -378,10 +380,11 @@ pub fn materialize_entries(entries: &[(u32, &[u8])], drop_prob: f64, seed: u64) 
     }
     let total: usize = counts.iter().sum();
     let mut m = Materialized {
-        features: vec![0f32; total * NUM_FEATURES],
+        features: vec![0f32; total * nf],
         labels: vec![0i8; total],
         game_ids: vec![0i64; total],
         timestamps: vec![0f32; total],
+        nf,
     };
 
     // Carve disjoint output slices per game, then fill in parallel.
@@ -390,7 +393,7 @@ pub fn materialize_entries(entries: &[(u32, &[u8])], drop_prob: f64, seed: u64) 
         let (mut f, mut l, mut g, mut t) =
             (&mut m.features[..], &mut m.labels[..], &mut m.game_ids[..], &mut m.timestamps[..]);
         for (i, &c) in counts.iter().enumerate() {
-            let (f0, f1) = std::mem::take(&mut f).split_at_mut(c * NUM_FEATURES);
+            let (f0, f1) = std::mem::take(&mut f).split_at_mut(c * nf);
             let (l0, l1) = std::mem::take(&mut l).split_at_mut(c);
             let (g0, g1) = std::mem::take(&mut g).split_at_mut(c);
             let (t0, t1) = std::mem::take(&mut t).split_at_mut(c);
@@ -411,7 +414,7 @@ pub fn materialize_entries(entries: &[(u32, &[u8])], drop_prob: f64, seed: u64) 
         let end = walk(data, |ts, _, _, st| {
             if ts > 5.0 {
                 if mask.map(|mk| mk[k]).unwrap_or(true) {
-                    st.vectorize(ts, &mut f[w * NUM_FEATURES..(w + 1) * NUM_FEATURES]);
+                    st.vectorize(ts, &mut f[w * nf..(w + 1) * nf]);
                     t[w] = ts as f32;
                     w += 1;
                 }

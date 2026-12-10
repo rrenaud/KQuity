@@ -1,7 +1,7 @@
 use anyhow::{bail, Context, Result};
 use clap::{Parser, Subcommand};
 use kq::lgb::{Booster, Dataset, Params};
-use kq::{codec, events, export, materialize_csv, metrics, npy, quality, state::NUM_FEATURES, Materialized};
+use kq::{codec, events, export, materialize_csv, metrics, npy, quality, Materialized};
 use rayon::prelude::*;
 use std::collections::HashSet;
 use std::time::Instant;
@@ -33,6 +33,9 @@ struct Source {
     /// append Blue/Gold-swapped copies of every state
     #[arg(long)]
     symmetry_augment: bool,
+    /// append the 2 difficulty-adjusted berry counts (blue, gold): 54 features
+    #[arg(long)]
+    berry_difficulty: bool,
 }
 
 #[derive(Subcommand)]
@@ -178,7 +181,7 @@ fn materialize(src: &Source, exclude: &HashSet<i64>) -> Result<Materialized> {
         if !exclude.is_empty() {
             bail!("--holdout exclusion is only supported with --bin");
         }
-        materialize_csv::fast_materialize(csv, src.drop, src.max_games)?
+        materialize_csv::fast_materialize(csv, src.drop, src.max_games, src.berry_difficulty)?
     } else {
         if src.bin.is_empty() {
             bail!("need --csv or --bin");
@@ -189,7 +192,7 @@ fn materialize(src: &Source, exclude: &HashSet<i64>) -> Result<Materialized> {
             all.truncate(mg);
         }
         let refs: Vec<(u32, &[u8])> = all.iter().map(|(g, d)| (*g, d.as_slice())).collect();
-        codec::materialize_entries(&refs, src.drop, src.seed)
+        codec::materialize_entries(&refs, src.drop, src.seed, src.berry_difficulty)
     };
     if src.symmetry_augment {
         m.symmetry_augment();
@@ -198,7 +201,7 @@ fn materialize(src: &Source, exclude: &HashSet<i64>) -> Result<Materialized> {
 }
 
 fn save_materialized(m: &Materialized, prefix: &str) -> Result<()> {
-    npy::write(&format!("{prefix}_states.npy"), &m.features, &[m.len(), NUM_FEATURES])?;
+    npy::write(&format!("{prefix}_states.npy"), &m.features, &[m.len(), m.nf])?;
     npy::write(&format!("{prefix}_labels.npy"), &m.labels, &[m.len()])?;
     npy::write(&format!("{prefix}_game_ids.npy"), &m.game_ids, &[m.len()])?;
     npy::write(&format!("{prefix}_timestamps.npy"), &m.timestamps, &[m.len()])?;
@@ -265,7 +268,7 @@ fn main() -> Result<()> {
                 Some(h) => {
                     let e = codec::read_packed(h)?;
                     let refs: Vec<(u32, &[u8])> = e.iter().map(|(g, d)| (*g, d.as_slice())).collect();
-                    let mut m = codec::materialize_entries(&refs, 0.0, 42);
+                    let mut m = codec::materialize_entries(&refs, 0.0, 42, src.berry_difficulty);
                     m.symmetry_augment();
                     eprintln!("holdout: {} states (symmetry-augmented) from {} games", m.len(), n_games(&m.game_ids));
                     Some(m)
@@ -289,14 +292,14 @@ fn main() -> Result<()> {
             }
             let t = Instant::now();
             let labels: Vec<f32> = m.labels.iter().map(|&l| l as f32).collect();
-            let ds = Dataset::from_mat(&m.features, NUM_FEATURES, &labels, &params, None)?;
+            let ds = Dataset::from_mat(&m.features, m.nf, &labels, &params, None)?;
             let booster = Booster::train(&params, &ds, trees, None, None)?;
             drop(ds);
             eprintln!("trained {leaves} leaves x {trees} trees in {:.2}s", t.elapsed().as_secs_f64());
             booster.save(&out)?;
             eprintln!("saved {out}");
             if let Some(h) = hold {
-                let pred = |x: &[f32]| booster.predict(x, NUM_FEATURES).unwrap();
+                let pred = |x: &[f32]| booster.predict(x, h.nf).unwrap();
                 let mt = metrics::evaluate(&pred, &h.features, &h.labels, &h.timestamps, &h.game_ids);
                 print_metrics(&mt);
                 if let Some(p) = metrics_json {
@@ -310,7 +313,7 @@ fn main() -> Result<()> {
         Cmd::Eval { model, src, json } => {
             let b = Booster::from_file(&model)?;
             let m = materialize(&src, &HashSet::new())?;
-            let pred = |x: &[f32]| b.predict(x, NUM_FEATURES).unwrap();
+            let pred = |x: &[f32]| b.predict(x, m.nf).unwrap();
             let mt = metrics::evaluate(&pred, &m.features, &m.labels, &m.timestamps, &m.game_ids);
             print_metrics(&mt);
             if let Some(p) = json {
@@ -321,7 +324,7 @@ fn main() -> Result<()> {
             let b = Booster::from_file(&model)?;
             let m = materialize(&src, &HashSet::new())?;
             let t = Instant::now();
-            let p = b.predict(&m.features, NUM_FEATURES)?;
+            let p = b.predict(&m.features, m.nf)?;
             eprintln!("predicted {} states in {:.2}s", p.len(), t.elapsed().as_secs_f64());
             npy::write(&format!("{out}_pred.npy"), &p, &[p.len()])?;
             npy::write(&format!("{out}_labels.npy"), &m.labels, &[m.len()])?;

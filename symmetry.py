@@ -33,6 +33,11 @@ SWAP_SIGN: npt.NDArray[np.float32] = np.ones(52, dtype=np.float32)
 SWAP_SIGN[40:45] = -1.0  # Maiden control: Blue(+1) <-> Gold(-1)
 SWAP_SIGN[49:51] = -1.0  # Snail pos & vel: flip perspective
 
+# --- 54 features: the 52 above + difficulty-adjusted berry counts [52]=blue, [53]=gold ---
+
+SWAP_PERM_54: list[int] = SWAP_PERM + [53, 52]
+SWAP_SIGN_54: npt.NDArray[np.float32] = np.concatenate([SWAP_SIGN, np.ones(2, dtype=np.float32)])
+
 # --- Feature vector swap constants (62 features, with ratings) ---
 
 # Feature layout (62 features):
@@ -56,7 +61,7 @@ def swap_teams(X: npt.NDArray[np.float32],
     """Swap Blue/Gold perspective on materialized feature matrices.
 
     Args:
-        X: numpy array of shape (N, 52) or (N, 62), feature vectors
+        X: numpy array of shape (N, 52), (N, 54) or (N, 62), feature vectors
         y: numpy array of shape (N,), labels (1=Blue wins, 0=Gold wins)
 
     Returns:
@@ -64,6 +69,10 @@ def swap_teams(X: npt.NDArray[np.float32],
     """
     if X.shape[1] == 62:
         return X[:, SWAP_PERM_62] * SWAP_SIGN_62, 1 - y
+    if X.shape[1] == 54:
+        return X[:, SWAP_PERM_54] * SWAP_SIGN_54, 1 - y
+    if X.shape[1] != 52:
+        raise ValueError(f'swap_teams: unsupported feature width {X.shape[1]}')
     return X[:, SWAP_PERM] * SWAP_SIGN, 1 - y
 
 

@@ -116,6 +116,7 @@ fn process_game(
     feats: &mut Vec<f32>,
     labels: &mut Vec<i8>,
     tss: &mut Vec<f32>,
+    nf: usize,
 ) -> Result<usize> {
     let Some(g) = prepare_game(raw) else { return Ok(0) };
     let last = g.events.last().unwrap();
@@ -126,7 +127,7 @@ fn process_game(
     let mut st = State::new(g.info.map_idx, g.info.gold_on_left, g.info.total_berries);
     let no_drop = drop_prob == 0.0;
     let mut n = 0;
-    let mut row = [0f32; NUM_FEATURES];
+    let mut row = vec![0f32; nf];
     for e in &g.events {
         let rel_ts = delta_seconds(e.ts_us, g.gamestart_us);
         if rel_ts > 5.0 && (no_drop || rng.random() > drop_prob) {
@@ -141,15 +142,15 @@ fn process_game(
     Ok(n)
 }
 
-/// fast_materialize(csv_glob, drop_state_probability, max_games) -> (X, y, game_ids, ts).
-pub fn fast_materialize(pattern: &str, drop_prob: f64, max_games: Option<usize>) -> Result<Materialized> {
+/// fast_materialize(csv_glob, drop_state_probability, max_games, berry_difficulty) -> (X, y, game_ids, ts).
+pub fn fast_materialize(pattern: &str, drop_prob: f64, max_games: Option<usize>, berry_difficulty: bool) -> Result<Materialized> {
     let grouped = read_csv_games(pattern, max_games)?;
-    let mut m = Materialized::default();
+    let mut m = Materialized { nf: num_features(berry_difficulty), ..Materialized::default() };
     let mut rng = PyRandom::new(42);
     for gid in &grouped.order {
         let raw = &grouped.games[gid];
         let (f0, l0, t0) = (m.features.len(), m.labels.len(), m.timestamps.len());
-        match process_game(raw, drop_prob, &mut rng, &mut m.features, &mut m.labels, &mut m.timestamps) {
+        match process_game(raw, drop_prob, &mut rng, &mut m.features, &mut m.labels, &mut m.timestamps, m.nf) {
             Ok(n) => m.game_ids.extend(std::iter::repeat_n(*gid, n)),
             Err(_) => {
                 m.features.truncate(f0);

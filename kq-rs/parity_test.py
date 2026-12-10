@@ -82,6 +82,34 @@ def test_symmetry_augment(tmp_path, bench_bin: str) -> None:
     assert np.array_equal(np.concatenate([X, sx]), Xr) and np.array_equal(np.concatenate([y, sy]), yr)
 
 
+@pytest.mark.parametrize('drop', [0.0, 0.9])
+def test_csv_path_berry_difficulty(tmp_path, drop: float) -> None:
+    from fast_materialize import fast_materialize
+    kq('materialize', '--csv', BENCH, '--drop', str(drop), '--berry-difficulty', '--out', str(tmp_path / 'rs'))
+    py = fast_materialize(BENCH, drop, berry_difficulty=True)
+    assert py[0].shape[1] == 54
+    assert_same(py, load(str(tmp_path / 'rs')))
+
+
+@pytest.mark.parametrize('drop,seed', [(0.0, 42), (0.9, 7)])
+def test_codec_path_berry_difficulty(tmp_path, bench_bin: str, drop: float, seed: int) -> None:
+    from event_codec import fast_materialize_from_codec
+    kq('materialize', '--bin', bench_bin, '--drop', str(drop), '--seed', str(seed), '--berry-difficulty',
+       '--out', str(tmp_path / 'rs'))
+    assert_same(fast_materialize_from_codec(bench_bin, drop, seed=seed, berry_difficulty=True),
+                load(str(tmp_path / 'rs')))
+
+
+def test_symmetry_augment_berry_difficulty(tmp_path, bench_bin: str) -> None:
+    from event_codec import fast_materialize_from_codec
+    from symmetry import swap_teams
+    kq('materialize', '--bin', bench_bin, '--symmetry-augment', '--berry-difficulty', '--out', str(tmp_path / 'rs'))
+    X, y, _, _ = fast_materialize_from_codec(bench_bin, berry_difficulty=True)
+    sx, sy = swap_teams(X, y)
+    Xr, yr, _, _ = load(str(tmp_path / 'rs'))
+    assert np.array_equal(np.concatenate([X, sx]), Xr) and np.array_equal(np.concatenate([y, sy]), yr)
+
+
 def test_quality_features(tmp_path) -> None:
     from game_quality_classifier.game_quality_features import compute_quality_features, FEATURE_COLUMNS
     kq('quality-features', '--csv', BENCH, '--out', str(tmp_path / 'rs'))

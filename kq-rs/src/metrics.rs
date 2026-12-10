@@ -1,7 +1,7 @@
 //! Port of eval_metrics.py: standard, calibration, temporal and KQ-specific metrics.
 
 use crate::pyrand::PyRandom;
-use crate::state::{swap_teams_row, NUM_FEATURES};
+use crate::state::swap_teams_row;
 use serde::Serialize;
 
 #[derive(Serialize, Debug)]
@@ -147,8 +147,7 @@ pub struct Kq {
 }
 
 /// compute_kq_metrics: egg inversions on a RandomState(42) sample, and symmetry deviation.
-pub fn kq(predict: &dyn Fn(&[f32]) -> Vec<f64>, x: &[f32], sample_size: usize) -> Kq {
-    let nf = NUM_FEATURES;
+pub fn kq(predict: &dyn Fn(&[f32]) -> Vec<f64>, x: &[f32], nf: usize, sample_size: usize) -> Kq {
     let n = x.len() / nf;
     let eligible: Vec<usize> = (0..n).filter(|&i| x[i * nf] != 2.0).collect();
     let k = sample_size.min(eligible.len());
@@ -188,7 +187,9 @@ pub struct AllMetrics {
     pub n_games: usize,
 }
 
+/// `x` is row-major with `labels.len()` rows (52 or 54 features each).
 pub fn evaluate(predict: &dyn Fn(&[f32]) -> Vec<f64>, x: &[f32], labels: &[i8], ts: &[f32], game_ids: &[i64]) -> AllMetrics {
+    let nf = if labels.is_empty() { crate::state::NUM_FEATURES } else { x.len() / labels.len() };
     let y: Vec<f64> = labels.iter().map(|&l| l as f64).collect();
     let p = predict(x);
     let mut g = game_ids.to_vec();
@@ -198,7 +199,7 @@ pub fn evaluate(predict: &dyn Fn(&[f32]) -> Vec<f64>, x: &[f32], labels: &[i8], 
         standard: standard(&p, &y),
         calibration: calibration(&p, &y, 10),
         temporal: temporal(&p, &y, ts),
-        kq: kq(predict, x, 5000),
+        kq: kq(predict, x, nf, 5000),
         n_samples: labels.len(),
         n_games: g.len(),
     }
