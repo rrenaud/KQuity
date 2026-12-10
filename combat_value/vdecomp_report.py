@@ -815,7 +815,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--model', default='current_preferred_model.mdl')
-    ap.add_argument('--data', default='quality_filtered/encoded/all_games.bin')
+    ap.add_argument('--data', default='quality_filtered/encoded/all_games.kqg')
     ap.add_argument('--max-games', type=int, default=3000)
     ap.add_argument('--out', default='combat_value/break_even_vdecomp.html')
     ap.add_argument('--from-cache', default=None,

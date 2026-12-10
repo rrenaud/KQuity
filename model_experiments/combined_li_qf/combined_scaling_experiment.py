@@ -33,11 +33,11 @@ from symmetry import swap_teams
 from data_pool import interleave_dedup, build_union_pool
 
 SOURCES = {
-    'quality_filtered': 'quality_filtered/encoded/all_games.bin',
-    'logged_in_games': 'logged_in_games/encoded/all_games.bin',
-    'unfiltered': 'unfiltered_partitioned/encoded/all_games.bin',
+    'quality_filtered': 'quality_filtered/encoded/all_games.kqg',
+    'logged_in_games': 'logged_in_games/encoded/all_games.kqg',
+    'unfiltered': 'unfiltered_partitioned/encoded/all_games.kqg',
 }
-HOLDOUT_PATH = 'late_tournament_games/encoded/all_games.bin'
+HOLDOUT_PATH = 'late_tournament_games/encoded/all_games.kqg'
 
 SCALING_SCHEDULE = [
     # (max_games, num_leaves, num_trees)

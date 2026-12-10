@@ -18,7 +18,7 @@ struct Source {
     /// CSV(.gz) glob (fast_materialize path)
     #[arg(long, conflicts_with = "bin")]
     csv: Option<String>,
-    /// packed .bin file(s) (codec path); several are round-robin interleaved + deduped
+    /// packed games file(s), .kqg or legacy .bin (codec path); several are round-robin interleaved + deduped
     #[arg(long, num_args = 1..)]
     bin: Vec<String>,
     /// probability of dropping each eligible state
@@ -40,13 +40,13 @@ struct Source {
 
 #[derive(Subcommand)]
 enum Cmd {
-    /// CSV(.gz) events -> packed binary (.bin), optionally round-robin sharded
+    /// CSV(.gz) events -> packed games file (.kqg, v2), optionally round-robin sharded
     Encode {
         #[arg(long)]
         csv: String,
         #[arg(long)]
         out: String,
-        /// write N shards as OUT/shard_NNN.bin instead of a single file
+        /// write N shards as OUT/shard_NNN.kqg instead of a single file
         #[arg(long)]
         shards: Option<usize>,
     },
@@ -61,7 +61,7 @@ enum Cmd {
     Train {
         #[command(flatten)]
         src: Source,
-        /// tournament holdout .bin: its games are excluded from training and it is evaluated (symmetry-augmented)
+        /// tournament holdout (.kqg/.bin): its games are excluded from training and it is evaluated (symmetry-augmented)
         #[arg(long)]
         holdout: Option<String>,
         #[arg(long, default_value_t = 100)]
@@ -249,7 +249,7 @@ fn main() -> Result<()> {
                     }
                     for (i, b) in buckets.iter().enumerate() {
                         if !b.is_empty() {
-                            codec::write_packed(b, &format!("{out}/shard_{i:03}.bin"))?;
+                            codec::write_packed(b, &format!("{out}/shard_{i:03}.kqg"))?;
                         }
                     }
                 }

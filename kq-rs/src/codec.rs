@@ -2,7 +2,7 @@
 //!
 //! Game payload: [header=(map_idx<<1)|gold_on_left] then per event
 //! [ts delta in centiseconds: 1 or 2 bytes][opcode<<4 | payload: 1-3 bytes].
-//! Packed file: [u32 num_games] then per game [u32 game_id][u16 len][payload].
+//! Packed files (v2 .kqg, legacy v1 .bin) are read/written by the `kqg` crate.
 
 use crate::events::{game_header, py_int, split_vals, EType, RawEvent};
 use crate::maps::{map_index, maps, MaidenType};
@@ -11,7 +11,6 @@ use crate::state::*;
 use crate::Materialized;
 use anyhow::{anyhow, bail, Context, Result};
 use rayon::prelude::*;
-use std::io::{Read, Write};
 
 pub const OP_GAMESTART: u8 = 0;
 pub const OP_MAPSTART: u8 = 1;
@@ -281,42 +280,15 @@ pub fn walk(data: &[u8], mut on_event: impl FnMut(f64, u8, u32, &State)) -> Resu
 
 pub type Entry = (u32, Vec<u8>);
 
+/// Read a packed games file: v2 (.kqg) or legacy v1 (.bin), detected by magic.
 pub fn read_packed(path: &str) -> Result<Vec<Entry>> {
-    let mut data = Vec::new();
-    std::fs::File::open(path).with_context(|| format!("open {path}"))?.read_to_end(&mut data)?;
-    let n = u32::from_le_bytes(data.get(0..4).context("short file")?.try_into()?) as usize;
-    let mut out = Vec::with_capacity(n);
-    let mut pos = 4;
-    for _ in 0..n {
-        let gid = u32::from_le_bytes(data.get(pos..pos + 4).context("truncated")?.try_into()?);
-        let len = u16::from_le_bytes(data.get(pos + 4..pos + 6).context("truncated")?.try_into()?) as usize;
-        pos += 6;
-        let end = (pos + len).min(data.len()); // Python f.read(length) tolerates short reads
-        out.push((gid, data[pos..end].to_vec()));
-        pos = end;
-    }
-    Ok(out)
+    Ok(kqg::read_entries(path)?)
 }
 
-/// Write entries; payloads > 65535 bytes are skipped (as in Python). Returns skipped ids.
+/// Write entries as v2 (.kqg); payloads > 65535 bytes are skipped (as in Python). Returns skipped ids.
 pub fn write_packed(entries: &[Entry], path: &str) -> Result<Vec<u32>> {
-    let mut skipped = Vec::new();
-    let mut buf: Vec<u8> = Vec::with_capacity(4 + entries.iter().map(|e| 6 + e.1.len()).sum::<usize>());
-    buf.extend_from_slice(&0u32.to_le_bytes());
-    let mut written = 0u32;
-    for (gid, data) in entries {
-        if data.len() > 65535 {
-            skipped.push(*gid);
-            continue;
-        }
-        buf.extend_from_slice(&gid.to_le_bytes());
-        buf.extend_from_slice(&(data.len() as u16).to_le_bytes());
-        buf.extend_from_slice(data);
-        written += 1;
-    }
-    buf[0..4].copy_from_slice(&written.to_le_bytes());
-    std::fs::File::create(path).with_context(|| format!("create {path}"))?.write_all(&buf)?;
-    Ok(skipped)
+    let refs: Vec<(u32, &[u8])> = entries.iter().map(|(g, d)| (*g, d.as_slice())).collect();
+    Ok(kqg::write_file(&refs, path)?)
 }
 
 /// Encode grouped CSV games in parallel, preserving first-seen order.

@@ -23,7 +23,7 @@ MODEL = 'current_preferred_model.mdl'
 
 @pytest.fixture(scope='session', autouse=True)
 def build() -> None:
-    subprocess.run(['cargo', 'build', '--release', '--quiet'], cwd=os.path.join(REPO, 'kq-rs'), check=True)
+    subprocess.run(['cargo', 'build', '--release', '--workspace', '--quiet'], cwd=os.path.join(REPO, 'kq-rs'), check=True)
 
 
 def kq(*args: str) -> None:
@@ -43,11 +43,29 @@ def assert_same(py: tuple, rs: list) -> None:
 @pytest.fixture(scope='session')
 def bench_bin(tmp_path_factory: pytest.TempPathFactory) -> str:
     from event_codec import encode_csv_to_packed
+    import packed_games as pg
     d = tmp_path_factory.mktemp('bin')
-    encode_csv_to_packed(BENCH, str(d / 'py.bin'))
-    kq('encode', '--csv', BENCH, '--out', str(d / 'rs.bin'))
-    assert (d / 'py.bin').read_bytes() == (d / 'rs.bin').read_bytes(), 'codec output differs'
-    return str(d / 'py.bin')
+    encode_csv_to_packed(BENCH, str(d / 'py.kqg'))
+    kq('encode', '--csv', BENCH, '--out', str(d / 'rs.kqg'))
+    # zstd frames may differ between libzstd builds, so compare decoded games
+    # (both Python decoders on both files), not file bytes.
+    ref = pg.load_games(str(d / 'py.kqg'), backend='numpy')
+    for f in ('py.kqg', 'rs.kqg'):
+        for backend in ('numpy', 'native'):
+            t = pg.load_games(str(d / f), backend=backend)
+            assert np.array_equal(t.game_ids, ref.game_ids) and np.array_equal(t.offsets, ref.offsets)
+            assert np.array_equal(t.buf, ref.buf), f'codec output differs ({f}, {backend})'
+    return str(d / 'py.kqg')
+
+
+def test_reads_legacy_v1(bench_bin: str, tmp_path) -> None:
+    import packed_games as pg
+    v1 = str(tmp_path / 'legacy.bin')
+    pg.write_packed_games_v1(pg.read_packed_games(bench_bin), v1)
+    kq('materialize', '--bin', v1, '--out', str(tmp_path / 'v1'))
+    kq('materialize', '--bin', bench_bin, '--out', str(tmp_path / 'v2'))
+    for a, b in zip(load(str(tmp_path / 'v1')), load(str(tmp_path / 'v2'))):
+        assert np.array_equal(a, b)
 
 
 def test_golden_benchmark(tmp_path) -> None:

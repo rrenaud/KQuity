@@ -91,7 +91,7 @@ def matchup_stats(counts: dict, atk: str, dfn: str) -> dict:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--data', default='quality_filtered/encoded/all_games.bin')
+    ap.add_argument('--data', default='quality_filtered/encoded/all_games.kqg')
     ap.add_argument('--max-games', type=int, default=None)
     ap.add_argument('--out', default='combat_value/_kill_matrix.json')
     args = ap.parse_args()

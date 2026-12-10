@@ -17,10 +17,10 @@ There are three pipelines. The arrows show which code each step runs.
 **1. Win-probability training** (`train_model.py`, `model_experiments/combined_li_qf/combined_scaling_experiment.py`)
 
 ```
-CSV.gz ──encode_datasets.py / event_codec.encode_game──▶ .bin (QF, LI, holdout)
-.bin ──interleave_dedup──▶ pool ──top-N minus holdout──▶ materialize_entries (drop_prob, seed)
+CSV.gz ──encode_datasets.py / event_codec.encode_game──▶ .kqg (QF, LI, holdout)
+.kqg ──interleave_dedup──▶ pool ──top-N minus holdout──▶ materialize_entries (drop_prob, seed)
      ──swap_teams (sym-aug)──▶ lgb.train(binary, num_leaves, num_trees) ──▶ .mdl
-holdout .bin ──materialize + sym-aug──▶ eval_metrics (standard, calibration, temporal, kq)
+holdout .kqg ──materialize + sym-aug──▶ eval_metrics (standard, calibration, temporal, kq)
 ```
 
 **2. Win-probability inference** (`export_predictions.py`)
@@ -55,7 +55,7 @@ Rust has a single `State` struct with one `vectorize` function (`kq-rs/src/state
 The other shared pieces:
 
 - **Map tables** (`map_structure_info.json` → berry-hole and maiden lookups for 4 maps × 2 orientations). These are compiled into the binary.
-- **The codec format.** Byte-identical, so existing `.bin` files work unchanged.
+- **The codec format.** Per-game payloads are byte-identical. Packed files are read/written by the shared `kqg` crate (`.kqg` v2, legacy `.bin` v1 still read), the twin of `packed_games.py`.
 - **Symmetry swap** (`swap_teams`) for augmentation and the symmetry-deviation metric.
 - **LightGBM.** Training parameters and predict calls only, no custom objectives.
 
@@ -92,7 +92,8 @@ kq-rs/
     state.rs          # game state + 52-feature vectorizer + symmetry swap (the shared core)
     events.rs         # CSV(.gz) reading, SKIP_EVENTS, grouping
     materialize_csv.rs# fast_materialize
-    codec.rs          # encoder, decoder/walker, packed .bin I/O, parallel materialize_entries
+    codec.rs          # encoder, decoder/walker, parallel materialize_entries (packed file I/O via kqg/)
+    kqg/              # .kqg/.bin packed games reader/writer; also libkqg.so (C ABI) for packed_games.py
     quality.rs        # 69 quality features
     export.rs         # export_predictions + counterfactuals
     lgb.rs            # LightGBM C API wrapper (Dataset, train w/ early stopping, predict, save)
@@ -102,21 +103,21 @@ kq-rs/
 ```
 
 ```bash
-cd kq-rs && cargo build --release      # first build compiles LightGBM (~2 min)
+cd kq-rs && cargo build --release --workspace   # kq + libkqg.so; first build compiles LightGBM (~2 min)
 K=kq-rs/target/release/kq
 
-# encode CSV -> .bin (replaces encode_datasets.py per dataset)
-$K encode --csv 'quality_filtered/gameevents_*.csv.gz' --out quality_filtered/encoded/all_games.bin
+# encode CSV -> .kqg (replaces encode_datasets.py per dataset)
+$K encode --csv 'quality_filtered/gameevents_*.csv.gz' --out quality_filtered/encoded/all_games.kqg
 
 # train the preferred-model recipe: QF+LI union, top 200k games, sym-aug, 100 leaves/100 trees,
 # evaluated on the tournament holdout
-$K train --bin quality_filtered/encoded/all_games.bin logged_in_games/encoded/all_games.bin \
-   --holdout late_tournament_games/encoded/all_games.bin --max-games 200000 \
+$K train --bin quality_filtered/encoded/all_games.kqg logged_in_games/encoded/all_games.kqg \
+   --holdout late_tournament_games/encoded/all_games.kqg --max-games 200000 \
    --symmetry-augment --leaves 100 --trees 100 --out model.mdl --metrics-json metrics.json
 
-$K eval --model current_preferred_model.mdl --bin late_tournament_games/encoded/all_games.bin --symmetry-augment
-$K predict --model current_preferred_model.mdl --bin some.bin --out preds          # preds_pred.npy, ...
-$K materialize --bin some.bin --drop 0.9 --seed 0 --out feats                       # feats_states.npy, ...
+$K eval --model current_preferred_model.mdl --bin late_tournament_games/encoded/all_games.kqg --symmetry-augment
+$K predict --model current_preferred_model.mdl --bin some.kqg --out preds          # preds_pred.npy, ...
+$K materialize --bin some.kqg --drop 0.9 --seed 0 --out feats                       # feats_states.npy, ...
 $K export --model current_preferred_model.mdl --chapters chapters.json --counterfactuals -o predictions/x.json
 
 # quality classifier
@@ -136,7 +137,7 @@ $K quality-score --model quality_cache/quality_model_bag*.mdl \
 |---|---|
 | `tests/benchmark_expected.npz` (golden) | identical (golden is float64; Rust's float32 equals its rounding) |
 | `fast_materialize`, drop 0 and 0.9 | bit-identical states, labels, game_ids, timestamps |
-| `encode_csv_to_packed` | byte-identical `.bin` |
+| `encode_csv_to_packed` | identical decoded games (zstd frames may differ by libzstd build) |
 | `fast_materialize_from_codec`, drop 0 and 0.9/seed 7 | bit-identical |
 | symmetry augmentation | bit-identical |
 | `compute_quality_features` (69 cols) | bit-identical float64 |

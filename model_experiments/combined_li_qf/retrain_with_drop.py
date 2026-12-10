@@ -30,11 +30,11 @@ from symmetry import swap_teams
 from data_pool import interleave_dedup
 
 SOURCES = {
-    'qf': 'quality_filtered/encoded/all_games.bin',
-    'li': 'logged_in_games/encoded/all_games.bin',
-    'unfiltered': 'unfiltered_partitioned/encoded/all_games.bin',
+    'qf': 'quality_filtered/encoded/all_games.kqg',
+    'li': 'logged_in_games/encoded/all_games.kqg',
+    'unfiltered': 'unfiltered_partitioned/encoded/all_games.kqg',
 }
-HOLDOUT_PATH = 'late_tournament_games/encoded/all_games.bin'
+HOLDOUT_PATH = 'late_tournament_games/encoded/all_games.kqg'
 
 
 def load_entries(name):

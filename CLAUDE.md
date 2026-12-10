@@ -12,11 +12,11 @@ Two classifiers:
 
 ## Data
 
-Prefer the compact binary `.bin` files over raw `.csv.gz` — they load faster and use `event_codec.py` for encoding/decoding.
+Prefer the packed games files (`.kqg`) over raw `.csv.gz`. Read and write them only through `packed_games.py` (`read_packed_games`, `load_games`, `write_packed_games`; also re-exported by `event_codec`). `.kqg` (v2) is columnar and zstd-compressed, ~37% smaller than the legacy `.bin` (v1). The legacy `.bin` files are still readable: the format is detected by magic, and a `.kqg` path falls back to its `.bin` sibling when only that exists. For fast decoding, build the Rust decoder (`cd kq-rs && cargo build --release --workspace`, which produces `libkqg.so`). Without it, `packed_games` falls back to numpy, which is ~10x slower to load. `python packed_games.py convert X.bin` re-encodes a legacy file. KQ_hivemind_data no longer ships any `.bin` (purged from its history on 2026-12-09); see `docs/kqg_migration.md`.
 
-- `quality_filtered/encoded/all_games.bin` — Best dataset for experiments. Games passing the quality classifier (score >= 0.3643), sorted by quality score descending.
-- `logged_in_games/encoded/all_games.bin` — Games with at least one logged-in player, sorted by login count.
-- `late_tournament_games/encoded/all_games.bin` — Holdout tournament games for evaluation.
+- `quality_filtered/encoded/all_games.kqg` — Best dataset for experiments. Games passing the quality classifier (score >= 0.4557, 5-bag ensemble, rebuilt 2026-12-09), sorted by quality score descending.
+- `logged_in_games/encoded/all_games.kqg` — Games with at least one logged-in player, sorted by login count.
+- `late_tournament_games/encoded/all_games.kqg` — Holdout tournament games for evaluation.
 - `unfiltered_partitioned/` — Full unfiltered CSV dataset (all games, including anonymous). Use only when you specifically need the complete population or raw CSV access.
 - `tests/` — Benchmark game events for unit tests.
 
@@ -24,6 +24,7 @@ To re-encode from CSV: `python encode_datasets.py`
 
 ## Key modules
 
+- `packed_games.py` — Packed games files (.kqg v2 / legacy .bin v1): the one shared reader/writer; format spec in its docstring. Rust twin: `kq-rs/kqg`.
 - `event_codec.py` — Compact binary codec for game events. Use `materialize_entries()` or `fast_materialize_from_codec()` to go from binary → numpy features.
 - `fast_materialize.py` — CSV events → numpy feature matrix (52 features). Use for raw CSV files only.
 - `preprocess.py` — Slow OO path with GameEvent classes. Used for verification and event-level operations.

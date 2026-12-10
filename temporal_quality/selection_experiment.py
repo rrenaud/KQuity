@@ -2,7 +2,7 @@
 """Compare training-set selection rules by late-tournament holdout log loss.
 
 Every arm picks the top --n-games games by its own selection score from the full
-unfiltered pool (temporal_quality/cache/unfiltered_all.bin), then trains the
+unfiltered pool (temporal_quality/cache/unfiltered_all.kqg), then trains the
 preferred-model recipe (drop_prob=0.9, symmetry augmentation, 100 leaves / 100 trees).
 
 Selection scores (z = logit of the per-game quality score):
@@ -123,9 +123,9 @@ def main():
                          columns=['game_id', 'z', 'cabinet_id', 'session', 'session_len', 'qf_rank',
                                   'holdout', 'day', 'scene', 'tourn', 'logins', 'player_count', 'tow'])
     print('Loading holdout...')
-    hold_entries = list(read_packed_games(os.path.join(ROOT, 'late_tournament_games/encoded/all_games.bin')))
+    hold_entries = list(read_packed_games(os.path.join(ROOT, 'late_tournament_games/encoded/all_games.kqg')))
     hold_ids = {g for g, _ in hold_entries}
-    hX, hy, hg = kq_materialize(os.path.join(ROOT, 'late_tournament_games/encoded/all_games.bin'), 0.0, 0, 'holdout')
+    hX, hy, hg = kq_materialize(os.path.join(ROOT, 'late_tournament_games/encoded/all_games.kqg'), 0.0, 0, 'holdout')
     hX, hy = np.asarray(hX), np.asarray(hy).astype(np.float64)
 
     base = selection_scores(df, args.k, hold_ids)
@@ -138,7 +138,7 @@ def main():
 
     # eligibility: encoded, not holdout, not on a holdout cabinet-day
     print('Loading unfiltered pool...')
-    entries = dict(read_packed_games(os.path.join(HERE, 'cache/unfiltered_all.bin')))
+    entries = dict(read_packed_games(os.path.join(HERE, 'cache/unfiltered_all.kqg')))
     hold_cd = set(map(tuple, df.loc[df.game_id.isin(hold_ids), ['cabinet_id', 'day']].to_numpy()))
     cd = list(zip(df['cabinet_id'].to_numpy(), df['day'].to_numpy()))
     bad_day = np.fromiter((t in hold_cd for t in cd), dtype=bool, count=len(df))
@@ -158,7 +158,7 @@ def main():
 
     union = np.unique(np.concatenate(list(sel.values())))
     print(f'  union {len(union):,} games')
-    pool_bin = os.path.join(HERE, 'cache/pool_union.bin')
+    pool_bin = os.path.join(HERE, 'cache/pool_union.kqg')
     write_packed_games(((int(g), entries[int(g)]) for g in union), pool_bin)
     del entries
     gid_index = {int(g): i for i, g in enumerate(union)}

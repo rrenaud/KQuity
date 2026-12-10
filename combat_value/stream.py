@@ -230,7 +230,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--model', default='current_preferred_model.mdl')
-    ap.add_argument('--data', default='quality_filtered/encoded/all_games.bin')
+    ap.add_argument('--data', default='quality_filtered/encoded/all_games.kqg')
     ap.add_argument('--max-games', type=int, default=None)
     ap.add_argument('--batch-games', type=int, default=4000)
     ap.add_argument('--out', default='combat_value/_bucket_cache.json')

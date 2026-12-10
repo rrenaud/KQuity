@@ -27,7 +27,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--gap-min', type=float, default=20.0)
     ap.add_argument('--qf-rank-from', default=None,
-                    help='take qf_rank from this older games.parquet (by game_id) instead of the current QF .bin')
+                    help='take qf_rank from this older games.parquet (by game_id) instead of the current QF .kqg')
     args = ap.parse_args()
 
     scores = pd.read_csv(os.path.join(HERE, 'cache/scores.csv')).drop_duplicates('game_id')
@@ -49,9 +49,9 @@ def main():
     df['logins'] = logins.reindex(df['game_id']).fillna(0).to_numpy().astype(np.int16)
 
     df['tourn'] = df['tournament_match_id'].notna()
-    hold = {g for g, _ in read_packed_games(os.path.join(ROOT, 'late_tournament_games/encoded/all_games.bin'))}
+    hold = {g for g, _ in read_packed_games(os.path.join(ROOT, 'late_tournament_games/encoded/all_games.kqg'))}
     df['holdout'] = df['game_id'].isin(hold)
-    qf_ids = [g for g, _ in read_packed_games(os.path.join(ROOT, 'quality_filtered/encoded/all_games.bin'))]
+    qf_ids = [g for g, _ in read_packed_games(os.path.join(ROOT, 'quality_filtered/encoded/all_games.kqg'))]
     qf_rank = pd.Series(np.arange(len(qf_ids)), index=qf_ids)
     qf_rank = qf_rank[~qf_rank.index.duplicated()]
     df['qf_rank'] = qf_rank.reindex(df['game_id']).to_numpy()  # NaN = not in current QF set

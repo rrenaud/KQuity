@@ -491,7 +491,7 @@ def load_worker_stats_json(
 def main() -> None:
     parser = argparse.ArgumentParser(
         description='Worker state empirical win probability analysis')
-    parser.add_argument('--data', default='quality_filtered/encoded/all_games.bin',
+    parser.add_argument('--data', default='quality_filtered/encoded/all_games.kqg',
                         help='Path to binary data file')
     parser.add_argument('--max-games', type=int, default=None,
                         help='Max games to load (default: all)')

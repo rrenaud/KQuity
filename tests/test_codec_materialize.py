@@ -114,7 +114,7 @@ class TestShardRoundTrip(unittest.TestCase):
             self.assertGreater(encoded, 0)
             self.assertGreater(len(shard_paths), 0)
 
-            shard_glob = os.path.join(tmpdir, 'shard_*.bin')
+            shard_glob = os.path.join(tmpdir, 'shard_*.kqg')
             seq_features, seq_labels, seq_game_ids, seq_ts = \
                 sequential_materialize_bins(shard_glob, drop_prob=0.0)
 
@@ -133,7 +133,7 @@ class TestParallelMatchesSequential(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmpdir:
             encode_csv_to_sharded_bins(csv_glob, tmpdir, num_shards=4)
-            shard_glob = os.path.join(tmpdir, 'shard_*.bin')
+            shard_glob = os.path.join(tmpdir, 'shard_*.kqg')
 
             seq_features, seq_labels, seq_game_ids, seq_ts = \
                 sequential_materialize_bins(shard_glob, drop_prob=0.0)
@@ -156,9 +156,9 @@ class TestReshardPreservesAllGames(unittest.TestCase):
         csv_glob = os.path.join(test_dir, 'benchmark_events_*.csv.gz')
 
         with tempfile.TemporaryDirectory() as tmpdir:
-            # First encode to a single .bin
+            # First encode to a single file
             from event_codec import encode_csv_to_packed
-            single_bin = os.path.join(tmpdir, 'all.bin')
+            single_bin = os.path.join(tmpdir, 'all.kqg')
             encoded, rejected = encode_csv_to_packed(csv_glob, single_bin)
             self.assertGreater(encoded, 0)
 

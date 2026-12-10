@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Per-slot berry stats with uncertainty for every map (feeds berry_slots.html and the variations artifact).
 
-    python berry_slot_analysis/uncertainty.py --bin /path/to/quality_filtered/all_games.bin
+    python berry_slot_analysis/uncertainty.py --bin /path/to/quality_filtered/encoded/all_games.kqg
 
 Every interval is a game-level Poisson bootstrap (B=500): each game gets a Poisson(1) weight,
 so the two teams' rows and all fills within a game move together. Writes
@@ -184,7 +184,7 @@ def main():
     # JSON copies carry this script's own text, so the numbers can be checked and rerun
     code = open(os.path.abspath(__file__)).read()
     meta = [{'label': 'uncertainty.py', 'value': code, 'type': 'code', 'lang': 'python'},
-            {'label': 'Input', 'value': 'quality_filtered/encoded/all_games.bin (kq_hivemind_data), '
+            {'label': 'Input', 'value': 'quality_filtered/encoded/all_games.kqg (kq_hivemind_data), '
                                         'all four maps; hole positions from img/geometry.json (build_page.py)'},
             {'label': 'Bootstrap', 'value': f'game-level Poisson bootstrap, B={B}, seed 7'}]
 
