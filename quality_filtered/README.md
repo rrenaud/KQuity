@@ -22,7 +22,7 @@ Sorted by quality score descending. Partition 000 contains the highest-scored ga
 
 ## Encoding
 
-`encode_datasets.py` converts all partitions into `encoded/all_games.bin` — a compact binary format (~2-3 bytes/event). Games with >60s event gaps or missing gamestart/mapstart are rejected during encoding.
+`encode_datasets.py` converts all partitions into `encoded/all_games.kqg`, a packed games file (see `packed_games.py`; ~1.8 bytes/event; legacy `encoded/all_games.bin` is the older v1 format with the same games). Games with >60s event gaps or missing gamestart/mapstart are rejected during encoding.
 
 ## Size
 

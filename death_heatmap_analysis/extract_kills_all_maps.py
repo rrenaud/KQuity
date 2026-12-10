@@ -8,13 +8,14 @@ import csv
 import gzip
 import glob
 import os
-import struct
 import sys
 
 import pandas as pd
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BIN_PATH = os.path.join(REPO, "quality_filtered/encoded/all_games.bin")
+sys.path.insert(0, REPO)
+from packed_games import load_games  # noqa: E402
+BIN_PATH = os.path.join(REPO, "quality_filtered/encoded/all_games.kqg")
 CSV_GLOB = os.path.join(REPO, "unfiltered_partitioned/gameevents_*.csv.gz")
 OUT_PATH = os.path.join(os.path.dirname(__file__), "all_kills.parquet")
 
@@ -24,17 +25,10 @@ SCREEN_WIDTH = 1920
 
 def load_targets() -> dict[int, tuple[int, int, bool]]:
     """{game_id: (rank, map_idx, gold_on_left)} for ALL games in the bin."""
-    out: dict[int, tuple[int, int, bool]] = {}
-    with open(BIN_PATH, "rb") as f:
-        (num_games,) = struct.unpack("<I", f.read(4))
-        for rank in range(num_games):
-            game_id, length = struct.unpack("<IH", f.read(6))
-            header = f.read(1)[0]
-            map_idx = (header >> 1) & 0x3
-            gol = bool(header & 1)
-            f.seek(length - 1, 1)
-            out[game_id] = (rank, map_idx, gol)
-    return out
+    games = load_games(BIN_PATH)
+    headers = games.headers.tolist()
+    return {gid: (rank, (h >> 1) & 0x3, bool(h & 1))
+            for rank, (gid, h) in enumerate(zip(games.game_ids.tolist(), headers))}
 
 
 def main() -> None:

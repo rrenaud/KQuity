@@ -17,6 +17,13 @@ Usage:
         --model model_experiments/new_data_model/model.mdl \
         --game-ids 1714334 1714340 1714355 \
         --output predictions/baseline.json
+
+    # EBM model (see ebm_model.py): same output, plus per-term logit
+    # contributions ("x") grouped by game concept at every point
+    python export_predictions.py \
+        --model model_experiments/ebm/ebm_qf_12m.ebm.pkl \
+        --game-ids 1714334 --counterfactuals --contributions groups \
+        --output predictions/ebm.json
 """
 
 import argparse
@@ -31,10 +38,10 @@ import os
 import sys
 from typing import Any
 
-import lightgbm as lgb
 import numpy as np
 import numpy.typing as npt
 
+from ebm_model import load_win_model
 from fast_materialize import (
     NUM_FEATURES, SKIP_EVENTS, _NO_VALS_EVENTS,
     COL_TS, COL_TYPE, COL_VALUES, COL_GAME_ID,
@@ -194,8 +201,23 @@ def _compute_egg_grid(
     return vectors
 
 
-BERRY_DELTAS = [0, 1, 2, 3, 4]
-N_BERRY_DELTAS = len(BERRY_DELTAS)
+N_BERRY_DELTAS = 5
+
+
+def _berry_deltas_for_team(food_count: int, max_food: int = 12,
+                            n_deltas: int = N_BERRY_DELTAS) -> list[int]:
+    """Compute berry deltas for one team, shifted to show history when low.
+
+    When remaining berries are low, the window shifts backward to include
+    negative (historical) deltas.  Returned in ascending order so that
+    low indices are historical (above the grid) and high indices are
+    forward/reachable (below).
+    """
+    remaining = max_food - food_count
+    forward = min(n_deltas - 1, max(0, remaining - 1))
+    backward = n_deltas - 1 - forward
+    # Ascending: [-backward, ..., 0, ..., forward]
+    return list(range(-backward, forward + 1))
 
 
 def _compute_berry_grid(
@@ -203,21 +225,27 @@ def _compute_berry_grid(
     maiden_states: list[int], map_idx: int, snail_x: float,
     snail_vel: float, snail_last_ts: float, rel_ts: float,
     berries_avail: int, gold_sym: float,
-) -> list[list[float] | None]:
-    """Compute feature vectors for berry delta combinations [0..4].
+) -> tuple[list[list[float] | None], list[int], list[int]]:
+    """Compute feature vectors for berry delta combinations.
 
-    Each delta adds berries to the current food_count (clamped to 12).
-    Returns list of N_BERRY_DELTAS^2 entries indexed as
-    [blue_delta_idx * N_BERRY_DELTAS + gold_delta_idx].
+    Deltas are per-team, shifted to include historical (negative) deltas
+    when a team is close to a berry win.  Returned in ascending order
+    so that low indices = historical (above grid), high indices = forward.
+
+    Returns (vectors, blue_deltas, gold_deltas) where vectors has
+    len(blue_deltas) * len(gold_deltas) entries indexed as
+    [blue_idx * len(gold_deltas) + gold_idx].
     Entries are None for game-over states (food_count >= 12).
     """
+    blue_deltas = _berry_deltas_for_team(food_count[0])
+    gold_deltas = _berry_deltas_for_team(food_count[1])
+
     vectors: list[list[float] | None] = []
-    for bd in BERRY_DELTAS:
-        for gd in BERRY_DELTAS:
-            cfc = [min(12, food_count[0] + bd),
-                   min(12, food_count[1] + gd)]
-            if cfc[0] >= 12 or cfc[1] >= 12:
-                vectors.append(None)  # game-over state, skip prediction
+    for bd in blue_deltas:
+        for gd in gold_deltas:
+            cfc = [food_count[0] + bd, food_count[1] + gd]
+            if cfc[0] < 0 or cfc[1] < 0 or cfc[0] >= 12 or cfc[1] >= 12:
+                vectors.append(None)
                 continue
             total_delta = (cfc[0] - food_count[0]) + (cfc[1] - food_count[1])
             cba = max(0, berries_avail - total_delta)
@@ -225,7 +253,7 @@ def _compute_berry_grid(
                 w, eggs, cfc, maiden_states, map_idx, snail_x,
                 snail_vel, snail_last_ts, rel_ts, cba, gold_sym)
             vectors.append(vec)
-    return vectors
+    return vectors, blue_deltas, gold_deltas
 
 
 SNAIL_CHUNKS = 12
@@ -286,6 +314,125 @@ def _compute_snail_grid(
     return vectors, takeover_vec
 
 
+FORMATION_COUNT = 35
+
+def _load_formations() -> list[dict[str, int]]:
+    """Load and sort 35 canonical formations by avg_win_prob ascending."""
+    json_path = os.path.join(os.path.dirname(__file__), 'worker_state_values.json')
+    with open(json_path) as f:
+        data = json.load(f)
+    states = data['states']
+    probs = data['avg_win_prob']
+    indexed = sorted(range(len(states)), key=lambda i: probs[i])
+    return [states[i] for i in indexed]
+
+_FORMATIONS: list[dict[str, int]] | None = None
+
+def _get_formations() -> list[dict[str, int]]:
+    global _FORMATIONS
+    if _FORMATIONS is None:
+        _FORMATIONS = _load_formations()
+    return _FORMATIONS
+
+
+def _compute_formation_grid(
+    w: list[list[list[bool]]], eggs: list[int], food_count: list[int],
+    maiden_states: list[int], map_idx: int, snail_x: float,
+    snail_vel: float, snail_last_ts: float, rel_ts: float,
+    berries_avail: int, gold_sym: float,
+) -> tuple[list[list[float]], list[int]]:
+    """Compute feature vectors for 35 formations x 2 teams.
+
+    For each team, sweep all 35 canonical worker formations while holding
+    the other team constant. Returns (70 vectors, [blue_current_idx, gold_current_idx]).
+    """
+    formations = _get_formations()
+    vectors: list[list[float]] = []
+    current_indices = [0, 0]
+
+    # Find current formation index for each team
+    for team in range(2):
+        n_warrior = sum(1 for wi in range(4) if w[team][wi][3] and not w[team][wi][2])
+        n_speed_warrior = sum(1 for wi in range(4) if w[team][wi][3] and w[team][wi][2])
+        n_speed_drone = sum(1 for wi in range(4) if not w[team][wi][3] and w[team][wi][2])
+        n_drone = sum(1 for wi in range(4) if not w[team][wi][3] and not w[team][wi][2])
+        for fi, f in enumerate(formations):
+            if (f['n_warrior'] == n_warrior and f['n_speed_warrior'] == n_speed_warrior
+                    and f['n_speed_drone'] == n_speed_drone and f['n_drone'] == n_drone):
+                current_indices[team] = fi
+                break
+
+    for team in range(2):
+        for f in formations:
+            w_copy = copy.deepcopy(w)
+            # Assign formation to workers in canonical order:
+            # speed warriors first, then warriors, then speed drones, then drones
+            wi = 0
+            for _ in range(f['n_speed_warrior']):
+                w_copy[team][wi][2] = True   # has_speed
+                w_copy[team][wi][3] = True   # has_wings
+                wi += 1
+            for _ in range(f['n_warrior']):
+                w_copy[team][wi][2] = False
+                w_copy[team][wi][3] = True
+                wi += 1
+            for _ in range(f['n_speed_drone']):
+                w_copy[team][wi][2] = True
+                w_copy[team][wi][3] = False
+                wi += 1
+            for _ in range(f['n_drone']):
+                w_copy[team][wi][2] = False
+                w_copy[team][wi][3] = False
+                wi += 1
+            vec = _vectorize_counterfactual(
+                w_copy, eggs, food_count, maiden_states, map_idx, snail_x,
+                snail_vel, snail_last_ts, rel_ts, berries_avail, gold_sym)
+            vectors.append(vec)
+
+    return vectors, current_indices
+
+
+# Per-piece forms (has_food, has_speed, has_wings): the five ladder slots,
+# then a speed drone with a berry (drawn in the berry slot for speed drones).
+PIECE_FORMS = (
+    (False, False, False),  # drone
+    (True, False, False),   # drone carrying a berry
+    (False, True, False),   # speed drone
+    (False, False, True),   # warrior
+    (False, True, True),    # speed warrior
+    (True, True, False),    # speed drone carrying a berry
+)
+
+
+def _compute_piece_grid(
+    w: list[list[list[bool]]], eggs: list[int], food_count: list[int],
+    maiden_states: list[int], map_idx: int, snail_x: float,
+    snail_vel: float, snail_last_ts: float, rel_ts: float,
+    berries_avail: int, gold_sym: float,
+) -> tuple[list[list[int]], list[tuple[int, int, int, list[float] | None]]]:
+    """Win chance with one specific worker set to each PIECE_FORMS form.
+
+    Returns (codes, vecs): codes[team][widx] is the worker's current form
+    (speed | wings << 1 | food << 2), and vecs lists
+    (team, widx, form_idx, feature_vector), everything else held fixed.
+    """
+    codes: list[list[int]] = [[0] * 4, [0] * 4]
+    vecs: list[tuple[int, int, int, list[float] | None]] = []
+    for team in range(2):
+        for widx in range(4):
+            _, food, speed, wings = w[team][widx]
+            codes[team][widx] = int(speed) + 2 * int(wings) + 4 * int(food)
+            for fi, (f_food, f_speed, f_wings) in enumerate(PIECE_FORMS):
+                cw = copy.deepcopy(w)
+                cw[team][widx][1] = f_food
+                cw[team][widx][2] = f_speed
+                cw[team][widx][3] = f_wings
+                vecs.append((team, widx, fi, _vectorize_counterfactual(
+                    cw, eggs, food_count, maiden_states, map_idx, snail_x,
+                    snail_vel, snail_last_ts, rel_ts, berries_avail, gold_sym)))
+    return codes, vecs
+
+
 def _vectorize_game(
     raw_events: list[tuple[datetime.datetime, str, str]],
     counterfactuals: bool = False,
@@ -331,6 +478,9 @@ def _vectorize_game(
     snail_x = float(SCREEN_WIDTH) / 2.0
     snail_vel = 0.0
     snail_last_ts = 0.0
+    snail_rider = 0  # pid riding the snail, 0 if none
+    # Per state: (snail pixel x now, velocity px/s, rider pid), for the viewer's snail marker
+    snail_info: list[tuple[float, float, int]] = []
     gold_sym = 1.0 if gold_on_left else -1.0
 
     # Collect feature vectors and timestamps
@@ -340,10 +490,14 @@ def _vectorize_game(
     cf_entries: list[tuple[int, str, list[float] | None]] = [] if counterfactuals else []
     # For egg grid: list of (event_idx, 9 feature vectors, [current_blue_eggs, current_gold_eggs])
     eg_entries: list[tuple[int, list[list[float] | None], list[int]]] = [] if counterfactuals else []
-    # For berry grid: list of (event_idx, 25 feature vectors, [current_blue_food, current_gold_food])
-    bg_entries: list[tuple[int, list[list[float] | None], list[int]]] = [] if counterfactuals else []
+    # For berry grid: list of (event_idx, feature vectors, current_food, blue_deltas, gold_deltas)
+    bg_entries: list[tuple[int, list[list[float] | None], list[int], list[int], list[int]]] = [] if counterfactuals else []
     # For snail grid: list of (event_idx, 12 position vectors, takeover vector, snail_x, snail_vel, gold_sym)
     sg_entries: list[tuple[int, list[list[float]], list[float] | None, float, float, float]] = [] if counterfactuals else []
+    # For formation grid: list of (event_idx, 70 feature vectors, [blue_current_idx, gold_current_idx])
+    fg_entries: list[tuple[int, list[list[float]], list[int]]] = [] if counterfactuals else []
+    # For piece grid: list of (event_idx, codes, [(team, widx, action, vec)])
+    pg_entries: list[tuple[int, list[list[int]], list[tuple[int, int, int, list[float] | None]]]] = []
 
     for dt, event_type, values_str in raw_events:
         rel_ts = (dt - gamestart_dt).total_seconds()
@@ -357,6 +511,8 @@ def _vectorize_game(
                              rel_ts, berries_avail, gold_sym)
             states.append(buf[0])
             timestamps.append(rel_ts)
+            snail_info.append((snail_x + (rel_ts - snail_last_ts) * snail_vel,
+                               snail_vel, snail_rider))
 
             if counterfactuals:
                 event_idx = len(states) - 1
@@ -371,16 +527,26 @@ def _vectorize_game(
                     map_idx, snail_x, snail_vel, snail_last_ts,
                     rel_ts, berries_avail, gold_sym)
                 eg_entries.append((event_idx, eg_vecs, list(eggs)))
-                bg_vecs = _compute_berry_grid(
+                bg_vecs, blue_deltas, gold_deltas = _compute_berry_grid(
                     w, eggs, food_count, maiden_states,
                     map_idx, snail_x, snail_vel, snail_last_ts,
                     rel_ts, berries_avail, gold_sym)
-                bg_entries.append((event_idx, bg_vecs, list(food_count)))
+                bg_entries.append((event_idx, bg_vecs, list(food_count), blue_deltas, gold_deltas))
                 sg_vecs, sg_takeover = _compute_snail_grid(
                     w, eggs, food_count, maiden_states,
                     map_idx, snail_x, snail_vel, snail_last_ts,
                     rel_ts, berries_avail, gold_sym)
                 sg_entries.append((event_idx, sg_vecs, sg_takeover, snail_x, snail_vel, gold_sym))
+                fg_vecs, fg_current = _compute_formation_grid(
+                    w, eggs, food_count, maiden_states,
+                    map_idx, snail_x, snail_vel, snail_last_ts,
+                    rel_ts, berries_avail, gold_sym)
+                fg_entries.append((event_idx, fg_vecs, fg_current))
+                pg_codes, pg_vecs = _compute_piece_grid(
+                    w, eggs, food_count, maiden_states,
+                    map_idx, snail_x, snail_vel, snail_last_ts,
+                    rel_ts, berries_avail, gold_sym)
+                pg_entries.append((event_idx, pg_codes, pg_vecs))
 
         # Apply state mutation (copied from fast_materialize._process_game)
         if event_type == 'spawn':
@@ -447,6 +613,7 @@ def _vectorize_game(
             sx = int(vals[0])
             rider_pid = int(vals[2])
             snail_x = float(sx)
+            snail_rider = rider_pid
             snail_last_ts = rel_ts
             rider_team = rider_pid % 2
             rider_widx = (rider_pid - 3) // 2
@@ -457,6 +624,7 @@ def _vectorize_game(
             sx = int(vals[0])
             rider_pid = int(vals[2])
             snail_x = float(sx)
+            snail_rider = rider_pid
             snail_last_ts = rel_ts
             rider_team = rider_pid % 2
             rider_widx = (rider_pid - 3) // 2
@@ -467,10 +635,12 @@ def _vectorize_game(
             snail_x = float(int(vals[0]))
             snail_last_ts = rel_ts
             snail_vel = 0.0
+            snail_rider = 0
         elif event_type == 'snailEscape':
             snail_x = float(int(vals[0]))
             snail_last_ts = rel_ts
             snail_vel = 0.0
+            snail_rider = 0
 
     if not states:
         return None
@@ -478,12 +648,15 @@ def _vectorize_game(
     return {
         'states': states,
         'timestamps': timestamps,
+        'snail_info': snail_info,
         'gold_on_left': gold_on_left,
         'counterfactuals': counterfactuals,
         'cf_entries': cf_entries,
         'eg_entries': eg_entries,
         'bg_entries': bg_entries,
         'sg_entries': sg_entries,
+        'fg_entries': fg_entries,
+        'pg_entries': pg_entries,
     }
 
 
@@ -497,24 +670,35 @@ def _vectorize_game_wrapper(
 
 def _predict_and_assemble(
     vec_data: dict[str, Any],
-    model: lgb.Booster,
+    model: Any,
+    contributions: str | None = None,
 ) -> tuple[list[dict[str, Any]], bool]:
-    """Run model prediction on vectorized game data and assemble results."""
+    """Run model prediction on vectorized game data and assemble results.
+
+    model is anything with .predict(X) -> P(blue wins): a LightGBM Booster or
+    an ebm_model.EBMPredictor. With contributions set (EBM only), each entry
+    also gets 'x': logit contributions, see _add_contributions.
+    """
     states = vec_data['states']
     timestamps = vec_data['timestamps']
+    snail_info = vec_data.get('snail_info', [])
     gold_on_left = vec_data['gold_on_left']
     counterfactuals = vec_data['counterfactuals']
     cf_entries = vec_data['cf_entries']
     eg_entries = vec_data['eg_entries']
     bg_entries = vec_data['bg_entries']
     sg_entries = vec_data['sg_entries']
+    fg_entries = vec_data['fg_entries']
+    pg_entries = vec_data.get('pg_entries', [])
 
     if not counterfactuals or not cf_entries:
         # Simple path: just baseline predictions
         X = np.array(states, dtype=np.float32)
         preds = model.predict(X)
-        return ([{'t': round(t, 2), 'p': round(float(p), 4)}
-                 for t, p in zip(timestamps, preds)], gold_on_left)
+        results = [{'t': round(t, 2), 'p': round(float(p), 4)}
+                   for t, p in zip(timestamps, preds)]
+        _add_contributions(results, model, X, contributions)
+        return results, gold_on_left
 
     # Counterfactual path: batch all vectors into one predict call
     n_baselines = len(states)
@@ -532,13 +716,13 @@ def _predict_and_assemble(
         all_vectors.extend(eg_vecs)
         eg_map.append((event_idx, start, current_eggs))
 
-    bg_map: list[tuple[int, int, list[int], list[bool]]] = []
-    for event_idx, bg_vecs, current_food in bg_entries:
+    bg_map: list[tuple[int, int, list[int], list[bool], list[int], list[int]]] = []
+    for event_idx, bg_vecs, current_food, blue_deltas, gold_deltas in bg_entries:
         start = len(all_vectors)
         # Track which positions are None (game-over states) vs valid
         valid_mask = [v is not None for v in bg_vecs]
         all_vectors.extend(v for v in bg_vecs if v is not None)
-        bg_map.append((event_idx, start, current_food, valid_mask))
+        bg_map.append((event_idx, start, current_food, valid_mask, blue_deltas, gold_deltas))
 
     sg_map: list[tuple[int, int, int | None, float, float, float]] = []
     for event_idx, sg_vecs, sg_takeover, sx, sv, gsym in sg_entries:
@@ -551,6 +735,22 @@ def _predict_and_assemble(
             takeover_idx = len(all_vectors)
             all_vectors.append(sg_takeover)
         sg_map.append((event_idx, pos_start, takeover_idx, sx, sv, gsym))
+
+    fg_map: list[tuple[int, int, list[int]]] = []
+    for event_idx, fg_vecs, fg_current in fg_entries:
+        start = len(all_vectors)
+        all_vectors.extend(fg_vecs)
+        fg_map.append((event_idx, start, fg_current))
+
+    pg_map: list[tuple[int, list[list[int]], list[tuple[int, int, int, int]]]] = []
+    for event_idx, pg_codes, pg_vecs in pg_entries:
+        slots = []
+        for team, widx, a, vec in pg_vecs:
+            if vec is None:
+                continue
+            slots.append((team, widx, a, len(all_vectors)))
+            all_vectors.append(vec)
+        pg_map.append((event_idx, pg_codes, slots))
 
     X = np.array(all_vectors, dtype=np.float32)
     all_preds = model.predict(X)
@@ -573,7 +773,8 @@ def _predict_and_assemble(
     # Build per-event berry grid arrays (re-inserting None for game-over states)
     bg_arrays: dict[int, list[float | None]] = {}
     bc_arrays: dict[int, list[int]] = {}
-    for event_idx, start, current_food, valid_mask in bg_map:
+    bd_arrays: dict[int, list[list[int]]] = {}
+    for event_idx, start, current_food, valid_mask, blue_deltas, gold_deltas in bg_map:
         arr: list[float | None] = []
         pred_idx = start
         for is_valid in valid_mask:
@@ -584,6 +785,7 @@ def _predict_and_assemble(
                 arr.append(None)
         bg_arrays[event_idx] = arr
         bc_arrays[event_idx] = current_food
+        bd_arrays[event_idx] = [blue_deltas, gold_deltas]
 
     # Build per-event snail grid arrays
     sp_arrays: dict[int, list[float]] = {}
@@ -604,9 +806,37 @@ def _predict_and_assemble(
         if takeover_idx is not None:
             st_arrays[event_idx] = round(float(all_preds[takeover_idx]), 4)
 
+    # Build per-event formation grid arrays
+    fp_arrays: dict[int, list[float]] = {}
+    fi_arrays: dict[int, list[int]] = {}
+    for event_idx, start, fg_current in fg_map:
+        fp_arrays[event_idx] = [round(float(all_preds[start + i]), 4)
+                                for i in range(FORMATION_COUNT * 2)]
+        fi_arrays[event_idx] = fg_current
+
+    # Per-piece arrays: pw[team][widx] = current form code; pf[team][widx]
+    # = P(blue wins) with that worker in each PIECE_FORMS form.
+    pw_arrays: dict[int, list[list[int]]] = {}
+    pf_arrays: dict[int, list[list[list[float | None]]]] = {}
+    for event_idx, pg_codes, slots in pg_map:
+        pf: list[list[list[float | None]]] = [
+            [[None] * len(PIECE_FORMS) for _ in range(4)] for _ in range(2)]
+        for team, widx, a, idx in slots:
+            pf[team][widx][a] = round(float(all_preds[idx]), 4)
+        pw_arrays[event_idx] = pg_codes
+        pf_arrays[event_idx] = pf
+
     results: list[dict[str, Any]] = []
     for i, (t, p) in enumerate(zip(timestamps, baseline_preds)):
         entry: dict[str, Any] = {'t': round(t, 2), 'p': round(float(p), 4)}
+        if i < len(snail_info):
+            # Snail marker: pixel x (screen frame), velocity px/s, rider pid (0 = none)
+            sx_px, sv, sr = snail_info[i]
+            entry['sx'] = round(sx_px, 1)
+            if sv:
+                entry['sv'] = round(sv, 2)
+            if sr:
+                entry['sr'] = sr
         if cf_dicts[i]:
             entry['c'] = cf_dicts[i]
         if i in eg_arrays:
@@ -615,6 +845,7 @@ def _predict_and_assemble(
         if i in bg_arrays:
             entry['bg'] = bg_arrays[i]
             entry['bc'] = bc_arrays[i]
+            entry['bd'] = bd_arrays[i]
         if i in sp_arrays:
             entry['sp'] = sp_arrays[i]
             # sc absent if baseline_vec was None (shouldn't happen in practice)
@@ -623,8 +854,41 @@ def _predict_and_assemble(
             # st absent when snail is idle (vel==0, takeover == baseline)
             if i in st_arrays:
                 entry['st'] = st_arrays[i]
+        if i in fp_arrays:
+            entry['fp'] = fp_arrays[i]
+            entry['fi'] = fi_arrays[i]
+        if i in pw_arrays:
+            entry['pw'] = pw_arrays[i]
+            entry['pf'] = pf_arrays[i]
         results.append(entry)
+    _add_contributions(results, model, np.array(states, dtype=np.float32),
+                       contributions)
     return results, gold_on_left
+
+
+TOP_TERMS = 8
+
+
+def _add_contributions(results: list[dict[str, Any]], model: Any,
+                       X: npt.NDArray[np.float32], mode: str | None) -> None:
+    """Attach EBM logit contributions (Blue-positive) to each entry as 'x'.
+
+    mode 'groups': every game-concept group (ebm_model.GROUP_NAMES), which
+    sum to logit P(blue wins). mode 'terms': the TOP_TERMS largest-|value| raw
+    EBM terms.
+    """
+    if not mode or not hasattr(model, 'contributions') or len(X) == 0:
+        return
+    if mode == 'groups':
+        from ebm_model import GROUP_NAMES
+        for entry, row in zip(results, model.group_contributions(X)):
+            entry['x'] = {g: round(float(v), 4) for g, v in zip(GROUP_NAMES, row)}
+        return
+    contribs, _ = model.contributions(X)
+    names = model.term_names
+    top = np.argsort(-np.abs(contribs), axis=1)[:, :TOP_TERMS]
+    for entry, row, idx in zip(results, contribs, top):
+        entry['x'] = {names[j]: round(float(row[j]), 4) for j in idx}
 
 
 def load_games_from_partitions(
@@ -678,7 +942,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description='Export model predictions for specified games')
     parser.add_argument('--model', required=True,
-                        help='Path to LightGBM model file')
+                        help='Path to LightGBM .mdl or EBM .ebm.pkl model file')
     parser.add_argument('--chapters',
                         help='Path to chapter JSON file (extracts game IDs)')
     parser.add_argument('--game-ids', type=int, nargs='+',
@@ -693,6 +957,10 @@ def main() -> None:
     parser.add_argument('--counterfactuals', action='store_true',
                         help='Compute counterfactual event deltas for each '
                              'prediction point')
+    parser.add_argument('--contributions', choices=['groups', 'terms'],
+                        help='EBM models only: add logit contributions to each '
+                             'point as "x" (groups: per game concept, summing '
+                             'to the logit; terms: top raw EBM terms)')
     args = parser.parse_args()
 
     # Collect target game IDs
@@ -711,7 +979,9 @@ def main() -> None:
 
     # Load model
     print(f"Loading model from {args.model}...")
-    model = lgb.Booster(model_file=args.model)
+    model = load_win_model(args.model)
+    if args.contributions and not hasattr(model, 'contributions'):
+        parser.error('--contributions needs an EBM (.ebm.pkl) model')
 
     # Load game events from partitions
     print(f"Scanning {args.data_dir}/ for {len(target_game_ids)} games...")
@@ -732,7 +1002,8 @@ def main() -> None:
     for game_id, vec_data in vec_results:
         if vec_data is None:
             continue
-        preds, gol = _predict_and_assemble(vec_data, model)
+        preds, gol = _predict_and_assemble(vec_data, model,
+                                           args.contributions)
         results[str(game_id)] = preds
         gold_on_left_map[str(game_id)] = gol
 

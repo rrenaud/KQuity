@@ -30,7 +30,6 @@ import glob
 import json
 import os
 import random
-import struct
 import sys
 
 import numpy as np
@@ -487,51 +486,14 @@ def _apply_stop_snail(game_state: GameState, snail_x: int, rel_ts: float) -> Non
 
 
 # ---------------------------------------------------------------------------
-# Multi-game binary file I/O
+# Multi-game files: see packed_games.py (v2 .kqg written; v1 .bin still read)
 # ---------------------------------------------------------------------------
-#
-# Format: [num_games: uint32 LE]
-#         per game: [game_id: uint32 LE] [length: uint16 LE] [binary payload]
 
-_HEADER_FMT = '<I'       # num_games
-_ENTRY_FMT = '<IH'       # game_id (uint32, max ~4.3B), payload_length (uint16, max 65535 bytes)
-_ENTRY_SIZE = struct.calcsize(_ENTRY_FMT)
+from packed_games import (  # noqa: E402  (re-exported: the shared loader/writer)
+    read_packed_games, write_packed_games, load_games, GameTable, OPCODE_SIZES as _PACKED_OPCODE_SIZES,
+)
 
-
-def write_packed_games(entries: collections.abc.Iterable[tuple[int, bytes]], path: str) -> None:
-    """Write a list of (game_id, encoded_bytes) to a packed binary file.
-
-    Games with payloads exceeding uint16 max (65535 bytes) are skipped.
-    """
-    skipped_ids: list[int] = []
-    with open(path, 'wb') as f:
-        # Write placeholder count, patch after
-        count_pos = f.tell()
-        f.write(struct.pack(_HEADER_FMT, 0))
-        written = 0
-        for game_id, data in entries:
-            if len(data) > 65535:
-                skipped_ids.append(game_id)
-                continue
-            f.write(struct.pack(_ENTRY_FMT, game_id, len(data)))
-            f.write(data)
-            written += 1
-        # Patch actual count
-        f.seek(count_pos)
-        f.write(struct.pack(_HEADER_FMT, written))
-    if skipped_ids:
-        print(f"  Warning: {len(skipped_ids)} games skipped (payload > 65535 bytes): "
-              f"{skipped_ids}", file=sys.stderr)
-
-
-def read_packed_games(path: str) -> collections.abc.Iterator[tuple[int, bytes]]:
-    """Read a packed binary file, yielding (game_id, encoded_bytes) pairs."""
-    with open(path, 'rb') as f:
-        (num_games,) = struct.unpack(_HEADER_FMT, f.read(4))
-        for _ in range(num_games):
-            game_id, length = struct.unpack(_ENTRY_FMT, f.read(_ENTRY_SIZE))
-            data = f.read(length)
-            yield game_id, data
+assert tuple(_OPCODE_SIZES) == _PACKED_OPCODE_SIZES, 'packed_games.OPCODE_SIZES out of sync'
 
 
 def _read_csv_games(csv_glob: str) -> tuple[dict[int, list[tuple[datetime.datetime, str, str]]], list[int]]:
@@ -582,7 +544,7 @@ def _encode_games(games: dict[int, list[tuple[datetime.datetime, str, str]]],
 
 
 def encode_csv_to_packed(csv_path: str, out_path: str) -> tuple[int, int]:
-    """Encode all games from CSV/gzip files into a packed binary file.
+    """Encode all games from CSV/gzip files into a packed games file (.kqg, v2).
 
     Returns (encoded_count, rejected_count).
     """
@@ -592,78 +554,38 @@ def encode_csv_to_packed(csv_path: str, out_path: str) -> tuple[int, int]:
     return len(entries), rejected
 
 
+def _write_shards(entries: collections.abc.Sequence[tuple[int, bytes]], output_dir: str,
+                  num_shards: int) -> list[str]:
+    """Round-robin (striped) assignment: game 0 -> shard 0, game 1 -> shard 1, ...
+    so each shard gets an even slice of the input ordering."""
+    os.makedirs(output_dir, exist_ok=True)
+    shard_paths: list[str] = []
+    for i in range(num_shards):
+        bucket = entries[i::num_shards]
+        if not bucket:
+            continue
+        path = os.path.join(output_dir, f'shard_{i:03d}.kqg')
+        write_packed_games(bucket, path)
+        shard_paths.append(path)
+    return shard_paths
+
+
 def reshard_packed_games(input_path: str, output_dir: str,
                          num_shards: int) -> list[str]:
-    """Split a packed .bin file into N shard files using partial prefix reads.
-
-    Intended for migrating existing single .bin files into the sharded format.
-    For new data, prefer encode_csv_to_sharded_bins() which shards directly.
-
-    Scans entry headers to build an offset table, then copies byte ranges
-    directly without buffering all payloads in memory. Preserves input order,
-    so sortedness of the original file is maintained within and across shards.
-
-    Each shard is written as shard_NNN.bin in output_dir.
-    Returns list of shard paths.
-    """
-    # Phase 1: scan headers to get game count and byte offsets of each entry
-    entry_offsets: list[tuple[int, int]] = []  # (file_offset, entry_total_bytes) for each game
-    with open(input_path, 'rb') as f:
-        (num_games,) = struct.unpack(_HEADER_FMT, f.read(4))
-        for _ in range(num_games):
-            entry_start = f.tell()
-            _game_id, length = struct.unpack(_ENTRY_FMT, f.read(_ENTRY_SIZE))
-            f.seek(length, 1)  # skip payload
-            entry_offsets.append((entry_start, _ENTRY_SIZE + length))
-
-    os.makedirs(output_dir, exist_ok=True)
-    # Round-robin (striped) assignment so each shard gets an even slice of
-    # the input ordering.
-    shard_buckets: list[list[tuple[int, int]]] = [[] for _ in range(num_shards)]
-    for idx, offset_entry in enumerate(entry_offsets):
-        shard_buckets[idx % num_shards].append(offset_entry)
-    shard_paths: list[str] = []
-
-    # Phase 2: copy byte ranges into shard files
-    with open(input_path, 'rb') as f:
-        for i in range(num_shards):
-            if not shard_buckets[i]:
-                continue
-            path = os.path.join(output_dir, f'shard_{i:03d}.bin')
-            with open(path, 'wb') as out:
-                out.write(struct.pack(_HEADER_FMT, len(shard_buckets[i])))
-                for file_offset, entry_bytes in shard_buckets[i]:
-                    f.seek(file_offset)
-                    out.write(f.read(entry_bytes))
-            shard_paths.append(path)
-
-    return shard_paths
+    """Split a packed games file (v1 or v2) into N round-robin .kqg shards
+    (output_dir/shard_NNN.kqg), preserving order within each shard."""
+    return _write_shards(load_games(input_path).entries(), output_dir, num_shards)
 
 
 def encode_csv_to_sharded_bins(csv_glob: str, output_dir: str,
                                num_shards: int) -> tuple[int, int, list[str]]:
-    """Encode all CSV partition files into N binary shards directly.
+    """Encode all CSV partition files into N packed games shards (.kqg) directly.
 
     Returns (total_encoded, total_rejected, shard_paths).
     """
     games, game_order = _read_csv_games(csv_glob)
     entries, rejected = _encode_games(games, game_order)
-
-    os.makedirs(output_dir, exist_ok=True)
-    # Round-robin (striped) assignment so each shard gets an even slice of
-    # the quality ordering.  Game 0 → shard 0, game 1 → shard 1, etc.
-    shard_buckets: list[list[tuple[int, bytes]]] = [[] for _ in range(num_shards)]
-    for idx, entry in enumerate(entries):
-        shard_buckets[idx % num_shards].append(entry)
-    shard_paths: list[str] = []
-    for i in range(num_shards):
-        if not shard_buckets[i]:
-            continue
-        path = os.path.join(output_dir, f'shard_{i:03d}.bin')
-        write_packed_games(shard_buckets[i], path)
-        shard_paths.append(path)
-
-    return len(entries), rejected, shard_paths
+    return len(entries), rejected, _write_shards(entries, output_dir, num_shards)
 
 
 # ---------------------------------------------------------------------------
@@ -805,10 +727,10 @@ def fast_materialize_from_codec(bin_path: str,
                                 exclude_game_ids: set[int] | None = None,
                                 seed: int = 42,
                                 berry_difficulty: bool = False) -> MaterializeResult:
-    """Materialize features from a packed binary file.
+    """Materialize features from a packed games file (v2 .kqg or legacy v1 .bin).
 
     Args:
-        bin_path: Path to a packed binary file (from encode_csv_to_packed).
+        bin_path: Path to a packed games file (.kqg, or legacy .bin).
         drop_state_probability: Probability of dropping each eligible state.
         max_games: If set, only process this many games from the file.
             Excluded games do not count toward this limit.

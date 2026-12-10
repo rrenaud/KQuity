@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the EBM works</title>
+<meta name="claude:search" content="An explainer for an Explainable Boosting Machine (EBM) win-probability model for the arcade game Killer Queen. It shows one game moment broken into additive pieces, the model's learned shape curves for queen lives, berries, snail position and worker upgrades, a berries-by-snail interaction heatmap, and a side-by-side comparison with the LightGBM model. Blue and gold team colours on a clean white or dark ground, like a newspaper graphics explainer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical explainer for the person who built the model and viewer
+   IDEA a scoring sheet: the prediction is a column of small numbers you can add up by hand
+   PICTURE one real game moment as a waterfall from even odds to 55%, then the learned curves
+   COLOUR white / night ink ground, team blue and team gold as the two working colours, ink for totals
+   TYPE Space Grotesk headings + Inter text
+   LAYOUT finding + waterfall first; key figures beside it on laptop, stacked on phone; small multiples below */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1220);--ink:light-dark(#0f1424,#e8ebf4);--mute:light-dark(#5b6275,#98a0b5);--rule:light-dark(#e3e6ee,#252b3d);--panel:light-dark(#f5f7fb,#151a2b);--blue:light-dark(#1d5fd6,#5b9bff);--gold:light-dark(#b8700f,#e9a23b);--hi:light-dark(#0f1424,#ffffff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,4.4vw,50px);text-wrap:balance;max-width:20ch}
+h2{font-size:clamp(24px,2.6vw,30px);margin-bottom:10px;text-wrap:balance}
+h3{font-size:17px;margin-bottom:2px}
+p{margin:0 0 12px;max-width:68ch}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.band+.band{border-top:1px solid var(--rule)}
+.lede{font-size:17px;color:var(--mute);margin-top:14px}
+.first{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);margin-top:28px;align-items:start}
+.sheet{background:var(--panel);border-radius:10px;padding:18px clamp(12px,2vw,22px)}
+.sheet h3{margin-bottom:12px}
+.wf{display:grid;grid-template-columns:8.5em minmax(0,1fr) 4.2em;gap:6px 10px;align-items:center;font-size:14px}
+.wf .lab{white-space:nowrap}
+.wf .val{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.track{position:relative;height:22px}
+.track .zero{position:absolute;top:-4px;bottom:-4px;width:1px;background:var(--mute);opacity:.5}
+.track .bar{position:absolute;top:3px;height:16px;border-radius:3px}
+.track .link{position:absolute;top:-6px;height:8px;border-left:1px dashed var(--mute);opacity:.6}
+.wf .tot{font-weight:600;border-top:1px solid var(--rule);padding-top:8px}
+.axis{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin:6px 0 0 calc(8.5em + 10px);margin-right:calc(4.2em + 10px)}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 20px}
+.kpi b{display:block;font:700 clamp(28px,3vw,36px)/1 "Space Grotesk",sans-serif;letter-spacing:-.02em}
+.kpi span{font-size:14px;color:var(--mute)}
+.eq{font:600 clamp(15px,1.7vw,19px)/1.5 "Space Grotesk",sans-serif;background:var(--panel);border-radius:10px;padding:16px 18px;margin:16px 0;overflow-wrap:anywhere}
+.eq i{font-style:normal;color:var(--blue)}.eq em{font-style:normal;color:var(--gold)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px)}
+.steps{margin:0;padding-left:1.2em}.steps li{margin-bottom:8px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:14px}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.grid4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.card{background:var(--panel);border-radius:10px;padding:14px 14px 8px}
+.card p{font-size:14px;color:var(--mute);margin:2px 0 6px}
+.fig{position:relative;min-height:210px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig.tall{min-height:330px}
+svg text{font:13px Inter,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--panel);stroke-width:3px}
+svg .lbl{fill:var(--ink)}
+.imp{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 3.4em;gap:5px 10px;font-size:14px;align-items:center}
+.imp .bar{height:12px;border-radius:2px}
+.imp .val{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
+.imp .nm{overflow-wrap:anywhere}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:8px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+ul.c{padding-left:1.2em;margin:0}ul.c li{margin-bottom:10px;max-width:68ch}
+@media(max-width:860px){.first,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.grid4{grid-template-columns:minmax(0,1fr)}.wf{grid-template-columns:6.6em minmax(0,1fr) 3.8em;font-size:13px}.axis{margin-left:calc(6.6em + 10px);margin-right:calc(3.8em + 10px)}.imp{grid-template-columns:minmax(0,10em) minmax(0,1fr) 3em;font-size:13px}table{font-size:13px}th,td{padding:6px 4px}}
+</style>
+</head>
+<body>
+<section class="band"><div class="wrap">
+<h1>The EBM's prediction is a sum you can read line by line</h1>
+<p class="lede">Same 52 features as the LightGBM win-probability model, same training data. Instead of 100 tangled trees, it learns one small lookup table per feature (plus 64 two-feature tables) and adds them up. That is why the Why panel can show exactly where a prediction comes from.</p>
+<div class="first">
+  <div class="sheet">
+    <h3>One moment of KQ50 finals, game 1, 80 s in</h3>
+    <div class="wf" id="wf"></div>
+    <div class="axis" id="wfaxis"></div>
+    <p class="note">Each bar is one concept's push in log-odds away from an even game: right and blue helps Blue, left and gold helps Gold. The six pushes add up to the Total, exactly the model's 55.4% for Blue. Blue's three speed warriors carry the moment; the berry count pulls back toward Gold.</p>
+  </div>
+  <div>
+    <div class="kpis">
+      <div class="kpi"><b>52</b><span>input features, identical to LightGBM</span></div>
+      <div class="kpi"><b>116</b><span>lookup tables: 52 single, 64 pairs</span></div>
+      <div class="kpi"><b>0.5685</b><span>holdout log loss (LightGBM 0.5671)</span></div>
+      <div class="kpi"><b>69.0%</b><span>holdout accuracy (LightGBM 69.0%)</span></div>
+      <div class="kpi"><b>0.76%</b><span>egg inversions (LightGBM 0.84%)</span></div>
+      <div class="kpi"><b>0</b><span>Blue/Gold asymmetry, exact by construction (LightGBM 0.013)</span></div>
+    </div>
+    <p class="note">Late-tournament holdout, games never seen in training. Egg inversion: how often adding an egg lowers that team's predicted chance.</p>
+  </div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap two">
+<div>
+  <h2>Same features in, different shape of model</h2>
+  <p>Both models read the same 52-number snapshot of the game, produced by the same <code>kq materialize</code> code: eggs, berries and four sorted worker slots per team, five gate colours, the map, snail position and speed, and berries left. Both are trained on quality-filtered games with the Blue/Gold swap augmentation, and both output log-odds that Blue wins.</p>
+  <p>The difference is what the model is allowed to learn from those numbers.</p>
+</div>
+<div class="scroll"><table>
+  <thead><tr><th></th><th>LightGBM</th><th>EBM</th></tr></thead>
+  <tbody>
+  <tr><td>Inputs</td><td>52 features</td><td>Same 52 features</td></tr>
+  <tr><td>Training rows</td><td>All states of 200k games</td><td>12M states sampled from the same 200k games</td></tr>
+  <tr><td>Structure</td><td>100 trees × 100 leaves; any feature can interact with any other</td><td>One curve per feature + 64 chosen pair tables, added together</td></tr>
+  <tr><td>Explaining a prediction</td><td>Needs an approximation (e.g. SHAP)</td><td>Exact: read off each table's value</td></tr>
+  <tr><td>Blue/Gold symmetry</td><td>Learned from augmentation, nearly symmetric</td><td>Forced exactly at prediction time</td></tr>
+  <tr><td>Training time</td><td>Not measured here</td><td>About 3 hours on a shared machine</td></tr>
+  </tbody>
+</table></div>
+</div></section>
+
+<section class="band"><div class="wrap two">
+<div>
+  <h2>How it is built</h2>
+  <div class="eq">log-odds(Blue wins) = <span>intercept</span> + <i>f</i>(eggs) + <i>f</i>(berries) + … + <em>g</em>(berries, snail) + …</div>
+  <ol class="steps">
+    <li><b>Bin every feature.</b> Up to 256 bins each; eggs only need four, snail position uses all 256.</li>
+    <li><b>Boost one feature at a time.</b> Fit a tiny tree on one feature to the current error, take a small step (learning rate 0.02), move to the next feature, repeat thousands of rounds. Because each tree sees one feature, each one's effect lands in its own table instead of being smeared across trees.</li>
+    <li><b>Add pairs.</b> Rank all feature pairs by how much of the leftover error they explain, keep the top 64 and boost those the same way.</li>
+    <li><b>Average 8 bagged copies</b> trained on different samples to smooth the tables.</li>
+  </ol>
+</div>
+<div>
+  <h2>What the viewer does with it</h2>
+  <ol class="steps">
+    <li><b>Symmetrize.</b> Score the state and its Blue/Gold swap, take half the difference. The intercept cancels and the model is exactly fair to both sides; each half is credited to the right team's feature.</li>
+    <li><b>Group.</b> The 116 terms are summed into concepts: queen lives, snail, berries in, pieces (speed, wings, berries in hand), gates. A pair term spanning two concepts is split half and half.</li>
+    <li><b>Show.</b> Each concept's sum is drawn as a bar and as a lane over the game. The rows add to the total log-odds, so nothing is hidden.</li>
+  </ol>
+  <p class="note">Zero on every curve below means "the average state seen in training", not "nothing". A bar says how much this concept moves the game away from that average.</p>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>The tables it learned, as curves</h2>
+<p>Blue's side of each symmetrized curve, in log-odds. Gold's is the mirror image. +1 log-odds turns an even game into 73%.</p>
+<div class="grid4">
+  <div class="card"><h3>Queen lives</h3><p>Eggs left. Losing the last one is game over (off the chart).</p><div class="fig"><svg id="cEggs"></svg></div></div>
+  <div class="card"><h3>Berries deposited</h3><p>Flat until about five, then steepening toward the 12-berry win.</p><div class="fig"><svg id="cBerries"></svg></div></div>
+  <div class="card"><h3>Snail position</h3><p>Negative is toward Gold's goal, positive toward Blue's. Steepest near the ends.</p><div class="fig"><svg id="cSnail"></svg></div></div>
+  <div class="card"><h3>Strongest worker's upgrades</h3><p>Speed on the top worker slot, wings on the second; each worth about ±0.1.</p><div class="fig"><svg id="cUp"></svg></div></div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap two">
+<div>
+  <h2>Pairs catch what curves can't</h2>
+  <p>Blue's berries add the most when the snail sits mid-track. With the snail close to Blue's goal, a big berry count is worth up to 0.9 log-odds less: Blue is already winning that way, and the two routes overlap. The table is the extra push on top of the two separate curves, Blue berries 0–11 up the side, snail position across.</p>
+  <div class="card"><div class="fig tall"><svg id="cInter"></svg></div>
+  <div class="legend"><span style="--c:var(--blue)">helps Blue</span><span style="--c:var(--gold)">helps Gold</span></div></div>
+</div>
+<div>
+  <h2>Which tables matter most</h2>
+  <p>Average size of each table's push across training states. Mirrored Blue/Gold pairs sit together.</p>
+  <div class="imp" id="imp"></div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Limits worth knowing</h2>
+<ul class="c">
+  <li><b>No three-way context.</b> The value of a speed warrior can depend on berries or on the snail, but not on both at once. LightGBM can learn that; it is the price of a 0.0014 log-loss gap.</li>
+  <li><b>Correlated features share credit.</b> Worker slots are sorted by strength, so "top slot has speed" and "number of speed warriors" overlap. Individual terms can look odd; the grouped concepts are stable, which is why the viewer shows groups.</li>
+  <li><b>"Why" is not "what if".</b> A concept's bar says how far this state sits from average. Asking what happens if a piece dies needs the model re-scored on the changed state, which is what the piece ladder does.</li>
+</ul>
+</div></section>
+
+<script>
+{
+const D = {"eggs":[-0.787,0.003,0.484],"berries":[-0.327,-0.368,-0.323,-0.219,-0.05,0.129,0.336,0.6,0.932,1.279,1.822,2.639],"snailX":[-0.45,-0.44,-0.43,-0.42,-0.41,-0.4,-0.39,-0.38,-0.37,-0.36,-0.35,-0.34,-0.33,-0.32,-0.31,-0.3,-0.29,-0.28,-0.27,-0.26,-0.25,-0.24,-0.23,-0.22,-0.21,-0.2,-0.19,-0.18,-0.17,-0.16,-0.15,-0.14,-0.13,-0.12,-0.11,-0.1,-0.09,-0.08,-0.07,-0.06,-0.05,-0.04,-0.03,-0.02,-0.01,0.0,0.01,0.02,0.03,0.04,0.05,0.06,0.07,0.08,0.09,0.1,0.11,0.12,0.13,0.14,0.15,0.16,0.17,0.18,0.19,0.2,0.21,0.22,0.23,0.24,0.25,0.26,0.27,0.28,0.29,0.3,0.31,0.32,0.33,0.34,0.35,0.36,0.37,0.38,0.39,0.4,0.41,0.42,0.43,0.44,0.45],"snail":[-1.837,-1.837,-1.405,-1.405,-1.221,-1.16,-1.071,-0.998,-0.985,-0.981,-0.966,-0.957,-0.893,-0.845,-0.822,-0.791,-0.743,-0.7,-0.655,-0.615,-0.576,-0.551,-0.531,-0.486,-0.44,-0.422,-0.365,-0.348,-0.329,-0.299,-0.274,-0.24,-0.227,-0.201,-0.195,-0.175,-0.142,-0.12,-0.101,-0.089,-0.082,-0.049,-0.039,0.009,0.019,0.0,-0.019,-0.009,0.039,0.049,0.082,0.089,0.101,0.12,0.142,0.175,0.195,0.201,0.227,0.24,0.274,0.299,0.329,0.348,0.365,0.422,0.44,0.486,0.531,0.551,0.576,0.615,0.655,0.7,0.743,0.791,0.822,0.845,0.893,0.957,0.966,0.981,0.985,0.998,1.071,1.16,1.221,1.405,1.405,1.837,1.837],"speed":[-0.146,0.088],"wings":[-0.102,0.101],"interCols":[-0.391,-0.351,-0.323,-0.3,-0.278,-0.258,-0.24,-0.222,-0.206,-0.191,-0.176,-0.162,-0.15,-0.138,-0.126,-0.115,-0.104,-0.093,-0.083,-0.073,-0.064,-0.055,-0.047,-0.04,-0.032,-0.026,-0.019,-0.013,-0.007,-0.003,-0.0,0.0,0.003,0.007,0.013,0.02,0.027,0.034,0.042,0.049,0.058,0.068,0.078,0.088,0.099,0.11,0.122,0.133,0.146,0.158,0.172,0.187,0.203,0.219,0.237,0.256,0.276,0.298,0.322,0.35,0.39],"inter":[[0.22,0.17,0.15,0.13,0.09,0.08,0.08,0.05,0.04,0.03,0.01,0.01,-0.01,-0.02,-0.03,-0.03,-0.04,-0.04,-0.04,-0.05,-0.05,-0.05,-0.05,-0.05,-0.06,-0.06,-0.06,-0.07,-0.07,-0.08,-0.08,-0.13,-0.08,-0.07,-0.02,-0.02,-0.02,-0.02,0.0,0.01,0.02,0.03,0.04,0.04,0.04,0.04,0.04,0.05,0.06,0.06,0.07,0.07,0.07,0.07,0.07,0.07,0.07,0.07,0.07,0.07,0.1,0.09],[0.17,0.15,0.13,0.12,0.09,0.07,0.07,0.05,0.04,0.02,0.01,0.0,-0.02,-0.02,-0.03,-0.03,-0.04,-0.04,-0.04,-0.04,-0.04,-0.05,-0.05,-0.04,-0.04,-0.04,-0.04,-0.04,-0.04,-0.04,-0.04,-0.04,-0.04,-0.04,-0.03,-0.03,-0.03,-0.03,-0.01,-0.0,0.0,0.01,0.02,0.02,0.02,0.02,0.02,0.03,0.04,0.04,0.04,0.03,0.03,0.04,0.04,0.04,0.04,0.04,0.04,0.04,0.08,0.08],[0.02,-0.0,-0.01,-0.0,-0.01,-0.02,-0.03,-0.05,-0.06,-0.07,-0.08,-0.08,-0.07,-0.07,-0.06,-0.06,-0.04,-0.04,-0.04,-0.02,-0.02,-0.01,-0.01,0.0,0.0,0.0,0.0,0.02,0.02,0.03,0.03,0.03,0.03,0.02,0.01,0.01,0.01,0.0,-0.0,-0.02,-0.02,-0.02,-0.04,-0.04,-0.04,-0.03,-0.03,-0.03,-0.02,-0.02,-0.03,-0.03,-0.03,-0.03,-0.03,-0.03,-0.03,-0.03,-0.04,-0.04,-0.06,-0.05],[-0.1,-0.12,-0.12,-0.12,-0.09,-0.09,-0.08,-0.08,-0.07,-0.09,-0.09,-0.08,-0.08,-0.07,-0.07,-0.06,-0.04,-0.04,-0.04,-0.01,-0.01,-0.0,-0.0,0.02,0.02,0.02,0.02,0.04,0.05,0.07,0.06,0.1,0.09,0.05,0.02,0.02,0.02,0.01,0.01,-0.03,-0.03,-0.04,-0.05,-0.05,-0.05,-0.05,-0.05,-0.04,-0.07,-0.07,-0.08,-0.08,-0.08,-0.09,-0.09,-0.1,-0.09,-0.09,-0.1,-0.11,-0.14,-0.13],[-0.23,-0.14,-0.12,-0.11,-0.08,-0.08,-0.07,-0.07,-0.06,-0.07,-0.08,-0.07,-0.06,-0.06,-0.05,-0.05,-0.02,-0.02,-0.03,0.0,0.0,0.01,0.01,0.03,0.03,0.03,0.03,0.07,0.07,0.1,0.1,0.14,0.12,0.09,0.05,0.05,0.05,-0.01,-0.02,-0.05,-0.05,-0.08,-0.09,-0.09,-0.11,-0.11,-0.11,-0.12,-0.15,-0.15,-0.16,-0.16,-0.16,-0.16,-0.16,-0.17,-0.17,-0.17,-0.18,-0.16,-0.19,-0.01],[-0.27,-0.19,-0.17,-0.15,-0.12,-0.12,-0.11,-0.1,-0.08,-0.08,-0.08,-0.07,-0.05,-0.04,-0.02,-0.02,0.0,0.0,0.0,0.03,0.03,0.04,0.04,0.06,0.06,0.06,0.06,0.1,0.1,0.13,0.13,0.18,0.14,0.11,0.06,0.05,0.05,-0.01,-0.02,-0.05,-0.05,-0.07,-0.09,-0.09,-0.11,-0.11,-0.14,-0.19,-0.23,-0.23,-0.23,-0.24,-0.24,-0.25,-0.25,-0.26,-0.29,-0.3,-0.31,-0.29,-0.32,-0.31],[-0.29,-0.24,-0.21,-0.2,-0.18,-0.17,-0.16,-0.15,-0.12,-0.1,-0.09,-0.07,-0.05,-0.04,-0.02,-0.02,0.01,0.01,0.01,0.03,0.03,0.06,0.06,0.08,0.08,0.08,0.08,0.13,0.13,0.17,0.17,0.21,0.18,0.14,0.1,0.09,0.09,0.02,0.02,-0.01,-0.02,-0.04,-0.06,-0.06,-0.08,-0.09,-0.12,-0.17,-0.21,-0.23,-0.28,-0.3,-0.31,-0.31,-0.32,-0.33,-0.36,-0.37,-0.38,-0.36,-0.4,-0.41],[-0.29,-0.25,-0.22,-0.2,-0.18,-0.17,-0.16,-0.13,-0.1,-0.08,-0.06,-0.05,-0.03,-0.01,0.01,0.01,0.03,0.03,0.03,0.06,0.06,0.08,0.08,0.1,0.11,0.11,0.11,0.16,0.16,0.2,0.2,0.27,0.24,0.2,0.08,0.06,0.06,0.0,-0.01,-0.04,-0.04,-0.07,-0.09,-0.09,-0.1,-0.12,-0.15,-0.2,-0.25,-0.27,-0.33,-0.35,-0.35,-0.36,-0.36,-0.42,-0.46,-0.48,-0.49,-0.47,-0.52,-0.53],[-0.32,-0.25,-0.21,-0.19,-0.17,-0.16,-0.15,-0.11,-0.11,-0.09,-0.07,-0.06,-0.04,-0.02,-0.0,-0.0,0.02,0.02,0.02,0.05,0.05,0.07,0.07,0.1,0.1,0.1,0.1,0.15,0.15,0.19,0.19,0.31,0.28,0.24,0.09,0.07,0.07,0.01,-0.0,-0.03,-0.04,-0.03,-0.06,-0.06,-0.08,-0.09,-0.12,-0.18,-0.22,-0.24,-0.3,-0.32,-0.33,-0.33,-0.34,-0.4,-0.46,-0.48,-0.49,-0.47,-0.52,-0.53],[-0.37,-0.27,-0.17,-0.15,-0.13,-0.12,-0.12,-0.08,-0.08,-0.06,-0.04,-0.03,-0.0,0.01,0.03,0.03,0.06,0.05,0.05,0.07,0.03,0.05,0.05,0.07,0.11,0.11,0.11,0.17,0.17,0.2,0.2,0.33,0.29,0.25,0.09,0.08,0.08,0.01,0.01,-0.03,-0.03,-0.03,-0.05,-0.06,-0.07,-0.09,-0.12,-0.17,-0.22,-0.24,-0.31,-0.35,-0.36,-0.36,-0.37,-0.43,-0.52,-0.55,-0.58,-0.65,-0.78,-0.79],[-0.27,-0.23,-0.14,-0.12,-0.1,-0.08,-0.08,-0.05,-0.04,-0.02,-0.01,-0.0,-0.0,0.01,0.03,0.03,0.04,0.04,0.04,0.06,0.01,0.04,0.04,0.06,0.1,0.1,0.1,0.16,0.16,0.19,0.19,0.33,0.29,0.25,0.09,0.08,0.07,0.01,-0.07,-0.11,-0.12,-0.12,-0.14,-0.14,-0.1,-0.11,-0.15,-0.2,-0.2,-0.22,-0.29,-0.33,-0.34,-0.33,-0.32,-0.39,-0.48,-0.5,-0.55,-0.62,-0.75,-0.83],[-0.06,-0.11,-0.01,0.0,0.02,0.03,0.03,0.07,0.07,0.09,0.02,-0.01,-0.01,0.0,0.02,0.02,0.04,0.03,0.03,0.05,-0.0,0.02,0.02,0.05,0.09,0.09,0.09,0.14,0.14,0.16,0.16,0.32,0.26,0.22,0.06,0.04,0.04,-0.02,-0.1,-0.14,-0.16,-0.15,-0.18,-0.2,-0.16,-0.17,-0.21,-0.28,-0.28,-0.3,-0.37,-0.41,-0.42,-0.42,-0.41,-0.59,-0.69,-0.72,-0.77,-0.84,-0.9,-0.99]],"imp":[["gold_berries",0.4498],["blue_berries",0.4496],["blue_eggs",0.4225],["gold_eggs",0.4208],["snail_pos",0.2893],["gold_w4_speed",0.1104],["blue_w4_speed",0.1087],["blue_w3_wings",0.103],["gold_w3_wings",0.1003],["gold_w4_wings",0.0949],["blue_w4_wings",0.0932],["blue_w3_speed",0.0867],["gold_w3_speed",0.0849],["blue_berries & snail_pos",0.0801]],"ex":{"blue_eggs":0.0097,"blue_berries":-0.2277,"blue_warriors":0.7856,"blue_workers":-0.0373,"gold_eggs":-0.0184,"gold_berries":-0.2665,"gold_warriors":-0.0784,"gold_workers":0.0884,"maidens":-0.0461,"map":0.0138,"snail":0.0002,"berries_available":-0.0049},"exP":0.5544};
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const sig = z => 1 / (1 + Math.exp(-z));
+const fmt = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2);
+
+// Waterfall
+const X = D.ex;
+const groups = [
+  ['Queen lives', X.blue_eggs + X.gold_eggs],
+  ['Snail', X.snail],
+  ['Berries in', X.blue_berries + X.gold_berries],
+  ['Pieces', X.blue_warriors + X.gold_warriors + X.blue_workers + X.gold_workers],
+  ['Gates', X.maidens],
+  ['Map, berries left', X.map + X.berries_available],
+];
+const total = groups.reduce((s, g) => s + g[1], 0);
+const span = Math.max(...groups.map(g => Math.abs(g[1])), Math.abs(total)) * 1.15;
+const pos = v => ((v + span) / (2 * span) * 100).toFixed(2) + '%';
+let html = '';
+for (const [name, v] of groups) {
+  const w = Math.abs(v) / (2 * span) * 100;
+  html += `<div class="lab">${name}</div><div class="track"><div class="zero" style="left:${pos(0)}"></div>`
+    + `<div class="bar" style="left:${pos(Math.min(0, v))};width:${Math.max(w, 0.4).toFixed(2)}%;background:${v >= 0 ? 'var(--blue)' : 'var(--gold)'}"></div></div>`
+    + `<div class="val">${fmt(v)}</div>`;
+}
+html += `<div class="lab tot">Total</div><div class="track tot"><div class="zero" style="left:${pos(0)}"></div>`
+  + `<div class="bar" style="left:${pos(Math.min(0, total))};width:${(Math.abs(total) / (2 * span) * 100).toFixed(2)}%;background:var(--hi)"></div></div>`
+  + `<div class="val tot">${(sig(total) * 100).toFixed(1)}%</div>`;
+document.getElementById('wf').innerHTML = html;
+document.getElementById('wfaxis').innerHTML = `<span>Gold ${(sig(-span) * 100).toFixed(0)}%</span><span>even</span><span>Blue ${(sig(span) * 100).toFixed(0)}%</span>`;
+
+// Importance list
+const imp = D.imp, mx = imp[0][1];
+document.getElementById('imp').innerHTML = imp.map(([n, v]) => {
+  const col = n.startsWith('gold') ? 'var(--gold)' : n.startsWith('blue') ? 'var(--blue)' : 'var(--mute)';
+  return `<div class="nm">${n.replace(/_/g, ' ')}</div><div><div class="bar" style="width:${(v / mx * 100).toFixed(1)}%;background:${col}"></div></div><div class="val">${v.toFixed(2)}</div>`;
+}).join('');
+
+// Small chart helpers
+function frame(s, xs, ymin, ymax) {
+  const W = s.clientWidth, H = s.clientHeight, m = {l: 40, r: 10, t: 10, b: 26};
+  const y = v => m.t + (ymax - v) / (ymax - ymin) * (H - m.t - m.b);
+  let g = '';
+  const step = (ymax - ymin) > 2 ? 1 : 0.5;
+  for (let v = Math.ceil(ymin / step) * step; v <= ymax + 1e-9; v += step) {
+    g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${css('--rule')}" ${Math.abs(v) < 1e-9 ? `stroke="${css('--mute')}"` : ''}/>`
+      + `<text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end">${v > 0 ? '+' : ''}${v.toFixed(step < 1 ? 1 : 0)}</text>`;
+  }
+  return {W, H, m, y, g};
+}
+function bars(s, labels, vals, ymin, ymax) {
+  const f = frame(s, labels, ymin, ymax), n = vals.length;
+  const bw = (f.W - f.m.l - f.m.r) / n;
+  let out = f.g;
+  vals.forEach((v, i) => {
+    const x = f.m.l + i * bw + bw * 0.22, w = bw * 0.56, y0 = f.y(0), y1 = f.y(v);
+    out += `<rect x="${x}" y="${Math.min(y0, y1)}" width="${w}" height="${Math.max(1, Math.abs(y1 - y0))}" rx="3" fill="${v >= 0 ? css('--blue') : css('--gold')}"/>`
+      + `<text class="lbl" x="${x + w / 2}" y="${v >= 0 ? y1 - 5 : y1 + 15}" text-anchor="middle">${fmt(v)}</text>`
+      + `<text x="${x + w / 2}" y="${f.H - 6}" text-anchor="middle">${labels[i]}</text>`;
+  });
+  s.innerHTML = out;
+}
+function line(s, xs, ys, xlab) {
+  const ymin = Math.floor(Math.min(...ys) * 2) / 2, ymax = Math.ceil(Math.max(...ys) * 2) / 2;
+  const f = frame(s, xs, ymin, ymax);
+  const x0 = xs[0], x1 = xs[xs.length - 1];
+  const x = v => f.m.l + (v - x0) / (x1 - x0) * (f.W - f.m.l - f.m.r);
+  const pts = xs.map((v, i) => `${x(v).toFixed(1)},${f.y(ys[i]).toFixed(1)}`).join(' ');
+  let out = f.g + `<polyline points="${pts}" fill="none" stroke="${css('--ink')}" stroke-width="2" stroke-linejoin="round"/>`;
+  const ticks = xlab(f.W);
+  ticks.forEach(([v, t], i) => { const an = i === 0 && isNaN(+t) ? 'start' : i === ticks.length - 1 && isNaN(+t) ? 'end' : 'middle'; out += `<text x="${x(v)}" y="${f.H - 6}" text-anchor="${an}">${t}</text>`; });
+  s.innerHTML = out;
+}
+function drawAll() {
+  if (document.getElementById('cEggs').clientWidth < 120) return;
+  bars(document.getElementById('cEggs'), ['0 left', '1 left', '2 left'], D.eggs, -1, 1);
+  const bx = D.berries.map((_, i) => i);
+  line(document.getElementById('cBerries'), bx, D.berries, W => (W < 360 ? [0, 4, 8, 11] : [0, 2, 4, 6, 8, 10, 11]).map(v => [v, String(v)]));
+  line(document.getElementById('cSnail'), D.snailX, D.snail, () => [[-0.45, 'Gold goal'], [0, 'centre'], [0.45, 'Blue goal']]);
+  bars(document.getElementById('cUp'), ['no speed', 'speed', 'no wings', 'wings'], [...D.speed, ...D.wings], -0.5, 0.5);
+  // Interaction heatmap: rows = Blue berries 0..11 (top = 11), cols = snail bins
+  const s = document.getElementById('cInter'), W = s.clientWidth, H = s.clientHeight;
+  const m = {l: 34, r: 8, t: 8, b: 26}, R = D.inter.length, C = D.inter[0].length;
+  const cw = (W - m.l - m.r) / C, ch = (H - m.t - m.b) / R, lim = 0.4;
+  const blue = css('--blue'), gold = css('--gold'), panel = css('--panel');
+  let out = '';
+  D.inter.forEach((row, r) => row.forEach((v, k) => {
+    const a = Math.min(1, Math.abs(v) / lim);
+    out += `<rect x="${(m.l + k * cw).toFixed(1)}" y="${(m.t + (R - 1 - r) * ch).toFixed(1)}" width="${(cw + 0.6).toFixed(1)}" height="${(ch + 0.6).toFixed(1)}" fill="color-mix(in oklab, ${v >= 0 ? blue : gold} ${(a * 100).toFixed(0)}%, ${panel})"/>`;
+  }));
+  for (const r of [0, 4, 8, 11]) out += `<text x="${m.l - 6}" y="${m.t + (R - 1 - r) * ch + ch / 2 + 4}" text-anchor="end">${r}</text>`;
+  out += `<text x="${m.l}" y="${H - 6}">Gold goal</text><text x="${W - m.r}" y="${H - 6}" text-anchor="end">Blue goal</text>`
+    + `<text x="${(m.l + W - m.r) / 2}" y="${H - 6}" text-anchor="middle">snail →</text>`;
+  s.innerHTML = out;
+}
+const ro = new ResizeObserver(drawAll);
+document.querySelectorAll('.fig').forEach(f => ro.observe(f));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawAll);
+new MutationObserver(drawAll).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+}
+</script>
+</body>
+</html>

@@ -40,8 +40,8 @@ from sklearn.linear_model import LogisticRegression
 from event_codec import materialize_entries, read_packed_games
 from symmetry import swap_teams
 
-LI_PATH = 'logged_in_games/encoded/all_games.bin'
-LT_PATH = 'late_tournament_games/encoded/all_games.bin'
+LI_PATH = 'logged_in_games/encoded/all_games.kqg'
+LT_PATH = 'late_tournament_games/encoded/all_games.kqg'
 LT_IDS = 'late_tournament_games/late_tournament_game_events_game_ids.txt'
 PROD_MODEL = 'current_preferred_model.mdl'
 

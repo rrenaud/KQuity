@@ -31,7 +31,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--model', default='current_preferred_model.mdl')
-    ap.add_argument('--data', default='quality_filtered/encoded/all_games.bin')
+    ap.add_argument('--data', default='quality_filtered/encoded/all_games.kqg')
     ap.add_argument('--max-games', type=int, default=2000)
     ap.add_argument('--attacker', default='vanilla_warrior', choices=core.ALL_PIECES,
                     help="attacking piece type")

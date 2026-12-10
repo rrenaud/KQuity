@@ -140,7 +140,7 @@ blocks were neutral or worse because they pull in warmup and partial-lobby games
 - `time_of_week.py`: local-time slot prior from other weeks only (adds `tow`).
 - `selection_experiment.py`: paired selection-arm training. Uses `kq materialize` (Rust).
 - `cache/` (untracked): classifier (`kq train-quality --bags 5`, AUC 0.924, threshold 0.456), scores for all 925K games
-  (`kq quality-score`), `unfiltered_all.bin` (`kq encode`), `games_feat.parquet`. `cache/pre_refresh_20261208/` keeps
+  (`kq quality-score`), `unfiltered_all.kqg` (`kq encode`; older caches may be `unfiltered_all.bin`, still read), `games_feat.parquet`. `cache/pre_refresh_20261208/` keeps
   the pre-refresh tables.
 - `models/` and the per-game result JSONs (`results_generalization.json`, `results_time*.json`, ~10 MB each) are
   gitignored and regenerable.
@@ -151,13 +151,13 @@ After a new HiveMind export has been merged into `unfiltered_partitioned/`:
 
 ```
 K=kq-rs/target/release/kq
-$K encode --csv 'unfiltered_partitioned/gameevents_*.csv.gz' --out temporal_quality/cache/unfiltered_all.bin
+$K encode --csv 'unfiltered_partitioned/gameevents_*.csv.gz' --out temporal_quality/cache/unfiltered_all.kqg
 $K quality-score --model temporal_quality/cache/quality_model_bag*.mdl \
    --csv 'unfiltered_partitioned/gameevents_*.csv.gz' --out temporal_quality/cache/scores.csv
 # qf_rank (the current recipe's ranking) comes from the old QF set, which the refresh overwrote:
 python temporal_quality/build_table.py --qf-rank-from temporal_quality/cache/pre_refresh_20261208/games.parquet
 python temporal_quality/explore.py && python temporal_quality/time_of_week.py   # needs the tzdata package
-python late_tournament_games/build_fresh_holdout.py --encoded temporal_quality/cache/unfiltered_all.bin \
+python late_tournament_games/build_fresh_holdout.py --encoded temporal_quality/cache/unfiltered_all.kqg \
    --out-dir ~/projects/KQ_hivemind_data/late_tournament_games_2026
 ```
 

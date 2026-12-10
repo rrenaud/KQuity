@@ -24,8 +24,8 @@ minus the late-tournament holdout, drop 0.9 of states, symmetry-augment,
 LightGBM 100 leaves x 100 trees. Evaluate log loss on the late-tournament holdout
 (all states) and on a 10% random game split of quality-filtered games.
 
-    python berry_slot_analysis/difficulty_feature.py --qf qf_all_games.bin \
-        --holdout late_tournament_games/encoded/all_games.bin --seeds 0 1 2
+    python berry_slot_analysis/difficulty_feature.py --qf qf_all_games.kqg \
+        --holdout late_tournament_games/encoded/all_games.kqg --seeds 0 1 2
 """
 import argparse
 import json
@@ -201,7 +201,7 @@ def evaluate(model, X, y, hi):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--qf', required=True)
-    ap.add_argument('--holdout', default='late_tournament_games/encoded/all_games.bin')
+    ap.add_argument('--holdout', default='late_tournament_games/encoded/all_games.kqg')
     ap.add_argument('--holdout-ids', default='late_tournament_games/late_tournament_game_events_game_ids.txt')
     ap.add_argument('--seeds', type=int, nargs='+', default=[0, 1, 2])
     ap.add_argument('--variants', nargs='+', default=[

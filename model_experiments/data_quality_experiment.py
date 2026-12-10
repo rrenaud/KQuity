@@ -29,8 +29,8 @@ from eval_metrics import (
 from symmetry import swap_teams
 
 SOURCES = {
-    'quality_filtered': 'quality_filtered/encoded/all_games.bin',
-    'logged_in_games': 'logged_in_games/encoded/all_games.bin',
+    'quality_filtered': 'quality_filtered/encoded/all_games.kqg',
+    'logged_in_games': 'logged_in_games/encoded/all_games.kqg',
 }
 
 METRIC_KEYS = ['log_loss', 'auc_roc', 'accuracy',
@@ -444,7 +444,7 @@ def main():
     # Load tournament holdout (shared across all grid points)
     print("--- Loading tournament holdout ---")
     holdout_X, holdout_y, holdout_gids, holdout_ts = load_and_materialize(
-        'late_tournament_games/encoded/all_games.bin')
+        'late_tournament_games/encoded/all_games.kqg')
 
     # Double holdout via symmetry augmentation (team-swapped copies)
     swapped_X, swapped_y = swap_teams(holdout_X, holdout_y)

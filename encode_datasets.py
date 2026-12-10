@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One-time script to encode CSV.gz game data into packed binary format.
+"""Encode CSV.gz game data into packed games files (.kqg, see packed_games.py).
 
 Processes one partition file at a time to keep memory bounded.
 Peak memory ~ one partition's worth of CSV events (~1000 games).
@@ -10,10 +10,10 @@ import datetime
 import glob
 import gzip
 import os
-import shutil
 import time
 from typing import Any
 
+from packed_games import V2_SUFFIX, read_packed_games
 from event_codec import (
     encode_game, write_packed_games,
     SKIP_EVENTS, COL_TS, COL_TYPE, COL_VALUES, COL_GAME_ID,
@@ -58,7 +58,7 @@ def encode_single_csv(csv_path: str) -> tuple[list[tuple[int, bytes]], int]:
 
 
 def encode_directory(csv_dir: str, out_path: str) -> tuple[int, int]:
-    """Encode all CSV.gz partitions in a directory to a single packed binary file.
+    """Encode all CSV.gz partitions in a directory to a single packed games file (.kqg).
 
     Processes one partition at a time to keep memory bounded.
     """
@@ -92,19 +92,18 @@ def encode_directory(csv_dir: str, out_path: str) -> tuple[int, int]:
 
 def main() -> None:
     print("Encoding quality_filtered...")
-    encode_directory('quality_filtered', 'quality_filtered/encoded/all_games.bin')
+    encode_directory('quality_filtered', 'quality_filtered/encoded/all_games.kqg')
 
     print("\nEncoding logged_in_games...")
-    encode_directory('logged_in_games', 'logged_in_games/encoded/all_games.bin')
+    encode_directory('logged_in_games', 'logged_in_games/encoded/all_games.kqg')
 
-    # Tournament games: copy from KQuity repo
-    src = '/home/rrenaud/KQuity/late_tournament_games/encoded/all_games.bin'
-    dst = 'late_tournament_games/encoded/all_games.bin'
-    print(f"\nCopying tournament games: {src} -> {dst}")
-    os.makedirs(os.path.dirname(dst), exist_ok=True)
-    shutil.copy2(src, dst)
-    size_mb = os.path.getsize(dst) / (1024 * 1024)
-    print(f"  {size_mb:.1f} MB copied")
+    # Tournament holdouts are selected from already-encoded games
+    # (late_tournament_games/build_fresh_holdout.py); re-encode any legacy .bin as .kqg.
+    for legacy in sorted(glob.glob('late_tournament_games*/encoded/*.bin')):
+        dst = legacy[:-len('.bin')] + V2_SUFFIX
+        if not os.path.exists(dst):
+            print(f"\nConverting {legacy} -> {dst}")
+            write_packed_games(read_packed_games(legacy), dst)
 
     print("\nDone!")
 

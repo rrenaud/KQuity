@@ -4,6 +4,9 @@ version = "0.1.0"
 edition = "2021"
 description = "Rust port of the KQuity feature pipeline (codec, materialization, quality features) + LightGBM train/predict"
 
+[workspace]
+members = ["kqg"]
+
 [lib]
 name = "kq"
 path = "src/lib.rs"
@@ -19,6 +22,7 @@ csv = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
 rayon = "1"
+kqg = { path = "kqg" }
 glob = "0.3"
 clap = { version = "4", features = ["derive"] }
 lightgbm3-sys = { version = "1.0.11", features = ["openmp"] }

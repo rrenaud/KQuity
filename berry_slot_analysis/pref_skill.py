@@ -2,7 +2,7 @@
 """Berry-hole preference of high- vs low-skill drones on Twilight and Dusk, with game-level
 bootstrap intervals, using KQTrueSkill pregame drone ratings.
 
-    python berry_slot_analysis/pref_skill.py --bin /path/to/quality_filtered/all_games.bin \
+    python berry_slot_analysis/pref_skill.py --bin /path/to/quality_filtered/encoded/all_games.kqg \
         --kqtrueskill /path/to/kqtrueskill
 
 1. Replays KQTrueSkill's production Weng-Lin rater (as player_ratings/kqtrueskill_pregame.py
@@ -205,7 +205,7 @@ def main():
     os.makedirs(args.out_dir, exist_ok=True)
     code = open(os.path.abspath(__file__)).read()
     meta = [{'label': 'pref_skill.py', 'value': code, 'type': 'code', 'lang': 'python'},
-            {'label': 'Input', 'value': 'quality_filtered all_games.bin (Twilight and Dusk games); KQTrueSkill '
+            {'label': 'Input', 'value': 'quality_filtered all_games.kqg (Twilight and Dusk games); KQTrueSkill '
                                         'production rater replayed over its checked-in corpus; HiveMind usergame '
                                         'for (game, position) -> user; hole labels from berry_slots.html'},
             {'label': 'Skill groups', 'value': f'depositing drone pregame drone mu, n_games >= {args.min_games}; '

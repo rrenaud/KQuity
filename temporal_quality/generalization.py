@@ -89,7 +89,7 @@ def main():
                     help='days: hold out 10%% of cabinet-days; time: train before --cutoff, eval on/after it')
     ap.add_argument('--cutoff', default='2025-07-01')
     ap.add_argument('--extra-eval', nargs='*', default=[], metavar='NAME=BIN',
-                    help='extra eval sets from packed .bin files (their games are also excluded from training)')
+                    help='extra eval sets from packed games files (.kqg/.bin) (their games are also excluded from training)')
     ap.add_argument('--score-csv', nargs='*', default=[], metavar='NAME=CSV',
                     help='extra selection scores (game_id,quality_score CSV); arms may then use NAME as their score')
     ap.add_argument('--no-holdout-exclusion', action='store_true',
@@ -113,7 +113,7 @@ def main():
         eval_day = np.fromiter((held_out_day(c, d) for c, d in cd), bool, len(df))
     else:
         eval_day = (df.day.astype(str) >= args.cutoff).to_numpy()
-    entries = dict(read_packed_games(os.path.join(HERE, 'cache/unfiltered_all.bin')))
+    entries = dict(read_packed_games(os.path.join(HERE, 'cache/unfiltered_all.kqg')))
     enc = df.game_id.isin(entries.keys()).to_numpy()
     extra = {}
     for spec in args.extra_eval:
@@ -142,7 +142,7 @@ def main():
     eval_sets = {k: v for k, v in eval_sets.items() if len(v)}
     evdata = {}
     for name, ids in eval_sets.items():
-        p = os.path.join(HERE, f'cache/eval_{tag}_{name}.bin')
+        p = os.path.join(HERE, f'cache/eval_{tag}_{name}.kqg')
         write_packed_games(((int(g), entries[int(g)]) for g in ids), p)
         X, y, g = kq_materialize(p, 0.0, 0, f'eval_{name}')
         evdata[name] = (np.asarray(X), y.astype(np.float64), g)
@@ -177,7 +177,7 @@ def main():
         arms[a] = (gid[idx], w)
         print(f'  {a:>20}: {len(idx):,} games, effective {w.sum():,.0f}')
     union = np.unique(np.concatenate([g for g, _ in arms.values()]))
-    pool_bin = os.path.join(HERE, f'cache/pool_{tag}.bin')
+    pool_bin = os.path.join(HERE, f'cache/pool_{tag}.kqg')
     write_packed_games(((int(g), entries[int(g)]) for g in union), pool_bin)
     del entries
     pos = {int(g): i for i, g in enumerate(union)}

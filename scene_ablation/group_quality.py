@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Per-scene / per-cabinet game-quality summary, for comparison with ablation results.
 
-No quality scores are saved on disk, but quality_filtered/encoded/all_games.bin is
+No quality scores are saved on disk, but quality_filtered/encoded/all_games.kqg is
 sorted by quality score descending, so a game's position in it is its quality rank.
 
 Per group (scene or cabinet), over the same date window as the QF pool:
@@ -40,8 +40,8 @@ def main():
     games['start'] = pd.to_datetime(games['start_time'], format='mixed', utc=True)
     games = games.join(groups)
 
-    hold = {g for g, _ in read_packed_games('late_tournament_games/encoded/all_games.bin')}
-    qf_ids = [g for g, _ in read_packed_games('quality_filtered/encoded/all_games.bin') if g not in hold]
+    hold = {g for g, _ in read_packed_games('late_tournament_games/encoded/all_games.kqg')}
+    qf_ids = [g for g, _ in read_packed_games('quality_filtered/encoded/all_games.kqg') if g not in hold]
     qf = pd.DataFrame({'quality_pct': 100.0 * (1 - np.arange(len(qf_ids)) / len(qf_ids))},
                       index=pd.Index(qf_ids, name='id'))
 
