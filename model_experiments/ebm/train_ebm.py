@@ -11,9 +11,9 @@ quality-filtered games, symmetry-augmented, late-tournament holdout
 excluded) and evaluates both on the same symmetry-augmented holdout.
 
 Inputs are `kq materialize` .npy outputs:
-    kq materialize --bin late_tournament_games/encoded/all_games.bin \
+    kq materialize --bin late_tournament_games/encoded/all_games.kqg \
         --symmetry-augment --out model_experiments/ebm/data/holdout
-    kq materialize --bin quality_filtered/encoded/all_games.bin \
+    kq materialize --bin quality_filtered/encoded/all_games.kqg \
         --max-games 205000 --symmetry-augment --out model_experiments/ebm/data/qf205k
 
 Usage:
