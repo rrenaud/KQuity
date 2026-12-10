@@ -45,8 +45,6 @@
   .viz .ref { stroke: var(--ref); stroke-dasharray: 4 3; }
   .viz .sm { fill: var(--ink2); font-size: 10.5px; }
   .legend { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--ink2); flex-wrap: wrap; font-variant-numeric: tabular-nums; }
-  .legend .ramp { width: 110px; height: 9px; border-radius: 3px; }
-  .axisnote { display: flex; justify-content: space-between; font-size: 11px; color: var(--ink2); }
   .tip { position: absolute; pointer-events: none; z-index: 5; background: var(--bg); color: var(--ink); border: 1px solid var(--rule);
          box-shadow: 0 6px 24px rgba(0,0,0,.18); border-radius: 8px; padding: 6px 10px; font-size: 12px; line-height: 1.45; }
   .tip b { display: block; font-size: 13px; }
@@ -171,17 +169,6 @@ const DATA = {"maps":{"map_twilight":{"name":"Twilight","w":332,"h":438,"r":27.3
     return d3.scaleLinear().domain(d3.range(4).map((i) => a + (i * (b - a)) / 3)).range(SEQ).interpolate(d3.interpolateLab);
   }
 
-  function legendRamp(parent, metric, rows, col) {
-    const cfg = M[metric];
-    const [a, b] = d3.extent(rows.map((r) => r[metric]).filter((v) => v != null));
-    const lg = el('div', 'legend');
-    const ramp = el('span', 'ramp');
-    const stops = d3.range(0, 1.0001, 0.1).map((t) => col(cfg.log ? Math.exp(Math.log(a) + t * (Math.log(b) - Math.log(a))) : a + t * (b - a)));
-    ramp.style.background = `linear-gradient(90deg, ${stops.join(',')})`;
-    lg.append(el('span', null, cfg.f(a)), ramp, el('span', null, cfg.f(b)));
-    parent.append(lg);
-  }
-
   function makeTip(parent) { const t = el('div', 'tip'); t.hidden = true; parent.append(t); return t; }
   function placeTip(parent, tip, ev) {
     const box = parent.getBoundingClientRect();
@@ -231,10 +218,6 @@ const DATA = {"maps":{"map_twilight":{"name":"Twilight","w":332,"h":438,"r":27.3
         .attr('fill', '#3a3a3c').style('font-variant-numeric', 'tabular-nums').text(span(d, metric));
     });
     viz.replaceChildren(svg.node());
-    const ax = el('div', 'axisnote'); ax.style.width = width + 'px';
-    ax.append(el('span', null, '← outer'), el('span', null, 'map center →'));
-    viz.append(ax);
-    legendRamp(viz, metric, rows, col);
   }
 
   // which holes cost games: share of last-hole situations (log x) vs loss rate, both with 95% intervals
