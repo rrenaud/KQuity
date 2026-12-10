@@ -4,7 +4,7 @@
     python berry_slot_analysis/build_page.py
 
 Writes berry_slot_analysis/berry_slots.html, berry_slot_analysis/img/<map>.png
-(crops of the map art around the left-side berry stash) and img/geometry.json (hole
+(crops of the map art around the left-side berry hive) and img/geometry.json (hole
 positions on those crops). The page's intervals come from uncertainty_results/, which
 uncertainty.py writes from img/geometry.json: run build_page.py, uncertainty.py, build_page.py.
 """
@@ -28,10 +28,10 @@ NICE = {'map_day': 'Day', 'map_night': 'Night', 'map_dusk': 'Dusk', 'map_twiligh
 ORDER = ['map_twilight', 'map_dusk', 'map_night', 'map_day']
 # Widen the crop toward the map center so the picture shows which side faces the middle,
 # since the hole patterns are left-right symmetric: Dusk's center barrier at x~960, the
-# waterfall beside Night's stash (stash edge x~355), Day's center pole and a strip of the
-# gold stash (x~945-1000).
+# waterfall beside Night's hive (hive edge x~355), Day's center pole and a strip of the
+# gold hive (x~945-1000).
 CENTER_EDGE = {'map_dusk': 1015, 'map_night': 390, 'map_day': 1000}
-OUTER_EDGE = {'map_day': 700}  # Day: a strip of sky outside the stash's outer wall
+OUTER_EDGE = {'map_day': 700}  # Day: a strip of sky outside the hive's outer wall
 H = 1080  # game y is up; image y is down
 
 

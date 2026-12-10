@@ -13,6 +13,17 @@ The map is horizontally contiguous — entities that exit one edge appear on the
 
 **Coordinate convention:** y=0 is the **bottom** of the map and y increases upward (Cartesian, not screen-space). So on Day the speed gates at y=860 sit near the top of the map, and the wings gates at y=260 sit low. Berry/gate coordinates in `map_structure_info.json` follow this convention.
 
+## Terminology
+
+Use the words players use in anything user-facing (pages, write-ups, labels, comments):
+
+- **Hive**: the team's structure of 12 berry holes. Never call it a "stash" (or "base", "bank").
+- **Hole** (or berry hole): one of the 12 slots in a hive. Code calls these slots (`food_dep`, `slot`, `bi`).
+- **Drone**: a worker (non-queen player). Code says worker; players say drone.
+- **Berry run / running berries**: carrying a berry to the hive. A drone doing this is a **runner**.
+- **Kick-in**: a berry kicked into a hole instead of carried in, by any player, into either team's hive.
+- **Gates**: maiden gates (speed or warrior). Code calls them maidens.
+
 ## Win Conditions
 
 | Win condition | Mechanism | Model state |
@@ -71,7 +82,7 @@ Each map has berry bushes on the left and right sides (totals vary: Day/Dusk=66,
 - `food_count[team]` = number of filled berry slots (0-12)
 - `food_dep[team][0..11]` = which specific slots are filled
 - `berries_avail` = remaining berries on the map (decrements on deposit or kick-in)
-- `berryKickIn` = queen kicks a loose berry into a hole (can go to either team's slot)
+- `berryKickIn` = a player kicks a loose berry into a hole (can land in either team's hive; queens make about a third of kick-ins)
 
 Workers drop carried food on death (berry becomes loose) or consume it at maiden gates (berry destroyed).
 

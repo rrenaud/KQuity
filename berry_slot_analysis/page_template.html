@@ -87,7 +87,7 @@
 <body>
 <main>
   <h1>Berry slots: which holes are hard to run?</h1>
-  <p class="sub"><b>Data: <span id="ngames">all</span> HiveMind games from a <a href="../quality_filtered/">quality-filtered subset</a></b>, games a classifier rates as competitive, so most casual pickup games are left out. Each map shows the left-side team's berry stash; the right side is its mirror image.
+  <p class="sub"><b>Data: <span id="ngames">all</span> HiveMind games from a <a href="../quality_filtered/">quality-filtered subset</a></b>, games a classifier rates as competitive, so most casual pickup games are left out. Each map shows the left-side team's berry hive; the right side is its mirror image.
   Every hole shows its value and, underneath, the 95% interval from resampling whole games. Full write-up: <a href="./">berry slot analysis</a>.</p>
   <nav class="toc" id="toc"></nav>
   <details>
@@ -98,7 +98,7 @@
       <dt>Extra losses per 100</dt><dd>How many more losses, per 100 last-hole situations on the map, this hole causes than an average hole would: share × (its loss rate − map loss rate) × 100.</dd>
       <dt>Median wait</dt><dd>Kaplan–Meier median time from the 11th fill to the 12th; games that end first count as still open.</dd>
       <dt>Preference</dt><dd>Times a drone deposited in the hole, divided by the times expected if it picked at random among the holes open at that moment.</dd>
-      <dt>Kick-ins</dt><dd>Berries kicked into the team's stash, by its own players or by the opponents, per 1,000 team-games.</dd>
+      <dt>Kick-ins</dt><dd>Berries kicked into the team's hive, by its own players or by the opponents, per 1,000 team-games.</dd>
       <dt>Intervals</dt><dd>95% intervals from a game-level bootstrap (500 resamples); survival bands are Greenwood intervals.</dd>
     </dl>
   </details>
@@ -192,7 +192,7 @@ const DATA = /*__DATA__*/null;
     tip.style.top = Math.max(0, y - h - 10) + 'px';
   }
 
-  function stashSvg(ctx, width) {
+  function hiveSvg(ctx, width) {
     const { info } = ctx, k = width / info.w;
     const svg = d3.create('svg').attr('viewBox', `0 0 ${info.w} ${info.h}`).attr('width', width).attr('height', info.h * k).attr('role', 'img');
     svg.append('image').attr('href', info.img).attr('width', info.w).attr('height', info.h)
@@ -200,14 +200,14 @@ const DATA = /*__DATA__*/null;
     return { svg, k };
   }
 
-  // one stash map per metric: hole colored by the estimate, value and 95% interval printed inside
+  // one hive map per metric: hole colored by the estimate, value and 95% interval printed inside
   function intervalMap(ctx, metric, viz) {
     const { info, rows } = ctx, cfg = M[metric];
     // big enough that two lines of text fit in a hole, small maps (Night, Day) scaled up
     const width = Math.min(viz.clientWidth || 300, Math.max(info.w * 1.35, (info.w * 23) / info.r));
-    const { svg, k } = stashSvg(ctx, width);
+    const { svg, k } = hiveSvg(ctx, width);
     const r = info.r;
-    svg.attr('aria-label', `${info.name} stash, ${cfg.label} with its 95% interval in each hole`);
+    svg.attr('aria-label', `${info.name} hive, ${cfg.label} with its 95% interval in each hole`);
     const col = colorScale(metric, rows, info);
     const g = svg.selectAll('g.h').data(rows).join('g').attr('class', 'h');
     g.append('circle').attr('cx', (d) => d.x).attr('cy', (d) => d.y).attr('r', r)
@@ -301,7 +301,7 @@ const DATA = /*__DATA__*/null;
     pts.on('pointerenter pointermove', over).on('pointerleave blur', out).on('focus', (ev, d) => highlight(d.slot));
   }
 
-  // how long the last hole stays open: Kaplan-Meier per hole, holes picked on a small stash map
+  // how long the last hole stays open: Kaplan-Meier per hole, holes picked on a small hive map
   function survival(ctx, viz, pick) {
     const { info, rows: holeRows, km } = ctx;
     viz.replaceChildren();
@@ -318,8 +318,8 @@ const DATA = /*__DATA__*/null;
     };
     const mw = Math.min(viz.clientWidth || 300, Math.max(150, (info.w * 14) / info.r), info.w / info.h > 2 ? 360 : 190), k = mw / info.w;
     const box = el('div', 'kmmap');
-    const { svg: msvg } = stashSvg(ctx, mw);
-    msvg.attr('role', 'group').attr('aria-label', 'Stash map: choose holes to compare');
+    const { svg: msvg } = hiveSvg(ctx, mw);
+    msvg.attr('role', 'group').attr('aria-label', 'Hive map: choose holes to compare');
     const hg = msvg.selectAll('g.kh').data(holeRows.filter((d) => byHole.some((h) => h.slot === d.slot))).join('g').attr('class', 'kh')
       .attr('tabindex', 0).attr('role', 'button').attr('aria-pressed', (d) => String(pick.has(d.slot)))
       .attr('aria-label', (d) => `Hole ${d.label}`).style('cursor', 'pointer');
@@ -392,10 +392,10 @@ const DATA = /*__DATA__*/null;
   function kickinsByTeam() {
     const sec = el('section', 'map'); sec.id = 'kickins-by-team';
     sec.append(el('h2', null, 'Berry kick-in rates by team'));
-    sec.append(el('p', 'lede', 'A berry kicked into a stash counts for the stash’s owner, whoever kicked it. The holes that get kicked into are the same for both teams: the map’s shape decides where kicked berries land, not who is kicking. The kick-in maps above therefore combine both teams.'));
+    sec.append(el('p', 'lede', 'A berry kicked into a hive counts for the hive’s owner, whoever kicked it. The holes that get kicked into are the same for both teams: the map’s shape decides where kicked berries land, not who is kicking. The kick-in maps above therefore combine both teams.'));
     const tw = el('div', 'tablewrap'), tbl = el('table', 'data');
     const hd = el('tr');
-    ['Map', 'Kick-ins per game', 'Made by the stash’s own team', 'Across holes', 'Own vs. opponent counts per hole (correlation)'].forEach((h) => hd.append(el('th', null, h)));
+    ['Map', 'Kick-ins per game', 'Made by the hive’s own team', 'Across holes', 'Own vs. opponent counts per hole (correlation)'].forEach((h) => hd.append(el('th', null, h)));
     const thead = el('thead'); thead.append(hd); tbl.append(thead);
     const tb = el('tbody');
     const p0 = d3.format('.0%');
@@ -410,9 +410,9 @@ const DATA = /*__DATA__*/null;
     });
     tbl.append(tb); tw.append(tbl); sec.append(tw);
     const ul = el('ul', 'notes');
-    ['On Twilight and Dusk the split is close to even. Night leans toward the opponents, and on Day, where the two stashes sit side by side at the top of the map, about 70% of kick-ins come from the opponents.',
+    ['On Twilight and Dusk the split is close to even. Night leans toward the opponents, and on Day, where the two hives sit side by side at the top of the map, about 70% of kick-ins come from the opponents.',
      'Hole by hole the split moves only a few points around the map’s figure. The differences are real but small; the maps below show them with 95% intervals.',
-     'Queens make about a third of kick-ins on every map, into their own stash or the other team’s.'].forEach((t) => ul.append(el('li', null, t)));
+     'Queens make about a third of kick-ins on every map, into their own hive or the other team’s.'].forEach((t) => ul.append(el('li', null, t)));
     sec.append(ul);
     const grid = el('div', 'grid');
     const vs = ['map_twilight', 'map_dusk'].map((m) => {
@@ -455,7 +455,7 @@ const DATA = /*__DATA__*/null;
     const ul = el('ul', 'notes'); (NOTES[mapKey] || []).forEach((n) => ul.append(el('li', null, n))); sec.append(ul);
     const e = panel('Loss rate against how often it’s last', 'The two maps to the left as one chart: each dot is a hole, with 95% intervals both ways. Dot color is extra losses (orange costs games); dotted curves mark equal extra losses per 100 last-hole situations. Point at a dot or a hole to find its partner.');
     const f = panel('How long the last hole stays open', 'Share of last-hole situations still open after t seconds (Kaplan–Meier; games that end first count as still open), with 95% bands.');
-    // Night and Day stashes are short and wide: two to a row so the printed intervals stay legible
+    // Night and Day hives are short and wide: two to a row so the printed intervals stay legible
     const grid = el('div', G.w / G.h > 2 ? 'grid wide' : 'grid');
     const maps = [];
     PANELS.forEach((k) => {
