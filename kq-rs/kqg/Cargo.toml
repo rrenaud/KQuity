@@ -1,0 +1,14 @@
+[package]
+name = "kqg"
+version = "0.1.0"
+edition = "2021"
+description = "Reader/writer for KQuity packed game files (.kqg v2 columnar, legacy .bin v1); also a C ABI for Python (packed_games.py)"
+
+[lib]
+name = "kqg"
+path = "src/lib.rs"
+crate-type = ["rlib", "cdylib"]
+
+[dependencies]
+rayon = "1"
+zstd = { version = "0.14", default-features = false }

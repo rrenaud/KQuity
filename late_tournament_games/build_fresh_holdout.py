@@ -3,15 +3,15 @@
 
 Re-clusters tournaments over the current game.csv (tournament_clustering.py), then applies the
 original rule (tournaments with > MIN_TEAMS teams, last N matches by time) restricted to games
-starting on/after --since. Writes ids and packed .bin files (from an encoded unfiltered .bin)
+starting on/after --since. Writes ids and packed games files (.kqg) (from an encoded unfiltered .kqg/.bin)
 for the strict rule (>15 teams, last 5 matches; same rule as late_tournament_games/) and a
 wider rule with enough games to resolve sub-milli-nat differences.
 
     python late_tournament_games/build_fresh_holdout.py \\
-        --encoded temporal_quality/cache/unfiltered_all.bin \\
+        --encoded temporal_quality/cache/unfiltered_all.kqg \\
         --out-dir ~/projects/KQ_hivemind_data/late_tournament_games_2026
 
-Output: OUT/tournament_clustering.json, OUT/<name>_game_ids.txt, OUT/encoded/<name>.bin with
+Output: OUT/tournament_clustering.json, OUT/<name>_game_ids.txt, OUT/encoded/<name>.kqg with
 name in {all_games (strict), wide_gt7teams_last10}.
 """
 import argparse
@@ -34,7 +34,7 @@ RULES = {'all_games': (15, 5), 'wide_gt7teams_last10': (7, 10)}
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--game-csv', default=os.path.join(ROOT, 'unfiltered_partitioned/game.csv'))
-    ap.add_argument('--encoded', required=True, help='packed .bin containing (at least) the selected games')
+    ap.add_argument('--encoded', required=True, help='packed games file (.kqg or legacy .bin) containing (at least) the selected games')
     ap.add_argument('--since', default='2026-01-16')
     ap.add_argument('--out-dir', required=True)
     args = ap.parse_args()
@@ -57,7 +57,7 @@ def main():
         with open(os.path.join(out, f'{name}_game_ids.txt'), 'w') as f:
             f.writelines(f'{g}\n' for g in sorted(ids))
         have = sorted(g for g in ids if g in entries)
-        write_packed_games(((g, entries[g]) for g in have), os.path.join(out, 'encoded', f'{name}.bin'))
+        write_packed_games(((g, entries[g]) for g in have), os.path.join(out, 'encoded', f'{name}.kqg'))
         print(f'{name}: {len(ids):,} games, {len(have):,} encoded')
 
 

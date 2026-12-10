@@ -142,8 +142,8 @@ def run_key(kind, name, seed):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--group-by', choices=['scene', 'cabinet'], default='scene')
-    ap.add_argument('--train-bin', default='quality_filtered/encoded/all_games.bin')
-    ap.add_argument('--holdout-bin', default='late_tournament_games/encoded/all_games.bin')
+    ap.add_argument('--train-bin', default='quality_filtered/encoded/all_games.kqg')
+    ap.add_argument('--holdout-bin', default='late_tournament_games/encoded/all_games.kqg')
     ap.add_argument('--game-csv', default='unfiltered_partitioned/game.csv')
     ap.add_argument('--cabinet-map', default=DEFAULT_MAP)
     ap.add_argument('--max-train-games', type=int, default=200_000,

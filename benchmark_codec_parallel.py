@@ -15,7 +15,7 @@ from codec_materialize import parallel_materialize_bins, sequential_materialize_
 DATA_DIR = os.path.join(os.path.dirname(__file__), 'logged_in_games')
 CSV_GLOB = os.path.join(DATA_DIR, 'gameevents_*.csv.gz')
 SHARD_DIR = os.path.join(DATA_DIR, 'shards')
-SHARD_GLOB = os.path.join(SHARD_DIR, 'shard_*.bin')
+SHARD_GLOB = os.path.join(SHARD_DIR, 'shard_*.kqg')
 NUM_SHARDS = 20
 MAX_GAMES = 10_000
 

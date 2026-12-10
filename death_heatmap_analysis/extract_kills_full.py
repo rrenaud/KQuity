@@ -1,6 +1,6 @@
 """Single CSV pass: extract every playerKill event for night-map games in
 the quality-filtered set, with the game's quality rank (= position in
-all_games.bin, which is sorted by quality_score DESC).
+all_games.kqg, which is sorted by quality_score DESC).
 
 Columns:
     game_id        int64
@@ -16,13 +16,14 @@ import csv
 import gzip
 import glob
 import os
-import struct
 import sys
 
 import pandas as pd
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BIN_PATH = os.path.join(REPO, "quality_filtered/encoded/all_games.bin")
+sys.path.insert(0, REPO)
+from packed_games import load_games  # noqa: E402
+BIN_PATH = os.path.join(REPO, "quality_filtered/encoded/all_games.kqg")
 CSV_GLOB = os.path.join(REPO, "unfiltered_partitioned/gameevents_*.csv.gz")
 OUT_PATH = os.path.join(os.path.dirname(__file__), "night_kills.parquet")
 
@@ -32,19 +33,10 @@ SCREEN_WIDTH = 1920
 
 def load_night_targets() -> dict[int, tuple[int, bool]]:
     """{game_id: (rank, gold_on_left)} for night-map games."""
-    out: dict[int, tuple[int, bool]] = {}
-    with open(BIN_PATH, "rb") as f:
-        (num_games,) = struct.unpack("<I", f.read(4))
-        for rank in range(num_games):
-            game_id, length = struct.unpack("<IH", f.read(6))
-            header = f.read(1)[0]
-            map_idx = (header >> 1) & 0x3
-            gol = bool(header & 1)
-            f.seek(length - 1, 1)
-            if map_idx == MAP_NIGHT_IDX:
-                out[game_id] = (rank, gol)
-    return out
-
+    games = load_games(BIN_PATH)
+    return {gid: (rank, bool(h & 1))
+            for rank, (gid, h) in enumerate(zip(games.game_ids.tolist(), games.headers.tolist()))
+            if (h >> 1) & 0x3 == MAP_NIGHT_IDX}
 
 def main() -> None:
     target = load_night_targets()

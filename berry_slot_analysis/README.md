@@ -138,9 +138,9 @@ Change in log loss vs the 52-feature baseline, in thousandths (mean ± sd over 3
 ## Reproducing
 
 ```
-# from the public data repo (the .bin is Git LFS; the media URL serves it without git-lfs)
-curl -L -o qf_all_games.bin https://media.githubusercontent.com/media/rrenaud/kq_hivemind_data/main/quality_filtered/encoded/all_games.bin
-python berry_slot_analysis/berry_slots.py --bin qf_all_games.bin --out-dir berry_slot_analysis/qf_results --jobs 4   # ~50 s
+# from the public data repo
+curl -L -o qf_all_games.kqg https://raw.githubusercontent.com/rrenaud/kq_hivemind_data/main/quality_filtered/encoded/all_games.kqg
+python berry_slot_analysis/berry_slots.py --bin qf_all_games.kqg --out-dir berry_slot_analysis/qf_results --jobs 4   # ~50 s
 ```
 
 `--csv '<glob>'` reads raw event CSVs instead, and `--skill-csv` adds the rated split.

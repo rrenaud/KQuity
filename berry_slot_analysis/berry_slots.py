@@ -13,10 +13,10 @@ teams because the right-side list mirrors the left-side list), computes:
     options. Preference index = times chosen / times expected if the drone picked
     uniformly among open slots (1.0 = no preference). Split by skill proxies.
 
-Input is either a CSV glob (raw game events) or packed .bin files from encode_datasets.py.
+Input is either a CSV glob (raw game events) or packed games files (.kqg) from encode_datasets.py.
 
     python berry_slot_analysis/berry_slots.py --csv 'tests/benchmark_events_*.csv.gz'
-    python berry_slot_analysis/berry_slots.py --bin quality_filtered/encoded/all_games.bin --jobs 4
+    python berry_slot_analysis/berry_slots.py --bin quality_filtered/encoded/all_games.kqg --jobs 4
 
 Optional --skill-csv game_id,pid,skill (e.g. pregame KQTrueSkill mu) adds a
 high/low skill split of drone choices by the depositing player's rating.

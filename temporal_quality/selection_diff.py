@@ -10,7 +10,7 @@ hold = set(df.game_id[df.holdout])
 hold_cd = set(map(tuple, df.loc[df.holdout, ['cabinet_id', 'day']].to_numpy()))
 bad = np.fromiter((t in hold_cd for t in zip(df.cabinet_id, df.day)), bool, len(df))
 from event_codec import read_packed_games
-enc = {g for g, _ in read_packed_games(os.path.join(HERE, 'cache/unfiltered_all.bin'))}
+enc = {g for g, _ in read_packed_games(os.path.join(HERE, 'cache/unfiltered_all.kqg'))}
 elig = df.game_id.isin(enc).to_numpy() & ~df.holdout.to_numpy() & ~bad
 base = selection_scores(df, 5.0, hold)
 arms = {'current (qf_old, ~176K)': ('qf_old', 180000), 'own score, 180K': ('own', 180000),
