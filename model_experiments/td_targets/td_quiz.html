@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TD Targets Quiz</title>
+<meta name="claude:search" content="A ten-question quiz on training a Killer Queen win-probability model with TD (temporal-difference) targets instead of final-outcome labels. Each multiple-choice question explains the right answer and why the others are wrong, covering label noise, martingales, cross-fitting and bootstrapping problems. One question card at a time with a progress row and score, in blue and gold.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study: calm, one question in focus, explanations that teach
+   IDEA a flash card from the KQ cabinet: blue team card, gold for the outcome/right answer
+   PICTURE the live question card, with small diagrams where the idea is visual
+   COLOUR white ground, ink #11151f, cabinet blue #2550d8, gold #c98a00; night #0b0f1a
+   TYPE Space Grotesk 600 display + Inter text
+   LAYOUT blue strip title + progress row; card max 760px centred; stacks naturally on phone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0f1a);--ink:light-dark(#11151f,#e7eaf2);--mute:light-dark(#5b6477,#97a0b5);--rule:light-dark(#dfe3ec,#232a3b);--panel:light-dark(#f2f5fd,#121829);--blue:light-dark(#2550d8,#6f8fff);--gold:light-dark(#c98a00,#f0b429);--bad:light-dark(#b42318,#ff7b6e);--strip:light-dark(#2550d8,#18275e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--strip);color:#fff;padding:clamp(22px,3vw,40px) max(5vw,16px) 18px}
+.wrap{max-width:780px;margin:0 auto}
+h1{font:600 clamp(28px,4vw,42px)/1.05 'Space Grotesk',sans-serif;letter-spacing:-.02em;margin:0 0 8px}
+header p{margin:0 0 16px;color:#dfe6ff;max-width:64ch}
+.dots{display:flex;flex-wrap:wrap;gap:6px}
+.dots button{width:36px;height:36px;border-radius:50%;border:2px solid #ffffff88;background:transparent;color:#fff;font:600 14px Inter,sans-serif;cursor:pointer}
+.dots button.cur{border-color:#fff;background:#ffffff22}
+.dots button.ok{background:var(--gold);border-color:var(--gold);color:#11151f}
+.dots button.no{background:#ffffff;border-color:#fff;color:var(--strip)}
+main{padding:clamp(20px,3vw,40px) max(5vw,16px)}
+.card{border:1px solid var(--rule);border-radius:10px;padding:clamp(18px,3vw,30px);background:var(--bg)}
+.qn{color:var(--mute);font-size:14px;margin-bottom:6px}
+h2{font:600 clamp(21px,2.6vw,27px)/1.2 'Space Grotesk',sans-serif;letter-spacing:-.01em;margin:0 0 14px;text-wrap:balance}
+.ctx{margin:0 0 14px;color:var(--ink)}
+.fig{margin:4px 0 16px;background:var(--panel);border-radius:8px;padding:8px}
+.fig svg{display:block;width:100%;height:auto}
+.fig text{font:13px Inter,sans-serif;fill:var(--mute)}
+.opts{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.opt{width:100%;text-align:left;min-height:44px;padding:12px 14px;border:1.5px solid var(--rule);border-radius:8px;background:transparent;color:var(--ink);font:16px/1.45 Inter,sans-serif;cursor:pointer;display:flex;gap:10px}
+.opt:hover:not(:disabled){border-color:var(--blue);background:var(--panel)}
+.opt b{flex:none;width:1.4em;color:var(--blue)}
+.opt.right{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 14%,transparent)}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent)}
+.opt:disabled{cursor:default}
+.opt:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.why{margin-top:16px;border-left:3px solid var(--gold);padding:4px 0 4px 14px;display:none}
+.why.show{display:block}
+.why h3{font:600 16px Inter,sans-serif;margin:0 0 4px}
+.why p{margin:6px 0}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:20px;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 18px;border-radius:8px;border:1.5px solid var(--blue);background:transparent;color:var(--blue);font:600 15px Inter,sans-serif;cursor:pointer}
+.btn.primary{background:var(--blue);color:#fff}
+.btn:disabled{opacity:.4;cursor:default}
+.score{font:600 clamp(40px,7vw,64px)/1 'Space Grotesk',sans-serif;color:var(--gold);margin:6px 0 10px}
+.miss{margin:8px 0 0;padding-left:20px}
+.miss li{margin:6px 0}
+.miss a{color:var(--blue)}
+.foot{color:var(--mute);font-size:14px;margin-top:18px}
+code{font-size:14px;background:var(--panel);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+</style></head><body>
+<header><div class="wrap">
+<h1>TD targets: check your understanding</h1>
+<p>Ten questions on why bootstrapped targets might beat 0/1 outcome labels for KQuity, and where they go wrong. Each answer explains why it's right and why the others aren't.</p>
+<div class="dots" id="dots" aria-label="Questions"></div>
+</div></header>
+<main><div class="wrap">
+<div class="card" id="card" aria-live="polite"></div>
+<p class="foot">Numbers come from the runs in <code>model_experiments/td_targets/</code> (5k games with 35-leaf, 35-tree models; 20k games with 100-leaf, 100-tree models).</p>
+</div></main>
+<script>
+{
+const coinFig=()=>{let s=11,c='';const r=()=>(s=s*16807%2147483647)/2147483647;
+  for(let i=0;i<120;i++){const x=20+(i%40)*14.5,y=i<40?30:i<80?52:74,b=r()<.5;c+=`<circle cx="${x}" cy="${y}" r="5" fill="var(--${b?'blue':'gold'})"/>`}
+  return `<svg viewBox="0 0 600 130">${c}<line x1="14" x2="590" y1="100" y2="100" stroke="var(--rule)"/><text x="14" y="120">120 games from almost the same 20 s state: blue dot = blue won (label 1), gold = gold won (0). Average ≈ 0.5.</text></svg>`};
+const jumpFig=()=>{const pts=[[0,.5],[40,.52],[80,.48],[110,.55],[140,.53],[160,.86],[200,.84],[240,.9],[280,.87]];
+  const P=pts.map(([t,p])=>[20+t*2,100-p*80]),d=P.map((q,i)=>(i?'L':'M')+q.join(',')).join('');
+  return `<svg viewBox="0 0 600 130"><line x1="20" x2="590" y1="60" y2="60" stroke="var(--rule)" stroke-dasharray="3 4"/><path d="${d}" fill="none" stroke="var(--blue)" stroke-width="3"/><text x="${P[5][0]+8}" y="${P[5][1]-6}" style="fill:var(--ink)">queen kill: P(blue) jumps 0.53 → 0.86</text><text x="20" y="122">A true win-probability path: flat in expectation, but free to jump.</text></svg>`};
+const shrinkFig=()=>`<svg viewBox="0 0 600 120">${[['round-0 V',1.19,40],['round-1 V',1.25,75]].map(([n,a,y])=>`<text x="20" y="${y+5}" style="fill:var(--ink)">${n}</text><rect x="120" y="${y-10}" width="${(a-1)*1600}" height="20" rx="3" fill="var(--blue)"/><text x="${130+(a-1)*1600}" y="${y+5}">Platt slope ${a} (1 = calibrated)</text>`).join('')}<text x="20" y="112">Slope above 1 = underconfident. It grew from round 0 to round 1.</text></svg>`;
+
+const Q=[
+{q:'An early snapshot (20 s in, even game) is labelled 1 because blue went on to win. Does training drag the model\'s early-game prediction toward 1?',fig:coinFig,
+ o:['Yes. That\'s the bias of outcome labels, and TD removes it.',
+    'Each label pulls hard, but over thousands of similar early states half say 1 and half say 0. Log loss is minimized at the true frequency, so the model settles near 0.5.',
+    'No, because LightGBM ignores early snapshots.',
+    'Only if the game is long.'],a:1,
+ w:'Log loss is a proper scoring rule. For a given state x, the prediction that minimizes expected loss is P(win | x), even though every individual label is 0 or 1. The hard labels are <b>unbiased but noisy</b>. The "brutal pull" is real for each sample, but the pulls cancel. What TD can fix is the noise, not a bias.'},
+{q:'Given that, what is TD actually supposed to buy us?',
+ o:['It removes bias from the outcome labels.',
+    'Lower-variance labels, so the model needs fewer games to average the noise away. It aims at the same target, with less data.',
+    'Better calibration by construction.',
+    'It lets the model use future information at inference time.'],a:1,
+ w:'With a correct V, the TD target has the same expected value as the outcome but much less spread. Early in the game the outcome label has variance near 0.25, while the next prediction barely moves. It\'s a variance-reduction trick, so it should matter most when data is scarce. That\'s also why it barely moves things when the noise was already averaged out. Calibration isn\'t guaranteed (see question 7), and nothing changes at inference time.'},
+{q:'Does TD assume the true win probability changes only slowly over time?',fig:jumpFig,
+ o:['Yes. The half-life is a smoothness prior on the probability curve.',
+    'No. It assumes no drift: the expected next value equals today\'s. Jumps are allowed. A queen kill at t+1 shows up in full in V(s<sub>t+1</sub>), and so in the label for t.',
+    'Yes, so it can\'t handle snail wins.',
+    'Only for half-lives shorter than 5 s.'],a:1,
+ w:'The martingale property is E[V(s<sub>t+1</sub>) | s<sub>t</sub>] = V(s<sub>t</sub>). That says nothing about smoothness. A path that is flat for a minute and then jumps 0.33 is a perfectly good martingale. The half-life sets <b>how much each label trusts the model\'s later predictions versus the final outcome</b>. It doesn\'t smooth the truth. The jump isn\'t smoothed away: if it lands at t+1, the label at t gets it in full, weighted by 1 − w.'},
+{q:'Which predictions feed the label for snapshot t?',
+ o:['Earlier snapshots of the same game (t−1, t−2, …).',
+    'Later snapshots of the same game (t+1, t+2, …), scored by the previous round\'s model, which was trained on other games (cross-fitting).',
+    'The current model\'s own prediction at t.',
+    'An average over all snapshots in the training set.'],a:1,
+ w:'Information only flows backwards from the future: G<sub>t</sub> = (1−w)·V(s<sub>t+1</sub>) + w·G<sub>t+1</sub>. "Previous" here means the previous <b>round</b> of fitting, not earlier moments in the game. Round 0\'s models, trained on outcomes, score the later snapshots. Round 1 trains on those targets, and so on.'},
+{q:'Why would V(s<sub>t+1</sub>) ever be a better label than the game\'s actual result?',
+ o:['It wouldn\'t; the actual result is always more informative.',
+    'V was trained on every other game that passed through states like s<sub>t+1</sub>, so it summarizes hundreds of outcomes, while y is one draw.',
+    'Because V is smoother.',
+    'Because the result can be mislabelled in the data.'],a:1,
+ w:'This is the core mechanism, sometimes called stitching. The outcome only says how <i>this</i> game ended. V(s<sub>t+1</sub>) says how games from that next position tend to end, pooled across the dataset. Bootstrapping trades one noisy sample for an average. The price is that if V is wrong about s<sub>t+1</sub>, that error becomes the label.'},
+{q:'20k games give 4.3M snapshots. Why doesn\'t that make outcome labels clean enough already?',
+ o:['It does; that\'s why TD was neutral.',
+    'All ~215 snapshots in a game share one outcome, so their label noise is perfectly correlated. The effective sample size for label noise is closer to 20k games than 4.3M rows.',
+    'LightGBM subsamples to 100k rows.',
+    'Snapshots before 5 s are dropped.'],a:1,
+ w:'One coin flip per game is copied onto every snapshot in that game. Averaging 215 copies of the same flip removes nothing. Leaves that cover early, even states pool many games, so the noise does average out there. Rare or late states have fewer games per leaf, and that\'s where TD has room to help. It fits the 20k result that TD\'s gains were concentrated late (−0.011 after 300 s). (The "it does" option is half right: label noise was largely averaged out already, which is why the per-game gain was small.)'},
+{q:'In the 5k runs, plain TD lost (+0.010 per game at a 2 s half-life) and a second round made it worse (+0.019). What happened?',fig:shrinkFig,
+ o:['Overfitting to the targets.',
+    'Bootstrapping feedback: V was underconfident, so the targets were pulled toward 0.5. Round 2 learned from those softer targets, became more underconfident, and the error compounded.',
+    'The half-life was too long.',
+    'Swap augmentation broke the targets.'],a:1,
+ w:'<b>This is the bootstrapping problem.</b> The target is built from the model, so the model\'s systematic errors become label errors, and iterating can amplify them. Shrinkage toward 0.5 is the typical failure of a small GBDT. The fix that worked was to recalibrate V against the real outcomes (Platt scaling) before bootstrapping. That cut the loss to about +0.001 or less. Signature to watch for: AUC unchanged, ECE roughly doubled.'},
+{q:'Why must V be cross-fitted (trained on other games) rather than predicted in-sample?',
+ o:['Speed.',
+    'An in-sample GBDT has partly memorized each game\'s outcome, so V(s<sub>t+1</sub>) ≈ y and TD quietly turns back into outcome labels. It\'s overconfident in a way that also confirms itself.',
+    'LightGBM can\'t predict on its own training data.',
+    'Symmetry augmentation requires it.'],a:1,
+ w:'In-sample predictions leak the label. You\'d still pay for TD but get outcome-label behaviour, plus the model confirming its own overfit. Two folds split by game means every V comes from a model that never saw that game\'s outcome.'},
+{q:'What stops TD targets from drifting into a self-consistent fantasy, e.g. "everything is 0.5 forever"?',
+ o:['Nothing.',
+    'The true outcome at the end of each game, which enters every label with weight 2<sup>−(time left)/h</sup> and flows back through the recursion. A shorter half-life means a weaker anchor and more bootstrap risk.',
+    'The learning rate.',
+    'Early stopping.'],a:1,
+ w:'A constant 0.5 would be self-consistent if the last snapshot weren\'t pinned to y. The pinned outcomes are what carry real information. On real KQ data the average weight on the outcome is 3.6% at a 5 s half-life, 9.9% at 15 s and 26.6% at 45 s. That\'s why short half-lives were the most fragile at 5k, and why 45 s was the best per game at 20k.'},
+{q:'At 20k (100 leaves, 100 trees), TD improved per-snapshot log loss (0.5699 → 0.5673), ECE and AUC, but the per-game paired difference was about 0 (−0.0010 ± 0.0009). How do both hold?',
+ o:['One of the numbers is a bug.',
+    'Per-snapshot loss weights long games by their many snapshots, and long games are where TD gained most. Per-game averaging gives each game equal weight, so short games, which gained little, dominate.',
+    'Symmetry augmentation doubles the holdout.',
+    'ECE and log loss always disagree.'],a:1,
+ w:'Same predictions, different weighting. Neither metric is wrong, but the per-game one is the honest unit of evidence, because snapshots within a game are correlated. The pattern also fits question 6: TD helps most where each leaf sees fewest independent outcomes. Next step: confirm with 3 bagged seeds before scaling up.'},
+];
+// Rotate options so the right answer isn't always in the same slot.
+[2,0,3,1,2,3,0,1,3,0].forEach((r,i)=>{const q=Q[i],n=q.o.length;q.o=q.o.slice(r).concat(q.o.slice(0,r));q.a=(q.a-r+n)%n});
+
+const $=id=>document.getElementById(id);
+let ans=[];try{ans=JSON.parse(localStorage.getItem('tdquiz')||'[]')}catch(e){}
+let cur=Math.min(ans.filter(x=>x!=null).length,Q.length);
+const save=()=>{try{localStorage.setItem('tdquiz',JSON.stringify(ans))}catch(e){}};
+function dots(){$('dots').innerHTML=Q.map((_,i)=>`<button type="button" data-i="${i}" class="${i===cur?'cur ':''}${ans[i]==null?'':ans[i]===Q[i].a?'ok':'no'}" aria-label="Question ${i+1}">${i+1}</button>`).join('')+`<button type="button" data-i="${Q.length}" class="${cur===Q.length?'cur':''}" aria-label="Score">✓</button>`}
+function render(){dots();const c=$('card');
+  if(cur===Q.length){const done=ans.filter(x=>x!=null).length,ok=Q.filter((q,i)=>ans[i]===q.a).length;
+    c.innerHTML=`<div class="qn">Your score</div><div class="score">${ok} / ${Q.length}</div><p>${done<Q.length?`${Q.length-done} unanswered. `:''}${ok===Q.length?'You have the mechanism: unbiased but noisy labels, stitching across games, and the bootstrap feedback loop.':'Revisit these:'}</p><ul class="miss">${Q.map((q,i)=>ans[i]===q.a?'':`<li><a href="#" data-go="${i}">Q${i+1}</a>: ${q.q.replace(/<[^>]+>/g,'').slice(0,90)}…</li>`).join('')}</ul><div class="nav"><button class="btn" id="reset" type="button">Start over</button></div>`;
+    return}
+  const q=Q[cur],a=ans[cur];
+  c.innerHTML=`<div class="qn">Question ${cur+1} of ${Q.length}</div><h2>${q.q}</h2>${q.fig?`<div class="fig">${q.fig()}</div>`:''}
+  <ul class="opts">${q.o.map((o,i)=>`<li><button type="button" class="opt${a==null?'':i===q.a?' right':i===a?' wrong':''}" data-o="${i}" ${a==null?'':'disabled'}><b>${'ABCD'[i]}</b><span>${o}</span></button></li>`).join('')}</ul>
+  <div class="why${a==null?'':' show'}"><h3>${a==null?'':a===q.a?'Right.':'Not quite. The answer is '+'ABCD'[q.a]+'.'}</h3><p>${q.w}</p></div>
+  <div class="nav"><button class="btn" id="prev" type="button" ${cur?'':'disabled'}>Back</button><button class="btn primary" id="next" type="button">${cur===Q.length-1?'See score':'Next'}</button></div>`}
+document.addEventListener('click',e=>{const t=e.target.closest('button,a');if(!t)return;
+  if(t.dataset.o!=null&&ans[cur]==null){ans[cur]=+t.dataset.o;save();render()}
+  else if(t.dataset.i!=null){cur=+t.dataset.i;render()}
+  else if(t.dataset.go!=null){e.preventDefault();cur=+t.dataset.go;render()}
+  else if(t.id==='next'){cur++;render()}
+  else if(t.id==='prev'){cur--;render()}
+  else if(t.id==='reset'){ans=[];save();cur=0;render()}});
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;
+  if(e.key==='ArrowRight'&&cur<Q.length){cur++;render()}else if(e.key==='ArrowLeft'&&cur>0){cur--;render()}
+  else if(cur<Q.length&&ans[cur]==null&&'1234abcd'.includes(e.key.toLowerCase())){const i='1234'.includes(e.key)?+e.key-1:'abcd'.indexOf(e.key.toLowerCase());if(i<Q[cur].o.length){ans[cur]=i;save();render()}}});
+render();
+}
+</script>
+</body></html>

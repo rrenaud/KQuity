@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Martingale Physics for Games</title>
+<meta name="claude:search" content="An interactive explainer of why win probability is a martingale, using physics analogies: no momentum, diffusion between absorbing walls, and a conserved variance budget, the drama budget. Simulated Killer Queen, basketball, Slay the Spire and coin-toss games show where each spends its uncertainty, with a start-probability slider. It connects to TD training targets and reports a drift test that finds warrior leads overvalued and egg leads undervalued. Blue and gold technical-report styling.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning: a physics lecture note, exact but friendly
+   IDEA a lab bench: a particle between two absorbing walls, with an energy meter
+   PICTURE one simulated game's P(win) path between walls 0 and 1, beside the average drama budget spent over time per game type
+   COLOUR white ground, ink #11151f, KQ blue #2550d8, gold #c98a00; game types get blue/gold/ink/grey; night #0b0f1a
+   TYPE Space Grotesk 600 display + Inter text
+   LAYOUT blue title strip; controls row; two charts side by side on laptop, stacked on phone; then prose sections in two columns */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0f1a);--ink:light-dark(#11151f,#e7eaf2);--mute:light-dark(#5b6477,#97a0b5);--rule:light-dark(#dfe3ec,#232a3b);--panel:light-dark(#f2f5fd,#121829);--blue:light-dark(#2550d8,#6f8fff);--gold:light-dark(#c98a00,#f0b429);--grey:light-dark(#8a93a6,#6b7488);--strip:light-dark(#2550d8,#18275e);--wall:light-dark(#e6ebf7,#1a2238)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--strip);color:#fff}
+h1{font:600 clamp(30px,4.2vw,48px)/1.05 'Space Grotesk',sans-serif;letter-spacing:-.02em;margin:0 0 12px;max-width:24ch;text-wrap:balance}
+header p{margin:0;max-width:70ch;color:#dfe6ff}
+h2{font:600 clamp(21px,2.4vw,28px)/1.15 'Space Grotesk',sans-serif;letter-spacing:-.01em;margin:0 0 10px;text-wrap:balance}
+h3{font:600 15px Inter,sans-serif;margin:0 0 6px;color:var(--mute)}
+p{max-width:70ch;margin:0 0 12px}
+.ctls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:end;margin-bottom:16px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.btn{min-height:44px;padding:0 14px;border-radius:8px;border:1.5px solid var(--rule);background:transparent;color:var(--ink);font:500 15px Inter,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{border-color:var(--blue);background:var(--blue);color:#fff}
+.btn{border-color:var(--blue);color:var(--blue);font-weight:600}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.rng{display:grid;gap:2px;min-width:220px}
+.rng label{display:flex;justify-content:space-between;font-weight:500;font-size:15px}
+.rng output{color:var(--blue);font-weight:600;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--blue)}
+.charts{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(16px,2.5vw,32px)}
+.fig{position:relative;min-height:330px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Inter,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+svg text.k{fill:var(--ink);font-weight:600}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:10px;margin-top:12px}
+.read div{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:8px 12px}
+.read b{display:block;font:600 clamp(22px,2.6vw,28px)/1.15 'Space Grotesk',sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.read span{font-size:13px;color:var(--mute)}
+.desc{font-size:15px;color:var(--mute);margin:6px 0 0;min-height:3em}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,48px)}
+.panel{border-top:1px solid var(--rule)}
+.eq{background:var(--panel);border-left:3px solid var(--blue);padding:10px 14px;margin:10px 0 14px;font:15px/1.6 'Space Grotesk',sans-serif;overflow-x:auto}
+.ex{border-left:3px solid var(--gold);padding-left:12px;margin:8px 0 14px}
+.ex b{color:var(--gold)}
+code{font-size:14px;background:var(--panel);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+.note{font-size:14px;color:var(--mute)}
+@media(max-width:760px){.charts,.cols{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<header class="band"><div class="wrap">
+<h1>Win probability has no momentum, and a fixed budget of drama</h1>
+<p>A calibrated win probability is a martingale: its expected next value equals its current one. That one rule makes it behave like a particle diffusing between two absorbing walls, with a conserved amount of squared movement to spend before the game ends. Simulate four kinds of game below and watch where each spends it.</p>
+</div></header>
+
+<section class="band"><div class="wrap">
+<div class="ctls">
+<div><h3>Game type</h3><div class="seg" id="seg"></div></div>
+<div class="rng"><label for="p0">Starting P(blue wins) <output id="p0o"></output></label><input id="p0" type="range" min="2" max="98" value="50"></div>
+<button class="btn" id="again" type="button">New game</button>
+</div>
+<div class="charts">
+<div>
+<h3>One simulated game: P(blue wins) over time</h3>
+<div class="fig" id="f1"><svg></svg></div>
+<p class="desc" id="desc"></p>
+</div>
+<div>
+<h3>Drama budget spent so far, Σ(Δp)², averaged over 400 games</h3>
+<div class="fig" id="f2"><svg></svg></div>
+<div class="read">
+<div><b id="r1"></b><span>spent by this game</span></div>
+<div><b id="r2"></b><span>400-game average for this type</span></div>
+<div><b class="gold" id="r3"></b><span>theory: p₀(1 − p₀), the same for every type</span></div>
+</div>
+</div>
+</div>
+<p class="note">Every type here is an exact martingale. Each step moves p up to p + a(1 − p) with probability p, or down to p − a·p otherwise, so the expected move is zero. Only the step sizes a, and when they happen, differ. At the buzzer the game resolves to 0 or 1.</p>
+</div></section>
+
+<section class="band panel"><div class="wrap cols">
+<div>
+<h2>1. Conservation: probability can't have momentum</h2>
+<div class="eq">E[ p<sub>t+1</sub> | everything known at t ] = p<sub>t</sub></div>
+<p>If you could predict that blue's chances will be higher in ten seconds, you'd already know something that favours blue, and it would belong in today's number. Any predictable movement gets folded into the present. All that's left to move p is <b>news</b>: whatever you couldn't forecast. Every Δp is a surprise.</p>
+<div class="ex"><b>Killer Queen.</b> The snail creeping toward blue's goal doesn't push P(blue) up steadily. Its expected progress is already in the price. P(blue) moves when the snail goes faster or slower than expected: a rider eaten, a lane left uncontested.</div>
+<div class="ex"><b>Basketball.</b> A possession is worth about 1.1 expected points at the start. An offensive rebound or a shot-clock violation moves that number. Averaged over everything that could happen next, though, the change is zero: 1.1 already is that average.</div>
+<h2>2. Diffusion between two walls</h2>
+<p>Picture p as a speck of pollen jiggling between absorbing walls at 0 and 1. The game ends when it hits one, or when the buzzer forces it to one. Gambler's ruin gives the key fact: <b>the chance of reaching the top wall first equals where you started.</b> Saying "P(win) = 0.6" means exactly that, and a calibrated model is just a walk with no drift.</p>
+</div>
+<div>
+<h2>3. The drama budget is conserved</h2>
+<div class="eq">E[ Σ<sub>t</sub> (p<sub>t+1</sub> − p<sub>t</sub>)² ] = p<sub>0</sub>(1 − p<sub>0</sub>)</div>
+<p>Martingale steps are uncorrelated, so their squared sizes add up, and the total has to equal the variance of the final 0/1 result. A game starting at 0.5 spends exactly <b>0.25</b> of squared movement in expectation: no more, no less. All the game type decides is <b>when</b>. The right-hand chart above shows this: the curves take different routes but end at the same height.</p>
+<div class="ex"><b>Coin toss</b> spends it all in one jump. <b>Killer Queen</b> spends it in small berry and snail ticks, plus a few large queen-kill jumps. <b>Slay the Spire</b> saves it for boss fights. <b>Basketball</b> spends most of it in the final minutes, because the same lead matters more as the clock runs out. A <b>blowout</b> (move the slider to 0.9) starts with a budget of only 0.09.</div>
+<p>So excitement has a precise meaning: where in the game the budget gets spent.</p>
+</div>
+</div></section>
+
+<section class="band panel"><div class="wrap cols">
+<div>
+<h2>4. Why this is exactly what TD targets exploit</h2>
+<p>An <b>outcome label</b> on a snapshot at time t carries the <b>entire remaining budget</b> as noise: Var(y − p<sub>t</sub>) = p<sub>t</sub>(1 − p<sub>t</sub>). Twenty seconds into an even KQ game that's about 0.25, almost pure noise. That's the "brutal pull toward the exact outcome".</p>
+<p>A <b>TD target</b> with a perfect V carries only the budget <b>spent in the next ~h seconds</b>, the half-life window. Everything after that is replaced by V's estimate of it. Hard labels aren't biased, just charged for every bit of drama still to come. The cost of TD is any error in V, which is why recalibrating V mattered in our runs.</p>
+<p>The game type sets how much a given half-life saves. In basketball the budget is spent late, so a 15 s window early in the game saves nearly all the noise. In the final minutes, 15 s is most of what's left.</p>
+</div>
+<div>
+<h2>5. Decisions: martingales only relative to a policy</h2>
+<p>Most of a Slay the Spire run is your choices, not dice. Win probability is still a martingale, but only <b>for a fixed way of playing</b>, such as "a typical Ascension 20 player". A stronger player than that makes good picks more often than the model expects, so from the model's point of view their p <b>drifts up predictably</b>, floor after floor.</p>
+<p>KQuity's model is a martingale for the average lineup in its training data. For a known elite team it shouldn't be: their p should drift up. That drift is exactly the information that player-skill ratings would add.</p>
+<h2>6. A test you can run today: look for drift</h2>
+<p>For holdout snapshots, compute D = p<sub>t+15s</sub> − p<sub>t</sub> and ask whether anything predicts it: rating difference, map, snail ridden, game time. A true martingale has mean D ≈ 0 <b>in every slice</b>. A slice where D is reliably non-zero points to a missing feature or a calibration bias. If high-rated blue lineups drift up, ratings will help, and you'd know before building the ratings pipeline.</p>
+<h3 style="color:var(--ink);margin-top:14px">First results (20k-game models, 5,000 newest games, k = 15 s)</h3>
+<p>Overall, drift is almost unpredictable: out-of-fold R² is +0.0008 for the baseline and −0.0049 for TD. But one family of slices is clearly off. <b>Warrior leads are overvalued</b>: a team up 2 warriors loses 0.017 of win probability over the next 15 s on average (t = −6.6), and a team down 2 gains 0.020 (t = +7.5). <b>Egg leads are undervalued</b>: 2 eggs up drifts +0.016 (t = +6.5).</p>
+<p>TD targets shrink the probability-band and egg drifts (egg +2: +0.016 → +0.013) and lower the predicted drift (0.0157 → 0.0137), but the warrior drift stays. So that's not label noise. It's either a missing feature (how long warriors survive) or play on newer games changing since the training period. The tournament holdout, spread over all of time, shows the same sign but weaker (up 1 warrior: −0.014, t = −3.3).</p>
+</div>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const N=200;
+const TYPES=[
+ {k:'kq',name:'Killer Queen',col:'--blue',d:'Small steady steps (berries, snail, warrior trades) plus occasional large queen-kill jumps, about 1 in 50 steps.',
+  a:(i,r)=>r()<0.02?0.35:0.06},
+ {k:'bb',name:'Basketball',col:'--gold',d:'Every step is small early on, but the steps grow as the clock runs down (a ∝ 1/√time left): the same lead matters more late.',
+  a:i=>Math.min(0.9,0.75/Math.sqrt(N-i+1))},
+ {k:'sts',name:'Slay the Spire',col:'--ink',d:'Quiet hallway fights, then three boss fights (end of each act) that each swing the run hard.',
+  a:i=>(i===66||i===133||i===195)?0.55:0.025},
+ {k:'coin',name:'Coin toss',col:'--grey',d:'Decided immediately: the whole budget goes in the first step, and nothing moves after.',
+  a:i=>i===0?1:0},
+];
+let cur=0,seed=12345,gameSeed=777;
+const mk=s=>()=>(s=s*16807%2147483647)/2147483647;
+function sim(t,p0,r){const p=[p0];let x=p0;
+  for(let i=0;i<N;i++){const a=t.a(i,r);if(a>0){x=r()<x?x+a*(1-x):x-a*x}p.push(x)}
+  p.push(r()<x?1:0);return p}
+const spent=p=>{const c=[0];for(let i=1;i<p.length;i++)c.push(c[i-1]+(p[i]-p[i-1])**2);return c};
+let single=null,avgs=[];
+function compute(){const p0=+$('p0').value/100;$('p0o').textContent=p0.toFixed(2);
+  single=sim(TYPES[cur],p0,mk(gameSeed));
+  avgs=TYPES.map((t,ti)=>{const r=mk(seed+ti*1013),acc=new Float64Array(N+2);
+    for(let g=0;g<400;g++){const c=spent(sim(t,p0,r));for(let i=0;i<c.length;i++)acc[i]+=c[i]/400}return Array.from(acc)});
+  const c=spent(single);
+  $('r1').textContent=c[c.length-1].toFixed(3);
+  $('r2').textContent=avgs[cur][N+1].toFixed(3);
+  $('r3').textContent=(p0*(1-p0)).toFixed(3);
+  $('desc').textContent=TYPES[cur].d;
+  draw1();draw2()}
+const f1=$('f1').querySelector('svg'),f2=$('f2').querySelector('svg');
+const pathOf=(ys,X,Y)=>ys.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+','+Y(v).toFixed(1)).join('');
+function draw1(){if(!single)return;const W=f1.clientWidth,H=f1.clientHeight,L=40,R=16,T=22,B=34;
+  const X=i=>L+(W-L-R)*i/(N+1),Y=v=>T+(H-T-B)*(1-v);
+  let g=`<rect x="${L}" y="${T-14}" width="${W-L-R}" height="14" fill="var(--wall)"/><rect x="${L}" y="${Y(0)}" width="${W-L-R}" height="14" fill="var(--wall)"/>`;
+  g+=`<text x="${L+6}" y="${T-3}">wall at 1: blue wins</text><text x="${L+6}" y="${Y(0)+12}">wall at 0: gold wins</text>`;
+  [0,.5,1].forEach(v=>g+=`<text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`);
+  g+=`<line x1="${L}" x2="${W-R}" y1="${Y(.5)}" y2="${Y(.5)}" stroke="var(--rule)" stroke-dasharray="3 4"/>`;
+  g+=`<text x="${L}" y="${H-8}">start</text><text x="${W-R}" y="${H-8}" text-anchor="end">buzzer</text>`;
+  const col=TYPES[cur].col;
+  g+=`<path d="${pathOf(single.slice(0,N+1),X,Y)}" fill="none" stroke="var(${col})" stroke-width="2.5" stroke-linejoin="round"/>`;
+  g+=`<line x1="${X(N)}" y1="${Y(single[N])}" x2="${X(N+1)}" y2="${Y(single[N+1])}" stroke="var(${col})" stroke-width="2.5" stroke-dasharray="4 3"/>`;
+  g+=`<circle cx="${X(N+1)}" cy="${Y(single[N+1])}" r="5" fill="var(${col})"/>`;
+  const won=single[N+1]===1;g+=`<text class="k" x="${X(N+1)-10}" y="${won?Y(1)+20:Y(0)-10}" text-anchor="end">${won?'blue won':'gold won'}</text>`;
+  f1.innerHTML=g}
+function draw2(){if(!avgs.length)return;const W=f2.clientWidth,H=f2.clientHeight,L=44,R=16,T=14,B=34;
+  const p0=+$('p0').value/100,top=Math.max(0.05,p0*(1-p0)*1.25);
+  const X=i=>L+(W-L-R)*i/(N+1),Y=v=>T+(H-T-B)*(1-v/top);
+  let g='';[0,p0*(1-p0)].forEach((v,j)=>g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${j?'var(--gold)':'var(--rule)'}" ${j?'stroke-dasharray="5 4" stroke-width="1.5"':''}/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${v.toFixed(2)}</text>`);
+  g+=`<text x="${L}" y="${H-8}">start</text><text x="${W-R}" y="${H-8}" text-anchor="end">buzzer</text>`;
+  TYPES.forEach((t,ti)=>{if(ti!==cur)g+=`<path d="${pathOf(avgs[ti],X,Y)}" fill="none" stroke="var(${t.col})" stroke-width="1.5" opacity=".35"/>`});
+  g+=`<path d="${pathOf(avgs[cur],X,Y)}" fill="none" stroke="var(${TYPES[cur].col})" stroke-width="3.5"/>`;
+  const half=avgs[cur].findIndex(v=>v>=p0*(1-p0)/2);
+  if(half>0){g+=`<circle cx="${X(half)}" cy="${Y(avgs[cur][half])}" r="4.5" fill="var(${TYPES[cur].col})"/><text class="k" x="${Math.min(X(half)+8,W-R-150)}" y="${Y(avgs[cur][half])+18}">half spent by ${Math.round(100*half/(N+1))}% of game</text>`}
+  f2.innerHTML=g}
+$('seg').innerHTML=TYPES.map((t,i)=>`<button type="button" data-t="${i}" aria-pressed="${i===cur}">${t.name}</button>`).join('');
+$('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur=+b.dataset.t;
+  [...$('seg').children].forEach((c,i)=>c.setAttribute('aria-pressed',i===cur));compute()});
+$('p0').addEventListener('input',compute);
+$('again').addEventListener('click',()=>{gameSeed=(gameSeed*48271)%2147483647||5;compute()});
+const ro1=new ResizeObserver(draw1);ro1.observe(f1);
+const ro2=new ResizeObserver(draw2);ro2.observe(f2);
+compute();
+}
+</script>
+</body></html>

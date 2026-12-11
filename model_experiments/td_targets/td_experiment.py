@@ -50,9 +50,9 @@ from eval_metrics import (
 from event_codec import read_packed_games, materialize_entries
 from symmetry import SWAP_PERM, SWAP_SIGN
 
-QF_PATH = 'quality_filtered/encoded/all_games.bin'
-LI_PATH = 'logged_in_games/encoded/all_games.bin'
-HOLDOUT_PATH = 'late_tournament_games/encoded/all_games.bin'
+QF_PATH = 'quality_filtered/encoded/all_games.kqg'
+LI_PATH = 'logged_in_games/encoded/all_games.kqg'
+HOLDOUT_PATH = 'late_tournament_games/encoded/all_games.kqg'
 EPS = 1e-7
 HIVEMIND_DATA = os.path.expanduser('~/projects/KQ_hivemind_data')
 

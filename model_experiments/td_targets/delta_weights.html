@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TD Delta Weights</title>
+<meta name="claude:search" content="An interactive explainer of time-decayed lambda-return (TD) training targets for a Killer Queen win-probability model. Sliders set the half-life and time remaining and show how much of each snapshot's label comes from later model predictions versus the final outcome. A simulated game compares Monte Carlo labels with TD targets, and a curve shows the bias-variance tradeoff across half-lives. Blue and gold technical-report styling.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical note for one researcher, dense and exact
+   IDEA the two Killer Queen team colours: blue = model bootstraps, gold = final outcome
+   PICTURE cumulative-credit curve for one snapshot's label, driven by half-life and time left
+   COLOUR white ground, ink #11151f, cabinet blue #2550d8, gold #e3a20b; night #0b0f1a
+   TYPE Space Grotesk 600 display + Inter text
+   LAYOUT blue strip with title; chart left 60% / readouts right on laptop; stacked on phone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0f1a);--ink:light-dark(#11151f,#e7eaf2);--mute:light-dark(#5b6477,#97a0b5);--rule:light-dark(#dfe3ec,#232a3b);--panel:light-dark(#f2f5fd,#121829);--blue:light-dark(#2550d8,#6f8fff);--gold:light-dark(#c98a00,#f0b429);--strip:light-dark(#2550d8,#18275e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--strip);color:#fff}
+header h1{font:600 clamp(30px,4.2vw,48px)/1.05 'Space Grotesk',sans-serif;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance;max-width:22ch}
+header p{margin:0;max-width:68ch;color:#dfe6ff}
+h2{font:600 clamp(22px,2.6vw,30px)/1.1 'Space Grotesk',sans-serif;letter-spacing:-.01em;margin:0 0 12px;text-wrap:balance}
+h3{font:600 17px/1.3 Inter,sans-serif;margin:18px 0 6px}
+p{max-width:70ch}
+.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig.small{min-height:260px}
+svg text{font:13px Inter,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+svg text.k{fill:var(--ink);font-weight:600}
+.ctl{display:grid;gap:4px;margin-bottom:14px}
+.ctl label{display:flex;justify-content:space-between;font-weight:500}
+.ctl output{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--blue);font-weight:600}
+input[type=range]{width:100%;height:44px;accent-color:var(--blue);margin:0}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:12px;margin:8px 0 0}
+.big div{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:10px 12px}
+.big b{display:block;font:600 clamp(24px,3vw,32px)/1.1 'Space Grotesk',sans-serif;white-space:nowrap}
+.big span{font-size:13px;color:var(--mute)}
+.gold{color:var(--gold)}.blue{color:var(--blue)}
+.eq{background:var(--panel);border-left:3px solid var(--blue);padding:12px 16px;margin:12px 0;font:15px/1.7 'Space Grotesk',monospace;overflow-x:auto;white-space:nowrap}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--rule);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;font-size:14px}
+.scroll{overflow-x:auto}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
+.panel{border-top:1px solid var(--rule)}
+button{font:500 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--blue);background:transparent;color:var(--blue);cursor:pointer}
+button:hover{background:var(--panel)}button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mute);margin:6px 0}
+.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
+code{font-size:14px;overflow-wrap:anywhere;background:var(--panel);padding:1px 4px;border-radius:3px}
+.note{font-size:14px;color:var(--mute)}
+@media(max-width:760px){.grid,.two{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<header class="band"><div class="wrap">
+<h1>Training each snapshot on the model's own next prediction</h1>
+<p>Each training label becomes a blend of the model's own predictions over the next few seconds, plus a shrinking share of the final win or loss. A half-life in seconds sets how fast that share fades. These weights are the deltas <code>w = 0.5<sup>Δt / half-life</sup></code> in <code>model_experiments/td_targets/td_experiment.py</code>.</p>
+</div></header>
+
+<section class="band"><div class="wrap grid">
+<div>
+<h2>Where one snapshot's label comes from</h2>
+<div class="legend"><span><i style="background:var(--blue)"></i>credit given to later model predictions</span><span><i style="background:var(--gold)"></i>credit given to the final outcome</span></div>
+<div class="fig" id="f1"><svg></svg></div>
+</div>
+<div>
+<div class="ctl"><label for="hl">Half-life <output id="hlo"></output></label><input id="hl" type="range" min="0" max="100" value="45"></div>
+<div class="ctl"><label for="rem">Time left in the game <output id="remo"></output></label><input id="rem" type="range" min="2" max="300" value="115"></div>
+<div class="big">
+<div><b class="gold" id="r1"></b><span>of this label is the final outcome</span></div>
+<div><b class="blue" id="r2"></b><span>is bootstrapped from later model predictions</span></div>
+<div><b id="r3"></b><span>weight on the next snapshot's prediction, at the median 0.53 s gap</span></div>
+<div><b id="r4"></b><span>average look-ahead (half-life ÷ ln 2), capped by the time left</span></div>
+</div>
+<p class="note">Defaults are KQ medians: 115 s left (the median time to game end over all snapshots) and a 15 s half-life.</p>
+</div>
+</div></section>
+
+<section class="band panel"><div class="wrap two">
+<div>
+<h2>The recursion runs backwards from the end of each game</h2>
+<div class="eq">G<sub>T</sub> = y<br>G<sub>t</sub> = (1 − w<sub>t</sub>)·V(s<sub>t+1</sub>) + w<sub>t</sub>·G<sub>t+1</sub><br>w<sub>t</sub> = 0.5<sup>(ts<sub>t+1</sub> − ts<sub>t</sub>) / h</sup></div>
+<p>The last snapshot keeps the true outcome <i>y</i> (1 = blue wins). Every earlier snapshot keeps <i>w</i> of the next snapshot's target and takes the remaining <i>1 − w</i> from the value model's prediction at the next state. Unrolling gives the curve above. The weight on a prediction τ seconds ahead falls off as 2<sup>−τ/h</sup>, and whatever mass is left at the buzzer goes to the outcome: <b>2<sup>−(time left)/h</sup></b>.</p>
+<p>This is the TD(λ) λ-return with λ set per second rather than per event. <i>h</i> = ∞ gives w = 1 everywhere, which is the current final-outcome training, and the smoke test reproduced the baseline bit for bit. As <i>h</i> → 0 it becomes TD(0): each label is just the next snapshot's prediction.</p>
+<h3>Why weight by time instead of by event</h3>
+<p>Snapshots are events, and they arrive unevenly. In 3,000 quality-filtered games the median gap is 0.53 s, but the 10th percentile is 0.05 s and the 90th is 1.85 s. 4.4% of gaps are exactly zero, from simultaneous events. With a per-event λ, a burst of kills would wash out the outcome faster than a quiet snail ride of the same length. With time-based weights, a zero gap gives w = 1, so the label passes through unchanged.</p>
+</div>
+<div>
+<h2>Why this should help: win probability is a martingale</h2>
+<p>If <i>V</i> is the true win probability, then V(s<sub>t</sub>) = E[V(s<sub>t+1</sub>) | s<sub>t</sub>]. Today's estimate is the expected value of tomorrow's. The final outcome is one draw from that process. As a label it is unbiased, but its noise variance is p(1−p): 0.25 for a snapshot whose true probability is 50%. In a game whose result is still open at 60 s, that is almost the whole signal.</p>
+<p>A TD target replaces most of that coin flip with V(s<sub>t+1</sub>), which already averages over what could happen next. The label's variance falls to roughly the variance of the predictions over the next <i>h</i>/ln 2 seconds. The cost is bias: wherever <i>V</i> is wrong, the target inherits the error. The half-life trades the outcome's variance against the bootstrap's bias, and the simulation below shows both ends.</p>
+<h3>Two safeguards in the implementation</h3>
+<p><b>Cross-fitting.</b> V(s<sub>t+1</sub>) for a game always comes from a model that never saw that game (2 folds, split by game). In-sample GBDT predictions are pulled toward the labels they were fit on, which would quietly turn TD back into Monte Carlo.</p>
+<p><b>Iteration and symmetry.</b> Round 0 fits <i>V</i> on outcomes. Each later round refits <i>V</i> on the previous round's targets (fitted value iteration). <i>V</i> is symmetrized as ½(p(s) + 1 − p(swap s)), and training uses swap augmentation with target → 1 − target.</p>
+</div>
+</div></section>
+
+<section class="band panel"><div class="wrap">
+<h2>A simulated game: outcome labels vs TD targets against the true probability</h2>
+<p>The truth here is an exact martingale: a Brownian score margin B over a 190 s game, with p<sub>t</sub> = Φ(B<sub>t</sub> / √(T − t)). Snapshots arrive at KQ's average rate of 1.25 per second. The "model" sees the truth plus noise in logit space. The right-hand chart repeats this over 300 games and shows how far each kind of label sits from the truth.</p>
+<div class="two">
+<div>
+<div class="legend"><span><i style="background:var(--ink)"></i>true P(blue wins)</span><span><i style="background:var(--gold)"></i>outcome label</span><span><i style="background:var(--blue)"></i>TD target</span></div>
+<div class="fig" id="f2"><svg></svg></div>
+</div>
+<div>
+<div class="legend"><span><i style="background:var(--blue)"></i>TD target error vs half-life</span><span><i style="background:var(--gold)"></i>outcome label error</span></div>
+<div class="fig small" id="f3"><svg></svg></div>
+<div class="ctl"><label for="ns">Model error (logit SD) <output id="nso"></output></label><input id="ns" type="range" min="0" max="150" value="40"></div>
+<button id="again" type="button">New simulated game</button>
+</div>
+</div>
+<p class="note">This noise is independent at each snapshot, which is kind to TD, since averaging over the next few seconds cancels it. A real GBDT's errors are correlated within a game, so the true bias penalty is larger and the best half-life is longer. Only the holdout comparison can settle that.</p>
+</div></section>
+
+<section class="band panel"><div class="wrap two">
+<div>
+<h2>What the half-life means on real KQ data</h2>
+<div class="scroll"><table>
+<thead><tr><th>Half-life</th><th>Mean w per snapshot</th><th>Mean look-ahead</th><th>Mean weight on outcome</th></tr></thead>
+<tbody>
+<tr><td>5 s</td><td>0.903</td><td>7 s</td><td>3.6%</td></tr>
+<tr><td>15 s</td><td>0.965</td><td>22 s</td><td>9.9%</td></tr>
+<tr><td>45 s</td><td>0.988</td><td>65 s</td><td>26.6%</td></tr>
+<tr><td>∞ (baseline)</td><td>1</td><td>whole game</td><td>100%</td></tr>
+</tbody></table></div>
+<p class="note">Computed over 3,000 quality-filtered games: 245 snapshots per game (median), 190 s median game length, 1.25 snapshots per second.</p>
+</div>
+<div>
+<h2>Status and next runs</h2>
+<p><b>Smoke test passed</b> on 1,000 games with exit code 0, and h = ∞ matched the baseline exactly. That run used 15-leaf, 10-tree models, so <i>V</i> was weak, and h = 5 s came out worse (+0.053 ± 0.006 nats per game). That is the bias end of the tradeoff, not evidence about the full-scale model.</p>
+<p><b>Next:</b> 20k and 200k games at the preferred 100-leaf, 100-tree capacity, half-lives 5, 15 and 45 s, 2 rounds. Each model is scored against the baseline using paired per-game log-loss differences on the tournament holdout, overall and by game-time bin. The gain should be largest early in the game and at the smaller data size.</p>
+<pre class="eq" style="white-space:pre">python model_experiments/td_targets/td_experiment.py \
+  --n-games 20000 --half-lives 5 15 45 --rounds 2</pre>
+</div>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const hlOf=v=>Math.round(2*Math.pow(150,v/100)*10)/10; // slider 0..100 → 2..300 s, log scale
+const fmtS=s=>s>=100?Math.round(s)+' s':s.toFixed(s<10?1:0)+' s';
+const pct=x=>x<0.001?'<0.1%':(x*100).toFixed(x<0.1?1:0)+'%';
+const css=n=>getComputedStyle(document.body).getPropertyValue(n).trim();
+$('hl').value=Math.round(100*Math.log(15/2)/Math.log(150));
+
+const f1=$('f1').querySelector('svg');
+function draw1(){
+  const h=hlOf(+$('hl').value),R=+$('rem').value;
+  $('hlo').textContent=fmtS(h);$('remo').textContent=R+' s';
+  const out=Math.pow(2,-R/h);
+  $('r1').textContent=pct(out);$('r2').textContent=pct(1-out);
+  $('r3').textContent=pct(1-Math.pow(2,-0.53/h));
+  $('r4').textContent=fmtS(Math.min(h/Math.LN2,R));
+  const W=f1.clientWidth,H=f1.clientHeight,L=48,Rm=W<520?16:24,T=14,B=40;
+  const X=t=>L+(W-L-Rm)*t/R,Y=v=>T+(H-T-B)*(1-v);
+  const n=120;let d=`M${X(0)},${Y(0)}`;
+  for(let i=1;i<=n;i++){const t=R*i/n;d+=`L${X(t).toFixed(1)},${Y(1-Math.pow(2,-t/h)).toFixed(1)}`}
+  const yb=Y(1-out);
+  let g='';
+  [0,.5,1].forEach(v=>g+=`<line x1="${L}" x2="${W-Rm}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${v*100}%</text>`);
+  const step=W<520?Math.max(30,Math.ceil(R/3/10)*10):Math.max(10,Math.ceil(R/6/10)*10);
+  for(let t=0;t<=R;t+=step)g+=`<text x="${X(t)}" y="${H-B+18}" text-anchor="middle">${t}</text>`;
+  g+=`<text x="${(L+W-Rm)/2}" y="${H-4}" text-anchor="middle">seconds ahead of this snapshot</text>`;
+  g+=`<path d="${d}L${X(R)},${Y(0)}Z" fill="var(--blue)" fill-opacity=".14"/><path d="${d}" fill="none" stroke="var(--blue)" stroke-width="3"/>`;
+  g+=`<line x1="${X(R)}" x2="${X(R)}" y1="${yb}" y2="${Y(1)}" stroke="var(--gold)" stroke-width="7"/>`;
+  if(h<R*0.9){g+=`<line x1="${X(h)}" x2="${X(h)}" y1="${Y(0)}" y2="${Y(.5)}" stroke="var(--ink)" stroke-dasharray="3 4"/><text class="k" x="${X(h)+6}" y="${Y(.5)+18}">half the label is set within ${fmtS(h)}</text>`}
+  const lx=X(R)-10,ly=Math.max(T+14,(yb+Y(1))/2+4);
+  g+=`<text class="k" x="${lx}" y="${ly}" text-anchor="end" style="fill:var(--gold)">final outcome ${pct(out)}</text>`;
+  f1.innerHTML=g;
+}
+const ro1=new ResizeObserver(draw1);ro1.observe(f1);
+['hl','rem'].forEach(i=>$(i).addEventListener('input',draw1));
+
+// --- simulation ---
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const gauss=()=>Math.sqrt(-2*Math.log(rnd()+1e-12))*Math.cos(2*Math.PI*rnd());
+const erf=x=>{const s=Math.sign(x);x=Math.abs(x);const t=1/(1+.3275911*x);return s*(1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x))};
+const Phi=z=>.5*(1+erf(z/Math.SQRT2));
+const TG=190;
+function simGame(noise){
+  const ts=[],p=[],v=[];let t=5,B=0;
+  while(t<TG-0.3){ts.push(t);const q=Math.min(1-1e-4,Math.max(1e-4,Phi(B/Math.sqrt(TG-t))));p.push(q);
+    v.push(1/(1+Math.exp(-(Math.log(q/(1-q))+noise*gauss()))));
+    const dt=-0.8*Math.log(rnd()+1e-12);B+=Math.sqrt(Math.min(dt,TG-t))*gauss();t+=dt}
+  return {ts,p,v,y:B>0?1:0};
+}
+function td(g,h){const n=g.ts.length,G=new Array(n);G[n-1]=g.y;
+  for(let k=n-2;k>=0;k--){const w=Math.pow(2,-(g.ts[k+1]-g.ts[k])/h);G[k]=(1-w)*g.v[k+1]+w*G[k+1]}return G}
+let game=null,games=[],base=7;
+function regen(){const noise=+$('ns').value/100;$('nso').textContent=noise.toFixed(2);
+  seed=base;games=[];for(let i=0;i<300;i++)games.push(simGame(noise));
+  game=games[0];draw2();draw3()}
+const f2=$('f2').querySelector('svg'),f3=$('f3').querySelector('svg');
+function line(xs,ys,X,Y){return xs.map((x,i)=>(i?'L':'M')+X(x).toFixed(1)+','+Y(ys[i]).toFixed(1)).join('')}
+function draw2(){if(!game)return;const h=hlOf(+$('hl').value),G=td(game,h);
+  const W=f2.clientWidth,H=f2.clientHeight,L=40,R=14,T=12,B=36,X=t=>L+(W-L-R)*t/TG,Y=v=>T+(H-T-B)*(1-v);
+  let g='';[0,.5,1].forEach(v=>g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`);
+  [0,60,120,180].forEach(t=>g+=`<text x="${X(t)}" y="${H-B+18}" text-anchor="middle">${t}</text>`);
+  g+=`<text x="${(L+W-R)/2}" y="${H-2}" text-anchor="middle">game time (s) · TD half-life ${fmtS(h)} from the top slider</text>`;
+  g+=`<line x1="${X(5)}" x2="${X(TG)}" y1="${Y(game.y)}" y2="${Y(game.y)}" stroke="var(--gold)" stroke-width="4" stroke-opacity=".85"/>`;
+  g+=`<path d="${line(game.ts,game.p,X,Y)}" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`;
+  g+=`<path d="${line(game.ts,G,X,Y)}" fill="none" stroke="var(--blue)" stroke-width="2.5"/>`;
+  f2.innerHTML=g}
+const HS=[1,2,3,5,8,12,18,27,40,60,90,135,200];
+function draw3(){if(!games.length)return;
+  const err=h=>{let s=0,n=0;for(const g of games){const G=h===Infinity?null:td(g,h);for(let k=0;k<g.p.length;k++){const t=G?G[k]:g.y;s+=(t-g.p[k])**2;n++}}return Math.sqrt(s/n)};
+  const mc=err(Infinity),ys=HS.map(err),top=Math.max(mc,...ys)*1.1;
+  const W=f3.clientWidth,H=f3.clientHeight,L=44,R=14,T=12,B=36;
+  const X=h=>L+(W-L-R)*Math.log(h)/Math.log(200),Y=v=>T+(H-T-B)*(1-v/top);
+  let g='';[0,top/2].forEach(v=>g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${v.toFixed(2)}</text>`);
+  [1,5,20,60,200].forEach(h=>g+=`<text x="${X(h)}" y="${H-B+18}" text-anchor="middle">${h}</text>`);
+  g+=`<text x="${(L+W-R)/2}" y="${H-2}" text-anchor="middle">half-life (s, log scale) · RMS error vs truth</text>`;
+  g+=`<line x1="${L}" x2="${W-R}" y1="${Y(mc)}" y2="${Y(mc)}" stroke="var(--gold)" stroke-width="3"/><text class="k" x="${W-R-4}" y="${Y(mc)-8}" text-anchor="end">outcome label ${mc.toFixed(2)}</text>`;
+  g+=`<path d="${line(HS,ys,X,Y)}" fill="none" stroke="var(--blue)" stroke-width="3"/>`;
+  const bi=ys.indexOf(Math.min(...ys));
+  g+=`<circle cx="${X(HS[bi])}" cy="${Y(ys[bi])}" r="5" fill="var(--blue)"/><text class="k" x="${X(HS[bi])}" y="${Y(ys[bi])+20}" text-anchor="middle">best ≈ ${HS[bi]} s (${ys[bi].toFixed(2)})</text>`;
+  const h=hlOf(+$('hl').value);if(h<=200)g+=`<line x1="${X(Math.max(1,h))}" x2="${X(Math.max(1,h))}" y1="${T}" y2="${H-B}" stroke="var(--ink)" stroke-dasharray="3 4"/>`;
+  f3.innerHTML=g}
+const ro2=new ResizeObserver(draw2);ro2.observe(f2);
+const ro3=new ResizeObserver(draw3);ro3.observe(f3);
+$('ns').addEventListener('input',regen);
+$('hl').addEventListener('input',()=>{draw2();draw3()});
+$('again').addEventListener('click',()=>{base=(base*69621+12345)%2147483647||11;regen()});
+regen();draw1();
+}
+</script>
+</body></html>

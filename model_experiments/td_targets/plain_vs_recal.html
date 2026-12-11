@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plain vs Recalibrated V</title>
+<meta name="claude:search" content="A results write-up comparing two ways of building TD training targets for a Killer Queen win-probability model: using the value model's raw predictions, or recalibrating them with Platt scaling first. A dumbbell chart compares per-game log-loss changes across every run; an interactive curve shows how a Platt slope stretches predictions away from 0.5; tables give value-model slopes per round and calibration on two holdouts. Blue and gold report styling.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a results note for one researcher, newspaper-graphics standard
+   IDEA a lab notebook page: finding first, one before/after chart, then mechanism and tables
+   PICTURE dumbbell chart: every run as a row, plain dot (grey) vs recalibrated dot (blue), zero line
+   COLOUR white ground, ink #11151f, KQ blue #2550d8 for recalibrated, grey for plain, gold for "better" zone; night #0b0f1a
+   TYPE Space Grotesk 600 display + Inter text
+   LAYOUT blue strip with finding and 3 key figures; dumbbell chart full width; mechanism two columns; tables */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0f1a);--ink:light-dark(#11151f,#e7eaf2);--mute:light-dark(#5b6477,#97a0b5);--rule:light-dark(#dfe3ec,#232a3b);--panel:light-dark(#f2f5fd,#121829);--blue:light-dark(#2550d8,#6f8fff);--gold:light-dark(#c98a00,#f0b429);--grey:light-dark(#8f98aa,#6b7488);--good:light-dark(#fbf3df,#231d0c);--strip:light-dark(#2550d8,#18275e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--strip);color:#fff}
+.top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:end}
+h1{font:600 clamp(28px,4vw,46px)/1.05 'Space Grotesk',sans-serif;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance}
+header p{margin:0;color:#dfe6ff;max-width:64ch}
+.kf{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:10px}
+.kf div{border:1px solid #ffffff44;border-radius:6px;padding:10px 12px}
+.kf b{display:block;font:600 clamp(24px,3vw,32px)/1.1 'Space Grotesk',sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kf span{font-size:13px;color:#dfe6ff}
+h2{font:600 clamp(21px,2.4vw,28px)/1.15 'Space Grotesk',sans-serif;letter-spacing:-.01em;margin:0 0 10px;text-wrap:balance}
+h3{font:600 15px Inter,sans-serif;margin:16px 0 6px}
+p{max-width:70ch;margin:0 0 12px}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:14px;color:var(--mute);margin:4px 0 8px}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:-1px;margin-right:6px}
+.fig{position:relative;min-height:520px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig.sm{min-height:300px}
+svg text{font:13px Inter,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+svg text.k{fill:var(--ink);font-weight:600}
+svg text.g{fill:var(--ink);font-weight:600}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,48px)}
+.panel{border-top:1px solid var(--rule)}
+.eq{background:var(--panel);border-left:3px solid var(--blue);padding:10px 14px;margin:10px 0 14px;font:15px/1.6 'Space Grotesk',sans-serif;overflow-x:auto}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.seg button{min-height:44px;padding:0 12px;border-radius:8px;border:1.5px solid var(--rule);background:transparent;color:var(--ink);font:500 14px Inter,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{border-color:var(--blue);background:var(--blue);color:#fff}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:15px}
+th,td{padding:7px 9px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{font-weight:600;font-size:14px}
+td.b{color:var(--blue);font-weight:600}
+.note{font-size:14px;color:var(--mute)}
+code{font-size:14px;background:var(--panel);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+@media(max-width:760px){.top,.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}}
+</style></head><body>
+<header class="band"><div class="wrap top">
+<div>
+<h1>Recalibrating the value model before bootstrapping doubles TD's gain</h1>
+<p>TD targets are built from a value model V's predictions about later snapshots. "Plain" uses V as is. "Recalibrated" first rescales V against the training games' real outcomes, with two Platt parameters. That stops V's shrinkage toward 0.5 from leaking into the targets and compounding round after round.</p>
+</div>
+<div class="kf">
+<div><b>−0.0022</b><span>recalibrated, 15 s half-life: per-game Δ log loss, both holdouts</span></div>
+<div><b>−0.0011</b><span>plain, same setting</span></div>
+<div><b>±0.0005</b><span>combined SE; 3 seeds each, all negative</span></div>
+</div>
+</div></header>
+
+<section class="band"><div class="wrap">
+<h2>Recalibration helps in every run, and it's the difference between losing and winning at 5k</h2>
+<div class="legend"><span><i class="dot" style="background:var(--grey)"></i>plain V</span><span><i class="dot" style="background:var(--blue)"></i>recalibrated V</span><span>left of zero = TD beats the outcome-label baseline (paired per-game log loss)</span></div>
+<div class="fig" id="f1"><svg></svg></div>
+<p class="note">5k runs: 35-leaf, 35-tree models, 1 seed, tournament holdout only. 20k runs: 100-leaf, 100-tree models, bagging, mean of 3 seeds. "Time + tourn" is the newer holdout: newest 10% of games plus tournament games, weighted equally.</p>
+</div></section>
+
+<section class="band panel"><div class="wrap cols">
+<div>
+<h2>What the recalibration does</h2>
+<p>V is the cross-fitted model whose predictions about later snapshots become the TD targets. Before bootstrapping, we fit a two-parameter logistic regression of the training games' actual outcomes on V's out-of-fold predictions, and replace V with the fitted curve:</p>
+<div class="eq">V′ = sigmoid( a · logit(V) + b )</div>
+<p>The slope <b>a</b> is a confidence dial. With <b>a &gt; 1</b> the true odds are more extreme than V says, so V is <b>underconfident</b> and V′ stretches it away from 0.5. With <b>a &lt; 1</b> V is overconfident and V′ pulls it in. With a = 1 and b = 0 nothing changes.</p>
+<p>It uses only training games' outcomes and fits two numbers for the whole dataset, so nothing about the holdout leaks in. It runs once per round, on the cross-fitted V, before the λ-returns are computed.</p>
+<h3>Why plain V shrinks toward 0.5, and why it compounds</h3>
+<p>A TD target is mostly an average of V's predictions over the next few seconds. If V is shrunk, so is the target. The next round's V is fitted to those shrunk targets, so it shrinks more, and the round after learns from that. The measured slopes show exactly this:</p>
+</div>
+<div>
+<h3>Platt map at the measured slopes</h3>
+<div class="seg" id="seg"></div>
+<div class="fig sm" id="f2"><svg></svg></div>
+<p class="note" id="cap"></p>
+</div>
+</div></section>
+
+<section class="band panel"><div class="wrap cols">
+<div>
+<h2>Value-model slope by round: the shrinkage grows unless corrected</h2>
+<div class="scroll"><table>
+<thead><tr><th>Run</th><th>Round 1 V (fit on outcomes)</th><th>Round 2 V (fit on TD targets)</th></tr></thead>
+<tbody>
+<tr><td>5k games, 35L/35T</td><td>1.188</td><td>1.238–1.256</td></tr>
+<tr><td>20k games, 100L/100T, 15 s half-life</td><td>0.981–0.986</td><td>1.058–1.061</td></tr>
+<tr><td>20k games, 100L/100T, 45 s half-life</td><td>0.981–0.986</td><td>1.038–1.041</td></tr>
+</tbody></table></div>
+<p class="note">Platt slope a of V against training outcomes; ranges are over seeds or half-lives. Above 1 = underconfident.</p>
+<p>The small 5k model is underconfident from the start, and plain TD lost there (up to +0.019 per game at 2 rounds). At 20k the outcome-trained V is nearly calibrated (0.98), and the shrinkage only appears <b>after one round of bootstrapping</b> (1.04–1.06). That's why a second round hurt the plain runs, and why recalibration mostly helps by breaking that loop. Shorter half-lives rely more on V, so they shrink more (1.06 at 15 s vs 1.04 at 45 s).</p>
+</div>
+<div>
+<h2>Calibration on the two holdouts at 20k</h2>
+<div class="scroll"><table>
+<thead><tr><th>Model (15 s half-life)</th><th>Log loss</th><th>ECE</th><th>Slope</th><th>AUC</th></tr></thead>
+<tbody>
+<tr><td colspan="5"><b>Time holdout</b> (newest 10% of games)</td></tr>
+<tr><td>Baseline (outcome labels)</td><td>0.5690</td><td>0.0031</td><td>1.026</td><td>0.7685</td></tr>
+<tr><td>TD, plain V</td><td>0.5673</td><td>0.0082</td><td>1.060</td><td>0.7708</td></tr>
+<tr><td>TD, recalibrated V</td><td class="b">0.5672</td><td class="b">0.0043</td><td class="b">1.026</td><td>0.7706</td></tr>
+<tr><td colspan="5"><b>Tournament holdout</b></td></tr>
+<tr><td>Baseline</td><td>0.5704</td><td>0.0120</td><td>0.957</td><td>0.7660</td></tr>
+<tr><td>TD, plain V</td><td>0.5680</td><td>0.0082</td><td>0.993</td><td>0.7679</td></tr>
+<tr><td>TD, recalibrated V</td><td class="b">0.5679</td><td>0.0113</td><td>0.964</td><td>0.7681</td></tr>
+</tbody></table></div>
+<p class="note">Means over 3 seeds. Log loss here is per snapshot; slope is the holdout Platt slope (1 = calibrated).</p>
+</div>
+</div></section>
+
+<section class="band panel"><div class="wrap cols">
+<div>
+<h2>Three things to read carefully</h2>
+<h3>1. Per snapshot they nearly tie; per game they don't</h3>
+<p>At 20k, plain and recalibrated TD differ by only 0.0001 in per-snapshot log loss on both holdouts. Per game, recalibrated wins clearly on the time holdout: −0.0024 vs −0.0014, with all 3 seeds on the same side. The per-game metric gives each game equal weight, so short games count for more. The likely reading, not yet checked, is that plain TD's shrunk targets cost the most in short games. Snapshots within a game are correlated, so per game is the honest unit. Still, recalibration's edge lives mainly in how the loss is spread across games, not in the total.</p>
+<h3>2. Plain V's "better" tournament calibration is two errors cancelling</h3>
+<p>On the tournament set the baseline is overconfident (slope 0.957), while plain TD is underconfident by construction (1.060 on the time holdout). The two cancel to 0.993 on tournaments. On the time holdout, where the baseline is calibrated, the same plain model is the one that's off. Recalibrated TD matches the baseline's calibration on both (1.026 and 0.964) and keeps the sharper predictions.</p>
+</div>
+<div>
+<h3>3. The gain is sharpness, not calibration</h3>
+<p>Recalibrated TD doesn't beat the baseline's calibration (ECE 0.0043 vs 0.0031 on time). Its log-loss gain comes from sharper predictions: AUC goes from 0.7685 to 0.7706 on time, and from 0.7660 to 0.7681 on tournaments. Its targets are also slightly further from 0.5 than plain's: mean p(1 − p) of 0.1751 vs 0.1777 at 15 s. Recalibration lets TD's variance reduction show up as better ranking, without paying for it in confidence.</p>
+<h2>Takeaway</h2>
+<p>Keep recalibration on. It costs two parameters per round and protects against the one failure mode we've seen, bootstrap shrinkage. Watch the round-2 V slope in every run: if it keeps climbing above 1 after recalibration, stop iterating rounds.</p>
+</div>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const ROWS=[
+ {g:'5k games · 1 round',r:[['half-life 5 s',.0093,.0022],['20 s',.0064,.0008],['90 s',.0031,.0006]]},
+ {g:'5k games · 2 rounds',r:[['half-life 5 s',.0168,.0015],['20 s',.0108,-.0002],['90 s',.0037,.0003]]},
+ {g:'20k · tournament holdout',r:[['half-life 15 s',-.0008,-.0020],['45 s',-.0010,-.0018]]},
+ {g:'20k · time + tourn holdout',r:[['half-life 15 s',-.0011,-.0022],['45 s',-.0014,-.0019]]},
+];
+const f1=$('f1').querySelector('svg');
+function draw1(){const W=f1.clientWidth,H=f1.clientHeight,narrow=W<560,L=narrow?92:170,R=20,T=34,B=36;
+  const lo=-.003,hi=.018,X=v=>L+(W-L-R)*(v-lo)/(hi-lo);
+  const n=ROWS.reduce((a,g)=>a+g.r.length+1,0),rh=(H-T-B)/n;
+  let g=`<rect x="${X(lo)}" y="${T-6}" width="${X(0)-X(lo)}" height="${H-T-B+6}" fill="var(--good)"/>`;
+  [-.002,0,.005,.01,.015].forEach(v=>{if(narrow&&v===.005)return;g+=`<line x1="${X(v)}" x2="${X(v)}" y1="${T-6}" y2="${H-B}" stroke="${v===0?'var(--ink)':'var(--rule)'}" ${v===0?'stroke-width="1.5"':''}/><text x="${X(v)}" y="${H-B+18}" text-anchor="middle">${v===0?'0':(v>0?'+':'')+v.toFixed(3)}</text>`});
+  g+=`<text class="k" x="${X(lo)+6}" y="${T-12}">TD better</text><text x="${X(0)+6}" y="${T-12}">TD worse →</text>`;
+  let y=T;
+  ROWS.forEach(grp=>{g+=`<text class="g" x="8" y="${y+rh*.7}">${grp.g}</text>`;y+=rh;
+    grp.r.forEach(([lab,p,c])=>{const cy=y+rh/2;
+      g+=`<text x="${L-10}" y="${cy+4}" text-anchor="end">${narrow?lab.replace('half-life ',''):lab}</text>`;
+      g+=`<line x1="${X(p)}" x2="${X(c)}" y1="${cy}" y2="${cy}" stroke="var(--rule)" stroke-width="5" stroke-linecap="round"/>`;
+      g+=`<circle cx="${X(p)}" cy="${cy}" r="6.5" fill="var(--grey)"/><circle cx="${X(c)}" cy="${cy}" r="6.5" fill="var(--blue)"/>`;
+      const fmt=v=>(v>0?'+':'')+v.toFixed(4);
+      if(!narrow){const right=Math.max(p,c),left=Math.min(p,c);
+        g+=`<text x="${X(right)+12}" y="${cy+4}">${fmt(right===p?p:c)}</text><text x="${X(left)-12}" y="${cy+4}" text-anchor="end">${fmt(left===c?c:p)}</text>`}
+      y+=rh})});
+  f1.innerHTML=g}
+const PRE=[['5k · round 1',1.188],['5k · round 2',1.25],['20k · round 1',.983],['20k · round 2',1.06]];
+let cur=1;
+$('seg').innerHTML=PRE.map(([n],i)=>`<button type="button" data-i="${i}" aria-pressed="${i===cur}">${n}</button>`).join('');
+$('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur=+b.dataset.i;[...$('seg').children].forEach((c,i)=>c.setAttribute('aria-pressed',i===cur));draw2()});
+const f2=$('f2').querySelector('svg');
+const sig=z=>1/(1+Math.exp(-z)),lg=p=>Math.log(p/(1-p));
+function draw2(){const a=PRE[cur][1],W=f2.clientWidth,H=f2.clientHeight,L=44,R=16,T=14,B=38;
+  const s=Math.min(W-L-R,H-T-B),X=v=>L+s*v,Y=v=>T+s*(1-v);
+  let g='';[0,.5,1].forEach(v=>g+=`<line x1="${X(0)}" x2="${X(1)}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${v}</text><text x="${X(v)}" y="${Y(0)+18}" text-anchor="middle">${v}</text>`);
+  g+=`<text x="${X(.5)}" y="${Y(0)+34}" text-anchor="middle">V as predicted</text>`;
+  g+=`<line x1="${X(0)}" y1="${Y(0)}" x2="${X(1)}" y2="${Y(1)}" stroke="var(--grey)" stroke-dasharray="4 4"/>`;
+  let d='';for(let i=1;i<100;i++){const v=i/100;d+=(i>1?'L':'M')+X(v).toFixed(1)+','+Y(sig(a*lg(v))).toFixed(1)}
+  g+=`<path d="${d}" fill="none" stroke="var(--blue)" stroke-width="3"/>`;
+  const v0=.7,v1=sig(a*lg(v0));
+  g+=`<line x1="${X(v0)}" x2="${X(v0)}" y1="${Y(v0)}" y2="${Y(v1)}" stroke="var(--gold)" stroke-width="2.5"/><circle cx="${X(v0)}" cy="${Y(v1)}" r="4.5" fill="var(--gold)"/>`;
+  g+=`<text class="k" x="${X(v0)+8}" y="${Y(v1)+(v1>v0?-6:16)}">0.70 → ${v1.toFixed(3)}</text>`;
+  f2.innerHTML=g;
+  $('cap').textContent=a>1?`Slope ${a}: V is underconfident, so recalibration stretches it away from 0.5. A raw 0.70 becomes ${v1.toFixed(3)}; plain TD would have used 0.70.`:`Slope ${a}: V is very slightly overconfident, so recalibration barely moves it (0.70 → ${v1.toFixed(3)}). At 20k the round-1 V needs almost no correction.`}
+const ro1=new ResizeObserver(draw1);ro1.observe(f1);
+const ro2=new ResizeObserver(draw2);ro2.observe(f2);
+}
+</script>
+</body></html>

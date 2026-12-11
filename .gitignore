@@ -30,3 +30,6 @@ quality_filtered/encoded
 # In-progress ablation output (final results are force-added)
 /scene_ablation/results_*.json
 berry_slot_analysis/difficulty_feature_results.json
+
+# saved per-game predictions (large; kept locally)
+model_experiments/td_targets/**/*_preds.npz

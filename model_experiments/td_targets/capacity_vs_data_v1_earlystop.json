@@ -1,0 +1,237 @@
+{
+  "args": {
+    "sizes": [
+      5000,
+      10000,
+      20000,
+      40000,
+      80000,
+      160000
+    ],
+    "search": "smart",
+    "leaves": [
+      15,
+      31,
+      63,
+      127,
+      255
+    ],
+    "start_leaves": 32,
+    "min_leaves": 4,
+    "max_leaves": 1024,
+    "tol": 0.0002,
+    "max_trees": 600,
+    "learning_rate": 0.1,
+    "patience": 30,
+    "val_frac": 0.1,
+    "threads": 16,
+    "holdout_games": 0,
+    "time_frac": 0.1,
+    "time_holdout_games": 5000,
+    "data_root": null,
+    "out": null,
+    "n_games": 160000
+  },
+  "time_cutoff_game_id": 1616978,
+  "sizes": {
+    "5000": {
+      "n_val_games": 527,
+      "rows": [
+        {
+          "leaves": 4,
+          "best_trees": 354,
+          "val_logloss": 0.5542735779845418,
+          "hit_cap": false,
+          "train_s": 7.6
+        },
+        {
+          "leaves": 8,
+          "best_trees": 352,
+          "val_logloss": 0.5530838916536913,
+          "hit_cap": false,
+          "train_s": 8.2
+        },
+        {
+          "leaves": 16,
+          "best_trees": 245,
+          "val_logloss": 0.5541146176833281,
+          "hit_cap": false,
+          "train_s": 6.7
+        },
+        {
+          "leaves": 32,
+          "best_trees": 153,
+          "val_logloss": 0.5556643564055989,
+          "hit_cap": false,
+          "train_s": 6.0
+        },
+        {
+          "leaves": 64,
+          "best_trees": 129,
+          "val_logloss": 0.5565023840475435,
+          "hit_cap": false,
+          "train_s": 5.5
+        }
+      ],
+      "best": {
+        "leaves": 8,
+        "best_trees": 352,
+        "val_logloss": 0.5530838916536913,
+        "hit_cap": false,
+        "train_s": 8.2
+      },
+      "best_test_logloss": {
+        "tourn": 0.570249759082949,
+        "time": 0.5824167199386705
+      }
+    },
+    "10000": {
+      "n_val_games": 1033,
+      "rows": [
+        {
+          "leaves": 8,
+          "best_trees": 212,
+          "val_logloss": 0.5706586311527434,
+          "hit_cap": false,
+          "train_s": 11.9
+        },
+        {
+          "leaves": 11,
+          "best_trees": 201,
+          "val_logloss": 0.5704579004080691,
+          "hit_cap": false,
+          "train_s": 11.3
+        },
+        {
+          "leaves": 16,
+          "best_trees": 136,
+          "val_logloss": 0.5706142955397295,
+          "hit_cap": false,
+          "train_s": 9.0
+        }
+      ],
+      "best": {
+        "leaves": 11,
+        "best_trees": 201,
+        "val_logloss": 0.5704579004080691,
+        "hit_cap": false,
+        "train_s": 11.3
+      },
+      "best_test_logloss": {
+        "tourn": 0.5704640830712538,
+        "time": 0.5705479829678167
+      }
+    },
+    "20000": {
+      "n_val_games": 2034,
+      "rows": [
+        {
+          "leaves": 15,
+          "best_trees": 391,
+          "val_logloss": 0.57142652073072,
+          "hit_cap": false,
+          "train_s": 39.5
+        },
+        {
+          "leaves": 21,
+          "best_trees": 223,
+          "val_logloss": 0.5717615019854854,
+          "hit_cap": false,
+          "train_s": 26.5
+        },
+        {
+          "leaves": 30,
+          "best_trees": 221,
+          "val_logloss": 0.57182415200628,
+          "hit_cap": false,
+          "train_s": 26.4
+        }
+      ],
+      "best": {
+        "leaves": 15,
+        "best_trees": 391,
+        "val_logloss": 0.57142652073072,
+        "hit_cap": false,
+        "train_s": 39.5
+      },
+      "best_test_logloss": {
+        "tourn": 0.5722972456631572,
+        "time": 0.5688506480653767
+      }
+    },
+    "40000": {
+      "n_val_games": 4072,
+      "rows": [
+        {
+          "leaves": 21,
+          "best_trees": 155,
+          "val_logloss": 0.5763557000143512,
+          "hit_cap": false,
+          "train_s": 42.1
+        },
+        {
+          "leaves": 30,
+          "best_trees": 147,
+          "val_logloss": 0.5768079921201893,
+          "hit_cap": false,
+          "train_s": 42.0
+        },
+        {
+          "leaves": 42,
+          "best_trees": 109,
+          "val_logloss": 0.576496042654051,
+          "hit_cap": false,
+          "train_s": 37.4
+        }
+      ],
+      "best": {
+        "leaves": 21,
+        "best_trees": 155,
+        "val_logloss": 0.5763557000143512,
+        "hit_cap": false,
+        "train_s": 42.1
+      },
+      "best_test_logloss": {
+        "tourn": 0.5678874522372828,
+        "time": 0.5666352487669025
+      }
+    },
+    "80000": {
+      "n_val_games": 8106,
+      "rows": [
+        {
+          "leaves": 29,
+          "best_trees": 420,
+          "val_logloss": 0.562651515439008,
+          "hit_cap": false,
+          "train_s": 158.7
+        },
+        {
+          "leaves": 41,
+          "best_trees": 321,
+          "val_logloss": 0.5625217508468818,
+          "hit_cap": false,
+          "train_s": 132.3
+        },
+        {
+          "leaves": 58,
+          "best_trees": 234,
+          "val_logloss": 0.5627095821905331,
+          "hit_cap": false,
+          "train_s": 113.6
+        }
+      ],
+      "best": {
+        "leaves": 29,
+        "best_trees": 420,
+        "val_logloss": 0.562651515439008,
+        "hit_cap": false,
+        "train_s": 158.7
+      },
+      "best_test_logloss": {
+        "tourn": 0.5691983573811075,
+        "time": 0.5653383560561603
+      }
+    }
+  }
+}
