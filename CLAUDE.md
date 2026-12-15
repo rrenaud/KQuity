@@ -39,6 +39,7 @@ To re-encode from CSV: `python encode_datasets.py`
 - **More data only helps if it's clean.** Adding 2K cherry-picked 8-login games helps; adding 4K (dipping into lower quality) hurts. Adding quality-filtered games (circular) doesn't help.
 - **Bagged ensembles are free.** Train multiple models with 80% bootstrap bagging + different seeds, average predictions. Strictly better than any single model at no extra cost.
 - **Always validate with multiple seeds.** Seed variance on unf@95% is +/- 0.4-0.6%. Any claimed improvement under ~1pp needs multi-seed confirmation.
+- **Warmup awareness isn't worth a rebuild.** Using warmup-flagged games as negatives halves warmup leakage (72% to 36% at 99% tournament recall), but warmups are under 1% of the quality set. Not shipped; see `game_quality_classifier/warmup_aware_report.md`.
 
 ## Writeup conventions
 

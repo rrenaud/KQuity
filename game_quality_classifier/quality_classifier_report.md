@@ -187,3 +187,10 @@ produced artificially optimistic filtering numbers. With num_leaves=255, the old
 setup showed Unf@95%=7.3% — but with held-out eval data the true number was
 ~22%. This was the single biggest correction in the experiment series: always
 evaluate on data the model has never seen.
+
+## Warmup Awareness (tried, not shipped)
+
+Tournament warmups (gate grab, then a queen rush: ~55 s, no berries) pass the filter. About 72% of the
+warmups known from HiveMind match records pass at 99% tournament recall. Using games flagged by a warmup
+classifier as negatives halves that, with no cost elsewhere. But warmups are under 1% of the quality-filtered
+set, so it was not shipped. See [warmup_aware_report.md](warmup_aware_report.md).

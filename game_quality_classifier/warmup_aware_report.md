@@ -1,6 +1,12 @@
 # Warmup-aware quality classifier
 
-[Setup](#setup) · [Results](#results) · [Reading it](#reading-it)
+[Verdict](#verdict-not-shipped) · [Setup](#setup) · [Results](#results) · [Reading it](#reading-it)
+
+## Verdict: not shipped
+
+Negative result for practical purposes. The method works: using warmup-flagged logged-in games as negatives halves the warmups getting through the filter, out of sample, with no measurable cost elsewhere. But there are too few warmups for it to matter. About 0.9% of the current quality-filtered set (275k games) is flagged by the warmup model, and only 0.18% (496 games) lacks a warrior-gate tag. Halving that removes about 1,000 games, under 0.5% of the set. KQTrueSkill already drops warmups from its ratings with rule-based checks, and dropping them there moved rating log loss by about -0.0001. A rebuild (retrain, rescore 1.1M games, regenerate what reads the quality set) is not worth that. quality_filtered/ stays on the current model.
+
+Revisit if a downstream model turns out to be sensitive to short queen-rush games: the "+ as negatives" pipeline below is the one to use. The gate-kind features add nothing clear, and dropping warmups from the positives alone is not enough.
 
 ## Setup
 
