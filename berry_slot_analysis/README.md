@@ -137,30 +137,12 @@ Change in log loss vs the 52-feature baseline, in thousandths (mean ± sd over 3
 
 ## Learning the weights from win-model log loss
 
-Script: [`learn_weights.py`](learn_weights.py). Results: `learn_weights_results.json`.
+Full report: [`weight_search_report.md`](weight_search_report.md).
 
-The `lasthole` weights come from a proxy: how long a hole stays open when it is the last one. This test fits the weights to the win model's log loss instead.
-
-Trees aren't differentiable in their inputs, so the weights are fit on top of frozen trees:
-
-1. Split 160,000 training games into two halves. Train trees on the 52 base features on each half, and score the other half. Every state gets a tree margin `F` from trees that never saw its game.
-2. Hold `F` fixed and fit `logit = F + h(z) − h(swap z)` by gradient descent. Here `z` is the two adjusted counts, the two raw counts, `F` and the map, and `h` is a small MLP. The weights are learned with it: positive, mean 1 per map, with an L2 pull toward `lasthole`.
-3. Freeze the learned weights, rebuild the two adjusted counts, and run the standard 54-feature protocol (100 leaves × 100 trees, symmetry, 3 seeds).
-
-On the frozen trees, the berry head confirms the signal is real. Log loss is 0.57052 for the trees alone, 0.57046 with unweighted counts, 0.56925 with `lasthole`, and 0.56906 with learned weights. Learning recovers only a sixth more than `lasthole` already gives.
-
-Change in log loss vs the 52-feature baseline, in thousandths (mean ± sd over 3 seeds; negative is better). Training is now on 160,000 games of the rebuilt quality-filtered file, so the `lasthole` numbers differ a little from the table above:
-
-| variant | holdout | holdout, a team at 9+ berries | validation | Day | Night | Dusk | Twilight |
-|---|---|---|---|---|---|---|---|
-| `lasthole` (shipped) | −1.61 ± 0.54 | **−11.6 ± 3.0** | −1.63 ± 0.14 | −0.09 | −0.17 | −3.66 | **−3.38** |
-| learned, all maps | −1.70 ± 0.49 | −8.1 ± 3.9 | **−1.71 ± 0.07** | −0.37 | −0.37 | **−3.79** | −2.83 |
-| learned, Dusk and Twilight only | −1.74 ± 0.32 | −11.1 ± 3.1 | −1.63 ± 0.09 | −0.09 | −0.30 | −3.69 | −3.07 |
-
-- **Learned weights are no better than `lasthole`.** Every difference from `lasthole` is within seed noise, except two. Twilight validation is 0.3–0.55 thousandths worse. States where a team has 9+ berries are worse too.
-- **The learned weights stay close to `lasthole`.** On Dusk the top-row holes remain the hard ones. The largest changes are a Dusk hole moving from 1.23 to 1.42 and a Twilight hole from 1.55 to 1.39.
-- **What helps a smooth head doesn't carry over to trees.** The head gain over `lasthole` is 0.19 thousandths. The trees split the adjusted count on thresholds that the head never sees, so they don't pick it up.
-- **Conclusion: keep the shipped `lasthole` weights.** The proxy already sits near the optimum for this one-number-per-team feature. Further gains need a different feature, not better weights.
+- **No weighting beat `lasthole`.** We tried weights learned by gradient descent on the win model's log loss, and weights built from mixes of the per-hole measurements on this page.
+- **Last-hole outcome measures all give about the same gain.** Wait time, loss rate and the unfilled rate move together.
+- **Drone habit measures give none.** Preference, fill order and kick-in share leave log loss at the baseline.
+- **Keep the shipped weights.** The way to get more is a different feature.
 
 ## Reproducing
 
