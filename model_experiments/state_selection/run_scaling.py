@@ -120,6 +120,9 @@ def main() -> None:
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--pool', default=DEFAULT_POOL)
     ap.add_argument('--holdout', default=DEFAULT_HOLDOUT)
+    ap.add_argument('--benchmark', default='',
+                    help='benchmark dir from build_benchmark.py (all_games.kqg + components.csv); '
+                         'replaces --holdout, and all its games are excluded from training')
     ap.add_argument('--max-games', type=int, default=0, help='cap on pool games (0 = all)')
     ap.add_argument('--dev-games', type=int, default=5_000)
     ap.add_argument('--calib-games', type=int, default=5_000)
@@ -154,9 +157,26 @@ def main() -> None:
             raise SystemExit('novelty arms are not supported in the scaling sweep')
 
     print('Loading data...')
-    holdout = load_holdout(args.holdout)
-    exclude = set() if holdout is None else set(np.unique(holdout[2]).tolist())
     from packed_games import read_packed_games
+    from event_codec import materialize_entries
+    bench_sets: list[tuple[str, Any]] = []
+    if args.benchmark:
+        import pandas as pd
+        comp = pd.read_csv(os.path.join(args.benchmark, 'components.csv'))
+        comp_of = dict(zip(comp.game_id.tolist(), comp.component.tolist()))
+        bench = [(gid, d) for gid, d in read_packed_games(os.path.join(args.benchmark, 'all_games.kqg'))]
+        exclude = {gid for gid, _ in bench} | set(comp_of)
+        groups = {'bench': bench,
+                  'tourn': [e for e in bench if comp_of[e[0]].startswith('tourn')],
+                  'high_login': [e for e in bench if comp_of[e[0]] == 'high_login']}
+        for name, ents in groups.items():
+            print(f'  benchmark {name}: {len(ents):,} games')
+            bench_sets.append((name, materialize_entries(ents, drop_state_probability=0.0)))
+        del bench
+        holdout = None
+    else:
+        holdout = load_holdout(args.holdout)
+        exclude = set() if holdout is None else set(np.unique(holdout[2]).tolist())
     entries = [(gid, d) for gid, d in read_packed_games(args.pool) if gid not in exclude]
     if args.max_games:
         entries = entries[:args.max_games]
@@ -177,12 +197,13 @@ def main() -> None:
     assert len(starts_all) - 1 == n_train_games, 'game ids must be contiguous and unique'
 
     print('Loading eval sets...')
-    from event_codec import materialize_entries
     eval_sets: dict[str, dict[str, Any]] = {}
     named = [('dev', materialize_entries(dev_entries, drop_state_probability=0.0))]
     del dev_entries
     if holdout is not None:
         named.append(('holdout', holdout))
+    named += bench_sets
+    del bench_sets
     for name, (X, y, g, ts) in named:
         sw_X, sw_y = swap_teams(X, y)
         w = eval_weights(g, ts)
