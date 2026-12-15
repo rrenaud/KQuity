@@ -1,0 +1,14 @@
+{
+ "run": "lgb52_full_s2",
+ "model": "lgb52",
+ "size": 0,
+ "size_label": "full",
+ "seed": 2,
+ "n_games": 240538,
+ "n_states": 7585248,
+ "num_leaves": 100,
+ "num_trees": 100,
+ "train_s": 48.3,
+ "val_logloss": 0.5736651339399762,
+ "total_s": 58.3
+}

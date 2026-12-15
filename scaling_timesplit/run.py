@@ -13,12 +13,13 @@ peak RSS low; `all` runs the whole pipeline in order):
                berry difficulty) to CACHE: val/test with all states, train pool
                once per seed with drop_state_probability 0.9 (seed = seed), so
                each game's train states are identical across subset sizes.
-  train        Train one model (--model lgb52|lgb54|cb54, --size, --seed).
+  train        Train one model (--model lgb52|lgb54|lgb54es|cb54, --size, --seed, --hp).
                Subsets are nested: the first `size` games of a per-seed
                permutation of the train pool. Train and val are sym-augmented.
   predict      Raw scores on the sym-augmented test set for every trained model,
                the current preferred model and the Ren-pruned students.
   analyze      Metrics + game-level paired bootstrap -> results.json, plot, tables.
+  tables       Print the README markdown tables from results.json.
 """
 
 from __future__ import annotations
@@ -531,11 +532,70 @@ def plot(res: dict) -> None:
     fig.savefig(os.path.join(HERE, 'scaling_logloss.png'), dpi=130)
 
 
+# ---------------------------------------------------------------- tables
+
+def tables() -> None:
+    """Markdown tables for README.md from results.json."""
+    with open(os.path.join(HERE, 'results.json')) as fh:
+        res = json.load(fh)
+    models = [m for m in ('lgb52', 'lgb54', 'lgb54es', 'cb54') if any(g.startswith(m + '_') for g in res['groups'])]
+    labels = [size_label(s) for s in SIZES]
+    T = res['test']
+
+    def f(d, k='logloss'):
+        return f'{d[k]["mean"]:.5f} ± {d[k]["std"]:.5f}'
+
+    def dci(d, k='logloss', p=5):
+        x = d[k]
+        b = '**' if x['ci95'][0] > 0 or x['ci95'][1] < 0 else ''
+        return f'{b}{x["point"]:+.{p}f} [{x["ci95"][0]:+.{p}f}, {x["ci95"][1]:+.{p}f}]{b}'
+
+    for sname in ('all', 'tournament'):
+        print(f'\n#### Test {sname}: log-loss, mean ± std over seeds (n seeds)\n')
+        print('| Model | ' + ' | '.join(labels) + ' |')
+        print('|---|' + '---:|' * len(labels))
+        for m in models:
+            row = []
+            for lbl in labels:
+                g = T[sname]['groups'].get(f'{m}_{lbl}')
+                row.append(f'{f(g)} ({g["n_seeds"]})' if g else '')
+            print(f'| {m} | ' + ' | '.join(row) + ' |')
+        print(f'| preferred (to 2026-01-15) | ' + ' | '.join([''] * (len(labels) - 1)) +
+              f' | {T[sname]["singles"]["preferred"]["logloss"]:.5f} |')
+    for sname in ('all', 'tournament'):
+        print(f'\n#### Test {sname}: Brier / AUC / ECE10 (seed means)\n')
+        print('| Model | Size | Brier | AUC | ECE10 |')
+        print('|---|---|---:|---:|---:|')
+        for m in models:
+            for lbl in labels:
+                g = T[sname]['groups'].get(f'{m}_{lbl}')
+                if g:
+                    print(f'| {m} | {lbl} | {g["brier"]["mean"]:.5f} | {g["auc"]["mean"]:.5f} | {g["ece10"]["mean"]:.4f} |')
+        p = T[sname]['singles']['preferred']
+        print(f'| preferred | (to 2026-01-15) | {p["brier"]:.5f} | {p["auc"]:.5f} | {p["ece10"]:.4f} |')
+    for sname in ('all', 'tournament'):
+        print(f'\n#### Test {sname}: paired differences (game-level bootstrap, 95% CI)\n')
+        print('| Comparison | Δ log-loss | Δ Brier | Δ AUC |')
+        print('|---|---|---|---|')
+        for k, d in T[sname]['diffs'].items():
+            if k.startswith('ren_'):
+                continue
+            print(f'| {k} | {dci(d)} | {dci(d, "brier")} | {dci(d, "auc")} |')
+    for sname in ('all_minus_ren_fit', 'tournament_minus_ren_fit'):
+        print(f'\n#### Ren students vs preferred, test {sname} ({T[sname]["n_games"]:,} games)\n')
+        print('| Student | Bytes | Δ log-loss | Δ Brier | Δ AUC |')
+        print('|---|---:|---|---|---|')
+        for k, d in T[sname]['diffs'].items():
+            if k.startswith('ren_'):
+                nm = k.split(' ')[0]
+                print(f'| {nm} | {res["ren_bytes"][nm]:,} | {dci(d)} | {dci(d, "brier")} | {dci(d, "auc")} |')
+
+
 # ---------------------------------------------------------------- main
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument('cmd', choices=['split', 'materialize', 'train', 'predict', 'analyze'])
+    ap.add_argument('cmd', choices=['split', 'materialize', 'train', 'predict', 'analyze', 'tables'])
     ap.add_argument('--which', nargs='+', default=['val', 'test', 'train'])
     ap.add_argument('--seeds', type=int, nargs='+', default=[0, 1])
     ap.add_argument('--model', choices=['lgb52', 'lgb54', 'cb54', 'lgb54es'])
@@ -558,6 +618,8 @@ def main() -> None:
         train(args.model, args.size, args.seed, hp)
     elif args.cmd == 'predict':
         predict(not args.no_ren)
+    elif args.cmd == 'tables':
+        tables()
     else:
         analyze(args.n_boot, args.seed, args.auc_states)
 
