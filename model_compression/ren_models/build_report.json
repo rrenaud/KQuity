@@ -1,0 +1,86 @@
+[
+ {
+  "model": "ren_m6000_K64",
+  "m": 6000,
+  "K": 64,
+  "bytes": 14315,
+  "lzma_bytes": 14315,
+  "eval_kl_rebuilt": 0.00014366780143961993,
+  "eval_kl_decoded_full": 0.00014366780143961993,
+  "tour_kl_rebuilt": 0.0001297892991165767,
+  "eval_kl_prev": 0.00014366780143961993,
+  "lzma_bytes_prev": 14315
+ },
+ {
+  "model": "ren_m6000_K256",
+  "m": 6000,
+  "K": 256,
+  "bytes": 16455,
+  "lzma_bytes": 16455,
+  "eval_kl_rebuilt": 0.00013553707972296141,
+  "eval_kl_decoded_full": 0.00013553707972296141,
+  "tour_kl_rebuilt": 0.00012143120338853133,
+  "eval_kl_prev": 0.00013553707973484993,
+  "lzma_bytes_prev": 16456
+ },
+ {
+  "model": "ren_m4000_K64",
+  "m": 4000,
+  "K": 64,
+  "bytes": 9971,
+  "lzma_bytes": 9971,
+  "eval_kl_rebuilt": 0.0003506819051517747,
+  "eval_kl_decoded_full": 0.0003506819051517747,
+  "tour_kl_rebuilt": 0.0003254979019940621,
+  "eval_kl_prev": 0.0003506819051517747,
+  "lzma_bytes_prev": 9971
+ },
+ {
+  "model": "ren_m3000_K32",
+  "m": 3000,
+  "K": 32,
+  "bytes": 7392,
+  "lzma_bytes": 7392,
+  "eval_kl_rebuilt": 0.0006310158131511598,
+  "eval_kl_decoded_full": 0.0006310158131511598,
+  "tour_kl_rebuilt": 0.0005798422063939857,
+  "eval_kl_prev": 0.0006310158131511598,
+  "lzma_bytes_prev": 7392
+ },
+ {
+  "model": "ren_m2000_K32",
+  "m": 2000,
+  "K": 32,
+  "bytes": 5420,
+  "lzma_bytes": 5420,
+  "eval_kl_rebuilt": 0.0010902281986144898,
+  "eval_kl_decoded_full": 0.0010902281986144898,
+  "tour_kl_rebuilt": 0.001010027249489712,
+  "eval_kl_prev": 0.0010902281986144898,
+  "lzma_bytes_prev": 5420
+ },
+ {
+  "model": "ren_m1500_K32",
+  "m": 1500,
+  "K": 32,
+  "bytes": 4366,
+  "lzma_bytes": 4366,
+  "eval_kl_rebuilt": 0.0016709472103182106,
+  "eval_kl_decoded_full": 0.0016709472103182106,
+  "tour_kl_rebuilt": 0.0015590446134211323,
+  "eval_kl_prev": 0.0016709472103182106,
+  "lzma_bytes_prev": 4366
+ },
+ {
+  "model": "ren_m8000_K64",
+  "m": 8000,
+  "K": 64,
+  "bytes": 18377,
+  "lzma_bytes": 18377,
+  "eval_kl_rebuilt": 6.367453399758027e-05,
+  "eval_kl_decoded_full": 6.367453399758027e-05,
+  "tour_kl_rebuilt": 5.753527664006423e-05,
+  "eval_kl_prev": 6.367453399758027e-05,
+  "lzma_bytes_prev": 18377
+ }
+]
