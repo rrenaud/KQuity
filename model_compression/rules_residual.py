@@ -584,7 +584,7 @@ def _load_runs(pattern: str) -> list[dict]:
     return [json.load(open(p)) for p in sorted(glob.glob(os.path.join(HERE, pattern)))]
 
 
-def _aggregate(runs: list[dict], filt) -> list[dict]:
+def _aggregate(runs: list[dict], filt, min_seeds: int | None = None) -> list[dict]:
     """Mean/std over seeds per label (labels present in every seed only)."""
     by: dict[str, list[dict]] = {}
     for r in runs:
@@ -594,7 +594,7 @@ def _aggregate(runs: list[dict], filt) -> list[dict]:
     tll = np.mean([r['teacher']['tour_logloss'] for r in runs])
     out = []
     for lab, xs in by.items():
-        if len(xs) != len(runs):
+        if len(xs) < (len(runs) if min_seeds is None else min_seeds):
             continue
         g = lambda k: np.array([x[k] for x in xs], dtype=float)  # noqa: E731
         out.append(dict(label=lab, x=xs[0], n=len(xs), bytes=g('lzma_bytes').mean(),
@@ -663,12 +663,13 @@ def report() -> None:
         ('5a plain distillation GBDT (no rules)', mine, lambda r: r['step'] == '5a-distill', '#00b894', '-'),
         ('5a-ren: Ren et al. refit + sibling-merge pruning', mine, lambda r: r['step'] == '5a-ren', '#d6336c', '-'),
         ('5a-ren + residual GBDT', mine, lambda r: r['step'] == '5a-ren+resid', '#7a1f3d', '-.'),
-        ('5a EBM (GA2M) + residual GBDT', mine, lambda r: r['step'] == '5a-ebm+resid', '#c9a400', '-'),
+        ('5a EBM (GA2M) + residual GBDT (seed 0 only)', mine, lambda r: r['step'] == '5a-ebm+resid', '#c9a400', '-'),
     ]
     fig, ax = plt.subplots(figsize=(9, 5.6), dpi=150)
     fronts = {}
     for name, runs, filt, color, ls in series:
-        rows = _aggregate(runs, filt)
+        # the EBM variant was run on seed 0 only
+        rows = _aggregate(runs, filt, 1 if 'EBM' in name else None)
         if not rows:
             continue
         front = _pareto(rows)
@@ -696,7 +697,11 @@ def report() -> None:
     print('| method | variant | LZMA bytes | AC est. | eval KL (± std) | tour KL | p99 abs Δp | max abs Δlogit | tour log-loss Δ |')
     print('|---|---|---|---|---|---|---|---|---|')
     for name, (front, _) in fronts.items():
-        for r in front:
+        thin, last = [], np.inf
+        for r in front:  # keep points that cut KL by >= 25% vs the last kept one
+            if r['kl'] <= 0.75 * last:
+                thin.append(r); last = r['kl']
+        for r in thin:
             print(f"| {name} | {r['label']} | {r['bytes']:,.0f} | {r['ac']:,.0f} | {r['kl']:.2e} ± {r['kl_sd']:.1e} | "
                   f"{r['tkl']:.2e} | {100 * r['dp']:.2f} pp | {r['dz']:.2f} | {r['dll']:+.5f} ± {r['dll_sd']:.5f} |")
     print('\n### Size needed to reach a given mean eval KL (bytes, log-log interpolated on each front)\n')

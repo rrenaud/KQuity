@@ -229,7 +229,7 @@ class NodeTree:
 # ---------------------------------------------------------------- quadratic
 
 def build_gram(leaves: npt.NDArray, z: npt.NDArray[np.float64], n_leaf: int,
-               chunk: int = 50_000) -> tuple[npt.NDArray[np.float32], npt.NDArray[np.float64], float]:
+               chunk: int = 20_000) -> tuple[npt.NDArray[np.float32], npt.NDArray[np.float64], float]:
     """G = A^T W A / n (float32), h = A^T W z / n, c = z^T W z / (2n); A = [leaf indicators, 1]."""
     n, T = leaves.shape
     p = H.sigmoid(z); w = p * (1 - p)
