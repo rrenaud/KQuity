@@ -30,3 +30,7 @@ quality_filtered/encoded
 # In-progress ablation output (final results are force-added)
 /scene_ablation/results_*.json
 berry_slot_analysis/difficulty_feature_results.json
+
+# skill_catboost: data bundle (fetch_data.sh) and run outputs
+data/skill_catboost/
+model_experiments/skill_catboost/out/
