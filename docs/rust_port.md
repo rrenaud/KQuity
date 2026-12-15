@@ -100,6 +100,8 @@ kq-rs/
     metrics.rs        # eval_metrics
     pyrand.rs         # CPython random.Random + numpy RandomState permutation
     ts.rs, maps.rs, npy.rs
+  forest/             # LightGBM .mdl parser + bit-exact fast inference engines + Rust codegen (docs/tree_inference.md)
+  forest-compiled/    # the preferred model compiled to Rust at build time; forest-bench; parity tests
 ```
 
 ```bash

@@ -5,7 +5,7 @@ edition = "2021"
 description = "Rust port of the KQuity feature pipeline (codec, materialization, quality features) + LightGBM train/predict"
 
 [workspace]
-members = ["kqg"]
+members = ["kqg", "forest", "forest-compiled"]
 
 [lib]
 name = "kq"

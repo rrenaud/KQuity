@@ -68,6 +68,8 @@ ln -s /home/rrenaud/KQuity/model_experiments worktree_path/model_experiments
 
 `kq-rs/` is a Rust rewrite of both paths (codec, 52-feature materialization, 69 quality features, symmetry, eval metrics, export with counterfactuals) with LightGBM linked through its C API (same 4.7.0 engine as the Python wheel, interchangeable `.mdl` files). Outputs are bit-identical to the Python pipeline; see `docs/rust_port.md`. Build with `cd kq-rs && cargo build --release`, then run `kq-rs/target/release/kq --help`. If you change feature logic on either side, run `pytest kq-rs/parity_test.py`; it fails on any drift.
 
+Fast tree inference experiments (`kq-rs/forest`, `kq-rs/forest-compiled`): compiled-to-Rust trees and branchless engines, bit-identical to LightGBM and ~5x faster. See `docs/tree_inference.md`; parity tests: `cd kq-rs && cargo test --release -p forest-compiled`.
+
 ## Running tests
 
 ```

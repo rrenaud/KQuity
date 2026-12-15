@@ -1,0 +1,7 @@
+[package]
+name = "forest"
+version = "0.1.0"
+edition = "2021"
+description = "LightGBM text-model parser plus fast, bit-exact tree-ensemble inference engines and a Rust code generator"
+
+[dependencies]

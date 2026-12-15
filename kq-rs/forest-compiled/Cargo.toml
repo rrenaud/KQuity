@@ -1,0 +1,20 @@
+[package]
+name = "forest-compiled"
+version = "0.1.0"
+edition = "2021"
+description = "A LightGBM model compiled to Rust at build time (KQ_FOREST_MODEL, default: the preferred model), plus the inference benchmark"
+build = "build.rs"
+
+[[bin]]
+name = "forest-bench"
+path = "src/bin/forest_bench.rs"
+
+[dependencies]
+forest = { path = "../forest" }
+kq = { path = ".." }
+rayon = "1"
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+
+[build-dependencies]
+forest = { path = "../forest" }

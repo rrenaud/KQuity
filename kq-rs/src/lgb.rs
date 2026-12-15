@@ -180,22 +180,46 @@ impl Booster {
 
     /// Probabilities for a row-major matrix (binary objective: one value per row).
     pub fn predict<T: Dtype>(&self, x: &[T], ncol: usize) -> Result<Vec<f64>> {
+        self.predict_with(x, ncol, false, "")
+    }
+
+    /// `raw`: raw scores (sum of leaf values) instead of probabilities.
+    /// `params`: LightGBM predict parameters, e.g. "num_threads=1".
+    pub fn predict_with<T: Dtype>(&self, x: &[T], ncol: usize, raw: bool, params: &str) -> Result<Vec<f64>> {
         let nrow = x.len() / ncol;
         if nrow == 0 {
             return Ok(Vec::new());
         }
         let mut out = vec![0f64; nrow];
         let mut len: i64 = 0;
-        let p = CString::new("").unwrap();
+        let p = CString::new(params)?;
+        let kind = if raw { sys::C_API_PREDICT_RAW_SCORE } else { sys::C_API_PREDICT_NORMAL };
         check(unsafe {
             sys::LGBM_BoosterPredictForMat(
                 self.h, x.as_ptr() as *const c_void, T::C, nrow as i32, ncol as i32, 1,
-                sys::C_API_PREDICT_NORMAL as i32, 0, self.best_iteration, p.as_ptr(), &mut len, out.as_mut_ptr(),
+                kind as i32, 0, self.best_iteration, p.as_ptr(), &mut len, out.as_mut_ptr(),
             )
         })?;
         if len as usize != nrow {
             bail!("unexpected prediction length {len} (multiclass model?)");
         }
+        Ok(out)
+    }
+
+    /// Leaf index of every tree for every row (`[nrow x num_trees]`, row-major).
+    pub fn predict_leaf<T: Dtype>(&self, x: &[T], ncol: usize, params: &str) -> Result<Vec<f64>> {
+        let nrow = x.len() / ncol;
+        let nt = self.current_iteration()? as usize;
+        let mut out = vec![0f64; nrow * nt];
+        let mut len: i64 = 0;
+        let p = CString::new(params)?;
+        check(unsafe {
+            sys::LGBM_BoosterPredictForMat(
+                self.h, x.as_ptr() as *const c_void, T::C, nrow as i32, ncol as i32, 1,
+                sys::C_API_PREDICT_LEAF_INDEX as i32, 0, self.best_iteration, p.as_ptr(), &mut len, out.as_mut_ptr(),
+            )
+        })?;
+        out.truncate(len as usize);
         Ok(out)
     }
 
