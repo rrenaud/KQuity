@@ -136,7 +136,7 @@ pub fn export_game(raw: &[RawEvent], model: &Booster, with_cf: bool) -> Result<O
         if rel_ts > 5.0 {
             let base = x.len() / NUM_FEATURES;
             let mut row = [0f32; NUM_FEATURES];
-            st.vectorize(rel_ts, &mut row);
+            st.vectorize(rel_ts, FeatureSet::default(), &mut row);
             x.extend_from_slice(&row);
             let inferred = st.snail_x + (rel_ts - st.snail_last_ts) * st.snail_vel;
             let mut p = Point {

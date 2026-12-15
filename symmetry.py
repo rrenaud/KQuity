@@ -38,6 +38,17 @@ SWAP_SIGN[49:51] = -1.0  # Snail pos & vel: flip perspective
 SWAP_PERM_54: list[int] = SWAP_PERM + [53, 52]
 SWAP_SIGN_54: npt.NDArray[np.float32] = np.concatenate([SWAP_SIGN, np.ones(2, dtype=np.float32)])
 
+# --- Time-since features (fast_materialize.TIME_SINCE_KINDS): 6 blue then 6 gold columns,
+# after the base 52 (64 features) or after the berry difficulty pair (66 features) ---
+
+def _time_since_perm(offset: int) -> list[int]:
+    return list(range(offset + 6, offset + 12)) + list(range(offset, offset + 6))
+
+SWAP_PERM_64: list[int] = SWAP_PERM + _time_since_perm(52)
+SWAP_SIGN_64: npt.NDArray[np.float32] = np.concatenate([SWAP_SIGN, np.ones(12, dtype=np.float32)])
+SWAP_PERM_66: list[int] = SWAP_PERM_54 + _time_since_perm(54)
+SWAP_SIGN_66: npt.NDArray[np.float32] = np.concatenate([SWAP_SIGN_54, np.ones(12, dtype=np.float32)])
+
 # --- Feature vector swap constants (62 features, with ratings) ---
 
 # Feature layout (62 features):
@@ -61,7 +72,8 @@ def swap_teams(X: npt.NDArray[np.float32],
     """Swap Blue/Gold perspective on materialized feature matrices.
 
     Args:
-        X: numpy array of shape (N, 52), (N, 54) or (N, 62), feature vectors
+        X: numpy array of shape (N, 52), (N, 54), (N, 62), (N, 64) or (N, 66) feature
+            vectors; 64 and 66 are 52 / 54 plus the 12 time-since columns
         y: numpy array of shape (N,), labels (1=Blue wins, 0=Gold wins)
 
     Returns:
@@ -69,6 +81,10 @@ def swap_teams(X: npt.NDArray[np.float32],
     """
     if X.shape[1] == 62:
         return X[:, SWAP_PERM_62] * SWAP_SIGN_62, 1 - y
+    if X.shape[1] == 64:
+        return X[:, SWAP_PERM_64] * SWAP_SIGN_64, 1 - y
+    if X.shape[1] == 66:
+        return X[:, SWAP_PERM_66] * SWAP_SIGN_66, 1 - y
     if X.shape[1] == 54:
         return X[:, SWAP_PERM_54] * SWAP_SIGN_54, 1 - y
     if X.shape[1] != 52:

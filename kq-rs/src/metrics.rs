@@ -1,7 +1,7 @@
 //! Port of eval_metrics.py: standard, calibration, temporal and KQ-specific metrics.
 
 use crate::pyrand::PyRandom;
-use crate::state::swap_teams_row;
+use crate::state::{swap_teams_row, FeatureSet};
 use serde::Serialize;
 
 #[derive(Serialize, Debug)]
@@ -168,8 +168,9 @@ pub fn kq(predict: &dyn Fn(&[f32]) -> Vec<f64>, x: &[f32], nf: usize, sample_siz
         0.0
     };
     let mut swapped = x.to_vec();
+    let fs = FeatureSet::from_width(nf).expect("known feature width");
     for row in swapped.chunks_exact_mut(nf) {
-        swap_teams_row(row);
+        swap_teams_row(row, fs);
     }
     let po = predict(x);
     let ps = predict(&swapped);

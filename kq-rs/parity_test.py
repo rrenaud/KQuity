@@ -128,6 +128,42 @@ def test_symmetry_augment_berry_difficulty(tmp_path, bench_bin: str) -> None:
     assert np.array_equal(np.concatenate([X, sx]), Xr) and np.array_equal(np.concatenate([y, sy]), yr)
 
 
+TIME_SINCE_SETS = [(False, ['--time-since'], 64), (True, ['--berry-difficulty', '--time-since'], 66)]
+
+
+@pytest.mark.parametrize('drop', [0.0, 0.9])
+@pytest.mark.parametrize('bd,flags,nf', TIME_SINCE_SETS)
+def test_csv_path_time_since(tmp_path, drop: float, bd: bool, flags: list[str], nf: int) -> None:
+    from fast_materialize import fast_materialize
+    kq('materialize', '--csv', BENCH, '--drop', str(drop), *flags, '--out', str(tmp_path / 'rs'))
+    py = fast_materialize(BENCH, drop, berry_difficulty=bd, time_since=True)
+    assert py[0].shape[1] == nf
+    assert_same(py, load(str(tmp_path / 'rs')))
+
+
+@pytest.mark.parametrize('drop,seed', [(0.0, 42), (0.9, 7)])
+@pytest.mark.parametrize('bd,flags,nf', TIME_SINCE_SETS)
+def test_codec_path_time_since(tmp_path, bench_bin: str, drop: float, seed: int, bd: bool,
+                               flags: list[str], nf: int) -> None:
+    from event_codec import fast_materialize_from_codec
+    kq('materialize', '--bin', bench_bin, '--drop', str(drop), '--seed', str(seed), *flags,
+       '--out', str(tmp_path / 'rs'))
+    py = fast_materialize_from_codec(bench_bin, drop, seed=seed, berry_difficulty=bd, time_since=True)
+    assert py[0].shape[1] == nf
+    assert_same(py, load(str(tmp_path / 'rs')))
+
+
+@pytest.mark.parametrize('bd,flags,nf', TIME_SINCE_SETS)
+def test_symmetry_augment_time_since(tmp_path, bench_bin: str, bd: bool, flags: list[str], nf: int) -> None:
+    from event_codec import fast_materialize_from_codec
+    from symmetry import swap_teams
+    kq('materialize', '--bin', bench_bin, '--symmetry-augment', *flags, '--out', str(tmp_path / 'rs'))
+    X, y, _, _ = fast_materialize_from_codec(bench_bin, berry_difficulty=bd, time_since=True)
+    sx, sy = swap_teams(X, y)
+    Xr, yr, _, _ = load(str(tmp_path / 'rs'))
+    assert np.array_equal(np.concatenate([X, sx]), Xr) and np.array_equal(np.concatenate([y, sy]), yr)
+
+
 def test_quality_features(tmp_path) -> None:
     from game_quality_classifier.game_quality_features import compute_quality_features, FEATURE_COLUMNS
     kq('quality-features', '--csv', BENCH, '--out', str(tmp_path / 'rs'))

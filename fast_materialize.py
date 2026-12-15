@@ -33,6 +33,20 @@ NUM_FEATURES_WITH_RATINGS = 62
 NUM_BERRY_DIFFICULTY_FEATURES = 2
 NUM_FEATURES_WITH_BERRY_DIFFICULTY = NUM_FEATURES + NUM_BERRY_DIFFICULTY_FEATURES
 
+# Opt-in time-since features: seconds since each team's most recent event of each
+# kind, blue kinds then gold kinds, after the berry difficulty columns (if any).
+# An event that has not happened yet counts from gamestart. kq-rs: state::time_since.
+TIME_SINCE_KINDS: tuple[str, ...] = (
+    'queen_death',    # this team's queen died
+    'warrior_death',  # this team lost a warrior
+    'drone_death',    # this team lost a drone (non-warrior worker)
+    'gate_flip',      # a gate changed to this team's color
+    'snail_push',     # a rider of this team started moving the snail (getOnSnail / snailEat)
+    'berry',          # a berry went into this team's hive (deposit or kick-in)
+)
+TS_QUEEN_DEATH, TS_WARRIOR_DEATH, TS_DRONE_DEATH, TS_GATE_FLIP, TS_SNAIL_PUSH, TS_BERRY = range(len(TIME_SINCE_KINDS))
+NUM_TIME_SINCE_FEATURES = 2 * len(TIME_SINCE_KINDS)
+
 SKIP_EVENTS = frozenset({
     'gameend', 'playernames',
     'reserveMaiden', 'unreserveMaiden',
@@ -149,6 +163,16 @@ def berry_difficulty_counts(food_dep: list[list[bool]], map_idx: int) -> list[fl
                 adj -= wts[s]
         out.append(adj)
     return out
+
+
+def new_time_since() -> list[list[float]]:
+    """last_ts[team][kind], all at gamestart (0.0)."""
+    return [[0.0] * len(TIME_SINCE_KINDS), [0.0] * len(TIME_SINCE_KINDS)]
+
+
+def time_since_values(last_ts: list[list[float]], event_ts: float) -> list[float]:
+    """The 12 time-since features at event_ts: blue kinds, then gold kinds."""
+    return [event_ts - t for t in last_ts[0]] + [event_ts - t for t in last_ts[1]]
 
 
 # --- Timestamp parsing ---
@@ -284,7 +308,8 @@ def _process_game(raw_events: list[tuple[datetime.datetime, str, str]],
                   drop_prob: float,
                   rng: random.Random,
                   game_ratings: npt.NDArray[np.float32] | None = None,
-                  berry_difficulty: bool = False) -> int:
+                  berry_difficulty: bool = False,
+                  time_since: bool = False) -> int:
     """Process one game's events, write feature vectors into output_buf.
 
     raw_events: list of (datetime, event_type, values_str)
@@ -341,6 +366,7 @@ def _process_game(raw_events: list[tuple[datetime.datetime, str, str]],
     snail_last_ts = 0.0
 
     gold_sym = 1.0 if gold_on_left else -1.0
+    last_ts = new_time_since()
 
     # Pre-compute drop_prob check
     no_drop = (drop_prob == 0.0)
@@ -354,11 +380,12 @@ def _process_game(raw_events: list[tuple[datetime.datetime, str, str]],
 
         # Vectorize BEFORE applying this event
         if rel_ts > 5.0 and (no_drop or rng.random() > drop_prob):
+            extra = ((berry_difficulty_counts(food_dep, map_idx) if berry_difficulty else [])
+                     + (time_since_values(last_ts, rel_ts) if time_since else []))
             _vectorize_state(output_buf, write_idx,
                              w, eggs, food_count, maiden_states,
                              map_idx, snail_x, snail_vel, snail_last_ts,
-                             rel_ts, berries_avail, gold_sym, game_ratings,
-                             berry_difficulty_counts(food_dep, map_idx) if berry_difficulty else None)
+                             rel_ts, berries_avail, gold_sym, game_ratings, extra)
             label_buf[write_idx] = label
             timestamp_buf[write_idx] = rel_ts
             write_idx += 1
@@ -384,6 +411,7 @@ def _process_game(raw_events: list[tuple[datetime.datetime, str, str]],
             widx = (pid - 3) // 2
             w[team][widx][1] = False
             bi = berry_lookup[(hole_x, hole_y)]
+            last_ts[team][TS_BERRY] = rel_ts
             if not food_dep[team][bi]:
                 food_dep[team][bi] = True
                 food_count[team] += 1
@@ -397,6 +425,7 @@ def _process_game(raw_events: list[tuple[datetime.datetime, str, str]],
             if not own_team:
                 team = 1 - team
             bi = berry_lookup[(hole_x, hole_y)]
+            last_ts[team][TS_BERRY] = rel_ts
             if not food_dep[team][bi]:
                 food_dep[team][bi] = True
                 food_count[team] += 1
@@ -406,6 +435,8 @@ def _process_game(raw_events: list[tuple[datetime.datetime, str, str]],
             mx, my = int(ev_vals[0]), int(ev_vals[1])
             color = 1 if ev_vals[2] == 'Blue' else -1
             _, midx = maiden_lookup[(mx, my)]
+            if maiden_states[midx] != color:
+                last_ts[0 if color == 1 else 1][TS_GATE_FLIP] = rel_ts
             maiden_states[midx] = color
 
         elif event_type == 'useMaiden':
@@ -425,8 +456,10 @@ def _process_game(raw_events: list[tuple[datetime.datetime, str, str]],
             team = killed_pid % 2
             if killed_cat == 'Queen':
                 eggs[team] -= 1
+                last_ts[team][TS_QUEEN_DEATH] = rel_ts
             else:
                 widx = (killed_pid - 3) // 2
+                last_ts[team][TS_WARRIOR_DEATH if w[team][widx][3] else TS_DRONE_DEATH] = rel_ts
                 w[team][widx][1] = False
                 w[team][widx][2] = False
                 w[team][widx][3] = False
@@ -438,6 +471,7 @@ def _process_game(raw_events: list[tuple[datetime.datetime, str, str]],
             snail_last_ts = rel_ts
             rider_team = rider_pid % 2
             rider_widx = (rider_pid - 3) // 2
+            last_ts[rider_team][TS_SNAIL_PUSH] = rel_ts
             has_speed = w[rider_team][rider_widx][2]
             base_speed = SPEED_SNAIL_PPS if has_speed else VANILLA_SNAIL_PPS
             snail_vel = base_speed * _snail_mult(gold_on_left, rider_team)
@@ -449,6 +483,7 @@ def _process_game(raw_events: list[tuple[datetime.datetime, str, str]],
             snail_last_ts = rel_ts
             rider_team = rider_pid % 2
             rider_widx = (rider_pid - 3) // 2
+            last_ts[rider_team][TS_SNAIL_PUSH] = rel_ts
             has_speed = w[rider_team][rider_widx][2]
             base_speed = SPEED_SNAIL_PPS if has_speed else VANILLA_SNAIL_PPS
             snail_vel = base_speed * _snail_mult(gold_on_left, rider_team)
@@ -474,7 +509,8 @@ def fast_materialize(csv_path: str,
                      drop_state_probability: float = 0.0,
                      ratings_by_game: dict[int, npt.NDArray[np.float32]] | None = None,
                      max_games: int | None = None,
-                     berry_difficulty: bool = False) -> MaterializeResult:
+                     berry_difficulty: bool = False,
+                     time_since: bool = False) -> MaterializeResult:
     """Fast path: CSV events -> (feature_matrix, labels, game_ids, timestamps).
 
     Args:
@@ -486,6 +522,8 @@ def fast_materialize(csv_path: str,
         max_games: Optional limit on number of games to process.
         berry_difficulty: Append the 2 difficulty-adjusted berry counts (blue, gold)
             as the last columns (52 -> 54, or 62 -> 64 with ratings).
+        time_since: Append the 12 time-since features (TIME_SINCE_KINDS, blue then
+            gold) after those.
 
     Returns:
         (states, labels, game_ids, timestamps): numpy arrays of shape
@@ -494,6 +532,8 @@ def fast_materialize(csv_path: str,
     num_features = NUM_FEATURES_WITH_RATINGS if ratings_by_game is not None else NUM_FEATURES
     if berry_difficulty:
         num_features += NUM_BERRY_DIFFICULTY_FEATURES
+    if time_since:
+        num_features += NUM_TIME_SINCE_FEATURES
 
     # Phase 1: Read all CSV rows, group by game_id
     games: dict[int, list[tuple[datetime.datetime, str, str]]] = {}
@@ -539,7 +579,7 @@ def fast_materialize(csv_path: str,
             write_idx = _process_game(raw_events, output_buf, label_buf,
                                       timestamp_buf, write_idx,
                                       drop_state_probability, rng, game_ratings,
-                                      berry_difficulty)
+                                      berry_difficulty, time_since)
         except Exception:
             continue
         game_id_buf[start_idx:write_idx] = game_id

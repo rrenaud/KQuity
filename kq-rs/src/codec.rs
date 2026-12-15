@@ -223,7 +223,7 @@ pub fn walk(data: &[u8], mut on_event: impl FnMut(f64, u8, u32, &State)) -> Resu
             OP_BERRY_DEPOSIT => {
                 let (t, wi) = team_and_worker(p & 0xF)?;
                 st.w[t][wi][HAS_FOOD] = false;
-                st.deposit(t, p >> 4)?;
+                st.deposit(t, p >> 4, rel_ts)?;
             }
             OP_BERRY_KICK_IN => {
                 let pid = (p >> 1) & 0xF;
@@ -231,11 +231,11 @@ pub fn walk(data: &[u8], mut on_event: impl FnMut(f64, u8, u32, &State)) -> Resu
                 if p & 1 == 0 {
                     t = 1 - t;
                 }
-                st.deposit(t, p >> 5)?;
+                st.deposit(t, p >> 5, rel_ts)?;
             }
             OP_BLESS_MAIDEN => {
                 let m = py_index(p >> 1, 5)?;
-                st.maidens[m] = if p & 1 == 1 { 1 } else { -1 };
+                st.bless(m, if p & 1 == 1 { 1 } else { -1 }, rel_ts);
             }
             OP_USE_MAIDEN => {
                 let (t, wi) = team_and_worker(p & 0xF)?;
@@ -254,10 +254,10 @@ pub fn walk(data: &[u8], mut on_event: impl FnMut(f64, u8, u32, &State)) -> Resu
                 let killed = p & 0xF;
                 let t = (killed % 2) as usize;
                 if killed <= 2 {
-                    st.eggs[t] -= 1;
+                    st.kill_queen(t, rel_ts);
                 } else {
                     let wi = py_index((killed - 3).div_euclid(2), 4)?;
-                    st.kill_worker(t, wi);
+                    st.kill_worker(t, wi, rel_ts);
                 }
             }
             OP_VICTORY => {
@@ -329,9 +329,9 @@ fn scan(data: &[u8]) -> Scan {
 }
 
 /// Parallel, bit-exact equivalent of `materialize_entries(entries, drop_prob, seed)`.
-/// `berry_difficulty` appends the 2 difficulty-adjusted berry counts (54 columns).
-pub fn materialize_entries(entries: &[(u32, &[u8])], drop_prob: f64, seed: u64, berry_difficulty: bool) -> Materialized {
-    let nf = num_features(berry_difficulty);
+/// `fs` selects the opt-in columns (berry difficulty, time-since) after the base 52.
+pub fn materialize_entries(entries: &[(u32, &[u8])], drop_prob: f64, seed: u64, fs: FeatureSet) -> Materialized {
+    let nf = fs.num_features();
     let scans: Vec<Scan> = entries.par_iter().map(|(_, d)| scan(d)).collect();
 
     // Sequential RNG pass: Python draws once per eligible state, in game order,
@@ -386,7 +386,7 @@ pub fn materialize_entries(entries: &[(u32, &[u8])], drop_prob: f64, seed: u64, 
         let end = walk(data, |ts, _, _, st| {
             if ts > 5.0 {
                 if mask.map(|mk| mk[k]).unwrap_or(true) {
-                    st.vectorize(ts, &mut f[w * nf..(w + 1) * nf]);
+                    st.vectorize(ts, fs, &mut f[w * nf..(w + 1) * nf]);
                     t[w] = ts as f32;
                     w += 1;
                 }

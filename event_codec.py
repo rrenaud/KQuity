@@ -42,6 +42,8 @@ from fast_materialize import (
     SKIP_EVENTS, VANILLA_SNAIL_PPS, SPEED_SNAIL_PPS, _snail_mult,
     _parse_ts, COL_TS, COL_TYPE, COL_VALUES, COL_GAME_ID,
     _vectorize_state, NUM_FEATURES, NUM_BERRY_DIFFICULTY_FEATURES, berry_difficulty_counts,
+    NUM_TIME_SINCE_FEATURES, new_time_since, time_since_values,
+    TS_QUEEN_DEATH, TS_WARRIOR_DEATH, TS_DRONE_DEATH, TS_GATE_FLIP, TS_SNAIL_PUSH, TS_BERRY,
 )
 import map_structure
 from _types import MaterializeResult
@@ -625,10 +627,38 @@ def _game_state_to_vectorize_args(game_state: GameState) -> tuple[
             game_state.berries_available, gold_sym)
 
 
+def observe_time_since(last_ts: list[list[float]], rel_ts: float, opcode: int, payload: int,
+                       game_state: GameState) -> None:
+    """Update last_ts[team][kind] for one event, given the state BEFORE its mutation
+    (as walk_game_events yields it). Mirrors the CSV path in fast_materialize._process_game."""
+    if opcode == OP_BERRY_DEPOSIT:
+        last_ts[(payload & 0xF) % 2][TS_BERRY] = rel_ts
+    elif opcode == OP_BERRY_KICK_IN:
+        team = ((payload >> 1) & 0xF) % 2
+        last_ts[team if payload & 1 else 1 - team][TS_BERRY] = rel_ts
+    elif opcode == OP_BLESS_MAIDEN:
+        color = ContestableState.BLUE if payload & 1 else ContestableState.GOLD
+        if game_state.maiden_states[payload >> 1] != color:
+            last_ts[0 if color == ContestableState.BLUE else 1][TS_GATE_FLIP] = rel_ts
+    elif opcode == OP_GET_ON_SNAIL:
+        last_ts[(payload & 0xF) % 2][TS_SNAIL_PUSH] = rel_ts
+    elif opcode == OP_SNAIL_EAT:
+        last_ts[((payload >> 4) & 0xF) % 2][TS_SNAIL_PUSH] = rel_ts
+    elif opcode == OP_PLAYER_KILL:
+        killed = payload & 0xF
+        team = killed % 2
+        if killed <= 2:
+            last_ts[team][TS_QUEEN_DEATH] = rel_ts
+        else:
+            warrior = game_state.teams[team].workers[(killed - 3) // 2].has_wings
+            last_ts[team][TS_WARRIOR_DEATH if warrior else TS_DRONE_DEATH] = rel_ts
+
+
 def materialize_entries(entries: collections.abc.Iterable[tuple[int, bytes]],
                         drop_state_probability: float = 0.0,
                         seed: int = 42,
-                        berry_difficulty: bool = False) -> MaterializeResult:
+                        berry_difficulty: bool = False,
+                        time_since: bool = False) -> MaterializeResult:
     """Materialize features from an iterable of (game_id, encoded_bytes).
 
     This is the shared materialization core used by both
@@ -640,11 +670,14 @@ def materialize_entries(entries: collections.abc.Iterable[tuple[int, bytes]],
         drop_state_probability: Probability of dropping each eligible state.
         seed: RNG seed for state dropping (default: 42).
         berry_difficulty: Append the 2 difficulty-adjusted berry counts (54 columns).
+        time_since: Append the 12 time-since features after those
+            (fast_materialize.TIME_SINCE_KINDS, blue then gold).
 
     Returns:
         (states, labels, game_ids, timestamps): numpy arrays.
     """
-    nf = NUM_FEATURES + (NUM_BERRY_DIFFICULTY_FEATURES if berry_difficulty else 0)
+    nf = (NUM_FEATURES + (NUM_BERRY_DIFFICULTY_FEATURES if berry_difficulty else 0)
+          + (NUM_TIME_SINCE_FEATURES if time_since else 0))
     capacity = 100_000
     output_buf = np.empty((capacity, nf), dtype=np.float32)
     label_buf = np.empty(capacity, dtype=np.int8)
@@ -677,9 +710,10 @@ def materialize_entries(entries: collections.abc.Iterable[tuple[int, bytes]],
     for game_id, encoded in entries:
         start_idx = write_idx
         game_state: GameState | None = None
+        last_ts = new_time_since()
 
         try:
-            for rel_ts, game_state in walk_game_states(encoded):
+            for rel_ts, opcode, payload, game_state in walk_game_events(encoded):
                 if rel_ts > 5.0 and (no_drop or rng.random() > drop_state_probability):
                     if write_idx >= capacity:
                         _grow_buffers(write_idx + 1)
@@ -687,16 +721,19 @@ def materialize_entries(entries: collections.abc.Iterable[tuple[int, bytes]],
                     (w, eggs, food_count, maiden_states, map_idx,
                      snail_x, snail_vel, snail_last_ts,
                      berries_avail, gold_sym) = args
+                    extra = ((berry_difficulty_counts(
+                                 [game_state.teams[0].food_deposited,
+                                  game_state.teams[1].food_deposited], map_idx)
+                              if berry_difficulty else [])
+                             + (time_since_values(last_ts, rel_ts) if time_since else []))
                     _vectorize_state(output_buf, write_idx, w, eggs, food_count,
                                      maiden_states, map_idx, snail_x,
                                      snail_vel, snail_last_ts,
-                                     rel_ts, berries_avail, gold_sym, None,
-                                     berry_difficulty_counts(
-                                         [game_state.teams[0].food_deposited,
-                                          game_state.teams[1].food_deposited], map_idx)
-                                     if berry_difficulty else None)
+                                     rel_ts, berries_avail, gold_sym, None, extra)
                     timestamp_buf[write_idx] = rel_ts
                     write_idx += 1
+                if time_since:
+                    observe_time_since(last_ts, rel_ts, opcode, payload, game_state)
         except Exception as e:
             print(f"  Warning: game {game_id} failed: {type(e).__name__}: {e}",
                   file=sys.stderr)
@@ -726,7 +763,8 @@ def fast_materialize_from_codec(bin_path: str,
                                 max_games: int | None = None,
                                 exclude_game_ids: set[int] | None = None,
                                 seed: int = 42,
-                                berry_difficulty: bool = False) -> MaterializeResult:
+                                berry_difficulty: bool = False,
+                                time_since: bool = False) -> MaterializeResult:
     """Materialize features from a packed games file (v2 .kqg or legacy v1 .bin).
 
     Args:
@@ -737,6 +775,7 @@ def fast_materialize_from_codec(bin_path: str,
         exclude_game_ids: Set of game IDs to skip entirely.
         seed: RNG seed for state dropping (default: 42).
         berry_difficulty: Append the 2 difficulty-adjusted berry counts (54 columns).
+        time_since: Append the 12 time-since features after those.
 
     Returns:
         (states, labels, game_ids, timestamps): numpy arrays matching
@@ -753,4 +792,5 @@ def fast_materialize_from_codec(bin_path: str,
             yield game_id, encoded
 
     return materialize_entries(_iter_entries(), drop_state_probability,
-                              seed=seed, berry_difficulty=berry_difficulty)
+                              seed=seed, berry_difficulty=berry_difficulty,
+                              time_since=time_since)

@@ -31,6 +31,7 @@ To re-encode from CSV: `python encode_datasets.py`
 - `train_model.py` — Training pipeline: partition data, materialize features, train LightGBM.
 - `symmetry.py` — Blue/Gold team swap for data augmentation.
 - **Berry difficulty (opt-in, 54 features)** — `berry_difficulty=True` in `fast_materialize` / `materialize_entries` / `fast_materialize_from_codec` (Rust: `--berry-difficulty`) appends `[52]` blue and `[53]` gold difficulty-adjusted berry counts: 12 minus the summed weights of the team's empty holes, per-hole weights in `berry_difficulty_weights.json` (last-hole wait, mean 1 per map; see `berry_slot_analysis/difficulty_feature.py`). Off by default, so 52-feature models such as the preferred one are unaffected.
+- **Time since last event (opt-in, 12 features)** — `time_since=True` in the same functions (Rust: `--time-since`) appends seconds since each team's most recent queen death, warrior death, drone death, gate flip to its color, snail push and berry (`fast_materialize.TIME_SINCE_KINDS`, blue 6 then gold 6, after the berry difficulty pair if both are on; never-happened counts from gamestart). Widths: 64, or 66 with berry difficulty; `symmetry.swap_teams` and `kq` handle both. Results in `model_experiments/time_since/README.md`. Counterfactual export (`kq export`) is still 52-only.
 
 ## Quality classifier lessons (from `model_experiments/rating_based_quality_experiments.md`)
 

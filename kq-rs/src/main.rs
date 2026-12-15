@@ -1,6 +1,7 @@
 use anyhow::{bail, Context, Result};
 use clap::{Parser, Subcommand};
 use kq::lgb::{Booster, Dataset, Params};
+use kq::state::FeatureSet;
 use kq::{codec, events, export, materialize_csv, metrics, npy, quality, Materialized};
 use rayon::prelude::*;
 use std::collections::HashSet;
@@ -36,6 +37,16 @@ struct Source {
     /// append the 2 difficulty-adjusted berry counts (blue, gold): 54 features
     #[arg(long)]
     berry_difficulty: bool,
+    /// append 12 time-since features: seconds since each team's last queen death, warrior death,
+    /// drone death, gate flip, snail push and berry (after the berry difficulty columns, if any)
+    #[arg(long)]
+    time_since: bool,
+}
+
+impl Source {
+    fn feature_set(&self) -> FeatureSet {
+        FeatureSet { berry_difficulty: self.berry_difficulty, time_since: self.time_since }
+    }
 }
 
 #[derive(Subcommand)]
@@ -181,7 +192,7 @@ fn materialize(src: &Source, exclude: &HashSet<i64>) -> Result<Materialized> {
         if !exclude.is_empty() {
             bail!("--holdout exclusion is only supported with --bin");
         }
-        materialize_csv::fast_materialize(csv, src.drop, src.max_games, src.berry_difficulty)?
+        materialize_csv::fast_materialize(csv, src.drop, src.max_games, src.feature_set())?
     } else {
         if src.bin.is_empty() {
             bail!("need --csv or --bin");
@@ -192,7 +203,7 @@ fn materialize(src: &Source, exclude: &HashSet<i64>) -> Result<Materialized> {
             all.truncate(mg);
         }
         let refs: Vec<(u32, &[u8])> = all.iter().map(|(g, d)| (*g, d.as_slice())).collect();
-        codec::materialize_entries(&refs, src.drop, src.seed, src.berry_difficulty)
+        codec::materialize_entries(&refs, src.drop, src.seed, src.feature_set())
     };
     if src.symmetry_augment {
         m.symmetry_augment();
@@ -268,7 +279,7 @@ fn main() -> Result<()> {
                 Some(h) => {
                     let e = codec::read_packed(h)?;
                     let refs: Vec<(u32, &[u8])> = e.iter().map(|(g, d)| (*g, d.as_slice())).collect();
-                    let mut m = codec::materialize_entries(&refs, 0.0, 42, src.berry_difficulty);
+                    let mut m = codec::materialize_entries(&refs, 0.0, 42, src.feature_set());
                     m.symmetry_augment();
                     eprintln!("holdout: {} states (symmetry-augmented) from {} games", m.len(), n_games(&m.game_ids));
                     Some(m)

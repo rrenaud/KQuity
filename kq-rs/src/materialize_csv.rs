@@ -35,7 +35,7 @@ pub fn apply_csv_event(st: &mut State, info: &MapInfo, e: &RawEvent, rel_ts: f64
             let (t, wi) = team_and_worker(pid)?;
             st.w[t][wi][HAS_FOOD] = false;
             let bi = info.berry_index(hx, hy).ok_or_else(|| anyhow!("berry ({hx},{hy})"))?;
-            st.deposit(t, bi as i64)?;
+            st.deposit(t, bi as i64, rel_ts)?;
         }
         EType::BerryKickIn => {
             let v = split_vals(&e.values);
@@ -46,14 +46,14 @@ pub fn apply_csv_event(st: &mut State, info: &MapInfo, e: &RawEvent, rel_ts: f64
                 t = 1 - t;
             }
             let bi = info.berry_index(hx, hy).ok_or_else(|| anyhow!("berry ({hx},{hy})"))?;
-            st.deposit(t, bi as i64)?;
+            st.deposit(t, bi as i64, rel_ts)?;
         }
         EType::BlessMaiden => {
             let v = split_vals(&e.values);
             let (mx, my) = (need(&v, 0)?, need(&v, 1)?);
             let color = if s(&v, 2)? == "Blue" { 1 } else { -1 };
             let (_, midx) = info.maiden(mx, my).ok_or_else(|| anyhow!("maiden ({mx},{my})"))?;
-            st.maidens[midx] = color;
+            st.bless(midx, color, rel_ts);
         }
         EType::UseMaiden => {
             let v = split_vals(&e.values);
@@ -72,10 +72,10 @@ pub fn apply_csv_event(st: &mut State, info: &MapInfo, e: &RawEvent, rel_ts: f64
             let cat = s(&v, 4)?;
             let t = killed.rem_euclid(2) as usize;
             if cat == "Queen" {
-                st.eggs[t] -= 1;
+                st.kill_queen(t, rel_ts);
             } else {
                 let wi = py_index((killed - 3).div_euclid(2), 4)?;
-                st.kill_worker(t, wi);
+                st.kill_worker(t, wi, rel_ts);
             }
         }
         EType::GetOnSnail | EType::SnailEat => {
@@ -116,7 +116,7 @@ fn process_game(
     feats: &mut Vec<f32>,
     labels: &mut Vec<i8>,
     tss: &mut Vec<f32>,
-    nf: usize,
+    fs: FeatureSet,
 ) -> Result<usize> {
     let Some(g) = prepare_game(raw) else { return Ok(0) };
     let last = g.events.last().unwrap();
@@ -127,11 +127,11 @@ fn process_game(
     let mut st = State::new(g.info.map_idx, g.info.gold_on_left, g.info.total_berries);
     let no_drop = drop_prob == 0.0;
     let mut n = 0;
-    let mut row = vec![0f32; nf];
+    let mut row = vec![0f32; fs.num_features()];
     for e in &g.events {
         let rel_ts = delta_seconds(e.ts_us, g.gamestart_us);
         if rel_ts > 5.0 && (no_drop || rng.random() > drop_prob) {
-            st.vectorize(rel_ts, &mut row);
+            st.vectorize(rel_ts, fs, &mut row);
             feats.extend_from_slice(&row);
             labels.push(label);
             tss.push(rel_ts as f32);
@@ -142,15 +142,15 @@ fn process_game(
     Ok(n)
 }
 
-/// fast_materialize(csv_glob, drop_state_probability, max_games, berry_difficulty) -> (X, y, game_ids, ts).
-pub fn fast_materialize(pattern: &str, drop_prob: f64, max_games: Option<usize>, berry_difficulty: bool) -> Result<Materialized> {
+/// fast_materialize(csv_glob, drop_state_probability, max_games, berry_difficulty, time_since) -> (X, y, game_ids, ts).
+pub fn fast_materialize(pattern: &str, drop_prob: f64, max_games: Option<usize>, fs: FeatureSet) -> Result<Materialized> {
     let grouped = read_csv_games(pattern, max_games)?;
-    let mut m = Materialized { nf: num_features(berry_difficulty), ..Materialized::default() };
+    let mut m = Materialized { nf: fs.num_features(), ..Materialized::default() };
     let mut rng = PyRandom::new(42);
     for gid in &grouped.order {
         let raw = &grouped.games[gid];
         let (f0, l0, t0) = (m.features.len(), m.labels.len(), m.timestamps.len());
-        match process_game(raw, drop_prob, &mut rng, &mut m.features, &mut m.labels, &mut m.timestamps, m.nf) {
+        match process_game(raw, drop_prob, &mut rng, &mut m.features, &mut m.labels, &mut m.timestamps, fs) {
             Ok(n) => m.game_ids.extend(std::iter::repeat_n(*gid, n)),
             Err(_) => {
                 m.features.truncate(f0);
