@@ -8,6 +8,8 @@ answers is "which N states should we train on?", not "how many?".
 Arms (see state_selection.py for the selectors):
   A          keep each event w.p. p                      (current scheme)
   B          ~k states per game, evenly by event index
+  Bp<a>      ~c * n_g^a states per game (n_g = events), evenly by event index;
+             a=0 is B, a=1 is proportional to length (e.g. Bp0.5)
   C          state in force every dt seconds (weighted by grid points covered)
   D          C, then every game gets equal total weight
   E_leaf     novelty: L1 distance of trial-model leaf values
@@ -15,7 +17,8 @@ Arms (see state_selection.py for the selectors):
   Ep_gain    novelty: split gain where the two root-to-leaf paths part
   Ep_value   novelty: gap between the two subtrees' values where paths part
   Ep_edges   novelty: number of edges between the two leaves
-Append "+w" to any arm to also give each game equal total weight (D = C+w).
+Append "+w" to any arm to also give each game equal total weight (D = C+w),
+or "+w<a>" to make each game's total weight proportional to n_g^a (+w = +w0).
 
 Novelty arms keep a state only if it is farther than tau (calibrated to the
 budget) from each of the last --window kept states of its game, plus a random
@@ -52,7 +55,7 @@ import sys
 import time
 import zlib
 from collections.abc import Iterator
-from typing import Any
+from typing import Any, NamedTuple
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
@@ -67,7 +70,8 @@ from symmetry import swap_teams  # noqa: E402
 
 DEFAULT_POOL = 'quality_filtered/encoded/all_games.kqg'
 DEFAULT_HOLDOUT = 'late_tournament_games/encoded/all_games.kqg'
-DEFAULT_ARMS = 'A,B,C,D,E_leaf,E_frac,Ep_gain,Ep_value,Ep_edges,Ep_gain+w,Ep_value+w'
+DEFAULT_ARMS = ('A,B,Bp0.25,Bp0.5,Bp0.75,C,D,C+w0.5,E_leaf,E_frac,Ep_gain,Ep_value,'
+                'Ep_edges,Ep_gain+w,Ep_value+w,Ep_gain+w0.5')
 WEIGHTINGS = ('event', 'time', 'game', 'game_time')
 
 Chunk = tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]  # X, y, gids, ts
@@ -156,16 +160,43 @@ def train(X: np.ndarray, y: np.ndarray, w: np.ndarray | None, num_leaves: int,
 
 # --- Arms ---
 
-def parse_arm(name: str) -> tuple[str, str | None, bool]:
-    """'Ep_gain+w' -> ('novelty', 'gain', True)."""
-    base, plus_w = (name[:-2], True) if name.endswith('+w') else (name, False)
+class Arm(NamedTuple):
+    kind: str                 # bernoulli, per_game, time or novelty
+    dist: str | None          # novelty distance kind
+    w_alpha: float | None     # game reweighting exponent (None: no reweighting)
+    sel_alpha: float = 0.0    # per_game: states per game ~ n_g^sel_alpha
+
+
+def _alpha(text: str, name: str) -> float:
+    try:
+        a = float(text)
+    except ValueError:
+        raise SystemExit(f'bad exponent in arm {name!r}') from None
+    if not 0.0 <= a <= 1.0:
+        raise SystemExit(f'exponent in arm {name!r} must be in [0, 1]')
+    return a
+
+
+def parse_arm(name: str) -> Arm:
+    """'Ep_gain+w' -> Arm('novelty', 'gain', 0.0); 'Bp0.5' -> Arm('per_game',
+    None, None, 0.5); 'C+w0.5' -> Arm('time', None, 0.5)."""
+    base, sep, suffix = name.partition('+')
+    w_alpha: float | None = None
+    if sep:
+        if not suffix.startswith('w'):
+            raise SystemExit(f'unknown arm suffix in {name!r}')
+        w_alpha = _alpha(suffix[1:], name) if suffix[1:] else 0.0
     if base == 'D':
-        return 'time', None, True
+        if sep:
+            raise SystemExit(f'D already has game weights; use C{"+" + suffix}')
+        return Arm('time', None, 0.0)
     if base in ('A', 'B', 'C'):
-        return {'A': 'bernoulli', 'B': 'per_game', 'C': 'time'}[base], None, plus_w
+        return Arm({'A': 'bernoulli', 'B': 'per_game', 'C': 'time'}[base], None, w_alpha)
+    if base.startswith('Bp'):
+        return Arm('per_game', None, w_alpha, _alpha(base[2:], name))
     for prefix in ('E_', 'Ep_'):
         if base.startswith(prefix) and base[len(prefix):] in ss.DISTANCE_KINDS:
-            return 'novelty', base[len(prefix):], plus_w
+            return Arm('novelty', base[len(prefix):], w_alpha)
     raise SystemExit(f'unknown arm {name!r}')
 
 
@@ -173,7 +204,8 @@ class Selector:
     def __init__(self, name: str, args: argparse.Namespace,
                  tables: dict[str, np.ndarray]) -> None:
         self.name = name
-        self.kind, self.dist, self.game_weights = parse_arm(name)
+        self.arm = parse_arm(name)
+        self.kind, self.dist = self.arm.kind, self.arm.dist
         self.args = args
         self.table = tables[self.dist] if self.dist else None
         self.param = args.p  # p, k, dt or tau; set by calibrate()
@@ -186,15 +218,19 @@ class Selector:
         if self.kind == 'bernoulli':
             idx, w = ss.select_bernoulli(len(g), x, rng)
         elif self.kind == 'per_game':
-            idx, w = ss.select_per_game(starts, x, rng)
+            idx, w = ss.select_per_game(starts, x, rng, self.arm.sel_alpha)
         elif self.kind == 'time':
             idx, w = ss.select_time_grid(starts, ts, x, rng)
         else:
             assert leaves is not None and self.table is not None
             idx, w = ss.select_novelty(leaves, starts, self.table, x,
                                        self.args.window, rng, self.args.floor)
-        if self.game_weights and len(idx):
-            w = ss.per_game_weights(g[idx], w)
+        if self.arm.w_alpha is not None and len(idx):
+            sizes = None
+            if self.arm.w_alpha != 0.0:  # each kept row's game event count
+                game_of_row = np.searchsorted(starts, idx, side='right') - 1
+                sizes = np.diff(starts)[game_of_row].astype(np.float64)
+            w = ss.per_game_weights(g[idx], w, sizes, self.arm.w_alpha)
         return idx, w
 
     def calibrate(self, chunk: Chunk, starts: np.ndarray,
@@ -329,7 +365,7 @@ def main() -> None:
     arm_names = [a.strip() for a in args.arms.split(',') if a.strip()]
     if 'A' not in arm_names:
         arm_names.insert(0, 'A')
-    kinds_needed = {parse_arm(a)[1] for a in arm_names} - {None}
+    kinds_needed = {parse_arm(a).dist for a in arm_names} - {None}
 
     print('Loading data...')
     holdout = None if args.csv_glob else load_holdout(args.holdout)

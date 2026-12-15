@@ -8,9 +8,11 @@ on the full per-event state matrix of a chunk of games (rows contiguous per
 game, as ``materialize_entries`` and ``fast_materialize`` produce them):
 
 - ``select_bernoulli``      (A) the current scheme: keep each state w.p. p.
-- ``select_per_game``       (B) k states per game, evenly spaced by event index.
+- ``select_per_game``       (B) k states per game, evenly spaced by event index;
+                            with ``alpha`` > 0 (Bp), about c * n_g**alpha states.
 - ``select_time_grid``      (C) the state in force every dt seconds.
-  ``per_game_weights``      (D) applied to C: every game gets equal total weight.
+  ``per_game_weights``      (D) applied to C: every game gets equal total weight
+                            (or, with ``alpha``, total weight proportional to n_g**alpha).
 - ``select_novelty``        (E, E') keep a state only if a trial model sees it as
   different from each of the last ``window`` kept states of the same game.
 
@@ -73,9 +75,16 @@ def game_starts(game_ids: npt.NDArray[np.int64]) -> IntArray:
 
 
 def per_game_weights(game_ids: npt.NDArray[np.int64],
-                     base: FloatArray | None = None) -> FloatArray:
-    """Rescale ``base`` weights (default 1) so each game sums to the same total.
+                     base: FloatArray | None = None,
+                     sizes: npt.NDArray[np.floating[Any]] | None = None,
+                     alpha: float = 0.0) -> FloatArray:
+    """Rescale ``base`` weights (default 1) so each game's total is fixed.
 
+    With ``alpha`` = 0 every game gets the same total. Otherwise each game's
+    total is proportional to n_g**alpha, where ``sizes`` gives n_g for every
+    row (the size of the row's game, e.g. its full event count, which after
+    a selection differs from the number of rows kept). alpha = 1 with sizes =
+    event counts restores the length-proportional share of the current scheme.
     The result has mean 1 over all rows.
     """
     n = len(game_ids)
@@ -83,6 +92,10 @@ def per_game_weights(game_ids: npt.NDArray[np.int64],
     _, inverse = np.unique(game_ids, return_inverse=True)
     totals = np.bincount(inverse, weights=w)
     w = w / totals[inverse]
+    if alpha != 0.0:
+        if sizes is None:
+            raise ValueError('alpha != 0 needs per-row game sizes')
+        w = w * np.power(sizes.astype(np.float64), alpha)
     return w * (n / w.sum()) if n else w
 
 
@@ -112,20 +125,24 @@ def select_bernoulli(n: int, p: float,
     return idx, np.ones(len(idx))
 
 
-def select_per_game(starts: IntArray, k: float,
-                    rng: np.random.Generator) -> tuple[IntArray, FloatArray]:
-    """(B) About k states per game, evenly spaced by event index.
+def select_per_game(starts: IntArray, k: float, rng: np.random.Generator,
+                    alpha: float = 0.0) -> tuple[IntArray, FloatArray]:
+    """(B, Bp) About k * n_g**alpha states per game, evenly spaced by event index.
 
-    Fractional k rounds up or down at random per game; a game with fewer than
-    k states keeps all of them.
+    n_g is the game's state count. alpha = 0 (B) keeps about k per game
+    whatever its length; alpha = 1 keeps a fixed fraction k of every game,
+    like the current scheme but evenly spaced. A fractional target rounds up
+    or down at random per game; a game with fewer states than its target
+    keeps all of them.
     """
     out: list[IntArray] = []
     lengths = np.diff(starts)
-    k_floor = int(np.floor(k))
     for g, n_g in enumerate(lengths):
         if n_g == 0:
             continue
-        k_g = k_floor + int(rng.random() < k - k_floor)
+        target = k if alpha == 0.0 else k * float(n_g) ** alpha
+        t_floor = int(np.floor(target))
+        k_g = t_floor + int(rng.random() < target - t_floor)
         if k_g <= 0:
             continue
         if k_g >= n_g:

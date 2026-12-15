@@ -35,6 +35,54 @@ def test_per_game_selection_ignores_game_length() -> None:
     assert np.bincount(g[idx]).tolist() == [5, 5]
 
 
+def test_per_game_alpha_zero_is_b() -> None:
+    starts = ss.game_starts(_games([7, 40, 300]))
+    a, _ = ss.select_per_game(starts, 4.5, np.random.default_rng(3))
+    b, _ = ss.select_per_game(starts, 4.5, np.random.default_rng(3), alpha=0.0)
+    assert a.tolist() == b.tolist()
+
+
+@pytest.mark.parametrize('alpha', [0.25, 0.5, 1.0])
+def test_per_game_alpha_scales_sublinearly(alpha: float) -> None:
+    lengths = [100, 400, 1600]
+    starts = ss.game_starts(_games(lengths))
+    idx, _ = ss.select_per_game(starts, 2.0, np.random.default_rng(0), alpha=alpha)
+    kept = np.bincount(np.searchsorted(starts, idx, side='right') - 1)
+    expect = [min(n, 2.0 * n ** alpha) for n in lengths]
+    assert np.allclose(kept, expect, atol=1.0)
+    assert len(np.unique(idx)) == len(idx)  # evenly spaced, no repeats
+
+
+def test_per_game_alpha_one_is_proportional() -> None:
+    starts = ss.game_starts(_games([50, 500]))
+    idx, _ = ss.select_per_game(starts, 0.1, np.random.default_rng(0), alpha=1.0)
+    assert np.bincount(np.searchsorted(starts, idx, side='right') - 1).tolist() == [5, 50]
+
+
+def test_per_game_weights_alpha() -> None:
+    # Two kept rows from a 100-event game, eight from a 400-event game.
+    g = _games([2, 8])
+    sizes = np.array([100.0] * 2 + [400.0] * 8)
+    w0 = ss.per_game_weights(g, sizes=sizes, alpha=0.0)
+    assert np.allclose(w0, ss.per_game_weights(g))
+    w = ss.per_game_weights(g, sizes=sizes, alpha=0.5)
+    assert w.mean() == pytest.approx(1.0)
+    totals = np.bincount(g, weights=w)
+    assert totals[1] / totals[0] == pytest.approx(2.0)  # sqrt(400 / 100)
+    assert np.allclose(w[:2], w[0]) and np.allclose(w[2:], w[2])  # uniform within a game
+    with pytest.raises(ValueError):
+        ss.per_game_weights(g, alpha=0.5)
+
+
+def test_per_game_weights_alpha_keeps_base_shape() -> None:
+    g = _games([2, 2])
+    base = np.array([1.0, 3.0, 1.0, 1.0])
+    w = ss.per_game_weights(g, base, sizes=np.array([10.0, 10, 40, 40]), alpha=1.0)
+    assert w[1] / w[0] == pytest.approx(3.0)
+    totals = np.bincount(g, weights=w)
+    assert totals[1] / totals[0] == pytest.approx(4.0)
+
+
 def test_time_grid_weights_cover_the_grid() -> None:
     g = _games([3])
     ts = np.array([5.0, 5.5, 20.0])
@@ -94,3 +142,27 @@ def test_novelty_window_suppresses_oscillation(trial_model) -> None:  # type: ig
     idx2, _ = ss.select_novelty(leaves, starts, table, 1e-6, 2, rng)
     assert idx1.tolist() == [0, 1, 2, 3, 4, 5]  # last-kept only: every flip kept
     assert idx2.tolist() == [0, 1]              # window of 2: A and B once each
+
+
+def test_runner_parse_arm() -> None:
+    import importlib.util
+    import os
+    path = os.path.join(os.path.dirname(__file__), '..', 'model_experiments',
+                        'state_selection', 'run_state_selection.py')
+    spec = importlib.util.spec_from_file_location('run_state_selection', path)
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    P = mod.parse_arm
+    assert P('A') == ('bernoulli', None, None, 0.0)
+    assert P('B') == ('per_game', None, None, 0.0)
+    assert P('Bp0.5') == ('per_game', None, None, 0.5)
+    assert P('D') == ('time', None, 0.0, 0.0)
+    assert P('C+w') == ('time', None, 0.0, 0.0)
+    assert P('C+w0.5') == ('time', None, 0.5, 0.0)
+    assert P('Ep_gain+w') == ('novelty', 'gain', 0.0, 0.0)
+    assert P('Ep_gain+w0.5') == ('novelty', 'gain', 0.5, 0.0)
+    assert P('Bp0.25+w0.75') == ('per_game', None, 0.75, 0.25)
+    for bad in ('Bp2', 'Bpx', 'C+x', 'D+w', 'Z'):
+        with pytest.raises(SystemExit):
+            P(bad)
