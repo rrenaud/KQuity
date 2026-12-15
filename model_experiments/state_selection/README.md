@@ -2,7 +2,7 @@
 
 Contents: [Question](#question) · [Results](#results) · [Arms](#arms) · [Evaluation](#evaluation) · [Running](#running) · [Smoke test](#smoke-test)
 
-Results sections: [Headline](#headline) · [Which arms beat A](#which-arms-beat-a) · [Novelty vs per-game weighting](#novelty-vs-per-game-weighting) · [Choosing alpha](#choosing-alpha) · [Selection diagnostics](#selection-diagnostics) · [Smoke-test claims](#smoke-test-claims) · [Recommendation](#recommendation)
+Results sections: [Headline](#headline) · [Which arms beat A](#which-arms-beat-a) · [Novelty vs per-game weighting](#novelty-vs-per-game-weighting) · [Choosing alpha](#choosing-alpha) · [Selection diagnostics](#selection-diagnostics) · [Smoke-test claims](#smoke-test-claims) · [Scaling and the benchmark](#scaling-and-the-benchmark) · [Recommendation](#recommendation)
 
 ## Question
 
@@ -160,18 +160,73 @@ equally.
   0.009).
 - *Not seen in the smoke run:* the flattening arms' significant event/time-weighted cost on dev.
 
+### Scaling and the benchmark
+
+[`run_scaling.py`](run_scaling.py) reruns arms A, B, Bp0.25/0.5/0.75, D and C+w0.5 on nested random samples of
+the whole quality-filtered pool: 20k, 50k, 100k and all 264,605 games, 100 trees, 3 seeds. It adds a 600-tree
+pass at full size for A, B, Bp0.25, Bp0.5 and D, with 2 seeds. Raw output is in
+[`results/scaling_summary.md`](results/scaling_summary.md), [`results/scaling.json`](results/scaling.json) and
+[`results/scaling_delta.png`](results/scaling_delta.png).
+
+**Benchmark.** [`build_benchmark.py`](build_benchmark.py) builds a 5,651-game benchmark, stored in
+KQ_hivemind_data as `selection_benchmark/`. All of its games are excluded from training. It has three parts:
+- the 693 late-tournament games;
+- the 1,238-game 2026 tournament set (tournaments with more than 7 teams, last 10 matches);
+- a random half of games with at least 9 logged-in players: 3,720 games, chosen by login count, the dominant
+  quality signal.
+
+It is scored whole (`bench`), as tournament games only (`tourn`, 1,931 games) and as high-login games only
+(`high_login`). Its CIs on event-weighted deltas are about ±0.0009–0.0018, against ±0.004 on the 693-game
+holdout alone.
+
+A first sweep, scored only on dev and the old holdout, was stopped at 100k. Its training pool contained most
+of the benchmark's 2026-tournament and high-login games. Its results are kept in
+[`results/scaling_v1_old_holdout.json`](results/scaling_v1_old_holdout.json) and agree with the sweep below.
+
+Δ log loss vs A on the benchmark, full pool:
+
+| Arm | 100 trees: event | 100 trees: game_time | 600 trees: event | 600 trees: game_time |
+|---|---|---|---|---|
+| B | **+0.0024** | **−0.0069** | **+0.0028** | **−0.0067** |
+| Bp0.25 | +0.0010 | **−0.0059** | **+0.0014** | **−0.0058** |
+| Bp0.5 | +0.0002 | **−0.0043** | +0.0004 | **−0.0043** |
+| Bp0.75 | −0.0001 | **−0.0023** | — | — |
+| D | **+0.0042** | **−0.0072** | **+0.0047** | **−0.0068** |
+| C+w0.5 | **+0.0016** | **−0.0050** | — | — |
+
+Bold: 95% CI over games excludes 0.
+
+- **The game-weighted gain does not shrink with data or model size.** B gives −0.0075 on game_time at 20k
+  games, −0.0069 at the full pool and −0.0067 with 600 trees. Bp0.5 gives −0.0048, −0.0043 and −0.0043.
+- **The event-weighted cost grows with data, then plateaus.** On the benchmark, B goes from +0.0020 at 20k to
+  +0.0025 from 100k on, and Bp0.25 from +0.0006 to +0.0010. At the full pool, Bp0.25's cost is significant
+  on the tournament games (+0.0023), on dev (+0.0020), and on the whole benchmark with 600 trees (+0.0014).
+- **Bp0.5 is the most game-weighted gain that stays event-neutral.** Its event delta covers 0 on the benchmark,
+  on the tournament games and on the high-login games at every size, and with 600 trees. On dev at full
+  scale it is +0.0010 to +0.0011, on the edge of significance.
+- **Selection is worth more than 6× the trees for game-weighted loss.** Going from 100 to 600 trees improves A
+  by 0.0009 event and 0.0023 game_time on the benchmark. Bp0.5 at 100 trees gains 0.0043 on game_time.
+- **Tournament games gain less than high-login games.** At full pool with 100 trees, B gives −0.0044 on
+  game_time for tournament games and −0.0082 for high-login games, and pays +0.0040 vs +0.0014 on event. A
+  high-login benchmark alone would overstate the benefit for tournament evaluation.
+- **AUC does not move.** It is 0.7827–0.7841 for every arm on the benchmark with 600 trees.
+
 ### Recommendation
 
-- If game-weighted accuracy is the goal, switch training selection to Bp0.25 (or B). This holds for per-game
-  win-probability curves, tournament evaluation, and the holdout under game weighting.
-  - Bp0.25 gives −0.007 game_time log loss on the tournament holdout.
-  - It costs nothing measurable on holdout event-weighted loss.
-  - It costs +0.002 event-weighted loss on dev.
-- If the event-weighted metrics in `eval_metrics` stay the yardstick, use Bp0.5. It is neutral on event loss and
-  still significantly better per game.
-- Either way, drop the novelty selectors.
-- Report game-weighted metrics alongside event-weighted ones. Otherwise any sampler change is scored on the
-  sampler's own distribution.
+The scaling sweep and the larger benchmark move the recommended exponent from 0.25 to 0.5.
+
+- **Default: switch training selection to Bp0.5.**
+  - On the benchmark at full scale, it cuts game_time log loss by 0.0043 with any event-weighted cost under
+    about 0.001.
+  - On the tournament games it gives −0.0029 to −0.0030 game_time; their event delta (+0.0011–0.0012) has a
+    CI that covers 0.
+- **If event-weighted metrics must be strictly neutral, use Bp0.75.** It gives about −0.002 game_time, with
+  event deltas of 0 ± 0.0005.
+- **Use Bp0.25 or B only if game-weighted accuracy is all that matters.** At full scale their event-weighted
+  cost is significant.
+- **Drop the novelty selectors.**
+- **Report game-weighted metrics alongside event-weighted ones,** and score on the benchmark rather than the
+  693-game holdout alone. Otherwise any sampler change is scored on the sampler's own distribution.
 
 ## Arms
 
