@@ -1,0 +1,16 @@
+{
+ "run": "cb54_full_s1_d6",
+ "model": "cb54",
+ "size": 0,
+ "size_label": "full",
+ "seed": 1,
+ "n_games": 240502,
+ "n_states": 7588258,
+ "depth": 6,
+ "learning_rate": 0.1,
+ "best_iteration": 768,
+ "tree_count": 769,
+ "train_s": 533.1,
+ "val_logloss": 0.5719558482466557,
+ "total_s": 540.6
+}

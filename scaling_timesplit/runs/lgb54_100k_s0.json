@@ -1,0 +1,14 @@
+{
+ "run": "lgb54_100k_s0",
+ "model": "lgb54",
+ "size": 100000,
+ "size_label": "100k",
+ "seed": 0,
+ "n_games": 99858,
+ "n_states": 3147486,
+ "num_leaves": 100,
+ "num_trees": 100,
+ "train_s": 19.9,
+ "val_logloss": 0.5741113688810905,
+ "total_s": 27.4
+}

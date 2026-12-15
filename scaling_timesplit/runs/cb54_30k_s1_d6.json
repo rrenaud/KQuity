@@ -1,0 +1,16 @@
+{
+ "run": "cb54_30k_s1_d6",
+ "model": "cb54",
+ "size": 30000,
+ "size_label": "30k",
+ "seed": 1,
+ "n_games": 29959,
+ "n_states": 947406,
+ "depth": 6,
+ "learning_rate": 0.1,
+ "best_iteration": 283,
+ "tree_count": 284,
+ "train_s": 32.2,
+ "val_logloss": 0.5735884264803477,
+ "total_s": 35.0
+}

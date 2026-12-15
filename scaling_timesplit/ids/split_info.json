@@ -1,0 +1,27 @@
+{
+ "qf_games": 275168,
+ "pre_val": 241525,
+ "late_tournament_excluded": 686,
+ "late_tournament_ids_outside_pre": 7,
+ "train_pool": 240839,
+ "val": 9611,
+ "test": 24032,
+ "test_tournament": 4878,
+ "train_max_id": 1790644,
+ "val_id_range": [
+  1790689,
+  1823093
+ ],
+ "test_id_range": [
+  1823304,
+  1915188
+ ],
+ "train_start_range": [
+  "2022-09-01 00:48:40.659000+00:00",
+  "2026-04-30 06:08:29.026000+00:00"
+ ],
+ "test_start_range": [
+  "2026-07-01 00:06:27.963000+00:00",
+  "2026-12-09 04:54:50.886000+00:00"
+ ]
+}
