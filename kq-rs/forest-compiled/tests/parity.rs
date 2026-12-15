@@ -45,6 +45,20 @@ fn all_engines(f: &Forest, x: &[f32], want: &[f64]) {
         o[i] = fc::plain::predict_raw_row(row);
     }
     check("codegen plain row", &o, want);
+    for (name, row, block) in [
+        ("hybrid0", fc::hybrid0::predict_raw_row as fn(&[f32]) -> f64, fc::hybrid0::predict_raw_block as fn(&[f32], &mut [f64])),
+        ("hybrid2", fc::hybrid2::predict_raw_row, fc::hybrid2::predict_raw_block),
+        ("hybrid4", fc::hybrid4::predict_raw_row, fc::hybrid4::predict_raw_block),
+        ("hybrid6", fc::hybrid6::predict_raw_row, fc::hybrid6::predict_raw_block),
+        ("hybrid8", fc::hybrid8::predict_raw_row, fc::hybrid8::predict_raw_block),
+    ] {
+        for (i, r) in x.chunks_exact(nf).enumerate() {
+            o[i] = row(r);
+        }
+        check(name, &o, want);
+        block(x, &mut o);
+        check(name, &o, want);
+    }
     fc::hot::predict_raw_block(x, &mut o);
     check("codegen hot block", &o, want);
     fc::plain::predict_raw_block(x, &mut o);

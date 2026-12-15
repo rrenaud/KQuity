@@ -26,11 +26,15 @@ pub struct Opts {
     pub hot_first: bool,
     /// Mark a child `cold_path()` when it gets less than this share of its parent's rows (0 = never).
     pub cold_below: f64,
+    /// Hybrid: compile only the top `D` levels of each tree as branches; below
+    /// that, hand off to a data-driven (LightGBM-style) walk over a static node
+    /// table, written branch-free except for the loop exit. `None` = compile it all.
+    pub compile_depth: Option<usize>,
 }
 
 impl Default for Opts {
     fn default() -> Self {
-        Opts { hot_first: true, cold_below: 0.2 }
+        Opts { hot_first: true, cold_below: 0.2, compile_depth: None }
     }
 }
 
@@ -51,6 +55,10 @@ fn emit(f: &Forest, t: usize, c: i32, opts: &Opts, depth: usize, out: &mut Strin
         return;
     }
     let i = c as usize;
+    if opts.compile_depth.is_some_and(|d| depth >= d) {
+        writeln!(out, "{ind}walk(&T{t}_NODES, &T{t}_LEAVES, x, {i})").unwrap();
+        return;
+    }
     let feat = tree.split_feature[i];
     let thr = f32_lit(f32_floor(tree.threshold[i]));
     let (l, r) = (tree.left[i], tree.right[i]);
@@ -84,6 +92,40 @@ pub fn generate(f: &Forest, opts: &Opts) -> Result<String> {
     writeln!(s, "pub const NUM_FEATURES: usize = {nf};").unwrap();
     writeln!(s, "pub const NUM_TREES: usize = {nt};").unwrap();
     writeln!(s, "pub const SIGMOID: Option<f64> = {:?};", f.sigmoid).unwrap();
+    if opts.compile_depth.is_some() {
+        // node: (threshold, feature, [child if x <= thr, child if x > thr]); child < 0 is leaf !c
+        writeln!(s, "\n#[derive(Clone, Copy)]\nstruct N {{ thr: f32, feat: u16, child: [i16; 2] }}").unwrap();
+        writeln!(s, "\n#[inline(always)]\nfn walk(nodes: &[N], leaves: &[f64], x: &[f32; {nf}], start: usize) -> f64 {{\n    let mut c = start as i16;\n    while c >= 0 {{\n        let n = unsafe {{ nodes.get_unchecked(c as usize) }};\n        c = n.child[(unsafe {{ *x.get_unchecked(n.feat as usize) }} > n.thr) as usize];\n    }}\n    unsafe {{ *leaves.get_unchecked(!c as usize) }}\n}}").unwrap();
+        let d = opts.compile_depth.unwrap();
+        for (t, tree) in f.trees.iter().enumerate() {
+            if tree.num_internal() > i16::MAX as usize {
+                return Err(Error("tree too large for i16 node refs".into()));
+            }
+            // only nodes at depth >= d are reachable from the table; others are left as dummies
+            let mut deep = vec![false; tree.num_internal()];
+            let mut st = vec![(0i32, 0usize)];
+            while let Some((c, dd)) = st.pop() {
+                if c < 0 { continue; }
+                deep[c as usize] = dd >= d;
+                st.push((tree.left[c as usize], dd + 1));
+                st.push((tree.right[c as usize], dd + 1));
+            }
+            write!(s, "static T{t}_NODES: [N; {}] = [", tree.num_internal()).unwrap();
+            for i in 0..tree.num_internal() {
+                if deep[i] {
+                    write!(s, "N {{ thr: {}, feat: {}, child: [{}, {}] }},", f32_lit(f32_floor(tree.threshold[i])), tree.split_feature[i], tree.left[i], tree.right[i]).unwrap();
+                } else {
+                    write!(s, "N {{ thr: 0.0, feat: 0, child: [-1, -1] }},").unwrap();
+                }
+            }
+            writeln!(s, "];").unwrap();
+            write!(s, "static T{t}_LEAVES: [f64; {}] = [", tree.num_leaves()).unwrap();
+            for v in &tree.leaf_value {
+                write!(s, "{},", f64_lit(*v)).unwrap();
+            }
+            writeln!(s, "];").unwrap();
+        }
+    }
     for t in 0..nt {
         writeln!(s, "\n#[inline(always)]\n#[allow(clippy::excessive_precision, unused_braces)]\nfn tree_{t}(x: &[f32; {nf}]) -> f64 {{").unwrap();
         emit(f, t, if f.trees[t].num_internal() == 0 { -1 } else { 0 }, opts, 0, &mut s);

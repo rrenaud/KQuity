@@ -1,6 +1,6 @@
 # Fast tree inference: compiled and re-laid-out LightGBM trees
 
-[Summary](#summary) · [What was built](#what-was-built) · [Results](#results) · [What the numbers say](#what-the-numbers-say) · [Correctness](#correctness) · [Where it matters here](#where-it-matters-here) · [Next steps](#next-steps) · [Reproduce](#reproduce)
+[Summary](#summary) · [What was built](#what-was-built) · [Results](#results) · [What the numbers say](#what-the-numbers-say) · [Hybrid: compile the top, walk the rest](#hybrid-compile-the-top-walk-the-rest) · [Correctness](#correctness) · [Where it matters here](#where-it-matters-here) · [Next steps](#next-steps) · [Reproduce](#reproduce)
 
 ## Summary
 
@@ -94,6 +94,31 @@ This is the shape of `export`. LightGBM uses its default 4 OpenMP threads; the R
 - **AVX-512 gathers don't pay on this CPU.** Two gathers per level are slower than 8 scalar load chains (2.5x vs 3.5x).
 - **LightGBM's per-call overhead is large for small batches.** It costs ~6 µs fixed per call for a single row, and its OpenMP fan-out over 78-row batches recovers only 3x on 4 cores.
 
+## Hybrid: compile the top, walk the rest
+
+The fully compiled model isn't large: about **250 KB of machine code per entry point**, while the 10 MB binary is mostly LightGBM. It is still bigger than L1i (32–64 KB). The hybrid option (`codegen::Opts::compile_depth = Some(D)`) compiles only the top D levels of each tree as branches. Below that it calls a LightGBM-style walk over a static per-tree node table: `{f32 thr, u16 feat, [i16; 2] children}`, a branch-free select per node plus the loop exit. All variants are bit-identical to LightGBM (checked in `tests/parity.rs`).
+
+The numbers below come from a separate run, so the baselines differ slightly from the tables above (LightGBM 4,155 ns/row here).
+
+| variant | code per entry point | 1 thread, tree-major, ns/row | vs LightGBM | 4 threads | per-game call |
+|---|---:|---:|---:|---:|---:|
+| D=0 (all table-driven) | 12 KB | 2,934 | 1.4x | 1.5x | 0.5x |
+| D=2 | 30 KB | 2,302 | 1.8x | 1.9x | 0.6x |
+| D=4 | 77 KB | 1,696 | 2.5x | 2.6x | 0.8x |
+| D=6 | 155 KB | 1,314 | 3.2x | 3.3x | 1.0x |
+| D=8 | 218 KB | 1,049 | 4.0x | 4.0x | 1.3x |
+| full compile | 246 KB | 766 | 5.4x | 5.6x | 1.8x |
+| lockstep + early exit (no codegen, any `.mdl`) | 0 (39 KB of data) | 1,061 | 3.9x | 3.9x | 1.2x |
+
+The hybrid is **dominated at every depth**: the code-size savings come out of the speed.
+
+- **Code size doesn't fall until D is small.** The trees average a traffic-weighted depth of 9, and most of their 99 nodes sit within the first 6–8 levels. So D=8 still emits 218 KB, and only D ≤ 4 is really small.
+- **The table-driven tail is the slow part.** Its loop exit mispredicts once per tree, the same problem the branchy interpreters have. With D=4, most of each walk happens in the tail, giving 2.5x.
+- **The tail can't easily be made branchless.** The obvious fix would be the lockstep walk, but after the compiled top, each row of a block sits in a different subtree. A tree-major block then no longer walks one shared table in lockstep.
+- **Lockstep already does what the hybrid aims for.** It is 3.9x with no generated code at all, it loads any model at runtime, and its 39 KB of nodes fit in L1d.
+
+Recommendation: **compile the whole tree when the model is fixed** (250 KB of code is fine), and **use the lockstep engine when it isn't**. Partial compilation doesn't earn its complexity for this model. It would only start to pay for a forest so big that full compilation blows up build time or binary size (thousands of trees), where D≈6 with a lockstep tail would be the thing to try.
+
 ## Correctness
 
 `cargo test --release -p forest-compiled` (`tests/parity.rs`) compares every engine, all three node orders, and both generated variants against the LightGBM C API, raw scores bit for bit, on two inputs:
@@ -119,7 +144,7 @@ Nothing in `kq` uses these engines yet. The existing commands still go through t
 ## Next steps
 
 - **Wire it in.** Add `kq predict/eval/export --engine {lightgbm,lockstep,compiled}`. Lockstep works for any `.mdl`. The compiled engine applies only when `forest_compiled::matches`, otherwise it falls back.
-- **Hybrid codegen.** Emit branches for well-predicted splits (skewed counts) and branchless selects or small lockstep kernels for near-50/50 splits. That should help the shuffled case most, where compiled code drops to 1.56 µs/row and lockstep is already at 1.8 µs/row.
+- **Selective branchless codegen.** Emit branches for well-predicted splits (skewed counts) and branchless selects or small lockstep kernels for near-50/50 splits. That should help the shuffled case most, where compiled code drops to 1.56 µs/row and lockstep is already at 1.8 µs/row.
 - **Oblivious (CatBoost-style) trees.** Every row in a level tests the same (feature, threshold), so lockstep is exact with no wasted steps. The leaf index is the d comparison bits, and the walk vectorizes without node gathers. Given how well even the wasteful lockstep does here, inference could be very fast, but accuracy against the 100×100 LightGBM model needs a retraining experiment on the real QF/LI data, which isn't in this checkout.
 - **Wasm package.** Package `forest` with `wasm-bindgen` for the viewers. Raw scores stay exact in wasm (IEEE f64 adds). The sigmoid's `exp` comes from a different math library, so probabilities may differ in the last bit.
 

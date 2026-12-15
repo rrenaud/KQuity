@@ -24,6 +24,9 @@ struct Args {
     /// timing repetitions (best is reported)
     #[arg(long, default_value_t = 3)]
     reps: usize,
+    /// only LightGBM, codegen, hybrid and the best lockstep engine
+    #[arg(long)]
+    only_codegen: bool,
     /// also time the slow reference interpreter
     #[arg(long)]
     reference: bool,
@@ -81,7 +84,7 @@ fn main() -> Result<()> {
     );
 
     let reference = Reference { f: &f };
-    let mut engines: Vec<(&str, Engine)> = vec![
+    let mut engines: Vec<(&'static str, Engine)> = vec![
         ("lightgbm C API (1 thread)", Box::new(|x: &[f32], o: &mut [f64]| o.copy_from_slice(&lgb.predict_with(x, nf, true, "num_threads=1").unwrap()))),
         ("wide f32 nodes, native order", Box::new(|x: &[f32], o: &mut [f64]| wn.predict_raw(x, o))),
         ("wide f32 nodes, hot-DFS order", Box::new(|x: &[f32], o: &mut [f64]| wh.predict_raw(x, o))),
@@ -106,6 +109,22 @@ fn main() -> Result<()> {
         ("codegen plain, tree-major B=128", Box::new(|x: &[f32], o: &mut [f64]| fc::plain::predict_raw_block(x, o))),
         ("codegen hot+cold, tree-major B=128", Box::new(|x: &[f32], o: &mut [f64]| fc::hot::predict_raw_block(x, o))),
     ];
+    macro_rules! hybrid {
+        ($m:ident, $d:expr) => {
+            engines.push((concat!("hybrid D=", $d, ", row-major"), Box::new(|x: &[f32], o: &mut [f64]| {
+                for (r, o) in x.chunks_exact(nf).zip(o.iter_mut()) { *o = fc::$m::predict_raw_row(r) }
+            })));
+            engines.push((concat!("hybrid D=", $d, ", tree-major B=128"), Box::new(|x: &[f32], o: &mut [f64]| fc::$m::predict_raw_block(x, o))));
+        };
+    }
+    hybrid!(hybrid0, 0);
+    hybrid!(hybrid2, 2);
+    hybrid!(hybrid4, 4);
+    hybrid!(hybrid6, 6);
+    hybrid!(hybrid8, 8);
+    if a.only_codegen {
+        engines.retain(|(n, _)| n.contains("1 thread") || n.contains("codegen") || n.contains("hybrid") || n.contains("lockstep+early"));
+    }
     if a.reference {
         engines.insert(1, ("reference interpreter (LightGBM logic)", Box::new(|x: &[f32], o: &mut [f64]| {
             for (r, o) in x.chunks_exact(nf).zip(o.iter_mut()) { *o = reference.predict_raw_row(r) }
@@ -163,7 +182,7 @@ fn main() -> Result<()> {
         m.features.par_chunks(4096 * nf).zip(got.par_chunks_mut(4096)).for_each(|(x, o)| e(x, o));
     };
     for (name, e) in engines.iter().skip(1) {
-        if !(name.contains("tree-major") || name.contains("hot-DFS, row-major") || name.contains("B=64 K=8") || name.contains("AVX-512")) {
+        if !(name.contains("tree-major") || name.contains("hot-DFS, row-major") || name.contains("B=64 K=8") || name.contains("AVX-512") || name.contains("early")) {
             continue;
         }
         let t = best(a.reps, || par(e.as_ref(), &mut got)) * 1e9 / n as f64;
