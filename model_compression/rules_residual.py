@@ -258,6 +258,7 @@ class Student:
         self.res_vals = (np.concatenate([t.leaf_value for t in res_trees])
                          if res_trees else np.zeros(0))
         self.res_leaves = res_leaves  # name -> (n, T) local leaf ids
+        self.offset_train: npt.NDArray[np.float64] | None = None  # fixed additive part (EBM)
 
     def sums(self, name: str, rule_vals, res_vals) -> npt.NDArray[np.float64]:
         out = self.S.rule_logit(name, rule_vals)
@@ -334,13 +335,248 @@ class Student:
             A[:, K] = 1.0
             Aw = A * w[lo:lo + n, None]
             G += Aw.T @ A
-            rhs += Aw.T @ s['z'][lo:lo + n]
+            tgt = s['z'][lo:lo + n]
+            if self.offset_train is not None:
+                tgt = tgt - self.offset_train[lo:lo + n]
+            rhs += Aw.T @ tgt
         if fixed_zero:
             G = G[1:, 1:]; rhs = rhs[1:]
         sol, *_ = np.linalg.lstsq(G, rhs, rcond=None)
         cb = np.concatenate([[0.0], sol[:-1]]) if fixed_zero else sol[:-1]
         return cb, float(sol[-1])
 
+
+# ---------------------------------------------------------------- Ren et al. 2015 global refinement + pruning
+
+def ren_path(S: Sets, G, b, sw, swz, checkpoints: list[int], frac: float = 0.1):
+    """Ren, Cao, Wei, Sun (CVPR 2015) global refinement with sibling-merge pruning.
+
+    Loop: jointly refit all current leaf values (+ intercept) by p(1-p)-weighted
+    LS on the teacher logit (the same Gram matrix as the rule selection) ->
+    merge the `frac` of current leaves that are cheapest to merge into their
+    sibling (both children of one parent are leaves; the parent becomes a
+    leaf; cost = g_a g_b / (g_a + g_b) (v_a - v_b)^2, the weighted-LS loss
+    increase with the other leaves held fixed) -> refit -> repeat. Yields
+    (m, intercept, per-original-leaf value) at each checkpoint leaf count m.
+    Merged leaves share one value, so hash-consing in forest_codec removes
+    the merged split exactly.
+    """
+    import scipy.sparse as sp
+    L = len(S.leaf_values)
+    # leaves (global ids) under every internal node, per tree
+    under: list[dict[int, list[int]]] = []
+    for t, tr in enumerate(S.trees):
+        d: dict[int, list[int]] = {}
+
+        def rec(c: int) -> list[int]:
+            if c < 0:
+                return [int(S.offset[t] + ~c)]
+            out = rec(int(tr.left[c])) + rec(int(tr.right[c]))
+            d[c] = out
+            return out
+        rec(0)
+        under.append(d)
+    # current leaves: per tree, node ids (c >= 0 internal-turned-leaf, c < 0 original leaf)
+    cur = [{~l for l in range(len(tr.leaf_value))} for tr in S.trees]
+    gdiag = np.diag(G).copy()
+
+    def members(t, c):
+        return [int(S.offset[t] + ~c)] if c < 0 else under[t][c]
+
+    cps = sorted(checkpoints, reverse=True)
+    vals_orig = S.leaf_values.copy()  # LS optimum of the unpruned forest (SSE 0)
+    b0 = 0.0
+    m = L
+    t0 = time.time()
+    while cps:
+        # current leaf list + labels
+        leaves = [(t, c) for t in range(len(S.trees)) for c in sorted(cur[t])]
+        lab = np.empty(L, np.int64)
+        for i, (t, c) in enumerate(leaves):
+            lab[members(t, c)] = i
+        m = len(leaves)
+        if m < L:
+            P = sp.csr_matrix((np.ones(L), (np.arange(L), lab)), shape=(L, m))
+            A = np.asarray(P.T @ G)  # (m, L)
+            Gc = np.asarray(P.T @ A.T).T.copy()  # (m, m) = P^T G P
+            del A
+            bc = P.T @ b
+            gc = np.diag(Gc).copy()
+            M = np.empty((m + 1, m + 1))
+            M[0, 0] = sw; M[0, 1:] = M[1:, 0] = gc; M[1:, 1:] = Gc
+            del Gc
+            r = np.concatenate([[swz], bc])
+            M[np.diag_indices(m + 1)] += 1e-9 * np.trace(M) / (m + 1)
+            sol = sla.solve(M, r, assume_a='pos', overwrite_a=True)
+            del M
+            b0, v = float(sol[0]), sol[1:]
+            vals_orig = v[lab]
+        else:
+            v = vals_orig.copy()
+            gc = gdiag
+        if m <= cps[0]:
+            while cps and m <= cps[0]:
+                cps.pop(0)
+            print(f'  Ren: {m} leaves ({time.time() - t0:.0f}s)')
+            yield m, b0, vals_orig.copy()
+            if not cps:
+                return
+        # merge candidates: parents whose two children are both current leaves
+        idx = {lc: i for i, lc in enumerate(leaves)}
+        cand = []
+        for t, tr in enumerate(S.trees):
+            for c in under[t]:
+                l, rr = int(tr.left[c]), int(tr.right[c])
+                if l in cur[t] and rr in cur[t]:
+                    ia, ib = idx[(t, l)], idx[(t, rr)]
+                    ga, gb = gc[ia], gc[ib]
+                    cost = 0.0 if ga + gb <= 0 else ga * gb / (ga + gb) * (v[ia] - v[ib]) ** 2
+                    cand.append((cost, t, c, l, rr))
+        k = max(1, int(round(frac * m)))
+        k = min(k, m - cps[0], len(cand))
+        cand.sort(key=lambda x: x[0])
+        for _, t, c, l, rr in cand[:k]:
+            cur[t].discard(l); cur[t].discard(rr); cur[t].add(c)
+
+# ---------------------------------------------------------------- GA2M / EBM init (Lou et al. 2013)
+
+EBM_PATH = os.path.join(os.path.dirname(HERE), 'model_experiments/ebm/ebm_qf_12m.ebm.pkl')
+
+
+def encode_ebm(path: str = EBM_PATH) -> tuple[bytes, dict]:
+    """Explicit table encoder for a fitted EBM (GA2M).
+
+    Raw layout (then raw LZMA2, preset 9e, same filter as forest_codec):
+      u16 n_cut_arrays; per array: u8 feature, u16 n_cuts, n_cuts x f32 cuts
+      u16 n_terms; per term: u8 arity, per feature: u16 cut-array id
+      then per term its score table as f32, C order, over the regular bins
+      only (len(cuts)+1 per feature). interpret's extra 'missing' (index 0)
+      and 'unknown' (last) bins are dropped: the 52 materialized features
+      never contain NaN or unseen categories. The intercept is not stored
+      because the symmetrized EBM, (f(x) - f(swap(x)))/2, cancels it; swap
+      is the fixed 52-feature team-swap permutation, part of the decoder.
+    Cuts are float32 rounded UP from float64, so for float32 inputs
+    searchsorted(cuts32, x, 'right') equals the float64 binning.
+    """
+    import lzma
+    import pickle
+    import struct
+    e = pickle.load(open(path, 'rb'))
+    arrays: dict[tuple[int, int], int] = {}
+    cut_list = []
+    terms = []
+    for t, feats in enumerate(e.term_features_):
+        ids = []
+        for i in feats:
+            levels = e.bins_[i]
+            lvl = min(len(feats) - 1, len(levels) - 1)
+            key = (int(i), lvl)
+            if key not in arrays:
+                c64 = np.asarray(levels[lvl], dtype=np.float64)
+                c32 = c64.astype(np.float32)
+                up = c32.astype(np.float64) < c64
+                c32[up] = np.nextafter(c32[up], np.float32(np.inf))
+                arrays[key] = len(cut_list)
+                cut_list.append((int(i), c32))
+            ids.append(arrays[key])
+        sc = np.asarray(e.term_scores_[t], dtype=np.float64)
+        sl = tuple(slice(1, len(cut_list[a][1]) + 2) for a in ids)
+        terms.append((ids, sc[sl].astype(np.float32)))
+    raw = bytearray(struct.pack('<H', len(cut_list)))
+    for f, c in cut_list:
+        raw += struct.pack('<BH', f, len(c)) + c.tobytes()
+    raw += struct.pack('<H', len(terms))
+    for ids, _ in terms:
+        raw += struct.pack('<B', len(ids)) + b''.join(struct.pack('<H', a) for a in ids)
+    for _, tab in terms:
+        raw += np.ascontiguousarray(tab).tobytes()
+    comp = lzma.compress(bytes(raw), format=lzma.FORMAT_RAW, filters=fc._LZMA_FILTERS)
+    st = dict(ebm_raw_bytes=len(raw), ebm_lzma_bytes=len(comp), ebm_n_terms=len(terms),
+              ebm_n_cut_arrays=len(cut_list), ebm_n_cuts=int(sum(len(c) for _, c in cut_list)),
+              ebm_n_scores=int(sum(t.size for _, t in terms)))
+    return comp, st
+
+
+def decode_ebm(comp: bytes):
+    import lzma
+    import struct
+    raw = lzma.decompress(comp, format=lzma.FORMAT_RAW, filters=fc._LZMA_FILTERS)
+    pos = 0
+    (na,) = struct.unpack_from('<H', raw, pos); pos += 2
+    cuts = []
+    for _ in range(na):
+        f, n = struct.unpack_from('<BH', raw, pos); pos += 3
+        cuts.append((f, np.frombuffer(raw, np.float32, n, pos))); pos += 4 * n
+    (nt,) = struct.unpack_from('<H', raw, pos); pos += 2
+    ids = []
+    for _ in range(nt):
+        (k,) = struct.unpack_from('<B', raw, pos); pos += 1
+        ids.append(list(struct.unpack_from('<' + 'H' * k, raw, pos))); pos += 2 * k
+    terms = []
+    for a in ids:
+        shape = tuple(len(cuts[i][1]) + 1 for i in a)
+        n = int(np.prod(shape))
+        terms.append((a, np.frombuffer(raw, np.float32, n, pos).reshape(shape))); pos += 4 * n
+    assert pos == len(raw)
+
+    def logit(X: npt.NDArray[np.float32]) -> npt.NDArray[np.float64]:
+        from symmetry import SWAP_PERM, SWAP_SIGN
+        Xs = (X[:, SWAP_PERM] * SWAP_SIGN).astype(np.float32)
+        out = np.zeros(len(X))
+        for XX, sgn in ((X.astype(np.float32), 0.5), (Xs, -0.5)):
+            bins = {}
+            for a, tab in terms:
+                idx = []
+                for i in a:
+                    if i not in bins:
+                        f, c = cuts[i]
+                        bins[i] = np.searchsorted(c, XX[:, f], side='right')
+                    idx.append(bins[i])
+                out += sgn * tab[tuple(idx)].astype(np.float64)
+        return out
+    return logit
+
+
+def evaluate_plus(view: View, forest: fc.Forest, extra_blob_stats: dict, offset: dict, lv,
+                  label: str, step: str, params: dict, verify_rows: int = 20000) -> dict:
+    """harness.evaluate for student = (decoded EBM offset) + forest.
+
+    The forest bytes are decoded and checked against the scored forest part
+    exactly as harness.evaluate does; the offset comes from the decoded EBM
+    tables, so it is the decoded model by construction. Sizes are the sum.
+    """
+    blob, st = fc.encode(forest, use_refs=True)
+    flat = fc.decode(blob)
+    res = dict(label=label, step=step, **params, **st)
+    res['forest_lzma_bytes'] = st['lzma_bytes']
+    res['lzma_bytes'] = st['lzma_bytes'] + extra_blob_stats['ebm_lzma_bytes']
+    res['ac_est_bytes'] = st['ac_est_bytes'] + extra_blob_stats['ebm_lzma_bytes']
+    res.update(extra_blob_stats)
+    for name in ('eval', 'tour', 'fit'):
+        s = view.sets[name]
+        key = 'train' if name == 'fit' else name
+        zf = lv(key) + forest.intercept
+        if name != 'fit':
+            idx = np.linspace(0, len(zf) - 1, min(verify_rows, len(zf))).astype(np.int64)
+            err = float(np.abs(flat.predict_raw(s['X'][idx]) - zf[idx]).max())
+            assert err < 1e-6, (label, name, err)
+        zs = zf + offset[key]
+        p, q = H.sigmoid(s['z']), H.sigmoid(zs)
+        kl = H.bernoulli_kl(p, q)
+        dz = np.abs(zs - s['z'])
+        res[f'{name}_kl_mean'] = float(kl.mean())
+        res[f'{name}_kl_p99'] = float(np.quantile(kl, 0.99))
+        res[f'{name}_dlogit_max'] = float(dz.max())
+        res[f'{name}_dp_p99'] = float(np.quantile(np.abs(p - q), 0.99))
+        if name == 'tour':
+            y = s['y'].astype(np.float64)
+            qq = np.clip(q, 1e-12, 1 - 1e-12)
+            res['tour_logloss'] = float(-np.mean(y * np.log(qq) + (1 - y) * np.log(1 - qq)))
+            res['tour_brier'] = float(np.mean((q - y) ** 2))
+            res['tour_auc'] = float(roc_auc_score(y, q))
+    print(f'  {label:<34} {res["lzma_bytes"]:>8,} B (forest {st["lzma_bytes"]:,})  KL(eval)={res["eval_kl_mean"]:.2e}'
+          f'  KL(tour)={res["tour_kl_mean"]:.2e}  logloss(tour)={res["tour_logloss"]:.5f}')
+    return res
 
 # ---------------------------------------------------------------- report
 
@@ -391,6 +627,23 @@ def _size_at(front: list[dict], kl: float) -> float:
     return float('nan')
 
 
+def merge(main_path: str, extra_paths: list[str]) -> None:
+    """Fold results from separate (parallel) runs into one results file."""
+    with open(main_path) as fh:
+        d = json.load(fh)
+    have = {r['label'] for r in d['results']}
+    for p in extra_paths:
+        with open(p) as fh:
+            e = json.load(fh)
+        new = [r for r in e['results'] if r['label'] not in have]
+        d['results'] += new
+        have |= {r['label'] for r in new}
+        d['args'].setdefault('extra_runs', []).append(e['args'])
+        print(f'{p}: +{len(new)} results')
+    with open(main_path, 'w') as fh:
+        json.dump(d, fh, indent=1)
+
+
 def report() -> None:
     import matplotlib
     matplotlib.use('Agg')
@@ -409,6 +662,9 @@ def report() -> None:
          lambda r: r['step'] == '5a-rules' and r['ranking'] == 'omp', '#257de0', '-'),
         ('5a OMP rules + residual GBDT', mine, lambda r: r['step'] == '5a-rules+resid', '#f47230', '-'),
         ('5a plain distillation GBDT (no rules)', mine, lambda r: r['step'] == '5a-distill', '#00b894', '-'),
+        ('5a-ren: Ren et al. refit + sibling-merge pruning', mine, lambda r: r['step'] == '5a-ren', '#d6336c', '-'),
+        ('5a-ren + residual GBDT', mine, lambda r: r['step'] == '5a-ren+resid', '#7a1f3d', '-.'),
+        ('5a EBM (GA2M) + residual GBDT', mine, lambda r: r['step'] == '5a-ebm+resid', '#c9a400', '-'),
     ]
     fig, ax = plt.subplots(figsize=(9, 5.6), dpi=150)
     fronts = {}
@@ -423,7 +679,7 @@ def report() -> None:
         ax.plot(s, k, ls, marker='o', color=color, lw=2, ms=4, label=name)
         ax.fill_between(s, np.maximum(k - sd, k * 0.05), k + sd, color=color, alpha=0.18, lw=0)
     ax.set_xscale('log'); ax.set_yscale('log')
-    ticks = [0.3, 0.5, 1, 2, 3, 5, 10, 15, 20, 30]
+    ticks = [0.3, 0.5, 1, 2, 3, 5, 10, 15, 20, 30, 50]
     ax.set_xticks(ticks); ax.set_xticklabels([str(t) for t in ticks]); ax.minorticks_off()
     ax.set_yticks([10.0 ** p for p in range(-7, 0)])
     ax.set_xlabel('Encoded model size (KB, LZMA, decoded and checked)')
@@ -446,7 +702,7 @@ def report() -> None:
                   f"{r['tkl']:.2e} | {100 * r['dp']:.2f} pp | {r['dz']:.2f} | {r['dll']:+.5f} ± {r['dll_sd']:.5f} |")
     print('\n### Size needed to reach a given mean eval KL (bytes, log-log interpolated on each front)\n')
     targets = [1e-2, 3e-3, 1e-3, 6e-4, 3e-4, 1.5e-4, 1e-4, 5e-5]
-    print('| method | ' + ' | '.join(f'KL {t:.0e}' for t in targets) + ' |')
+    print('| method | ' + ' | '.join(f'KL {t:.2g}' for t in targets) + ' |')
     print('|---|' + '---|' * len(targets))
     for name, (front, _) in fronts.items():
         print(f'| {name} | ' + ' | '.join(
@@ -473,11 +729,19 @@ def main() -> None:
     ap.add_argument('--resid-rankings', default='omp')
     ap.add_argument('--rankings', default='traffic,traffic_v2,omp')
     ap.add_argument('--no-distill', action='store_true')
+    ap.add_argument('--ren-cps', default='', help='Ren et al. pruning checkpoints (leaf counts)')
+    ap.add_argument('--ren-resid-cps', default='', help='Ren checkpoints that also get the residual grid')
+    ap.add_argument('--ebm', action='store_true', help='run the EBM (GA2M) + residual variant')
+    ap.add_argument('--ebm-leaves', default='15,31')
+    ap.add_argument('--ebm-trees', default='10,20,40,80')
+    ap.add_argument('--resid-codebooks', default=None, help='codebooks for residual variants (default --codebooks)')
     ap.add_argument('--append', action='store_true', help='add to the results already in --out')
     args = ap.parse_args()
     sys.stdout.reconfigure(line_buffering=True)
     out = args.out or os.path.join(HERE, f'results_rules_seed{args.seed}.json')
-    ns = [int(x) for x in args.ns.split(',')]
+    ns = [int(x) for x in args.ns.split(',') if x]
+    ren_cps = [int(x) for x in args.ren_cps.split(',') if x]
+    ren_resid = [int(x) for x in args.ren_resid_cps.split(',') if x]
     resid_ns = [int(x) for x in args.resid_ns.split(',') if x]
     tgrid = [int(x) for x in args.trees.split(',')]
     lgrid = [int(x) for x in args.leaves.split(',')]
@@ -508,7 +772,7 @@ def main() -> None:
     else:
         meta_args = vars(args)
 
-    def score(student: Student, label: str, step: str, **params) -> None:
+    def score(student: Student, label: str, step: str, Ks=Ks, **params) -> None:
         f, lv = student.f32()
         r = H.evaluate(view, f, f'{label} f32', step, dict(params, leaves_mode='f32', _leaf_vals=lv))
         results.append(r)
@@ -524,11 +788,16 @@ def main() -> None:
     G, b, sw, swz = leaf_gram(S)
     print(f'Leaf Gram matrix: {time.time() - t0:.0f}s')
     traffic = np.diag(G).copy()
-    rankings = {
-        'traffic': np.argsort(-traffic, kind='stable'),
-        'traffic_v2': np.argsort(-traffic * S.leaf_values ** 2, kind='stable'),
-        'omp': omp_order(G, b, sw, swz, max(ns), ns),
-    }
+    want = set(x for x in args.rankings.split(',') if x)
+    if resid_ns:
+        want |= set(args.resid_rankings.split(','))
+    rankings = {}
+    if ns and 'traffic' in want:
+        rankings['traffic'] = np.argsort(-traffic, kind='stable')
+    if ns and 'traffic_v2' in want:
+        rankings['traffic_v2'] = np.argsort(-traffic * S.leaf_values ** 2, kind='stable')
+    if ns and 'omp' in want:
+        rankings['omp'] = omp_order(G, b, sw, swz, max(ns), ns)
     zw = S.sets['train']['w'] @ S.sets['train']['z'] ** 2
 
     def fit_rules(rk: str, N: int):
@@ -542,7 +811,7 @@ def main() -> None:
 
     rule_fits: dict[tuple[str, int], tuple] = {}
     print('Rules only (linear comb):')
-    for rk in args.rankings.split(','):
+    for rk in [x for x in args.rankings.split(',') if x]:
         for N in ns:
             b0, beta, sse = fit_rules(rk, N)
             rule_fits[(rk, N)] = (b0, beta)
@@ -550,6 +819,14 @@ def main() -> None:
             st = Student(S, beta, b0, [], {})
             score(st, f'5a rules {rk} N={N}', '5a-rules', ranking=rk, n_rules=N,
                   n_rule_trees=len(st.rule_trees))
+    if ren_cps:
+        print('Ren et al. 2015 global refinement + sibling-merge pruning:')
+        for m, b0, vals in ren_path(S, G, b, sw, swz, sorted(set(ren_cps) | set(ren_resid))):
+            rule_fits[('ren', m)] = (b0, vals)
+            if m in ren_cps:
+                st = Student(S, vals, b0, [], {})
+                score(st, f'5a ren m={m}', '5a-ren', ranking='ren', n_rules=m,
+                      n_rule_trees=len(st.rule_trees))
     del G
     print(f'  rules done ({time.time() - T0:.0f}s)')
 
@@ -557,6 +834,8 @@ def main() -> None:
     ds = dataset(S)
     inits = ([] if args.no_distill else [('distill', 0, None)]) + [(rk, N, rule_fits[(rk, N)])
                                       for rk in args.resid_rankings.split(',') for N in resid_ns]
+    inits += [('ren', m, rule_fits[('ren', m)]) for m in ren_resid]
+    rKs = Ks if args.resid_codebooks is None else [int(x) for x in args.resid_codebooks.split(',') if x]
     for rk, N, fit in inits:
         if fit is None:  # distillation: constant init = weighted-LS intercept
             b0, beta = swz / sw, np.zeros(len(S.leaf_values))
@@ -582,19 +861,63 @@ def main() -> None:
                 trees = booster_trees(bst, T)
                 st = Student(S, beta, b0_32, trees, {k: v[:, :T] for k, v in lc.items()})
                 if fit is None:
-                    score(st, f'5a distill L={L} T={T}', '5a-distill', ranking='none', n_rules=0,
+                    score(st, f'5a distill L={L} T={T}', '5a-distill', Ks=rKs, ranking='none', n_rules=0,
                           res_leaves=L, res_trees=T, lr=lr, val_kl=vkl, n_rule_trees=0)
+                elif rk == 'ren':
+                    score(st, f'5a ren m={N} +resid L={L} T={T}', '5a-ren+resid', Ks=rKs, ranking=rk,
+                          n_rules=N, res_leaves=L, res_trees=T, lr=lr, val_kl=vkl,
+                          n_rule_trees=len(st.rule_trees))
                 else:
-                    score(st, f'5a rules {rk} N={N} +resid L={L} T={T}', '5a-rules+resid', ranking=rk,
+                    score(st, f'5a rules {rk} N={N} +resid L={L} T={T}', '5a-rules+resid', Ks=rKs, ranking=rk,
                           n_rules=N, res_leaves=L, res_trees=T, lr=lr, val_kl=vkl,
                           n_rule_trees=len(st.rule_trees))
             del leaf_cache
         print(f'  done {rk} N={N} ({time.time() - T0:.0f}s)')
+    if args.ebm:
+        blob, est = encode_ebm()
+        ebm_logit = decode_ebm(blob)
+        off = {name: ebm_logit(S.sets[name]['X']) for name in ('train', 'val', 'eval', 'tour')}
+        print(f'EBM tables: {est}')
+
+        def score_plus(st: Student, label: str, Kl, **params) -> None:
+            st.offset_train = off['train']
+            zero = np.zeros(len(S.leaf_values))
+            f, lv = st.f32()
+            results.append(evaluate_plus(view, f, est, off, lv, f'{label} f32', '5a-ebm+resid',
+                                         dict(params, leaves_mode='f32')))
+            for K in Kl:
+                f, lv, _ = st.codebook(K, args.seed)
+                results.append(evaluate_plus(view, f, est, off, lv, f'{label} K={K}', '5a-ebm+resid',
+                                             dict(params, leaves_mode='code', K=K)))
+            del zero
+            with open(out, 'w') as fh:
+                json.dump(dict(args=meta_args, teacher=teacher_ref, results=results), fh, indent=1)
+
+        zero = np.zeros(len(S.leaf_values))
+        score_plus(Student(S, zero, 0.0, [], {}), '5a ebm only', [], ranking='ebm', n_rules=0,
+                   res_leaves=0, res_trees=0)
+        Ts = [int(x) for x in args.ebm_trees.split(',')]
+        for L in [int(x) for x in args.ebm_leaves.split(',')]:
+            best = train_residual(S, ds, off['train'], off['val'], L, lrs, Ts, args.seed)
+            print(f'  [ebm] L={L}: ' + ', '.join(f'T={T}: lr={best[T][1]} valKL={best[T][2]:.2e}' for T in Ts))
+            cache: dict[int, dict] = {}
+            for T in Ts:
+                bst, lr, vkl = best[T]
+                if id(bst) not in cache:
+                    cache[id(bst)] = {name: bst.predict(S.sets[name]['X'], pred_leaf=True).astype(np.int16)
+                                      for name in ('train', 'eval', 'tour')}
+                st = Student(S, zero, 0.0, booster_trees(bst, T), {k: v[:, :T] for k, v in cache[id(bst)].items()})
+                score_plus(st, f'5a ebm +resid L={L} T={T}', rKs, ranking='ebm', n_rules=0,
+                           res_leaves=L, res_trees=T, lr=lr, val_kl=vkl)
+            del cache
     print(f'Wrote {out} ({time.time() - T0:.0f}s total)')
 
 
 if __name__ == '__main__':
     if '--report' in sys.argv:
         report()
+    elif '--merge' in sys.argv:  # --merge MAIN.json EXTRA.json ...
+        i = sys.argv.index('--merge')
+        merge(sys.argv[i + 1], sys.argv[i + 2:])
     else:
         main()

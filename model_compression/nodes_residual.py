@@ -55,6 +55,55 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_CACHE = '/tmp/claude-0/s/487055421255/scratchpad/cache'
 
 
+# ---------------------------------------------------------------- teacher (memory-lean)
+
+class LeanTeacher:
+    """Same attributes as harness.Teacher, but leaf ids are int16 and computed in chunks
+    (harness.Teacher peaks at ~2.5 GB per set; this machine's memory is shared)."""
+
+    def __init__(self, data: dict, chunk: int = 100_000) -> None:
+        self.bst = lgb.Booster(model_file=H.MODEL)
+        self.trees = fc.parse_lgb_model(H.MODEL)
+        self.n_trees = len(self.trees)
+        self.n_leaves = np.array([len(t.leaf_value) for t in self.trees])
+        self.offset = np.concatenate([[0], np.cumsum(self.n_leaves)[:-1]])
+        self.leaf_values = np.concatenate([t.leaf_value for t in self.trees])
+        assert self.leaf_values.size < 32767
+        self.sets = {}
+        for name in ('fit', 'eval', 'tour'):
+            X = data[f'{name}_X']
+            z = self.bst.predict(X, raw_score=True, num_threads=2)
+            leaves = np.empty((len(X), self.n_trees), np.int16)
+            for lo in range(0, len(X), chunk):
+                lf = self.bst.predict(X[lo:lo + chunk], pred_leaf=True, num_threads=2).astype(np.int64)
+                leaves[lo:lo + chunk] = lf + self.offset
+            self.sets[name] = dict(X=X, y=data[f'{name}_y'], z=z, leaves=leaves)
+            zz = gather_sum(self.leaf_values, [leaves])
+            assert np.allclose(zz, z, atol=1e-9)
+
+
+def gather_sum(vals: npt.NDArray[np.float64], idx_list: list, chunk: int = 100_000) -> npt.NDArray[np.float64]:
+    """sum_j vals[idx[i, j]] over the column blocks in idx_list, in row chunks."""
+    n = len(idx_list[0])
+    out = np.zeros(n)
+    for lo in range(0, n, chunk):
+        for idx in idx_list:
+            if idx.shape[1]:
+                out[lo:lo + chunk] += vals[idx[lo:lo + chunk]].sum(1)
+    return out
+
+
+def traffic_weight(idx_list: list, w: npt.NDArray[np.float64], n_vals: int,
+                   chunk: int = 100_000) -> npt.NDArray[np.float64]:
+    tot = np.zeros(n_vals)
+    for idx in idx_list:
+        for lo in range(0, len(w), chunk):
+            b = idx[lo:lo + chunk]
+            tot += np.bincount(b.ravel().astype(np.int64), weights=np.repeat(w[lo:lo + chunk], b.shape[1]),
+                               minlength=n_vals)
+    return tot
+
+
 # ---------------------------------------------------------------- node structure
 
 class NodeTree:
@@ -178,36 +227,37 @@ class NodeTree:
 # ---------------------------------------------------------------- quadratic
 
 def build_gram(leaves: npt.NDArray, z: npt.NDArray[np.float64], n_leaf: int,
-               chunk: int = 125_000) -> tuple[npt.NDArray[np.float64], npt.NDArray[np.float64], float]:
-    """G = A^T W A / n, h = A^T W z / n, c = z^T W z / (2n); A = [leaf indicators, 1]."""
+               chunk: int = 50_000) -> tuple[npt.NDArray[np.float32], npt.NDArray[np.float64], float]:
+    """G = A^T W A / n (float32), h = A^T W z / n, c = z^T W z / (2n); A = [leaf indicators, 1]."""
     n, T = leaves.shape
     p = H.sigmoid(z); w = p * (1 - p)
     D = n_leaf + 1
-    G = np.zeros((D, D)); h = np.zeros(D)
+    G = np.zeros((D, D), np.float32); h = np.zeros(D)
     for lo in range(0, n, chunk):
         hi = min(n, lo + chunk); m = hi - lo
-        cols = np.concatenate([leaves[lo:hi], np.full((m, 1), n_leaf)], 1).ravel()
+        cols = np.concatenate([leaves[lo:hi].astype(np.int32), np.full((m, 1), n_leaf, np.int32)], 1).ravel()
         A = sp.csr_matrix((np.repeat(np.sqrt(w[lo:hi]), T + 1), cols,
                            np.arange(m + 1) * (T + 1)), shape=(m, D))
-        G += (A.T @ A).toarray()
+        C = (A.T @ A).tocoo()
+        C.sum_duplicates()
+        G[C.row, C.col] += (C.data / n).astype(np.float32)
         h += A.T @ (np.sqrt(w[lo:hi]) * z[lo:hi])
-        del A
-    return G / n, h / n, float(np.sum(w * z * z) / (2 * n))
+        del A, C
+    return G, h / n, float(np.sum(w * z * z) / (2 * n))
 
 
 class Quad:
     """f(delta, b0) = 0.5 X^T G X - h^T X + c with X = [P delta; b0]."""
 
     def __init__(self, nt: NodeTree, G, h, c) -> None:
-        self.nt, self.G, self.h, self.c = nt, G, h, c
-        self.G32 = G.astype(np.float32)  # iterations only (memory-bound matvec)
+        self.nt, self.G, self.h, self.c = nt, G, h, c  # G is float32 (memory-bound matvec)
 
     def X(self, d, b):
         return np.r_[self.nt.P @ d, b]
 
     def f_grad(self, d, b):
         X = self.X(d, b)
-        GX = (self.G32 @ X.astype(np.float32)).astype(np.float64)
+        GX = (self.G @ X.astype(np.float32)).astype(np.float64)
         r = GX - self.h
         f = 0.5 * X @ GX - self.h @ X + self.c
         gd = self.nt.PT @ r[:-1]
@@ -220,7 +270,7 @@ class Quad:
         lam = 1.0
         for _ in range(iters):
             nrm = np.sqrt(d @ d + b * b); d /= nrm; b /= nrm
-            X = self.X(d, b); r = self.G @ X
+            X = self.X(d, b); r = (self.G @ X.astype(np.float32)).astype(np.float64)
             gd = self.nt.PT @ r[:-1]; gd[self.nt.is_root] = 0.0
             lam = float(np.sqrt(gd @ gd + r[-1] ** 2))
             d, b = gd, r[-1]
@@ -285,28 +335,81 @@ def teacher_deltas(nt: NodeTree, leaf_values, leaf_w) -> tuple[npt.NDArray[np.fl
     return d, float(mean[nt.is_root].sum())
 
 
-def relaxed_refit(q: Quad, d: npt.NDArray[np.float64], b: float,
-                  ridge: float = 1e-7) -> tuple[npt.NDArray[np.float64], float, int]:
-    """Exact LS on the pruned leaves; tiny ridge pulls rarely-visited leaves to the lasso value."""
+def refit_kept(q: Quad, kept: npt.NDArray[np.bool_], prior_x: npt.NDArray[np.float64],
+               ridge: float = 1e-7) -> tuple[npt.NDArray[np.float64], float, dict]:
+    """Exact weighted LS on the leaves of the pruned trees given by `kept` (split mask).
+
+    Dense Cholesky on M^T G M (M: original leaf -> pruned leaf); a tiny ridge pulls
+    rarely visited pruned leaves toward `prior_x` (unvisited ones get exactly prior_x).
+    Returns per-original-leaf values, intercept, and per-pruned-leaf info for Ren pruning.
+    """
     nt = q.nt
-    kept = nt.kept_splits(d)
-    rep = nt.leaf_to_pruned(kept)  # per global leaf
-    uniq, m_of_leaf = np.unique(rep, return_inverse=True)
+    rep_ = nt.leaf_to_pruned(kept)
+    uniq, m_of_leaf = np.unique(rep_, return_inverse=True)
     m = len(uniq)
-    x_lasso = nt.P @ d
-    prior = np.bincount(m_of_leaf, weights=x_lasso, minlength=m) / np.bincount(m_of_leaf, minlength=m)
-    M = sp.csr_matrix((np.ones(nt.n_leaf + 1), (np.r_[np.arange(nt.n_leaf), nt.n_leaf],
-                                                np.r_[m_of_leaf, m])), shape=(nt.n_leaf + 1, m + 1))
+    prior = np.bincount(m_of_leaf, weights=prior_x, minlength=m) / np.bincount(m_of_leaf, minlength=m)
+    M = sp.csr_matrix((np.ones(nt.n_leaf + 1, np.float32), (np.r_[np.arange(nt.n_leaf), nt.n_leaf],
+                                                            np.r_[m_of_leaf, m])), shape=(nt.n_leaf + 1, m + 1))
     MT = M.T.tocsr()
-    Gm = (MT @ (MT @ q.G).T).T  # M^T G M (G symmetric)
-    Gm = np.ascontiguousarray(Gm)
+    X1 = MT @ q.G                      # (m+1, D) float32
+    Gm32 = np.asarray(X1 @ M)          # M^T G M
+    del X1
+    Gm = Gm32.astype(np.float64); del Gm32
     hm = MT @ q.h
+    diag = Gm.diagonal()[:m].copy()
     Gm[np.arange(m), np.arange(m)] += ridge
     hm[:m] += ridge * prior
     Gm[m, m] += 1e-12
-    sol = sla.solve(Gm, hm, assume_a='pos')
-    x = sol[:m][m_of_leaf]
-    return x, float(sol[m]), int((kept[nt.int_ids]).sum())
+    sol = sla.solve(Gm, hm, assume_a='pos', overwrite_a=True, check_finite=False)
+    del Gm
+    return sol[:m][m_of_leaf], float(sol[m]), dict(uniq=uniq, theta=sol[:m], diag=diag)
+
+
+def relaxed_refit(q: Quad, d: npt.NDArray[np.float64], b: float) -> tuple[npt.NDArray[np.float64], float, int]:
+    kept = q.nt.kept_splits(d)
+    x, b2, _ = refit_kept(q, kept, q.nt.P @ d)
+    return x, b2, int(kept[q.nt.int_ids].sum())
+
+
+def ren_prune_path(q: Quad, x0: npt.NDArray[np.float64], targets: list[int], frac: float = 0.1):
+    """Ren et al. (CVPR 2015) global refinement + pruning, on the same quadratic.
+
+    Loop: exact global LS refit of all current leaves -> merge the `frac` least
+    significant sibling-leaf pairs (parent becomes a leaf, one split disappears) -> repeat.
+    Significance of merging sibling leaves a, b with the rest fixed is the exact loss
+    increase 0.5 * g_a g_b / (g_a + g_b) * (theta_a - theta_b)^2 (g: diagonal of the
+    Gram; sibling leaves never share a row, so the 2x2 block is diagonal).
+    Yields (n_splits, x, b) whenever the split count first drops to/below a target.
+    """
+    nt = q.nt
+    kept = np.zeros(nt.n, bool); kept[nt.int_ids] = True
+    x = x0.copy()
+    targets = sorted(targets, reverse=True)
+    rnd = 0
+    while targets:
+        x, b, info = refit_kept(q, kept, x)
+        n_split = int(kept.sum())
+        while targets and n_split <= targets[0]:
+            yield n_split, x, b, rnd
+            targets.pop(0)
+        if not targets:
+            return
+        pos = {u: i for i, u in enumerate(info['uniq'])}  # pruned-leaf unified id -> index
+        # candidate splits: kept, both children are current (pruned) leaves
+        cand = np.flatnonzero(kept)
+        l, r = nt.left[cand], nt.right[cand]
+        is_pl = lambda u: nt.is_leaf[u] | ~kept[u]  # noqa: E731
+        ok = is_pl(l) & is_pl(r)
+        cand, l, r = cand[ok], l[ok], r[ok]
+        il = np.array([pos[u] for u in l]); ir = np.array([pos[u] for u in r])
+        ga, gb = info['diag'][il], info['diag'][ir]
+        dt = info['theta'][il] - info['theta'][ir]
+        cost = 0.5 * ga * gb / np.maximum(ga + gb, 1e-300) * dt ** 2
+        n_merge = max(1, int(round(frac * n_split)))
+        n_merge = min(n_merge, len(cand), n_split - targets[0])
+        sel = cand[np.argsort(cost)[:n_merge]]
+        kept[sel] = False
+        rnd += 1
 
 
 def quad_loss(q: Quad, x: npt.NDArray[np.float64], b: float) -> float:
@@ -372,30 +475,27 @@ def write_forced_bins(teacher: list[fc.LgbTree], n_feat: int, path: str) -> list
 class Student:
     """Linear part (teacher structure, derived leaf values) + residual trees."""
 
-    def __init__(self, t: H.Teacher, lin_vals: npt.NDArray[np.float64], b0: float,
+    def __init__(self, t, lin_vals: npt.NDArray[np.float64], b0: float,
                  res_trees: list[fc.LgbTree], res_const: float, res_leaves: dict) -> None:
         self.t = t
         self.trees = list(t.trees) + res_trees
         self.vals = np.concatenate([lin_vals] + [tr.leaf_value for tr in res_trees])
         self.intercept = b0 + res_const
-        n_lin = len(lin_vals)
         nl = [len(tr.leaf_value) for tr in res_trees]
         self.n_leaves = np.r_[t.n_leaves, nl].astype(np.int64)
         self.offset = np.concatenate([[0], np.cumsum(self.n_leaves)[:-1]])
-        self.res_off = self.offset[t.n_trees:]
+        res_off = self.offset[t.n_trees:]
+        assert len(self.vals) < 32767
         self.idx = {}
         for name in ('fit', 'eval', 'tour'):
-            L = t.sets[name]['leaves']
+            L = [t.sets[name]['leaves']]
             if res_trees:
-                R = res_leaves[name][:, :len(res_trees)] + self.res_off[None, :]
-                L = np.concatenate([L, R.astype(L.dtype)], 1)
+                L.append((res_leaves[name][:, :len(res_trees)] + res_off[None, :]).astype(np.int16))
             self.idx[name] = L
-        assert n_lin == t.offset[-1] + t.n_leaves[-1]
 
     def traffic(self) -> npt.NDArray[np.float64]:
-        z = self.t.sets['fit']['z']; p = H.sigmoid(z); w = p * (1 - p)
-        L = self.idx['fit']
-        return np.bincount(L.ravel(), weights=np.repeat(w, L.shape[1]), minlength=len(self.vals))
+        z = self.t.sets['fit']['z']; p = H.sigmoid(z)
+        return traffic_weight(self.idx['fit'], p * (1 - p), len(self.vals))
 
     def build(self, mode: int, vals=None, codes=None, codebook=None, intercept=None):
         """Forest + stored per-leaf values + effective intercept, folding constant trees."""
@@ -426,7 +526,7 @@ class Student:
         return f, stored
 
     def logits(self, name: str, stored, intercept: float) -> npt.NDArray[np.float64]:
-        return stored[self.idx[name]].sum(1) + intercept
+        return gather_sum(stored, self.idx[name]) + intercept
 
 
 def compact_forest(f: fc.Forest) -> None:
@@ -459,12 +559,12 @@ def kmeans_codes(vals, weight, K, seed):
 
 
 def refit_codebook(st: Student, codes, K) -> tuple[npt.NDArray[np.float64], float]:
+    """Weighted LS for the K code values + intercept against the teacher logits (fit set)."""
     s = st.t.sets['fit']
     p = H.sigmoid(s['z']); w = p * (1 - p)
     G = np.zeros((K + 1, K + 1)); rhs = np.zeros(K + 1)
-    L = st.idx['fit']
-    for lo in range(0, len(w), 100_000):
-        hit = codes[L[lo:lo + 100_000]]
+    for lo in range(0, len(w), 50_000):
+        hit = np.concatenate([codes[L[lo:lo + 50_000]] for L in st.idx['fit']], 1)
         n = len(hit)
         rows = np.repeat(np.arange(n), hit.shape[1])
         A = sp.csr_matrix((np.ones(hit.size), (rows, hit.ravel())), shape=(n, K)).toarray()
@@ -534,13 +634,69 @@ def run_variants(st: Student, step: str, base_label: str, params: dict, codebook
 
 # ---------------------------------------------------------------- main
 
+def residual_grid(t, x_r, b_r, tag: str, step: str, params: dict, args, forced, results) -> None:
+    """Residual GBDT on top of the *quantized* linear part.
+
+    The linear leaves get K - Kr codes (k-means + LS refit), the GBDT is boosted from
+    those logits (init_score), its leaves get Kr = K/4 codes of their own, and then all
+    K code values (+ intercept) are refit jointly by weighted LS.
+    """
+    rcodebooks = [int(k) for k in args.resid_codebooks.split(',') if k]
+    rtrees = [int(k) for k in args.resid_trees.split(',') if k]
+    rleaves = [int(k) for k in args.resid_leaves.split(',') if k]
+    if not rtrees:
+        return
+    fitX = t.sets['fit']['X']
+    label_p = H.sigmoid(t.sets['fit']['z'])
+    st_lin = Student(t, x_r, b_r, [], 0.0, {})
+    w_lin = st_lin.traffic()
+    for K in rcodebooks:
+        Kr = max(2, K // 4)
+        codes_l, cb_l = kmeans_codes(x_r, w_lin, K - Kr, args.seed)
+        cb_l, b_l = refit_codebook(st_lin, codes_l, len(cb_l))
+        xq = cb_l.astype(np.float32).astype(np.float64)[codes_l]
+        init = st_lin.logits('fit', xq, b_l)
+        for nl in rleaves:
+            t2 = time.time()
+            bst = train_residual(fitX, label_p, init, nl, max(rtrees), args.resid_lr, args.seed, forced)
+            rl = {}
+            for name in ('fit', 'eval', 'tour'):
+                X = t.sets[name]['X']
+                rl[name] = np.concatenate([bst.predict(X[lo:lo + 100_000], pred_leaf=True, num_threads=2)
+                                           .astype(np.int16) for lo in range(0, len(X), 100_000)])
+            print(f'  residual GBDT K={K} leaves={nl}: {time.time() - t2:.0f}s')
+            for k in rtrees:
+                rt, rc = parse_booster(bst, k)
+                rl_k = {nm: v[:, :k] for nm, v in rl.items()}
+                if len(rt) < k:  # constant trees were folded into rc
+                    ntr = bst.dump_model(num_iteration=k)['tree_info']
+                    keepc = [i for i, ti in enumerate(ntr) if ti['num_leaves'] > 1]
+                    rl_k = {nm: v[:, keepc] for nm, v in rl_k.items()}
+                st2 = Student(t, xq, b_l, rt, rc, rl_k)
+                n_lin = len(xq)
+                w2 = st2.traffic()
+                codes_r, cb_r = kmeans_codes(st2.vals[n_lin:], w2[n_lin:], Kr, args.seed)
+                codes = np.r_[codes_l, codes_r + len(cb_l)]
+                cb, icpt = refit_codebook(st2, codes, len(cb_l) + len(cb_r))
+                f, stored = st2.build(fc.LEAF_CODE, codes=codes, codebook=cb.astype(np.float32),
+                                      intercept=icpt)
+                p2 = dict(params, resid_trees=k, resid_leaves=nl, K=K, K_resid=Kr)
+                results.append(evaluate(st2, f, stored, f'{tag} +res{k}x{nl} K={K}', step, p2))
+                del st2
+            del bst, rl
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument('--seed', type=int, default=0)
+    ap.add_argument('--method', choices=['lasso', 'ren'], default='lasso')
     ap.add_argument('--cache', default=DEFAULT_CACHE)
     ap.add_argument('--out', default=None)
-    ap.add_argument('--lams', default='3e-7,1e-6,3e-6,1e-5,3e-5,1e-4')
-    ap.add_argument('--resid-lams', default=None, help='subset of lams that get the residual grid')
+    ap.add_argument('--lams', default='1e-5,3e-5,6e-5,1e-4,2e-4,3e-4,6e-4,1e-3,3e-3')
+    ap.add_argument('--resid-lams', default='3e-5,1e-4,3e-4,1e-3')
+    ap.add_argument('--ren-targets', default='8000,6000,4500,3200,2400,1750,1200,800,500,300,175')
+    ap.add_argument('--ren-resid-targets', default='4500,3200,1750,500')
+    ap.add_argument('--ren-frac', type=float, default=0.1)
     ap.add_argument('--codebooks', default='16,32,64,256')
     ap.add_argument('--resid-codebooks', default='16,32,64')  # total K; K//4 codes go to the residual
     ap.add_argument('--resid-trees', default='5,10,20,40')
@@ -551,17 +707,14 @@ def main() -> None:
     ap.add_argument('--tol', type=float, default=1e-9)
     args = ap.parse_args()
     sys.stdout.reconfigure(line_buffering=True)
-    out = args.out or os.path.join(HERE, f'results_nodes_seed{args.seed}.json')
-    lams = sorted(float(x) for x in args.lams.split(','))
-    resid_lams = (sorted(float(x) for x in args.resid_lams.split(','))
-                  if args.resid_lams else lams)
+    suffix = '' if args.method == 'lasso' else '_ren'
+    out = args.out or os.path.join(HERE, f'results_nodes{suffix}_seed{args.seed}.json')
     T0 = time.time()
 
     data = H.prepare_data(args.cache, args.seed, 6000, 1_000_000)
-    t = H.Teacher(data)
+    data = {k: v for k, v in data.items() if not k.endswith('_g')}
+    t = LeanTeacher(data)
     del data
-    for s in t.sets.values():
-        s['leaves'] = s['leaves'].astype(np.int32)
     tour = t.sets['tour']
     q_ = H.sigmoid(tour['z']); y = tour['y'].astype(np.float64)
     teacher_ref = dict(tour_logloss=float(-np.mean(y * np.log(q_) + (1 - y) * np.log(1 - q_))),
@@ -575,13 +728,7 @@ def main() -> None:
     G, h, c = build_gram(t.sets['fit']['leaves'], t.sets['fit']['z'], nt.n_leaf)
     q = Quad(nt, G, h, c)
     print(f'Gram built in {time.time() - t1:.0f}s')
-    L = q.lipschitz()
-    w_leaf = H.leaf_traffic_weight(t)
-    d0, b0 = teacher_deltas(nt, t.leaf_values, w_leaf)
-    # per leaf: P d0 = leaf - (its tree's root mean); summed over trees the roots give b0
-    zq = (nt.P @ d0)[t.sets['tour']['leaves'][:5000]].sum(1) + b0
-    assert np.allclose(zq, t.sets['tour']['z'][:5000], atol=1e-8)
-    print(f'L = {L:.4g}; teacher loss on quadratic = {quad_loss(q, t.leaf_values, 0.0):.3e}')
+    print(f'teacher loss on quadratic = {quad_loss(q, t.leaf_values, 0.0):.3e}')
 
     forced = None
     if not args.no_forced_bins:
@@ -591,75 +738,65 @@ def main() -> None:
     results: list[dict] = []
     convergence: list[dict] = []
     codebooks = [int(k) for k in args.codebooks.split(',') if k]
-    rcodebooks = [int(k) for k in args.resid_codebooks.split(',') if k]
-    rtrees = [int(k) for k in args.resid_trees.split(',') if k]
-    rleaves = [int(k) for k in args.resid_leaves.split(',') if k]
-    fitX = t.sets['fit']['X']
-    label_p = H.sigmoid(t.sets['fit']['z'])
-    d, b = d0, b0
-    for lam in lams:  # small -> large: warm start along the path
-        t1 = time.time()
-        d, b, hist = fista(q, lam, d, b, L, args.max_iter, args.tol)
-        last = hist[-1]
-        n_kept = int(nt.kept_splits(d)[nt.int_ids].sum())
-        print(f'lam={lam:.0e}: {last["it"]} its, {time.time() - t1:.0f}s, loss={last["loss"]:.3e}, '
-              f'obj={last["obj"]:.5e}, grad_map={last["grad_map"]:.2e}, kept splits {n_kept:,}')
-        convergence.append(dict(lam=lam, L=L, history=hist, n_kept_splits=n_kept))
-        x_l = nt.P @ d
-        x_r, b_r, n_kept = relaxed_refit(q, d, b)
-        print(f'  relaxed: quad loss {quad_loss(q, x_r, b_r):.3e} (lasso {quad_loss(q, x_l, b):.3e})')
-        params = dict(lam=lam, n_kept_splits=n_kept, resid_trees=0, resid_leaves=0)
-        # lasso (shrunk) solution, f32 only, for reference
-        st = Student(t, x_l, b, [], 0.0, {})
-        f, stored = st.build(fc.LEAF_F32)
-        results.append(evaluate(st, f, stored, f'5b lasso lam={lam:.0e} f32', '5b-lasso', dict(params, K=0)))
-        st = Student(t, x_r, b_r, [], 0.0, {})
-        run_variants(st, '5b-nodes', f'5b nodes lam={lam:.0e}', params, codebooks, args.seed, results)
-        if lam in resid_lams and rtrees:
-            # Residual on top of the *quantized* linear part: the linear leaves get K - Kr
-            # codes (k-means + LS refit), the GBDT is boosted from those logits, its leaves get
-            # Kr codes of their own, then all K code values are refit jointly.
-            st_lin = Student(t, x_r, b_r, [], 0.0, {})
-            w_lin = st_lin.traffic()
-            for K in rcodebooks:
-                Kr = max(2, K // 4)
-                codes_l, cb_l = kmeans_codes(x_r, w_lin, K - Kr, args.seed)
-                cb_l, b_l = refit_codebook(st_lin, codes_l, len(cb_l))
-                xq = cb_l.astype(np.float32).astype(np.float64)[codes_l]
-                init = st_lin.logits('fit', xq, b_l)
-                for nl in rleaves:
-                    t2 = time.time()
-                    bst = train_residual(fitX, label_p, init, nl, max(rtrees), args.resid_lr,
-                                         args.seed, forced)
-                    rl = {name: bst.predict(t.sets[name]['X'], pred_leaf=True).astype(np.int32)
-                          for name in ('fit', 'eval', 'tour')}
-                    print(f'  residual GBDT K={K} leaves={nl}: {time.time() - t2:.0f}s')
-                    for k in rtrees:
-                        rt, rc = parse_booster(bst, k)
-                        rl_k = {nm: v[:, :k] for nm, v in rl.items()}
-                        if len(rt) < k:  # constant trees were folded into rc
-                            ntr = bst.dump_model(num_iteration=k)['tree_info']
-                            keepc = [i for i, ti in enumerate(ntr) if ti['num_leaves'] > 1]
-                            rl_k = {nm: v[:, keepc] for nm, v in rl_k.items()}
-                        st2 = Student(t, xq, b_l, rt, rc, rl_k)
-                        n_lin = len(xq)
-                        w2 = st2.traffic()
-                        rv = st2.vals[n_lin:]
-                        codes_r, cb_r = kmeans_codes(rv, w2[n_lin:], Kr, args.seed)
-                        codes = np.r_[codes_l, codes_r + len(cb_l)]
-                        Keff = len(cb_l) + len(cb_r)
-                        cb, b = refit_codebook(st2, codes, Keff)
-                        f, stored = st2.build(fc.LEAF_CODE, codes=codes, codebook=cb.astype(np.float32),
-                                              intercept=b)
-                        p2 = dict(params, resid_trees=k, resid_leaves=nl, K=K, K_resid=Kr)
-                        results.append(evaluate(st2, f, stored, f'5b nodes lam={lam:.0e} +res{k}x{nl} K={K}',
-                                                '5b-nodes+resid', p2))
-                    del bst, rl
+
+    def dump():
         with open(out, 'w') as fh:
             json.dump(dict(args=vars(args), teacher=teacher_ref, results=results,
                            convergence=convergence), fh, indent=1)
+
+    if args.method == 'lasso':
+        lams = sorted(float(x) for x in args.lams.split(','))
+        resid_lams = {float(x) for x in args.resid_lams.split(',') if x}
+        L = q.lipschitz()
+        p_fit = H.sigmoid(t.sets['fit']['z'])
+        w_leaf = traffic_weight([t.sets['fit']['leaves']], p_fit * (1 - p_fit), nt.n_leaf)
+        d, b = teacher_deltas(nt, t.leaf_values, w_leaf)
+        # per leaf: P d = leaf - (its tree's root mean); summed over trees the roots give b
+        zq = (nt.P @ d)[t.sets['tour']['leaves'][:5000]].sum(1) + b
+        assert np.allclose(zq, t.sets['tour']['z'][:5000], atol=1e-8)
+        print(f'L = {L:.4g}')
+        for lam in lams:  # small -> large: warm start along the path
+            t1 = time.time()
+            d, b, hist = fista(q, lam, d, b, L, args.max_iter, args.tol)
+            last = hist[-1]
+            n_kept = int(nt.kept_splits(d)[nt.int_ids].sum())
+            print(f'lam={lam:.0e}: {last["it"]} its, {time.time() - t1:.0f}s, loss={last["loss"]:.3e}, '
+                  f'obj={last["obj"]:.5e}, grad_map={last["grad_map"]:.2e}, kept splits {n_kept:,}')
+            x_l = nt.P @ d
+            x_r, b_r, n_kept = relaxed_refit(q, d, b)
+            rl_loss = quad_loss(q, x_r, b_r)
+            print(f'  relaxed: quad loss {rl_loss:.3e} (lasso {quad_loss(q, x_l, b):.3e})')
+            convergence.append(dict(lam=lam, L=L, history=hist, n_kept_splits=n_kept,
+                                    relaxed_quad_loss=rl_loss))
+            params = dict(lam=lam, n_kept_splits=n_kept, resid_trees=0, resid_leaves=0)
+            st = Student(t, x_l, b, [], 0.0, {})  # shrunk lasso solution, for reference
+            f, stored = st.build(fc.LEAF_F32)
+            results.append(evaluate(st, f, stored, f'5b lasso lam={lam:.0e} f32', '5b-lasso',
+                                    dict(params, K=0)))
+            st = Student(t, x_r, b_r, [], 0.0, {})
+            run_variants(st, '5b-nodes', f'5b nodes lam={lam:.0e}', params, codebooks, args.seed, results)
+            if any(abs(lam - r) < 1e-12 for r in resid_lams):
+                residual_grid(t, x_r, b_r, f'5b nodes lam={lam:.0e}', '5b-nodes+resid', params,
+                              args, forced, results)
+            dump()
+    else:
+        targets = [int(x) for x in args.ren_targets.split(',')]
+        rtargets = {int(x) for x in args.ren_resid_targets.split(',') if x}
+        t1 = time.time()
+        for n_split, x_r, b_r, rnd in ren_prune_path(q, t.leaf_values.copy(), targets, args.ren_frac):
+            rl_loss = quad_loss(q, x_r, b_r)
+            print(f'ren: {n_split:,} splits after {rnd} rounds ({time.time() - t1:.0f}s), quad loss {rl_loss:.3e}')
+            convergence.append(dict(n_splits=n_split, rounds=rnd, quad_loss=rl_loss))
+            params = dict(ren_target=n_split, n_kept_splits=n_split, resid_trees=0, resid_leaves=0)
+            st = Student(t, x_r, b_r, [], 0.0, {})
+            run_variants(st, '5b-ren', f'5b ren s={n_split}', params, codebooks, args.seed, results)
+            if n_split in rtargets:
+                residual_grid(t, x_r, b_r, f'5b ren s={n_split}', '5b-ren+resid', params,
+                              args, forced, results)
+            dump()
     if forced:
         os.unlink(forced)
+    dump()
     print(f'Wrote {out} ({time.time() - T0:.0f}s total)')
 
 
