@@ -398,13 +398,12 @@ def ren_path(S: Sets, G, b, sw, swz, checkpoints: list[int], frac: float = 0.1):
         if m < L:
             P = sp.csr_matrix((np.ones(L), (np.arange(L), lab)), shape=(L, m))
             A = np.asarray(P.T @ G)  # (m, L)
-            Gc = np.asarray(P.T @ A.T).T.copy()  # (m, m) = P^T G P
+            M = np.empty((m + 1, m + 1))
+            M[1:, 1:] = np.asarray(P.T @ A.T).T  # (m, m) = P^T G P
             del A
             bc = P.T @ b
-            gc = np.diag(Gc).copy()
-            M = np.empty((m + 1, m + 1))
-            M[0, 0] = sw; M[0, 1:] = M[1:, 0] = gc; M[1:, 1:] = Gc
-            del Gc
+            gc = np.diag(M)[1:].copy()
+            M[0, 0] = sw; M[0, 1:] = M[1:, 0] = gc
             r = np.concatenate([[swz], bc])
             M[np.diag_indices(m + 1)] += 1e-9 * np.trace(M) / (m + 1)
             sol = sla.solve(M, r, assume_a='pos', overwrite_a=True)

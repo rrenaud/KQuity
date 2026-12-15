@@ -162,6 +162,8 @@ class NodeTree:
             while self.par[v] >= 0:
                 rows.append(g); cols.append(v); v = self.par[v]
         n_leaf = int(self.is_leaf.sum())
+        self.leaf_tree = np.empty(n_leaf, np.int64)
+        self.leaf_tree[self.leaf_gid[np.flatnonzero(self.is_leaf)]] = self.tree_of[self.is_leaf]
         self.P = sp.csr_matrix((np.ones(len(rows)), (rows, cols)), shape=(n_leaf, self.n))
         self.PT = self.P.T.tocsr()
         self.n_leaf = n_leaf
@@ -336,14 +338,21 @@ def teacher_deltas(nt: NodeTree, leaf_values, leaf_w) -> tuple[npt.NDArray[np.fl
 
 
 def refit_kept(q: Quad, kept: npt.NDArray[np.bool_], prior_x: npt.NDArray[np.float64],
-               ridge: float = 1e-7) -> tuple[npt.NDArray[np.float64], float, dict]:
+               prior_b: float = 0.0, ridge: float = 1e-7) -> tuple[npt.NDArray[np.float64], float, dict]:
     """Exact weighted LS on the leaves of the pruned trees given by `kept` (split mask).
 
     Dense Cholesky on M^T G M (M: original leaf -> pruned leaf); a tiny ridge pulls
     rarely visited pruned leaves toward `prior_x` (unvisited ones get exactly prior_x).
     Returns per-original-leaf values, intercept, and per-pruned-leaf info for Ren pruning.
+
+    The intercept is not a free variable here: each tree's leaf indicators sum to one,
+    so it is exactly collinear with any tree's leaves, and with a float32 Gram that
+    collinearity can make the system numerically indefinite. It is folded into tree 0's
+    prior instead and the returned intercept is 0.
     """
     nt = q.nt
+    prior_x = prior_x.copy()
+    prior_x[nt.leaf_tree == 0] += prior_b
     rep_ = nt.leaf_to_pruned(kept)
     uniq, m_of_leaf = np.unique(rep_, return_inverse=True)
     m = len(uniq)
@@ -357,17 +366,22 @@ def refit_kept(q: Quad, kept: npt.NDArray[np.bool_], prior_x: npt.NDArray[np.flo
     Gm = Gm32.astype(np.float64); del Gm32
     hm = MT @ q.h
     diag = Gm.diagonal()[:m].copy()
-    Gm[np.arange(m), np.arange(m)] += ridge
-    hm[:m] += ridge * prior
-    Gm[m, m] += 1e-12
-    sol = sla.solve(Gm, hm, assume_a='pos', overwrite_a=True, check_finite=False)
-    del Gm
-    return sol[:m][m_of_leaf], float(sol[m]), dict(uniq=uniq, theta=sol[:m], diag=diag)
+    Gm = Gm[:m, :m]; hm = hm[:m]
+    for rr in (ridge, 10 * ridge, 100 * ridge):
+        A = Gm.copy()
+        A[np.arange(m), np.arange(m)] += rr
+        try:
+            sol = sla.solve(A, hm + rr * prior, assume_a='pos', overwrite_a=True, check_finite=False)
+            break
+        except np.linalg.LinAlgError:
+            print(f'    refit: Cholesky failed with ridge {rr:.0e}, retrying')
+    del Gm, A
+    return sol[m_of_leaf], 0.0, dict(uniq=uniq, theta=sol, diag=diag)
 
 
 def relaxed_refit(q: Quad, d: npt.NDArray[np.float64], b: float) -> tuple[npt.NDArray[np.float64], float, int]:
     kept = q.nt.kept_splits(d)
-    x, b2, _ = refit_kept(q, kept, q.nt.P @ d)
+    x, b2, _ = refit_kept(q, kept, q.nt.P @ d, b)
     return x, b2, int(kept[q.nt.int_ids].sum())
 
 
@@ -384,10 +398,11 @@ def ren_prune_path(q: Quad, x0: npt.NDArray[np.float64], targets: list[int], fra
     nt = q.nt
     kept = np.zeros(nt.n, bool); kept[nt.int_ids] = True
     x = x0.copy()
+    b = 0.0
     targets = sorted(targets, reverse=True)
     rnd = 0
     while targets:
-        x, b, info = refit_kept(q, kept, x)
+        x, b, info = refit_kept(q, kept, x, b)
         n_split = int(kept.sum())
         while targets and n_split <= targets[0]:
             yield n_split, x, b, rnd
@@ -705,6 +720,8 @@ def main() -> None:
     ap.add_argument('--no-forced-bins', action='store_true')
     ap.add_argument('--max-iter', type=int, default=3000)
     ap.add_argument('--tol', type=float, default=1e-9)
+    ap.add_argument('--resume', action='store_true',
+                    help='keep results already in --out; re-run the path but skip their evaluation')
     args = ap.parse_args()
     sys.stdout.reconfigure(line_buffering=True)
     suffix = '' if args.method == 'lasso' else '_ren'
@@ -737,6 +754,11 @@ def main() -> None:
 
     results: list[dict] = []
     convergence: list[dict] = []
+    if args.resume and os.path.exists(out):
+        prev = json.load(open(out))
+        results, convergence = prev['results'], prev['convergence']
+    done_lams = {c['lam'] for c in convergence if 'lam' in c}
+    done_ren = {c['n_splits'] for c in convergence if 'n_splits' in c}
     codebooks = [int(k) for k in args.codebooks.split(',') if k]
 
     def dump():
@@ -762,6 +784,9 @@ def main() -> None:
             n_kept = int(nt.kept_splits(d)[nt.int_ids].sum())
             print(f'lam={lam:.0e}: {last["it"]} its, {time.time() - t1:.0f}s, loss={last["loss"]:.3e}, '
                   f'obj={last["obj"]:.5e}, grad_map={last["grad_map"]:.2e}, kept splits {n_kept:,}')
+            if lam in done_lams:
+                print('  (already evaluated; resumed)')
+                continue
             x_l = nt.P @ d
             x_r, b_r, n_kept = relaxed_refit(q, d, b)
             rl_loss = quad_loss(q, x_r, b_r)
@@ -784,6 +809,9 @@ def main() -> None:
         rtargets = {int(x) for x in args.ren_resid_targets.split(',') if x}
         t1 = time.time()
         for n_split, x_r, b_r, rnd in ren_prune_path(q, t.leaf_values.copy(), targets, args.ren_frac):
+            if n_split in done_ren:
+                print(f'ren: {n_split:,} splits (already evaluated; resumed)')
+                continue
             rl_loss = quad_loss(q, x_r, b_r)
             print(f'ren: {n_split:,} splits after {rnd} rounds ({time.time() - t1:.0f}s), quad loss {rl_loss:.3e}')
             convergence.append(dict(n_splits=n_split, rounds=rnd, quad_loss=rl_loss))
@@ -800,5 +828,118 @@ def main() -> None:
     print(f'Wrote {out} ({time.time() - T0:.0f}s total)')
 
 
+# ---------------------------------------------------------------- report
+
+def _load_runs(pattern: str) -> list[list[dict]]:
+    import glob
+    return [json.load(open(p))['results'] for p in sorted(glob.glob(os.path.join(HERE, pattern)))]
+
+
+def _by_label(runs, filt) -> dict[str, list[dict]]:
+    out: dict[str, list[dict]] = {}
+    for res in runs:
+        for r in res:
+            if filt(r):
+                out.setdefault(r['label'], []).append(r)
+    return out
+
+
+def _front(by_label, key='eval_kl_mean', size='lzma_bytes'):
+    rows = []
+    for lab, rs in by_label.items():
+        rows.append(dict(label=lab, n=len(rs), size=np.mean([r[size] for r in rs]),
+                         ac=np.mean([r['ac_est_bytes'] for r in rs]),
+                         kl=np.mean([r[key] for r in rs]), kl_sd=np.std([r[key] for r in rs]),
+                         tkl=np.mean([r['tour_kl_mean'] for r in rs]),
+                         dp=np.mean([r['eval_dp_p99'] for r in rs]),
+                         dz=np.mean([r['eval_dlogit_max'] for r in rs]),
+                         ll=np.mean([r['tour_logloss'] for r in rs]),
+                         ll_sd=np.std([r['tour_logloss'] for r in rs]),
+                         splits=np.mean([r['n_splits_emitted'] for r in rs])))
+    rows.sort(key=lambda r: r['size'])
+    out, best = [], np.inf
+    for r in rows:
+        if r['kl'] < best:
+            out.append(r); best = r['kl']
+    return out
+
+
+def report(teacher_ll: float = 0.5670545536099275) -> None:
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    old = _load_runs('results_seed*.json')
+    nodes = _load_runs('results_nodes_seed*.json')
+    ren = _load_runs('results_nodes_ren_seed*.json')
+    series = [
+        ('Step 2: codebook + LS refit', old, lambda r: r['step'] == '2' and r['refit'], '#f47230', '--'),
+        ('Step 3: relaxed L1 + codebook', old, lambda r: r['step'] == '3r+2', '#00b894', '--'),
+        ('5b: subtree group lasso + codebook', nodes, lambda r: r['step'] == '5b-nodes+2', '#257de0', '-'),
+        ('5b: group lasso + codebook + residual GBDT', nodes, lambda r: r['step'] == '5b-nodes+resid',
+         '#8e44ad', '-'),
+        ('5b-ren: Ren pruning + codebook', ren, lambda r: r['step'] == '5b-ren+2', '#c0392b', '-'),
+        ('5b-ren: Ren + codebook + residual GBDT', ren, lambda r: r['step'] == '5b-ren+resid',
+         '#7f8c8d', '-'),
+    ]
+    fronts = {}
+    for metric, fname in (('eval_kl_mean', 'nodes_size_vs_kl_eval.png'), ('tour_kl_mean', 'nodes_size_vs_kl_tour.png')):
+        fig, ax = plt.subplots(figsize=(9, 5.4), dpi=150)
+        for name, runs, filt, color, ls in series:
+            if not runs:
+                continue
+            fr = _front(_by_label(runs, filt), key=metric)
+            if not fr:
+                continue
+            if metric == 'eval_kl_mean':
+                fronts[name] = fr
+            xs = np.array([r['size'] for r in fr]) / 1000
+            m = np.array([r['kl'] for r in fr]); sd = np.array([r['kl_sd'] for r in fr])
+            ax.plot(xs, m, ls, marker='o', ms=3.5, color=color, label=f'{name} (n={max(r["n"] for r in fr)} seeds)')
+            ax.fill_between(xs, np.maximum(m - sd, m * 0.05), m + sd, color=color, alpha=0.18, lw=0)
+        ax.set_yscale('log'); ax.set_xlabel('LZMA bytes (KB, real encoded file)')
+        ax.set_ylabel(f'mean KL(teacher || student), {metric.split("_")[0]} set')
+        ax.set_xlim(0, 27); ax.grid(alpha=0.3, which='both'); ax.legend(fontsize=8)
+        ax.set_title('Pareto fronts: size vs KL (mean over seeds, band = ±1 std)')
+        fig.tight_layout(); fig.savefig(os.path.join(HERE, fname)); plt.close(fig)
+    # solver convergence (seed 0): objective gap to its final value and gradient-mapping norm
+    cpath = os.path.join(HERE, 'results_nodes_seed0.json')
+    if os.path.exists(cpath):
+        conv = json.load(open(cpath))['convergence']
+        fig, axs = plt.subplots(1, 2, figsize=(11, 4.2), dpi=150)
+        cmap = plt.get_cmap('viridis')
+        for i, c in enumerate(conv):
+            hst = c['history']
+            it = np.array([e['it'] for e in hst]); obj = np.array([e['obj'] for e in hst])
+            gm = np.array([e['grad_map'] for e in hst])
+            col = cmap(i / max(1, len(conv) - 1))
+            axs[0].plot(it, (obj - obj.min()) / obj.min() + 1e-9, color=col, label=f"λ={c['lam']:.0e}")
+            axs[1].plot(it, gm / c['lam'], color=col)
+        axs[0].set_yscale('log'); axs[1].set_yscale('log')
+        axs[0].set_xlabel('FISTA iteration'); axs[1].set_xlabel('FISTA iteration')
+        axs[0].set_ylabel('(F(x_k) - min_k F) / min_k F'); axs[1].set_ylabel('gradient-mapping norm / λ')
+        axs[0].legend(fontsize=7); axs[0].grid(alpha=0.3); axs[1].grid(alpha=0.3)
+        fig.suptitle('Seed 0: FISTA convergence per λ (warm-started along the path)')
+        fig.tight_layout(); fig.savefig(os.path.join(HERE, 'nodes_convergence.png')); plt.close(fig)
+        print('\n| λ | iterations | final rel. obj change over last 50 its | grad-map / λ | kept splits | relaxed quad loss |')
+        print('|---|---|---|---|---|---|')
+        for c in conv:
+            hst = c['history']
+            o = [e['obj'] for e in hst]
+            rel = abs(o[-6] - o[-1]) / o[-1] if len(o) > 6 else float('nan')
+            print(f"| {c['lam']:.0e} | {hst[-1]['it']} | {rel:.1e} | {hst[-1]['grad_map'] / c['lam']:.2f} | "
+                  f"{c['n_kept_splits']:,} | {c.get('relaxed_quad_loss', float('nan')):.2e} |")
+    for name, fr in fronts.items():
+        print(f'\n### {name}\n')
+        print('| variant | seeds | LZMA bytes | AC est. | splits | eval KL (± sd) | tour KL | p99 abs Δp | max abs Δlogit | tour log-loss Δ (± sd) |')
+        print('|---|---|---|---|---|---|---|---|---|---|')
+        for r in fr:
+            print(f"| {r['label']} | {r['n']} | {r['size']:,.0f} | {r['ac']:,.0f} | {r['splits']:,.0f} | "
+                  f"{r['kl']:.2e} ± {r['kl_sd']:.1e} | {r['tkl']:.2e} | {100 * r['dp']:.2f} pp | {r['dz']:.2f} | "
+                  f"{r['ll'] - teacher_ll:+.5f} ± {r['ll_sd']:.5f} |")
+
+
+if __name__ == '__main__' and '--report' in sys.argv:
+    report()
+    sys.exit(0)
 if __name__ == '__main__':
     main()
