@@ -41,11 +41,14 @@ struct Source {
     /// drone death, gate flip, snail push and berry (after the berry difficulty columns, if any)
     #[arg(long)]
     time_since: bool,
+    /// append 5 gate-age features: seconds since each gate last changed color (after the above)
+    #[arg(long)]
+    gate_age: bool,
 }
 
 impl Source {
     fn feature_set(&self) -> FeatureSet {
-        FeatureSet { berry_difficulty: self.berry_difficulty, time_since: self.time_since }
+        FeatureSet { berry_difficulty: self.berry_difficulty, time_since: self.time_since, gate_age: self.gate_age }
     }
 }
 

@@ -42,7 +42,7 @@ from fast_materialize import (
     SKIP_EVENTS, VANILLA_SNAIL_PPS, SPEED_SNAIL_PPS, _snail_mult,
     _parse_ts, COL_TS, COL_TYPE, COL_VALUES, COL_GAME_ID,
     _vectorize_state, NUM_FEATURES, NUM_BERRY_DIFFICULTY_FEATURES, berry_difficulty_counts,
-    NUM_TIME_SINCE_FEATURES, new_time_since, time_since_values,
+    NUM_TIME_SINCE_FEATURES, NUM_GATE_AGE_FEATURES, new_time_since, time_since_values,
     TS_QUEEN_DEATH, TS_WARRIOR_DEATH, TS_DRONE_DEATH, TS_GATE_FLIP, TS_SNAIL_PUSH, TS_BERRY,
 )
 import map_structure
@@ -628,7 +628,7 @@ def _game_state_to_vectorize_args(game_state: GameState) -> tuple[
 
 
 def observe_time_since(last_ts: list[list[float]], rel_ts: float, opcode: int, payload: int,
-                       game_state: GameState) -> None:
+                       game_state: GameState, gate_ts: list[float] | None = None) -> None:
     """Update last_ts[team][kind] for one event, given the state BEFORE its mutation
     (as walk_game_events yields it). Mirrors the CSV path in fast_materialize._process_game."""
     if opcode == OP_BERRY_DEPOSIT:
@@ -640,6 +640,8 @@ def observe_time_since(last_ts: list[list[float]], rel_ts: float, opcode: int, p
         color = ContestableState.BLUE if payload & 1 else ContestableState.GOLD
         if game_state.maiden_states[payload >> 1] != color:
             last_ts[0 if color == ContestableState.BLUE else 1][TS_GATE_FLIP] = rel_ts
+            if gate_ts is not None:
+                gate_ts[payload >> 1] = rel_ts
     elif opcode == OP_GET_ON_SNAIL:
         last_ts[(payload & 0xF) % 2][TS_SNAIL_PUSH] = rel_ts
     elif opcode == OP_SNAIL_EAT:
@@ -658,7 +660,8 @@ def materialize_entries(entries: collections.abc.Iterable[tuple[int, bytes]],
                         drop_state_probability: float = 0.0,
                         seed: int = 42,
                         berry_difficulty: bool = False,
-                        time_since: bool = False) -> MaterializeResult:
+                        time_since: bool = False,
+                        gate_age: bool = False) -> MaterializeResult:
     """Materialize features from an iterable of (game_id, encoded_bytes).
 
     This is the shared materialization core used by both
@@ -672,12 +675,14 @@ def materialize_entries(entries: collections.abc.Iterable[tuple[int, bytes]],
         berry_difficulty: Append the 2 difficulty-adjusted berry counts (54 columns).
         time_since: Append the 12 time-since features after those
             (fast_materialize.TIME_SINCE_KINDS, blue then gold).
+        gate_age: Append the 5 gate ages (seconds since each gate last changed color).
 
     Returns:
         (states, labels, game_ids, timestamps): numpy arrays.
     """
     nf = (NUM_FEATURES + (NUM_BERRY_DIFFICULTY_FEATURES if berry_difficulty else 0)
-          + (NUM_TIME_SINCE_FEATURES if time_since else 0))
+          + (NUM_TIME_SINCE_FEATURES if time_since else 0)
+          + (NUM_GATE_AGE_FEATURES if gate_age else 0))
     capacity = 100_000
     output_buf = np.empty((capacity, nf), dtype=np.float32)
     label_buf = np.empty(capacity, dtype=np.int8)
@@ -711,6 +716,7 @@ def materialize_entries(entries: collections.abc.Iterable[tuple[int, bytes]],
         start_idx = write_idx
         game_state: GameState | None = None
         last_ts = new_time_since()
+        gate_ts = [0.0] * 5
 
         try:
             for rel_ts, opcode, payload, game_state in walk_game_events(encoded):
@@ -725,15 +731,16 @@ def materialize_entries(entries: collections.abc.Iterable[tuple[int, bytes]],
                                  [game_state.teams[0].food_deposited,
                                   game_state.teams[1].food_deposited], map_idx)
                               if berry_difficulty else [])
-                             + (time_since_values(last_ts, rel_ts) if time_since else []))
+                             + (time_since_values(last_ts, rel_ts) if time_since else [])
+                             + ([rel_ts - t for t in gate_ts] if gate_age else []))
                     _vectorize_state(output_buf, write_idx, w, eggs, food_count,
                                      maiden_states, map_idx, snail_x,
                                      snail_vel, snail_last_ts,
                                      rel_ts, berries_avail, gold_sym, None, extra)
                     timestamp_buf[write_idx] = rel_ts
                     write_idx += 1
-                if time_since:
-                    observe_time_since(last_ts, rel_ts, opcode, payload, game_state)
+                if time_since or gate_age:
+                    observe_time_since(last_ts, rel_ts, opcode, payload, game_state, gate_ts)
         except Exception as e:
             print(f"  Warning: game {game_id} failed: {type(e).__name__}: {e}",
                   file=sys.stderr)
@@ -764,7 +771,8 @@ def fast_materialize_from_codec(bin_path: str,
                                 exclude_game_ids: set[int] | None = None,
                                 seed: int = 42,
                                 berry_difficulty: bool = False,
-                                time_since: bool = False) -> MaterializeResult:
+                                time_since: bool = False,
+                                gate_age: bool = False) -> MaterializeResult:
     """Materialize features from a packed games file (v2 .kqg or legacy v1 .bin).
 
     Args:
@@ -776,6 +784,7 @@ def fast_materialize_from_codec(bin_path: str,
         seed: RNG seed for state dropping (default: 42).
         berry_difficulty: Append the 2 difficulty-adjusted berry counts (54 columns).
         time_since: Append the 12 time-since features after those.
+        gate_age: Append the 5 gate ages after those.
 
     Returns:
         (states, labels, game_ids, timestamps): numpy arrays matching
@@ -793,4 +802,4 @@ def fast_materialize_from_codec(bin_path: str,
 
     return materialize_entries(_iter_entries(), drop_state_probability,
                               seed=seed, berry_difficulty=berry_difficulty,
-                              time_since=time_since)
+                              time_since=time_since, gate_age=gate_age)

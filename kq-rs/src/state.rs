@@ -41,6 +41,8 @@ pub mod time_since {
     pub const N_KINDS: usize = 6;
 }
 pub const NUM_TIME_SINCE_FEATURES: usize = 2 * time_since::N_KINDS;
+/// Opt-in gate age: seconds since each of the 5 gates last changed color (gamestart if never).
+pub const NUM_GATE_AGE_FEATURES: usize = 5;
 
 /// Which opt-in columns follow the 52 base features, in this order:
 /// berry difficulty (2), then time-since (12).
@@ -48,6 +50,7 @@ pub const NUM_TIME_SINCE_FEATURES: usize = 2 * time_since::N_KINDS;
 pub struct FeatureSet {
     pub berry_difficulty: bool,
     pub time_since: bool,
+    pub gate_age: bool,
 }
 
 impl FeatureSet {
@@ -55,11 +58,16 @@ impl FeatureSet {
         NUM_FEATURES
             + if self.berry_difficulty { NUM_BERRY_DIFFICULTY_FEATURES } else { 0 }
             + if self.time_since { NUM_TIME_SINCE_FEATURES } else { 0 }
+            + if self.gate_age { NUM_GATE_AGE_FEATURES } else { 0 }
     }
-    /// The feature set of a row width (52, 54, 64 and 66 are all distinct).
+    /// Column of the first gate-age feature (only meaningful with `gate_age`).
+    pub fn gate_age_offset(&self) -> usize {
+        self.time_since_offset() + if self.time_since { NUM_TIME_SINCE_FEATURES } else { 0 }
+    }
+    /// The feature set of a row width (all 8 combinations have distinct widths).
     pub fn from_width(nf: usize) -> Option<FeatureSet> {
-        [false, true].into_iter()
-            .flat_map(|bd| [false, true].into_iter().map(move |ts| FeatureSet { berry_difficulty: bd, time_since: ts }))
+        (0..8u8)
+            .map(|b| FeatureSet { berry_difficulty: b & 1 != 0, time_since: b & 2 != 0, gate_age: b & 4 != 0 })
             .find(|fs| fs.num_features() == nf)
     }
     /// Column of the first time-since feature (only meaningful with `time_since`).
@@ -159,6 +167,8 @@ pub struct State {
     pub gold_on_left: bool,
     /// last_ts[team][time_since kind]: seconds since gamestart of the most recent such event
     pub last_ts: [[f64; time_since::N_KINDS]; 2],
+    /// gate_ts[m]: seconds since gamestart when gate m last changed color
+    pub gate_ts: [f64; 5],
 }
 
 impl State {
@@ -176,6 +186,7 @@ impl State {
             map_idx,
             gold_on_left,
             last_ts: [[0.0; time_since::N_KINDS]; 2],
+            gate_ts: [0.0; 5],
         }
     }
 
@@ -226,6 +237,7 @@ impl State {
     pub fn bless(&mut self, m: usize, color: i64, rel_ts: f64) {
         if self.maidens[m] != color {
             self.mark(if color == 1 { 0 } else { 1 }, time_since::GATE_FLIP, rel_ts);
+            self.gate_ts[m] = rel_ts;
         }
         self.maidens[m] = color;
     }
@@ -267,6 +279,12 @@ impl State {
                 for k in 0..time_since::N_KINDS {
                     out[o + team * time_since::N_KINDS + k] = (event_ts - self.last_ts[team][k]) as f32;
                 }
+            }
+        }
+        if fs.gate_age {
+            let o = fs.gate_age_offset();
+            for m in 0..5 {
+                out[o + m] = (event_ts - self.gate_ts[m]) as f32;
             }
         }
     }

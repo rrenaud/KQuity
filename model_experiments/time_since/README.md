@@ -1,6 +1,6 @@
 # Time since last event: do the clocks help the win-probability model?
 
-[Summary](#summary) · [Features](#features) · [Setup](#setup) · [Results](#results) · [Why it does not help](#why-it-does-not-help) · [Reproduce](#reproduce)
+[Summary](#summary) · [Features](#features) · [Setup](#setup) · [Results](#results) · [Why it does not help](#why-it-does-not-help) · [Thrashing](#thrashing) · [Gate age](#gate-age) · [Reproduce](#reproduce)
 
 ## Summary
 
@@ -54,6 +54,32 @@ The small tournament-only gain could mean that the clocks help a little in high-
 On the validation set, the log-loss change stays within ±0.001 in every window right after each kind of event (0-3 s, 3-8 s and 8-20 s after the most recent event of either team). That includes the 0-3 s window after a queen death, where the respawn timer ought to matter most (-0.0005).
 
 The base state already records what each of these events changed: eggs, worker upgrades lost on death, gate colors, snail position and velocity, and the berries in each hive. What a clock adds is hidden state, such as who is still respawning or how long a gate has stood. The model either learns that from the base features already or finds it too weak to use.
+
+## Thrashing
+
+How often does state flip back and forth quickly, and does the model handle it? The test used all states of 19,937 held-out QF games (games 62,001 to 82,000, 124 s on average) and a baseline trained with `kq train` (seed 42). A flip-back is the same thing reversing within 5 s (3 s for warrior trades). The reversal column is the slope of the prediction change over the next 10 s regressed on the jump at the event. A martingale gives 0, and -0.4 means 40% of the jump comes back.
+
+| Event | Per game | Flip-backs per game | Mean abs jump | Reversal slope (ordinary / flip-back) | Share of prediction QV |
+|---|---|---|---|---|---|
+| Gate color change | 37.0 | 11.35 | 0.017 | -0.41 / -0.35 | 6.2% |
+| Snail push | 15.7 | 3.53 | 0.005 | -0.09 / +0.15 | 0.6% |
+| Queen death | 3.4 | 0.09 | 0.14 | +0.06 / +0.01 | 41.7% |
+| Warrior death | 10.0 | 1.10 | 0.057 | +0.05 / +0.01 | 18.3% |
+
+Thrashing is common only at gates, and there the model overreacts to every flip, not only to the flip-backs. Log loss in the 10 s after a flip-back is no worse than after an ordinary flip. Queen and warrior deaths, which carry most of the movement, slightly under-react.
+
+## Gate age
+
+The follow-up added 5 more opt-in features (`--gate-age` / `gate_age=True`): seconds since each gate last changed color, team-neutral and placed after the other opt-in columns. Baseline and gate-age models were trained with `kq train` on the same 62k games, two seeds, and evaluated on the 20k validation games and the tournament holdout (unaugmented):
+
+| Set, seed | Log-loss change [95% CI] | Martingale R | Gate reversal slope | Mean abs gate jump |
+|---|---|---|---|---|
+| Val, 42 | +0.00004 [-0.00009, +0.00015] | 1.055 → 1.040 | -0.394 → -0.357 | 0.0171 → 0.0153 |
+| Val, 7 | +0.00009 [-0.00002, +0.00020] | 1.059 → 1.045 | -0.391 → -0.358 | 0.0170 → 0.0154 |
+| Tournament, 42 | -0.00086 [-0.00212, +0.00009] | 1.076 → 1.058 | -0.386 → -0.340 | 0.0176 → 0.0160 |
+| Tournament, 7 | +0.00022 [-0.00048, +0.00088] | 1.084 → 1.065 | -0.392 → -0.348 | 0.0175 → 0.0160 |
+
+Gate age makes the predictions a little calmer: R drops by 0.014 to 0.019 in all four runs, and gate jumps shrink by about 10%. It does not make them more accurate. Most of the gate overreaction (slope about -0.35) remains, probably because whether a gate flips back depends on where the queens are, which the state does not have.
 
 ## Reproduce
 

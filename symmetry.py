@@ -49,6 +49,9 @@ SWAP_SIGN_64: npt.NDArray[np.float32] = np.concatenate([SWAP_SIGN, np.ones(12, d
 SWAP_PERM_66: list[int] = SWAP_PERM_54 + _time_since_perm(54)
 SWAP_SIGN_66: npt.NDArray[np.float32] = np.concatenate([SWAP_SIGN_54, np.ones(12, dtype=np.float32)])
 
+# Gate age (5 team-neutral columns, last): widths 57, 59, 69, 71 = 52, 54, 64, 66 + 5
+_GATE_AGE_BASE = {57, 59, 69, 71}
+
 # --- Feature vector swap constants (62 features, with ratings) ---
 
 # Feature layout (62 features):
@@ -73,7 +76,8 @@ def swap_teams(X: npt.NDArray[np.float32],
 
     Args:
         X: numpy array of shape (N, 52), (N, 54), (N, 62), (N, 64) or (N, 66) feature
-            vectors; 64 and 66 are 52 / 54 plus the 12 time-since columns
+            vectors; 64 and 66 are 52 / 54 plus the 12 time-since columns, and
+            57, 59, 69, 71 add the 5 gate-age columns to 52, 54, 64, 66
         y: numpy array of shape (N,), labels (1=Blue wins, 0=Gold wins)
 
     Returns:
@@ -81,6 +85,11 @@ def swap_teams(X: npt.NDArray[np.float32],
     """
     if X.shape[1] == 62:
         return X[:, SWAP_PERM_62] * SWAP_SIGN_62, 1 - y
+    if X.shape[1] in _GATE_AGE_BASE:
+        # 5 trailing gate-age columns are team-neutral: swap the rest, keep them
+        base = X.shape[1] - 5
+        sx, sy = swap_teams(X[:, :base], y)
+        return np.concatenate([sx, X[:, base:]], axis=1).astype(X.dtype, copy=False), sy
     if X.shape[1] == 64:
         return X[:, SWAP_PERM_64] * SWAP_SIGN_64, 1 - y
     if X.shape[1] == 66:

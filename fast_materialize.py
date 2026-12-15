@@ -47,6 +47,10 @@ TIME_SINCE_KINDS: tuple[str, ...] = (
 TS_QUEEN_DEATH, TS_WARRIOR_DEATH, TS_DRONE_DEATH, TS_GATE_FLIP, TS_SNAIL_PUSH, TS_BERRY = range(len(TIME_SINCE_KINDS))
 NUM_TIME_SINCE_FEATURES = 2 * len(TIME_SINCE_KINDS)
 
+# Opt-in gate age: seconds since each of the 5 gates last changed color (gamestart if never),
+# after the time-since columns (if any). Team-neutral. kq-rs: State::gate_ts.
+NUM_GATE_AGE_FEATURES = 5
+
 SKIP_EVENTS = frozenset({
     'gameend', 'playernames',
     'reserveMaiden', 'unreserveMaiden',
@@ -309,7 +313,8 @@ def _process_game(raw_events: list[tuple[datetime.datetime, str, str]],
                   rng: random.Random,
                   game_ratings: npt.NDArray[np.float32] | None = None,
                   berry_difficulty: bool = False,
-                  time_since: bool = False) -> int:
+                  time_since: bool = False,
+                  gate_age: bool = False) -> int:
     """Process one game's events, write feature vectors into output_buf.
 
     raw_events: list of (datetime, event_type, values_str)
@@ -367,6 +372,7 @@ def _process_game(raw_events: list[tuple[datetime.datetime, str, str]],
 
     gold_sym = 1.0 if gold_on_left else -1.0
     last_ts = new_time_since()
+    gate_ts = [0.0] * 5
 
     # Pre-compute drop_prob check
     no_drop = (drop_prob == 0.0)
@@ -381,7 +387,8 @@ def _process_game(raw_events: list[tuple[datetime.datetime, str, str]],
         # Vectorize BEFORE applying this event
         if rel_ts > 5.0 and (no_drop or rng.random() > drop_prob):
             extra = ((berry_difficulty_counts(food_dep, map_idx) if berry_difficulty else [])
-                     + (time_since_values(last_ts, rel_ts) if time_since else []))
+                     + (time_since_values(last_ts, rel_ts) if time_since else [])
+                     + ([rel_ts - t for t in gate_ts] if gate_age else []))
             _vectorize_state(output_buf, write_idx,
                              w, eggs, food_count, maiden_states,
                              map_idx, snail_x, snail_vel, snail_last_ts,
@@ -437,6 +444,7 @@ def _process_game(raw_events: list[tuple[datetime.datetime, str, str]],
             _, midx = maiden_lookup[(mx, my)]
             if maiden_states[midx] != color:
                 last_ts[0 if color == 1 else 1][TS_GATE_FLIP] = rel_ts
+                gate_ts[midx] = rel_ts
             maiden_states[midx] = color
 
         elif event_type == 'useMaiden':
@@ -510,7 +518,8 @@ def fast_materialize(csv_path: str,
                      ratings_by_game: dict[int, npt.NDArray[np.float32]] | None = None,
                      max_games: int | None = None,
                      berry_difficulty: bool = False,
-                     time_since: bool = False) -> MaterializeResult:
+                     time_since: bool = False,
+                     gate_age: bool = False) -> MaterializeResult:
     """Fast path: CSV events -> (feature_matrix, labels, game_ids, timestamps).
 
     Args:
@@ -524,6 +533,7 @@ def fast_materialize(csv_path: str,
             as the last columns (52 -> 54, or 62 -> 64 with ratings).
         time_since: Append the 12 time-since features (TIME_SINCE_KINDS, blue then
             gold) after those.
+        gate_age: Append the 5 gate ages (seconds since each gate last changed color) after those.
 
     Returns:
         (states, labels, game_ids, timestamps): numpy arrays of shape
@@ -534,6 +544,8 @@ def fast_materialize(csv_path: str,
         num_features += NUM_BERRY_DIFFICULTY_FEATURES
     if time_since:
         num_features += NUM_TIME_SINCE_FEATURES
+    if gate_age:
+        num_features += NUM_GATE_AGE_FEATURES
 
     # Phase 1: Read all CSV rows, group by game_id
     games: dict[int, list[tuple[datetime.datetime, str, str]]] = {}
@@ -579,7 +591,7 @@ def fast_materialize(csv_path: str,
             write_idx = _process_game(raw_events, output_buf, label_buf,
                                       timestamp_buf, write_idx,
                                       drop_state_probability, rng, game_ratings,
-                                      berry_difficulty, time_since)
+                                      berry_difficulty, time_since, gate_age)
         except Exception:
             continue
         game_id_buf[start_idx:write_idx] = game_id
