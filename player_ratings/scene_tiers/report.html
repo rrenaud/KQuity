@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tournament tiers and ratings</title>
+<meta name="claude:search" content="A report on sorting Killer Queen tournaments into local, regional and major tiers by how many scenes attend, and on whether major games should move player ratings more. It shows how each scene's teams did against their predicted win rates at regionals and majors, and how prediction error changes as those games are weighted more or less. Styled as a journal article with dot-and-interval charts and tables.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#ecebf2);--mute:light-dark(#5d5a58,#a3a3b4);--rule:light-dark(#dcdce2,#2a2c40);--acc:light-dark(#1d2bd8,#8d97ff);--band:light-dark(#eef0ff,#161936);--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.w{max-width:1040px;margin:0 auto}
+.col{max-width:68ch}
+h1,h2{font-family:Spectral,Georgia,serif;font-weight:700;line-height:1.08;margin:0 0 .5em}
+h1{font-size:clamp(32px,5vw,50px);max-width:20ch}
+h2{font-size:clamp(24px,3vw,32px);margin-top:.4em}
+p{margin:0 0 1em}
+.lede{font-size:18.5px;max-width:62ch}
+.top{background:var(--band)}
+.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:22px;margin-top:26px}
+.k div{border-top:3px solid var(--ink);padding-top:10px}
+.k b{display:block;font-family:Spectral,Georgia,serif;font-size:clamp(30px,4vw,42px);line-height:1;color:var(--acc)}
+.k span{font-size:15px;color:var(--mute)}
+nav.scroll{display:flex;gap:18px;white-space:nowrap;font-size:15px;padding:12px 0;border-bottom:1px solid var(--rule)}
+nav a,a{color:var(--acc)}
+.fig{margin:22px 0 8px;position:relative}
+.fig svg{width:100%;display:block;overflow:visible}
+.cap{font-size:14px;color:var(--mute);max-width:75ch}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0 18px}
+th,td{text-align:left;padding:7px 10px 7px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:14px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:13px;font-weight:600}
+.local{background:light-dark(#ececf0,#262838)}.regional{background:light-dark(#d8dcff,#283070)}.major{background:var(--acc);color:var(--bg)}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:6px;opacity:0;transition:opacity .1s;max-width:240px}
+.leg{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--mute)}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:6px;margin-right:6px;vertical-align:-1px}
+ul{padding-left:1.2em}li{margin-bottom:.5em}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){.tip{transition:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head><body>
+
+<header class="band top"><div class="w">
+<h1>Tiers belong on the tournaments tab, not in the rating math</h1>
+<p class="lede">Asher suggested sorting tournaments into locals, regionals and super majors by how many scenes attend, and counting regional and major wins for more. Scene counts do sort events the way the community would, so the tiers are worth showing on the tournaments tab. But making those games count more in ratings made predictions slightly worse. We also checked the worry behind the idea, that ratings earned at home don't carry over to other scenes, and found no sign of it.</p>
+<div class="k">
+<div><b>458 · 68 · 45</b><span>local, regional and major tournaments, sorted automatically by the scenes that attend</span></div>
+<div><b>69.4% → 69.7%</b><span>predicted vs actual win rate of favourites in 2,293 games between teams from different scenes</span></div>
+<div><b>none</b><span>of the weightings tried beat the current ratings when the weights were chosen in advance from past results</span></div>
+</div>
+</div></header>
+
+<div class="band" style="padding-block:0"><div class="w"><nav class="scroll">
+<a href="#tiers">Sorting events</a><a href="#scenes">Do ratings travel?</a><a href="#weights">Weighting games</a><a href="#why">Why it doesn't help</a><a href="#next">What would change this</a><a href="#method">Method</a>
+</nav></div></div>
+
+<section class="band" id="tiers"><div class="w"><div class="col">
+<h2>Counting scenes sorts events the way people would</h2>
+<p>A tournament's tier comes from the home scenes of its rated players. A scene counts only if it sends at least three of them, about one team, so a lone traveller or a pickup sub doesn't change the tier.</p>
+<ul>
+<li><b>Major:</b> at least 8 teams and at least 5 scenes. The ratings site already uses this rule for majors.</li>
+<li><b>Regional:</b> at least 2 scenes.</li>
+<li><b>Local:</b> one scene. Leagues, weeklies and monthlies land here.</li>
+</ul>
+<p>Here is how the kinds of events Asher named come out:</p>
+</div>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Event</th><th>Tier</th><th class="n">Teams</th><th class="n">Scenes</th><th>Note</th></tr></thead>
+<tbody id="ev"></tbody></table></div>
+<p class="cap">Hive Hustle isn't in this HiveMind snapshot, so Hive City Classic, SFL's flagship, stands in for it. Events with few logins can be sorted too low: West Circuit SF 2023 had only 6 rated players, so it reads as local.</p>
+<div class="col"><p><b>Recommendation:</b> show the tier as a tag on the tournaments tab. The site already marks majors, so this adds "regional" and fills it in automatically. For the edge cases, such as a monthly that a neighbouring scene's team happened to visit, a manual override list would fix the few mistakes.</p></div>
+</div></section>
+
+<section class="band" id="scenes" style="background:var(--band)"><div class="w"><div class="col">
+<h2>Ratings earned at home hold up when scenes meet</h2>
+<p>The concern behind weighting is that a Chicago or Portland rating built mostly at home can't be compared with one from another scene. If that were true, teams from some scenes would keep winning more, or less, than the ratings predict when they travel. We checked every 2023-or-later game at a regional or major between teams from different home scenes: 2,293 games at 51 events.</p>
+</div>
+<div class="fig" id="f1"><svg id="c1" role="img" aria-label="Actual minus predicted win rate by home scene, with 95% intervals"></svg><div class="tip" id="t1"></div></div>
+<p class="cap">Each dot is a home scene's actual win rate minus its predicted win rate in games against other scenes, in percentage points. Bars are 95% intervals from resampling whole tournaments. Scenes with fewer than 150 such games are left out.</p>
+<div class="col">
+<p>Every interval crosses zero. Chicago and South Florida lean toward winning a little more than predicted, about 3.5–4 points, but with eight scenes tested, one or two near the edge is what chance alone produces. Across all these games, favourites were given 69.4% and won 69.7%.</p>
+<p>We also tested the players the worry is really about. We compared teams whose players had the least away experience (the bottom quarter, where fewer than about 6% of their past games were against other scenes) with teams in the top quarter. The home-heavy teams won 53.4% against a predicted 51.2% (interval −1.6 to +7.0 points). So if anything they're slightly underrated, not overrated.</p>
+</div></div></section>
+
+<section class="band" id="weights"><div class="w"><div class="col">
+<h2>Making regional and major games count more doesn't help</h2>
+<p>We tried two versions of the idea in the production rater (KQTrueSkill), scoring each by how well it predicted later games.</p>
+<p><b>Weight by tier.</b> Each tournament game's update was multiplied by a local, regional or major weight. 252 combinations were tried, and each half-year's weights were picked from the year before. That turned out slightly worse than the current ratings: +1.7 millibits per game on regional and major games (interval +0.5 to +3.0). Doubling majors cost +3.9, and tripling them +12.4.</p>
+<p><b>Weight the games where scenes meet.</b> This targets the concern directly by upweighting only games between teams from different scenes.</p>
+</div>
+<div class="leg"><span><i style="background:var(--s1)"></i>cross-scene games at regionals and majors (2,293)</span><span><i style="background:var(--s2)"></i>all regional and major games (8,825)</span></div>
+<div class="fig" id="f2"><svg id="c2" role="img" aria-label="Change in prediction error versus weight on cross-scene games"></svg><div class="tip" id="t2"></div></div>
+<p class="cap">Change in prediction error (log loss, millibits per game) against the current ratings as cross-scene games are weighted more or less. Below zero is better. Bands are 95% intervals from resampling sessions. One weight was fixed for all of 2023 onward and chosen after the fact, so the dip near 1.25–1.5× is an optimistic best case.</p>
+<div class="col">
+<p>The best fixed weight, about 1.25–1.5×, improves cross-scene predictions by 1.5–1.9 millibits, but its interval includes zero, and it gains nothing over all regional and major games. With the weight picked each half-year from the year before, as it would be in production, it is worse: +3.0 millibits (interval +1.3 to +4.8). For scale, the current ratings score about 830 millibits on these games and a coin flip scores 1,000.</p>
+</div></div></section>
+
+<section class="band" id="why" style="background:var(--band)"><div class="w"><div class="col">
+<h2>Why the current ratings already handle it</h2>
+<p><b>Updates already scale with surprise.</b> When a team from a weaker-rated scene upsets a favourite at a major, ratings move a lot. When the favourite wins as expected, they barely move. Results that tell us something about how scenes compare already get the big updates.</p>
+<p><b>Most major games are between players from the same scene.</b> 74% of regional and major games here are a scene playing itself. Weighting majors ×2 helped the cross-scene minority a little (−2.3 millibits, not significant) but hurt the same-scene majority (+6.8, interval +3.7 to +10.0). Upweighting those games makes ratings jumpy without adding anything they didn't already learn at home.</p>
+<p><b>"Matters more" isn't the same as "tells us more".</b> Winning KQ 45 is a bigger achievement than winning a 7@7. But each game says about the same amount about who is better, and the rating's job is to estimate who is better. Prestige belongs in how results are shown, through tier tags, major finishes and leaderboards that require major play (the site already asks for at least 30 games across 2 majors). It doesn't belong in the rating math.</p>
+</div></div></section>
+
+<section class="band" id="next"><div class="w"><div class="col">
+<h2>What would change this conclusion</h2>
+<ul>
+<li><b>A scene that keeps beating or losing to its predictions</b> at regionals and majors year after year. If one shows up, the fix is a correction for that scene, not a tier weight. Chicago and South Florida are the ones to watch.</li>
+<li><b>A tier rule that sorts better.</b> If Asher has a list of events he'd put in each tier, we can tune the rule (teams, scenes, players per scene) to match it and re-run the test. The weighting result held across every combination tried, so it probably won't change.</li>
+<li><b>A different goal.</b> If the aim is a "championship points" standing that rewards big-event results on purpose, that can sit alongside the rating as its own leaderboard.</li>
+</ul>
+</div></div></section>
+
+<section class="band" id="method" style="background:var(--band)"><div class="w"><div class="col">
+<h2>Method</h2>
+<p>Rater: production KQTrueSkill Weng-Lin (queen weight 2, partly logged-in games at half strength), scored on its own predictions made before each game. The tier-weight experiment is <code>scripts/tier_weights.py</code> on KQTrueSkill branch <code>claude/hopeful-brahmagupta-vw2cry</code>, run on the full HiveMind export. The scene calibration and cross-scene weighting are <code>player_ratings/scene_tiers/</code> in KQuity, run on KQTrueSkill's slim snapshot, which has fewer tournaments (352 / 56 / 34). Both lead to the same conclusion. A team's home scene is the scene of at least 3 of its rated players, as of that quarter. Away experience is the share of a team's players' earlier rated games that were against a team from another scene. Intervals resample whole tournaments (calibration) or cabinet-day sessions (log loss).</p>
+</div></div></section>
+
+<script>
+{
+const ev=[
+["7@7 (Chicago weekly), many dates","local","2–4","1",""],
+["PDX monthly CC, Sep '23–Dec '25","local","4–8","1–2","8 of 27 read regional, when a team from a second scene came"],
+["Free Play KQ League, season finals","local","10–14","1","Big, but one scene"],
+["West Circuit SF 2025","regional","8","4",""],
+["West Circuit PDX 2025","regional","10","3",""],
+["NYC Mid-Atlantic Circuit 2025","regional","9","3",""],
+["SLC West Circuit 2024","major","18","8",""],
+["Hive City Classic 5 (SFL)","major","16","8",""],
+["ECC 2025","major","19","8",""],
+["GDC 90s","major","17","8",""],
+["KQ 45","major","32","12",""],
+["Camp KQ 2024","major","24","10",""],
+["BumbleBash 5","major","35","17",""]];
+document.getElementById('ev').innerHTML=ev.map(r=>`<tr><td>${r[0]}</td><td><span class="tag ${r[1]}">${r[1]}</span></td><td class="n">${r[2]}</td><td class="n">${r[3]}</td><td>${r[4]}</td></tr>`).join('');
+
+const sc=[["Portland",840,.536,.529,.69,-3.26,3.96],["San Francisco",693,.566,.548,1.74,-1.98,5.31],["New York",620,.515,.498,1.69,-2.16,5.21],["Dallas–Fort Worth",494,.575,.571,.39,-3.17,4.07],["Seattle",483,.410,.423,-1.34,-5.46,2.26],["Chicago",325,.612,.577,3.50,-.62,8.20],["Minneapolis",271,.354,.385,-3.03,-5.54,1.17],["South Florida",161,.528,.489,3.93,-1.70,8.75]];
+const W=[.5,.75,1,1.25,1.5,2,2.5,3,4];
+const cr=[[8.11,3.35,12.94],[2.92,.83,5.02],[0,0,0],[-1.46,-3.19,.29],[-1.89,-5.14,1.34],[-.63,-6.51,5.18],[2.57,-5.42,10.49],[7.15,-2.67,16.94],[19.25,6.17,32.7]];
+const al=[[2.54,.92,4.2],[.79,.05,1.53],[0,0,0],[-.15,-.78,.5],[.17,-1.02,1.38],[1.79,-.41,3.98],[4.31,1.25,7.36],[7.46,3.62,11.29],[15.07,9.77,20.58]];
+const NS='http://www.w3.org/2000/svg';
+const el=(p,t,a,txt)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;p.appendChild(e);return e};
+const tip=(t,fig,e,html)=>{const r=fig.getBoundingClientRect();t.innerHTML=html;t.style.opacity=1;const x=Math.min(e.clientX-r.left+12,r.width-250);t.style.left=Math.max(0,x)+'px';t.style.top=(e.clientY-r.top+12)+'px'};
+const hide=t=>{t.style.opacity=0};
+
+function d1(){const s=document.getElementById('c1');s.innerHTML='';const w=s.clientWidth,lab=Math.min(150,w*.34),rh=34,top=8,h=top+sc.length*rh+34;s.setAttribute('height',h);
+const x0=lab+8,x1=w-10,lo=-8,hi=10,X=v=>x0+(v-lo)/(hi-lo)*(x1-x0),f=document.getElementById('f1'),t=document.getElementById('t1');
+for(const v of [-5,0,5,10]){el(s,'line',{x1:X(v),x2:X(v),y1:top,y2:h-26,stroke:'var(--rule)','stroke-width':v?1:2});el(s,'text',{x:X(v),y:h-8,'text-anchor':'middle','font-size':13,fill:'var(--mute)'},(v>0?'+':v<0?'−':'')+Math.abs(v)+(v===10?' pts':''))}
+sc.forEach((r,i)=>{const y=top+i*rh+rh/2;el(s,'text',{x:0,y:y+5,'font-size':14,fill:'var(--ink)'},r[0]);
+el(s,'line',{x1:X(r[5]),x2:X(r[6]),y1:y,y2:y,stroke:'var(--acc)','stroke-width':2,'stroke-linecap':'round'});
+el(s,'circle',{cx:X(r[4]),cy:y,r:6,fill:'var(--acc)',stroke:'var(--bg)','stroke-width':2});
+const hit=el(s,'rect',{x:0,y:y-rh/2,width:w,height:rh,fill:'transparent'});
+hit.addEventListener('pointermove',e=>tip(t,f,e,`<b>${r[0]}</b><br>${r[1]} games vs other scenes<br>won ${(r[2]*100).toFixed(1)}%, predicted ${(r[3]*100).toFixed(1)}%<br>${r[4]>=0?'+':''}${r[4].toFixed(1)} pts [${r[5].toFixed(1)}, ${r[6].toFixed(1)}]`));hit.addEventListener('pointerleave',()=>hide(t))})}
+
+function d2(){const s=document.getElementById('c2');s.innerHTML='';const w=s.clientWidth,h=Math.max(240,Math.min(340,w*.5));s.setAttribute('height',h);
+const l=44,r=w-12,tp=10,b=h-34,xs=v=>l+(Math.log(v)-Math.log(.5))/(Math.log(4)-Math.log(.5))*(r-l),lo=-8,hi=34,ys=v=>tp+(hi-v)/(hi-lo)*(b-tp),f=document.getElementById('f2'),t=document.getElementById('t2');
+for(const v of [-5,0,10,20,30]){el(s,'line',{x1:l,x2:r,y1:ys(v),y2:ys(v),stroke:'var(--rule)','stroke-width':v?1:2});el(s,'text',{x:l-6,y:ys(v)+4,'text-anchor':'end','font-size':13,fill:'var(--mute)'},v>0?'+'+v:v<0?'−'+(-v):'0')}
+for(const v of W)el(s,'text',{x:xs(v),y:h-12,'text-anchor':'middle','font-size':13,fill:'var(--mute)'},v+'×');
+[[cr,'var(--s1)'],[al,'var(--s2)']].forEach(([d,c])=>{
+el(s,'path',{d:'M'+W.map((v,i)=>xs(v)+','+ys(d[i][2])).join('L')+'L'+W.map((v,i)=>xs(v)+','+ys(d[i][1])).reverse().join('L')+'Z',fill:c,'fill-opacity':.14});
+el(s,'path',{d:'M'+W.map((v,i)=>xs(v)+','+ys(d[i][0])).join('L'),fill:'none',stroke:c,'stroke-width':2});
+W.forEach((v,i)=>el(s,'circle',{cx:xs(v),cy:ys(d[i][0]),r:4,fill:c,stroke:'var(--bg)','stroke-width':2}))});
+el(s,'text',{x:xs(1),y:ys(0)-10,'text-anchor':'middle','font-size':13,fill:'var(--mute)'},'current');
+W.forEach((v,i)=>{const x=xs(v),hw=(r-l)/W.length/2,hit=el(s,'rect',{x:x-hw,y:tp,width:hw*2,height:b-tp,fill:'transparent'});
+hit.addEventListener('pointermove',e=>tip(t,f,e,`<b>${v}× weight</b><br>cross-scene: ${cr[i][0]>=0?'+':''}${cr[i][0]} [${cr[i][1]}, ${cr[i][2]}]<br>all regional + major: ${al[i][0]>=0?'+':''}${al[i][0]} [${al[i][1]}, ${al[i][2]}]<br>millibits per game vs current`));hit.addEventListener('pointerleave',()=>hide(t))})}
+
+const ro1=new ResizeObserver(d1);ro1.observe(document.getElementById('c1'));
+const ro2=new ResizeObserver(d2);ro2.observe(document.getElementById('c2'));
+}
+</script>
+</body></html>
