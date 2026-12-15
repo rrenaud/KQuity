@@ -44,7 +44,7 @@ fn opcode_of(t: EType) -> Option<u8> {
         EType::SnailEscape => OP_SNAIL_ESCAPE,
         EType::PlayerKill => OP_PLAYER_KILL,
         EType::Victory => OP_VICTORY,
-        EType::Other => return None,
+        EType::Other | EType::Glance | EType::ReserveMaiden => return None,
     })
 }
 
@@ -357,6 +357,7 @@ pub fn materialize_entries(entries: &[(u32, &[u8])], drop_prob: f64, seed: u64, 
         game_ids: vec![0i64; total],
         timestamps: vec![0f32; total],
         nf,
+        fs,
     };
 
     // Carve disjoint output slices per game, then fill in parallel.

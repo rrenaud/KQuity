@@ -1,6 +1,6 @@
 # Time since last event: do the clocks help the win-probability model?
 
-[Summary](#summary) · [Features](#features) · [Setup](#setup) · [Results](#results) · [Why it does not help](#why-it-does-not-help) · [Thrashing](#thrashing) · [Gate age](#gate-age) · [Reproduce](#reproduce)
+[Summary](#summary) · [Features](#features) · [Setup](#setup) · [Results](#results) · [Why it does not help](#why-it-does-not-help) · [Thrashing](#thrashing) · [Gate age](#gate-age) · [Last known positions](#last-known-positions) · [Reproduce](#reproduce)
 
 ## Summary
 
@@ -80,6 +80,26 @@ The follow-up added 5 more opt-in features (`--gate-age` / `gate_age=True`): sec
 | Tournament, 7 | +0.00022 [-0.00048, +0.00088] | 1.084 → 1.065 | -0.392 → -0.348 | 0.0175 → 0.0160 |
 
 Gate age makes the predictions a little calmer: R drops by 0.014 to 0.019 in all four runs, and gate jumps shrink by about 10%. It does not make them more accurate. Most of the gate overreaction (slope about -0.35) remains, probably because whether a gate flips back depends on where the queens are, which the state does not have.
+
+## Last known positions
+
+`--positions` (Rust CSV path only) adds 12 columns. Packed `.kqg` games keep no coordinates, so these features need the raw CSVs. Sightings come from every event that carries an x, y and a player: kills (killer and victim), glances (both players), gate tags (the queen of that color), gate reserves and uses, berry deposits, and snail mount, dismount, eat and escape. Glance and reserveMaiden events are read only for positions: they emit no rows and use no RNG draws, so the other columns are unchanged.
+
+- Queens (6): per team, last known x in the snail frame, y / 1080, and seconds since that sighting. The median sighting is 2.3 s old.
+- Warriors (6): per team, over its current warriors with a known position: the smallest distance to the enemy queen's last known spot (wrapping horizontally), the mean x and the mean sighting age (median about 6 s). These are NaN when the team has no warrior with a known position (18% of states).
+
+The setup is the same as above, except for the data source. Two independent training sets came from logged-in games: A is shards 000-059 (55.8k games) and B is shards 100-159 (52.6k games), both `--drop 0.5` and symmetry-augmented. Validation is shards 060-079 (18.5k games, all states) plus the late tournament holdout (693 games). R and the gate reversal come from consecutive rows. This path vectorizes a few more events than the codec path, so its R values (about 1.19) are not comparable with the ones above. Only the differences within this table are.
+
+| Train set, eval set | Queens: log-loss change [95% CI] | Queens + warriors: log-loss change | R (base → queens → all) | Gate reversal slope (base → queens → all) |
+|---|---|---|---|---|
+| A, val | -0.00003 [-0.00025, +0.00019] | -0.00024 [-0.00053, +0.00003] | 1.196 → 1.168 → 1.173 | -0.418 → -0.357 → -0.357 |
+| A, tournament | +0.00033 [-0.00077, +0.00177] | +0.00042 [-0.00077, +0.00175] | 1.248 → 1.207 → 1.217 | -0.407 → -0.348 → -0.326 |
+| B, val | +0.00012 [-0.00008, +0.00033] | +0.00005 [-0.00019, +0.00028] | 1.192 → 1.146 → 1.151 | -0.423 → -0.329 → -0.337 |
+| B, tournament | -0.00030 [-0.00157, +0.00080] | -0.00035 [-0.00182, +0.00100] | 1.261 → 1.202 → 1.200 | -0.421 → -0.308 → -0.305 |
+
+Positions do not improve accuracy. The new columns get 0.2 to 0.9% (queens) and 3 to 4% (queens + warriors) of the split gain. Like gate age, but more strongly, they calm the model: R drops by 0.03 to 0.06 and the gate overreaction shrinks by 15 to 27%. The queens give almost all of that. Queen position probably tells the model whether a fresh gate color will hold.
+
+**Is a feasible-interaction graph worth building?** Not with this data, I think. The graph would need fresh positions, but sightings are a median of 2 s old for queens and 6 s for warriors. A queen crosses a large part of the map in that time, so "who can reach whom" would mostly be guessing. Positions that are this stale already add no accuracy as raw coordinates and distances. A graph built from them is unlikely to do better unless a denser position source turns up (per-frame positions or video).
 
 ## Reproduce
 

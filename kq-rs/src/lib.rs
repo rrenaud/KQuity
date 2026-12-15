@@ -15,7 +15,7 @@ pub mod state;
 pub mod ts;
 
 /// (features [N x nf] row-major, labels (1 = blue won), game_ids, seconds since gamestart).
-/// nf is 52 plus any opt-in columns (`state::FeatureSet::from_width` recovers which).
+/// nf is `fs.num_features()`: 52 plus the opt-in columns `fs` selects.
 #[derive(Debug, Clone)]
 pub struct Materialized {
     pub features: Vec<f32>,
@@ -23,11 +23,12 @@ pub struct Materialized {
     pub game_ids: Vec<i64>,
     pub timestamps: Vec<f32>,
     pub nf: usize,
+    pub fs: state::FeatureSet,
 }
 
 impl Default for Materialized {
     fn default() -> Self {
-        Materialized { features: vec![], labels: vec![], game_ids: vec![], timestamps: vec![], nf: state::NUM_FEATURES }
+        Materialized { features: vec![], labels: vec![], game_ids: vec![], timestamps: vec![], nf: state::NUM_FEATURES, fs: state::FeatureSet::default() }
     }
 }
 
@@ -42,7 +43,7 @@ impl Materialized {
     pub fn symmetry_augment(&mut self) {
         let n = self.len();
         let nf = self.nf;
-        let fs = state::FeatureSet::from_width(nf).expect("known feature width");
+        let fs = self.fs;
         self.features.reserve(n * nf);
         let mut row = vec![0f32; nf];
         for i in 0..n {

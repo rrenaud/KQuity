@@ -26,6 +26,10 @@ pub enum EType {
     SnailEscape,
     PlayerKill,
     Victory,
+    /// Position-only events (normally skipped): read only for the opt-in position features,
+    /// never vectorized and never applied to the game state.
+    Glance,
+    ReserveMaiden,
     /// Not skipped, but not understood by the materializer (still emits a row in the CSV path).
     Other,
 }
@@ -56,6 +60,19 @@ impl EType {
             _ if SKIP_EVENTS.contains(&s) => return None,
             _ => EType::Other,
         })
+    }
+
+    /// `parse`, but keeping the position-only events (glance, reserveMaiden).
+    pub fn parse_with_positions(s: &str) -> Option<EType> {
+        match s {
+            "glance" => Some(EType::Glance),
+            "reserveMaiden" => Some(EType::ReserveMaiden),
+            _ => EType::parse(s),
+        }
+    }
+
+    pub fn is_position_only(self) -> bool {
+        matches!(self, EType::Glance | EType::ReserveMaiden)
     }
 }
 
@@ -126,12 +143,17 @@ pub struct GroupedGames {
 }
 
 /// Read and group games (fast_materialize phase 1 / event_codec._read_csv_games).
-/// `max_games` reproduces fast_materialize's early stop.
-pub fn read_csv_games(pattern: &str, max_games: Option<usize>) -> Result<GroupedGames> {
+/// `max_games` reproduces fast_materialize's early stop. `positions` also keeps the
+/// position-only events (they never start a game, so the game order is unchanged).
+pub fn read_csv_games(pattern: &str, max_games: Option<usize>, positions: bool) -> Result<GroupedGames> {
     let mut games: HashMap<i64, Vec<RawEvent>> = HashMap::new();
     let mut order = Vec::new();
     for_each_row(pattern, |ts, et, vals, gid| {
-        let Some(etype) = EType::parse(et) else { return Ok(true) };
+        let parsed = if positions { EType::parse_with_positions(et) } else { EType::parse(et) };
+        let Some(etype) = parsed else { return Ok(true) };
+        if etype.is_position_only() && !games.contains_key(&gid) {
+            return Ok(true);
+        }
         if let std::collections::hash_map::Entry::Vacant(e) = games.entry(gid) {
             if let Some(m) = max_games {
                 if order.len() >= m {

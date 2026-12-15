@@ -43,6 +43,14 @@ pub mod time_since {
 pub const NUM_TIME_SINCE_FEATURES: usize = 2 * time_since::N_KINDS;
 /// Opt-in gate age: seconds since each of the 5 gates last changed color (gamestart if never).
 pub const NUM_GATE_AGE_FEATURES: usize = 5;
+/// Opt-in positions (CSV path only: packed games drop positions), 12 columns.
+/// Queens [0:6], per team (blue then gold): last known x in the snail frame
+/// ((x/1920 - 0.5) * gold_sym), y / 1080, and seconds since that sighting. x and y are NaN
+/// until the queen is first seen; the age then counts from gamestart.
+/// Warriors [6:12], per team over its current warriors with a known position: the smallest
+/// distance to the enemy queen's last known position (wrapping horizontally, / 1920), the mean
+/// x in the snail frame, and the mean sighting age. NaN when the team has no such warrior.
+pub const NUM_POSITION_FEATURES: usize = 12;
 
 /// Which opt-in columns follow the 52 base features, in this order:
 /// berry difficulty (2), then time-since (12).
@@ -51,6 +59,7 @@ pub struct FeatureSet {
     pub berry_difficulty: bool,
     pub time_since: bool,
     pub gate_age: bool,
+    pub positions: bool,
 }
 
 impl FeatureSet {
@@ -59,16 +68,15 @@ impl FeatureSet {
             + if self.berry_difficulty { NUM_BERRY_DIFFICULTY_FEATURES } else { 0 }
             + if self.time_since { NUM_TIME_SINCE_FEATURES } else { 0 }
             + if self.gate_age { NUM_GATE_AGE_FEATURES } else { 0 }
+            + if self.positions { NUM_POSITION_FEATURES } else { 0 }
+    }
+    /// Column of the first position feature (only meaningful with `positions`).
+    pub fn positions_offset(&self) -> usize {
+        self.gate_age_offset() + if self.gate_age { NUM_GATE_AGE_FEATURES } else { 0 }
     }
     /// Column of the first gate-age feature (only meaningful with `gate_age`).
     pub fn gate_age_offset(&self) -> usize {
         self.time_since_offset() + if self.time_since { NUM_TIME_SINCE_FEATURES } else { 0 }
-    }
-    /// The feature set of a row width (all 8 combinations have distinct widths).
-    pub fn from_width(nf: usize) -> Option<FeatureSet> {
-        (0..8u8)
-            .map(|b| FeatureSet { berry_difficulty: b & 1 != 0, time_since: b & 2 != 0, gate_age: b & 4 != 0 })
-            .find(|fs| fs.num_features() == nf)
     }
     /// Column of the first time-since feature (only meaningful with `time_since`).
     pub fn time_since_offset(&self) -> usize {
@@ -169,6 +177,8 @@ pub struct State {
     pub last_ts: [[f64; time_since::N_KINDS]; 2],
     /// gate_ts[m]: seconds since gamestart when gate m last changed color
     pub gate_ts: [f64; 5],
+    /// pos[pid]: last known (x, y, rel_ts) of position id 1..=10 (index 0 unused); x NaN = never seen
+    pub pos: [[f64; 3]; 11],
 }
 
 impl State {
@@ -187,12 +197,21 @@ impl State {
             gold_on_left,
             last_ts: [[0.0; time_since::N_KINDS]; 2],
             gate_ts: [0.0; 5],
+            pos: [[f64::NAN, f64::NAN, 0.0]; 11],
         }
     }
 
     #[inline]
     pub fn gold_sym(&self) -> f64 {
         if self.gold_on_left { 1.0 } else { -1.0 }
+    }
+
+    /// Record a sighting of position id `pid` at (x, y); out-of-range ids are ignored.
+    #[inline]
+    pub fn see(&mut self, pid: i64, x: i64, y: i64, rel_ts: f64) {
+        if (1..=10).contains(&pid) {
+            self.pos[pid as usize] = [x as f64, y as f64, rel_ts];
+        }
     }
 
     /// Record that a `kind` event happened for `team` at `rel_ts`.
@@ -287,6 +306,50 @@ impl State {
                 out[o + m] = (event_ts - self.gate_ts[m]) as f32;
             }
         }
+        if fs.positions {
+            let o = fs.positions_offset();
+            let gs = self.gold_sym();
+            // blue queen is position id 2, gold queen 1
+            let queen = |team: usize| if team == 0 { 2usize } else { 1 };
+            for team in 0..2 {
+                let [x, y, t] = self.pos[queen(team)];
+                out[o + team * 3] = ((x / SCREEN_WIDTH - 0.5) * gs) as f32;
+                out[o + team * 3 + 1] = (y / 1080.0) as f32;
+                out[o + team * 3 + 2] = (event_ts - t) as f32;
+            }
+            for team in 0..2 {
+                let [qx, qy, _] = self.pos[queen(1 - team)];
+                let (mut n, mut min_d, mut sx, mut sage) = (0usize, f64::NAN, 0.0, 0.0);
+                for widx in 0..4 {
+                    if !self.w[team][widx][HAS_WINGS] {
+                        continue;
+                    }
+                    // gold workers are 3,5,7,9 and blue 4,6,8,10
+                    let [x, y, t] = self.pos[3 + 2 * widx + (team == 0) as usize];
+                    if x.is_nan() {
+                        continue;
+                    }
+                    n += 1;
+                    sx += x;
+                    sage += event_ts - t;
+                    if !qx.is_nan() {
+                        let dx = (x - qx).abs();
+                        let d = dx.min(SCREEN_WIDTH - dx).hypot(y - qy) / SCREEN_WIDTH;
+                        if min_d.is_nan() || d < min_d {
+                            min_d = d;
+                        }
+                    }
+                }
+                let b = o + 6 + team * 3;
+                if n == 0 {
+                    out[b..b + 3].fill(f32::NAN);
+                } else {
+                    out[b] = min_d as f32;
+                    out[b + 1] = ((sx / n as f64 / SCREEN_WIDTH - 0.5) * gs) as f32;
+                    out[b + 2] = (sage / n as f64) as f32;
+                }
+            }
+        }
     }
 }
 
@@ -359,6 +422,18 @@ pub fn swap_teams_row(row: &mut [f32], fs: FeatureSet) {
         let o = fs.time_since_offset();
         for k in 0..time_since::N_KINDS {
             row.swap(o + k, o + time_since::N_KINDS + k);
+        }
+    }
+    if fs.positions {
+        let o = fs.positions_offset();
+        for base in [o, o + 6] {
+            for k in 0..3 {
+                row.swap(base + k, base + 3 + k);
+            }
+        }
+        // x columns are in the snail frame, which flips with the perspective
+        for c in [o, o + 3, o + 7, o + 10] {
+            row[c] = -row[c];
         }
     }
     for i in 0..20 {

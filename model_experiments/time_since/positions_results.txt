@@ -1,0 +1,17 @@
+# Output of positions_exp.py (base vs queens:52-58 vs all:52-64), trainA/trainB = logged-in shards 000-059 / 100-159
+trainA base       val  LL=0.56836  R=1.196 gate_slope=-0.418
+trainA base       hold LL=0.56847  R=1.248 gate_slope=-0.407
+trainA queens     val  LL=0.56832 dLL=-0.00003 [-0.00025,+0.00019] R=1.168 gate_slope=-0.357
+trainA queens     hold LL=0.56880 dLL=+0.00033 [-0.00077,+0.00177] R=1.207 gate_slope=-0.348
+   gain share of extra cols: {52: np.float64(0.001), 53: np.float64(0.0), 54: np.float64(0.0), 55: np.float64(0.001), 56: np.float64(0.0), 57: np.float64(0.0)}
+trainA all        val  LL=0.56811 dLL=-0.00024 [-0.00053,+0.00003] R=1.173 gate_slope=-0.357
+trainA all        hold LL=0.56889 dLL=+0.00042 [-0.00077,+0.00175] R=1.217 gate_slope=-0.326
+   gain share of extra cols: {52: np.float64(0.001), 53: np.float64(0.0), 54: np.float64(0.0), 55: np.float64(0.001), 56: np.float64(0.0), 57: np.float64(0.0), 58: np.float64(0.002), 59: np.float64(0.007), 60: np.float64(0.005), 61: np.float64(0.003), 62: np.float64(0.006), 63: np.float64(0.005)}
+trainB base       val  LL=0.56852  R=1.192 gate_slope=-0.423
+trainB base       hold LL=0.56803  R=1.261 gate_slope=-0.421
+trainB queens     val  LL=0.56864 dLL=+0.00012 [-0.00008,+0.00033] R=1.146 gate_slope=-0.329
+trainB queens     hold LL=0.56773 dLL=-0.00030 [-0.00157,+0.00080] R=1.202 gate_slope=-0.308
+   gain share of extra cols: {52: np.float64(0.002), 53: np.float64(0.001), 54: np.float64(0.002), 55: np.float64(0.002), 56: np.float64(0.001), 57: np.float64(0.002)}
+trainB all        val  LL=0.56857 dLL=+0.00005 [-0.00019,+0.00028] R=1.151 gate_slope=-0.337
+trainB all        hold LL=0.56769 dLL=-0.00035 [-0.00182,+0.00100] R=1.200 gate_slope=-0.305
+   gain share of extra cols: {52: np.float64(0.002), 53: np.float64(0.001), 54: np.float64(0.001), 55: np.float64(0.002), 56: np.float64(0.001), 57: np.float64(0.001), 58: np.float64(0.002), 59: np.float64(0.009), 60: np.float64(0.003), 61: np.float64(0.001), 62: np.float64(0.012), 63: np.float64(0.003)}

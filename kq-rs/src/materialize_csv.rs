@@ -8,8 +8,28 @@ use crate::ts::delta_seconds;
 use crate::Materialized;
 use anyhow::{anyhow, Result};
 
+/// Record the player sightings an event carries (opt-in position features). Lenient: a
+/// missing or malformed value skips the sighting instead of failing the game.
+fn record_sightings(st: &mut State, e: &RawEvent, rel_ts: f64) {
+    let v = split_vals(&e.values);
+    let g = |i: usize| v.get(i).and_then(|s| py_int(s).ok());
+    let (Some(x), Some(y)) = (g(0), g(1)) else { return };
+    let pids: [Option<i64>; 2] = match e.etype {
+        EType::Glance | EType::PlayerKill | EType::SnailEat => [g(2), g(3)],
+        EType::BerryDeposit | EType::GetOnSnail | EType::SnailEscape | EType::ReserveMaiden => [g(2), None],
+        EType::UseMaiden | EType::GetOffSnail => [g(3), None],
+        // the blessing queen: blue queen is position id 2, gold queen 1
+        EType::BlessMaiden => [Some(if v.get(2) == Some(&"Blue") { 2 } else { 1 }), None],
+        _ => [None, None],
+    };
+    for pid in pids.into_iter().flatten() {
+        st.see(pid, x, y, rel_ts);
+    }
+}
+
 /// Apply one CSV event's mutation (identical across _process_game and _vectorize_game).
 pub fn apply_csv_event(st: &mut State, info: &MapInfo, e: &RawEvent, rel_ts: f64) -> Result<()> {
+    record_sightings(st, e, rel_ts);
     let need = |v: &Vec<&str>, i: usize| -> Result<i64> {
         py_int(v.get(i).ok_or_else(|| anyhow!("missing value {i}"))?)
     };
@@ -87,7 +107,7 @@ pub fn apply_csv_event(st: &mut State, info: &MapInfo, e: &RawEvent, rel_ts: f64
             let v = split_vals(&e.values);
             st.stop_snail(need(&v, 0)?, rel_ts);
         }
-        EType::GameStart | EType::MapStart | EType::Victory | EType::Other => {}
+        EType::GameStart | EType::MapStart | EType::Victory | EType::Other | EType::Glance | EType::ReserveMaiden => {}
     }
     Ok(())
 }
@@ -119,7 +139,7 @@ fn process_game(
     fs: FeatureSet,
 ) -> Result<usize> {
     let Some(g) = prepare_game(raw) else { return Ok(0) };
-    let last = g.events.last().unwrap();
+    let last = g.events.iter().rev().find(|e| !e.etype.is_position_only()).unwrap();
     if last.etype != EType::Victory {
         return Ok(0);
     }
@@ -130,6 +150,10 @@ fn process_game(
     let mut row = vec![0f32; fs.num_features()];
     for e in &g.events {
         let rel_ts = delta_seconds(e.ts_us, g.gamestart_us);
+        if e.etype.is_position_only() {
+            apply_csv_event(&mut st, g.info, e, rel_ts)?;
+            continue;
+        }
         if rel_ts > 5.0 && (no_drop || rng.random() > drop_prob) {
             st.vectorize(rel_ts, fs, &mut row);
             feats.extend_from_slice(&row);
@@ -144,8 +168,8 @@ fn process_game(
 
 /// fast_materialize(csv_glob, drop_state_probability, max_games, berry_difficulty, time_since) -> (X, y, game_ids, ts).
 pub fn fast_materialize(pattern: &str, drop_prob: f64, max_games: Option<usize>, fs: FeatureSet) -> Result<Materialized> {
-    let grouped = read_csv_games(pattern, max_games)?;
-    let mut m = Materialized { nf: fs.num_features(), ..Materialized::default() };
+    let grouped = read_csv_games(pattern, max_games, fs.positions)?;
+    let mut m = Materialized { nf: fs.num_features(), fs, ..Materialized::default() };
     let mut rng = PyRandom::new(42);
     for gid in &grouped.order {
         let raw = &grouped.games[gid];
