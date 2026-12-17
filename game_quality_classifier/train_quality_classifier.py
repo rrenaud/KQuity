@@ -11,8 +11,6 @@ Usage (from repo root):
     python -m game_quality_classifier.train_quality_classifier --sweep          # data size sweep 1K-32K
     python -m game_quality_classifier.train_quality_classifier --param-sweep    # hyperparameter sweep
     python -m game_quality_classifier.train_quality_classifier --self-distill   # self-distillation + ensemble
-    python -m game_quality_classifier.train_quality_classifier --bump-assists   # add opt-in bump-assist features
-    python -m game_quality_classifier.train_quality_classifier --bump-ablation  # multi-seed: with vs without bump features
 """
 
 import argparse
@@ -28,7 +26,7 @@ import pandas as pd
 import sklearn.metrics
 import sklearn.model_selection
 
-from .game_quality_features import compute_quality_features, FEATURE_COLUMNS, BUMP_FEATURE_COLUMNS
+from .game_quality_features import compute_quality_features, FEATURE_COLUMNS
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE_DIR = os.path.join(REPO_ROOT, 'quality_cache')
@@ -46,15 +44,8 @@ TOURNAMENT_PATH = os.path.join(REPO_ROOT, 'late_tournament_games/late_tournament
 DEFAULT_SIZE = 16000  # Max training examples per class
 
 
-def load_or_compute(name: str, csv_path: str, recompute: bool = False,
-                    bump_assists: bool = False) -> pd.DataFrame:
-    """Load cached features or compute from CSVs.
-
-    With bump_assists, the cache (``{name}_bump.parquet``) also holds the
-    BUMP_FEATURE_COLUMNS; its default columns equal the plain cache's.
-    """
-    if bump_assists:
-        name = f'{name}_bump'
+def load_or_compute(name: str, csv_path: str, recompute: bool = False) -> pd.DataFrame:
+    """Load cached features or compute from CSVs."""
     cache_path = f'{CACHE_DIR}/{name}.parquet'
     if not recompute and os.path.exists(cache_path):
         df = pd.read_parquet(cache_path)
@@ -62,7 +53,7 @@ def load_or_compute(name: str, csv_path: str, recompute: bool = False,
         return df
 
     print(f'Computing features for {name}...')
-    df = compute_quality_features(csv_path, bump_assists=bump_assists)
+    df = compute_quality_features(csv_path)
     pathlib.Path(CACHE_DIR).mkdir(exist_ok=True)
     df.to_parquet(cache_path, index=False)
     print(f'Cached {name}: {len(df)} games')
@@ -293,58 +284,6 @@ def run_self_distill(df_unfiltered_clean: pd.DataFrame, df_unfiltered_eval: pd.D
     print(f'\nPlot saved to {plot_path}')
 
 
-BUMP_ABLATION_ARMS: dict[str, list[str]] = {
-    'baseline (69)': FEATURE_COLUMNS,
-    '+glances only': FEATURE_COLUMNS + ['total_glances', 'glance_rate'],
-    '+bump assists (no glances)': FEATURE_COLUMNS + [
-        c for c in BUMP_FEATURE_COLUMNS if c not in ('total_glances', 'glance_rate')],
-    '+all bump features': FEATURE_COLUMNS + BUMP_FEATURE_COLUMNS,
-}
-
-
-def run_bump_ablation(df_unfiltered_clean: pd.DataFrame, df_unfiltered_eval: pd.DataFrame,
-                      df_logged_in: pd.DataFrame, df_logged_in_clean: pd.DataFrame,
-                      df_tournament: pd.DataFrame, n_seeds: int = 10) -> pd.DataFrame:
-    """Train each feature arm over n_seeds seeds (same splits per seed across
-    arms) and report mean +/- std, plus each arm's paired delta vs baseline."""
-    df_unf_train = df_unfiltered_clean.iloc[:DEFAULT_SIZE]
-    df_log_train = df_logged_in_clean.iloc[:DEFAULT_SIZE]
-    metrics = ['auc', 'log_loss', 'unf_pass_99', 'unf_pass_95', 'log_pass_95']
-    records = []
-    for arm, features in BUMP_ABLATION_ARMS.items():
-        for seed in range(n_seeds):
-            r = train_and_evaluate(
-                df_unf_train, df_log_train, df_unfiltered_eval, df_logged_in,
-                df_tournament, features, verbose=False, random_state=seed)
-            rec = {'arm': arm, 'seed': seed, **{m: r[m] for m in metrics}}
-            if arm == '+all bump features':
-                rec['importance'] = dict(zip(features, r['importance']))
-            records.append(rec)
-            print(f'{arm:<28} seed={seed} auc={r["auc"]:.4f} '
-                  f'unf@99={r["unf_pass_99"]:.2%} unf@95={r["unf_pass_95"]:.2%}')
-    df = pd.DataFrame(records)
-
-    base = df[df.arm == 'baseline (69)'].set_index('seed')
-    print(f'\n=== Bump ablation ({n_seeds} seeds, {DEFAULT_SIZE} train/class) ===')
-    print(f'{"Arm":<28}' + ''.join(f'{m:>20}' for m in metrics))
-    for arm in BUMP_ABLATION_ARMS:
-        sub = df[df.arm == arm].set_index('seed')
-        cells = [f'{sub[m].mean():.4f}+/-{sub[m].std():.4f}' for m in metrics]
-        print(f'{arm:<28}' + ''.join(f'{c:>20}' for c in cells))
-        if arm != 'baseline (69)':
-            d = sub[metrics] - base[metrics]
-            cells = [f'{d[m].mean():+.4f}+/-{d[m].std():.4f}' for m in metrics]
-            print(f'{"  paired delta vs baseline":<28}' + ''.join(f'{c:>20}' for c in cells))
-
-    imp = pd.DataFrame(list(df[df.arm == '+all bump features']['importance'])).mean()
-    imp = imp.sort_values(ascending=False)
-    print('\n=== Mean gain importance, +all bump features (top 20; bump features marked *) ===')
-    for i, (name, v) in enumerate(imp.items()):
-        if i < 20 or name in BUMP_FEATURE_COLUMNS:
-            print(f'{i + 1:>3} {"*" if name in BUMP_FEATURE_COLUMNS else " "} {name:<36} {v:.1f}')
-    return df.drop(columns=['importance'])
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(description='Train game quality classifier')
     parser.add_argument('--recompute', action='store_true',
@@ -356,23 +295,17 @@ def main() -> None:
     parser.add_argument('--self-distill', action='store_true',
                         help='Self-distillation: prune >=9-login positives with existing model, '
                              'add top-scoring 8-login games, train bagged ensemble')
-    parser.add_argument('--bump-assists', action='store_true',
-                        help='Add the opt-in bump-assist features (cached separately as *_bump.parquet)')
-    parser.add_argument('--bump-ablation', action='store_true',
-                        help='Multi-seed comparison of feature sets with and without bump features')
-    parser.add_argument('--seeds', type=int, default=10, help='Seeds for --bump-ablation')
     args = parser.parse_args()
-    bump = args.bump_assists or args.bump_ablation
 
     if args.recompute and os.path.exists(CACHE_DIR):
         shutil.rmtree(CACHE_DIR)
         print(f'Deleted cache directory: {CACHE_DIR}')
 
     # === Data ===
-    df_unfiltered = load_or_compute('unfiltered', UNFILTERED_PATH, args.recompute, bump)
-    df_unfiltered_eval = load_or_compute('unfiltered_eval', UNFILTERED_EVAL_PATH, args.recompute, bump)
-    df_logged_in = load_or_compute('logged_in', LOGGED_IN_PATH, args.recompute, bump)
-    df_tournament = load_or_compute('tournament', TOURNAMENT_PATH, args.recompute, bump)
+    df_unfiltered = load_or_compute('unfiltered', UNFILTERED_PATH, args.recompute)
+    df_unfiltered_eval = load_or_compute('unfiltered_eval', UNFILTERED_EVAL_PATH, args.recompute)
+    df_logged_in = load_or_compute('logged_in', LOGGED_IN_PATH, args.recompute)
+    df_tournament = load_or_compute('tournament', TOURNAMENT_PATH, args.recompute)
 
     print(f'\n=== Data ===')
     print(f'Unfiltered train: {len(df_unfiltered)}, Unfiltered eval: {len(df_unfiltered_eval)}, '
@@ -386,15 +319,7 @@ def main() -> None:
     print(f'Removed from unfiltered: {len(df_unfiltered) - len(df_unfiltered_clean)}/{len(df_unfiltered)}')
     print(f'Removed from logged-in:  {len(df_logged_in) - len(df_logged_in_clean)}/{len(df_logged_in)}')
 
-    features = FEATURE_COLUMNS + BUMP_FEATURE_COLUMNS if bump else FEATURE_COLUMNS
-
-    if args.bump_ablation:
-        df = run_bump_ablation(df_unfiltered_clean, df_unfiltered_eval, df_logged_in,
-                               df_logged_in_clean, df_tournament, n_seeds=args.seeds)
-        out = os.path.join(CACHE_DIR, 'bump_ablation.csv')
-        df.to_csv(out, index=False)
-        print(f'\nPer-seed results saved to {out}')
-        return
+    features = FEATURE_COLUMNS
 
     if args.self_distill:
         run_self_distill(

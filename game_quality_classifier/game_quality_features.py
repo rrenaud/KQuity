@@ -21,10 +21,10 @@ from preprocess import (
     GameStartEvent, MapStartEvent, VictoryEvent, SpawnEvent,
     PlayerKillEvent, CarryFoodEvent, BerryDepositEvent, BerryKickInEvent,
     BlessMaidenEvent, UseMaidenEvent, GetOnSnailEvent, SnailEatEvent,
-    GetOffSnailEvent, SnailEscapeEvent, GlanceEvent,
+    GetOffSnailEvent, SnailEscapeEvent,
     position_id_to_team,
 )
-from constants import PlayerCategory, Map, VictoryCondition, Team, ContestableState, MaidenType
+from constants import PlayerCategory, Map, VictoryCondition, Team, ContestableState
 import map_structure
 
 GAMEPLAY_EVENT_TYPES: tuple[type, ...] = (
@@ -67,114 +67,6 @@ def _best_gate_triple_window(gate_bless_times: defaultdict[int, list[float]]) ->
     return best
 
 
-# A bump (glance) counts as an assist when the bumped player is killed (or
-# eaten by the snail) by a teammate of the bumper within this many seconds.
-# Kills show a clear excess of victim-vs-killer's-teammate glances in the
-# ~1s before them, falling to a flat baseline after that.
-BUMP_ASSIST_WINDOW = 1.0
-
-BUMPER_ROLES: tuple[str, ...] = ('queen', 'warrior', 'drone', 'snail_rider')
-
-
-class BumpAssistTracker:
-    """Credits bump assists within one game.
-
-    A bump assist: player B bumps (glances) enemy V, and within
-    BUMP_ASSIST_WINDOW seconds V is killed by K, a teammate of B (K != B), or
-    eaten by the snail with K riding it. At most one assist per kill/eat,
-    credited to the most recent qualifying bumper. The bumper's role is taken
-    at bump time: queen, warrior (wings), snail_rider (on the snail), else
-    drone (speed drones included).
-
-    The playerKill that completes a snail eat is not a second kill: the eat is
-    the event a bump can set up, so it is scored at eat time.
-    """
-
-    def __init__(self) -> None:
-        self.glances = 0
-        self.assists = {role: 0 for role in BUMPER_ROLES}
-        self.assists_on_kill = 0        # victim killed by a teammate's strike
-        self.assists_on_snail_eat = 0   # victim bumped into the snail's mouth
-        self.assists_on_queen = 0       # victim was a queen
-        self.kill_events = 0            # kills + eats an assist could set up
-        self.assisting_pids: set[int] = set()
-        self._wings: set[int] = set()
-        self._riders: set[int] = set()
-        self._being_eaten: set[int] = set()
-        # victim pid -> list of (timestamp, bumper pid, bumper role)
-        self._bumps: defaultdict[int, list[tuple[float, int, str]]] = defaultdict(list)
-
-    def _role(self, pid: int) -> str:
-        if pid in (1, 2):
-            return 'queen'
-        if pid in self._riders:
-            return 'snail_rider'
-        if pid in self._wings:
-            return 'warrior'
-        return 'drone'
-
-    def _credit(self, victim: int, killer: int, t: float) -> str | None:
-        self.kill_events += 1
-        for bt, bumper, role in reversed(self._bumps.get(victim, ())):
-            if t - bt > BUMP_ASSIST_WINDOW:
-                break
-            if bumper != killer and bumper % 2 == killer % 2:
-                self.assists[role] += 1
-                self.assisting_pids.add(bumper)
-                if victim in (1, 2):
-                    self.assists_on_queen += 1
-                return role
-        return None
-
-    def observe(self, event: object) -> None:
-        t = event.timestamp  # type: ignore[attr-defined]
-        if isinstance(event, GlanceEvent):
-            self.glances += 1
-            a, b = event.position_ids
-            if a % 2 != b % 2:  # glances are only ever between opponents
-                self._bumps[b].append((t, a, self._role(a)))
-                self._bumps[a].append((t, b, self._role(b)))
-        elif isinstance(event, UseMaidenEvent):
-            if event.maiden_type == MaidenType.maiden_wings:
-                self._wings.add(event.position_id)
-        elif isinstance(event, GetOnSnailEvent):
-            self._riders.add(event.rider_position_id)
-        elif isinstance(event, GetOffSnailEvent):
-            self._riders.discard(event.position_id)
-        elif isinstance(event, SnailEatEvent):
-            self._being_eaten.add(event.eaten_position_id)
-            if self._credit(event.eaten_position_id, event.rider_position_id, t):
-                self.assists_on_snail_eat += 1
-        elif isinstance(event, SnailEscapeEvent):
-            self._being_eaten.discard(event.escaped_position_id)
-        elif isinstance(event, PlayerKillEvent):
-            victim = event.killed_position_id
-            if victim in self._being_eaten:
-                self._being_eaten.discard(victim)  # eat completed; scored at eat
-            elif self._credit(victim, event.killer_position_id, t):
-                self.assists_on_kill += 1
-            self._wings.discard(victim)
-            self._riders.discard(victim)
-            self._bumps.pop(victim, None)
-
-    def features(self, duration: float) -> dict[str, float]:
-        total = sum(self.assists.values())
-        row: dict[str, float] = {
-            'total_glances': self.glances,
-            'glance_rate': self.glances / duration,
-            'bump_assists': total,
-            'bump_assist_rate': total / duration,
-            'bump_assist_kill_frac': total / self.kill_events if self.kill_events else 0.0,
-            'bump_assist_players': len(self.assisting_pids),
-            'bump_assists_on_kill': self.assists_on_kill,
-            'bump_assists_on_snail_eat': self.assists_on_snail_eat,
-            'bump_assists_on_queen': self.assists_on_queen,
-        }
-        for role in BUMPER_ROLES:
-            row[f'bump_assists_by_{role}'] = self.assists[role]
-        return row
-
-
 def _iterate_games(events):  # type: ignore[no-untyped-def]
     """Group events by consecutive game_id and normalize times, skipping games
     with no gamestart (e.g. unparseable maps), as the Rust port does."""
@@ -185,24 +77,20 @@ def _iterate_games(events):  # type: ignore[no-untyped-def]
             continue
 
 
-def compute_quality_features(csv_path: str, bump_assists: bool = False) -> pd.DataFrame:
+def compute_quality_features(csv_path: str) -> pd.DataFrame:
     """Compute per-game quality features from a CSV event stream.
 
     Args:
         csv_path: Glob pattern or path to CSV/CSV.gz game event files.
-        bump_assists: Also parse glance (bump) events and add the
-            BUMP_FEATURE_COLUMNS. Off by default, so the 69 default features
-            (and the Rust port's parity with them) are unchanged.
 
     Returns:
-        pd.DataFrame with one row per game and len(FEATURE_COLUMNS) feature
-        columns (+ len(BUMP_FEATURE_COLUMNS) with bump_assists).
+        pd.DataFrame with one row per game and len(FEATURE_COLUMNS) feature columns.
     """
     map_structure_infos = map_structure.MapStructureInfos()
     rows = []
     game_count = 0
 
-    events = iterate_events_from_csv(csv_path, include_glance=bump_assists)
+    events = iterate_events_from_csv(csv_path)
     for game_id, game_events in _iterate_games(events):
         game_count += 1
 
@@ -272,11 +160,8 @@ def compute_quality_features(csv_path: str, bump_assists: bool = False) -> pd.Da
             Team.BLUE: defaultdict(list),
             Team.GOLD: defaultdict(list),
         }
-        bump_tracker = BumpAssistTracker() if bump_assists else None
 
         for event in game_events:
-            if bump_tracker is not None:
-                bump_tracker.observe(event)
             if isinstance(event, SpawnEvent):
                 if event.is_bot:
                     bot_pids.add(event.position_id)
@@ -390,8 +275,7 @@ def compute_quality_features(csv_path: str, bump_assists: bool = False) -> pd.Da
                         first_event_by_pid[pid] = event.timestamp
 
         # --- Derived features ---
-        # Glances are excluded so the default features don't depend on bump_assists
-        total_events = sum(1 for e in game_events if not isinstance(e, GlanceEvent))
+        total_events = len(game_events)
         active_player_count = len(active_pids)
         total_player_events = sum(player_event_counts.values())
         max_player_share = (
@@ -523,8 +407,6 @@ def compute_quality_features(csv_path: str, bump_assists: bool = False) -> pd.Da
         row['time_to_3_bless'] = time_to_3_bless
         row['time_to_5_bless'] = time_to_5_bless
         row['time_to_10_bless'] = time_to_10_bless
-        if bump_tracker is not None:
-            row.update(bump_tracker.features(duration))
         rows.append(row)
 
     df = pd.DataFrame(rows)
@@ -567,10 +449,3 @@ FEATURE_COLUMNS: list[str] = [
     'time_to_6_carry',
     'time_to_3_bless', 'time_to_5_bless', 'time_to_10_bless',
 ]
-
-# Opt-in bump-assist features (compute_quality_features(..., bump_assists=True)).
-BUMP_FEATURE_COLUMNS: list[str] = [
-    'total_glances', 'glance_rate',
-    'bump_assists', 'bump_assist_rate', 'bump_assist_kill_frac', 'bump_assist_players',
-    'bump_assists_on_kill', 'bump_assists_on_snail_eat', 'bump_assists_on_queen',
-] + [f'bump_assists_by_{role}' for role in BUMPER_ROLES]
