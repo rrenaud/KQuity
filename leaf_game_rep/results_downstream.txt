@@ -1,0 +1,27 @@
+pool: 924215 games from 926 shards
+stored states: 16946542
+
+top 20% = 184843 games; selections overlap 92.3%
+  Q seed 0: 3047588 states; tourn2026 561.32, tourn_old 566.92, unf_fresh 585.20
+  Q seed 1: 3049102 states; tourn2026 561.08, tourn_old 567.24, unf_fresh 585.09
+  Q seed 2: 3045344 states; tourn2026 560.95, tourn_old 567.53, unf_fresh 584.81
+  QH seed 0: 3022469 states; tourn2026 561.34, tourn_old 567.00, unf_fresh 585.47
+  QH seed 1: 3023917 states; tourn2026 561.38, tourn_old 567.21, unf_fresh 585.80
+  QH seed 2: 3020390 states; tourn2026 560.75, tourn_old 567.10, unf_fresh 585.59
+
+top 10% = 92421 games; selections overlap 82.9%
+  Q seed 0: 1747131 states; tourn2026 561.25, tourn_old 566.67, unf_fresh 585.46
+  Q seed 1: 1748127 states; tourn2026 561.39, tourn_old 565.74, unf_fresh 585.30
+  Q seed 2: 1747216 states; tourn2026 561.12, tourn_old 565.59, unf_fresh 585.08
+  QH seed 0: 1726012 states; tourn2026 562.27, tourn_old 567.56, unf_fresh 587.09
+  QH seed 1: 1726947 states; tourn2026 562.53, tourn_old 566.46, unf_fresh 587.33
+  QH seed 2: 1725906 states; tourn2026 562.64, tourn_old 567.25, unf_fresh 587.22
+
+log loss (milli-nats per state), mean over seeds; delta = QH - Q; negative = QH better
+set           top         Q        QH    delta  seed SD     95% game bootstrap
+tourn2026     20%    561.12    561.16    +0.04     0.25 [  -0.51,   +0.58]  (1231 games)
+tourn_old     20%    567.23    567.10    -0.13     0.26 [  -0.80,   +0.54]  (693 games)
+unf_fresh     20%    585.03    585.62    +0.59     0.28 [  +0.16,   +1.04]  (5000 games)
+tourn2026     10%    561.25    562.48    +1.23     0.26 [  +0.13,   +2.29]  (1231 games)
+tourn_old     10%    566.00    567.09    +1.09     0.50 [  -0.36,   +2.53]  (693 games)
+unf_fresh     10%    585.28    587.21    +1.93     0.27 [  +1.15,   +2.75]  (5000 games)

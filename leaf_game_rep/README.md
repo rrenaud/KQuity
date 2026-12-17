@@ -3,7 +3,7 @@
 Can a game be represented by which leaves of the win-probability model it spends its time in, and does that
 help the game quality classifier?
 
-[Representation](#representation) · [Results](#results) · [Takeaways](#takeaways) · [Fresh holdout and leakage checks](#fresh-holdout-and-leakage-checks) · [Internal nodes](#internal-nodes) · [Square root before SVD](#square-root-before-svd) · [Files](#files)
+[Representation](#representation) · [Results](#results) · [Takeaways](#takeaways) · [Fresh holdout and leakage checks](#fresh-holdout-and-leakage-checks) · [Internal nodes](#internal-nodes) · [Square root before SVD](#square-root-before-svd) · [Downstream: win-prob log loss](#downstream-win-prob-log-loss) · [Files](#files)
 
 ## Representation
 
@@ -188,6 +188,42 @@ per-seed Δ vs Q in pp ± paired SE (full tables: `results_fresh_sqrt_{pref,leak
 - **Candidate recipe:** Q + SVD-32 of sqrt(exp60-weighted leaf shares). The next test is downstream
   win-probability log loss after re-selecting training data with it.
 
+## Downstream: win-prob log loss
+
+`downstream.py` (time split at 2026-01-16, as `temporal_quality/generalization.py --split time`):
+
+1. Two 5-bag quality classifiers (80% bootstrap, seeds 0–4) on the same 16K + 16K training games:
+   **Q** (69 hand features) and **QH** (Q + SVD-32 of sqrt(exp60 leaf shares)).
+2. Both score every game in unfiltered shards 000–925 (924,215 games, all before the cutoff; holdout games
+   excluded).
+3. Per classifier, the top 20% (184,843 games) or top 10% (92,421) train a win-probability model with the
+   preferred recipe (90% state drop, symmetry augmentation, 100 leaves / 100 trees), 3 seeds.
+4. Log loss over all states on the 2026 late-tournament holdout (1,231 games), the old late-tournament games
+   (693), and 5,000 fresh 2026 unfiltered games. Paired game bootstrap on seed-averaged per-game loss.
+
+Milli-nats per state; Δ = QH − Q, negative = QH better (`results_downstream.txt`):
+
+| eval set | top | Q | QH | Δ | seed SD | 95% bootstrap |
+|---|---:|---:|---:|---:|---:|---|
+| 2026 tournament | 20% | 561.12 | 561.16 | +0.04 | 0.25 | [−0.51, +0.58] |
+| old tournament | 20% | 567.23 | 567.10 | −0.13 | 0.26 | [−0.80, +0.54] |
+| 2026 unfiltered | 20% | 585.03 | 585.62 | +0.59 | 0.28 | [+0.16, +1.04] |
+| 2026 tournament | 10% | 561.25 | 562.48 | +1.23 | 0.26 | [+0.13, +2.29] |
+| old tournament | 10% | 566.00 | 567.09 | +1.09 | 0.50 | [−0.36, +2.53] |
+| 2026 unfiltered | 10% | 585.28 | 587.21 | +1.93 | 0.27 | [+1.15, +2.75] |
+
+- **QH does not pick better training data.** At 20% it ties on tournament play and is worse on fresh unfiltered
+  games (+0.59). At 10% it is worse everywhere (+1.2 on 2026 tournament games, interval excludes 0).
+- **The harm grows as the selections diverge.** Overlap with Q's selection is 92.3% at 20% and 82.9% at 10%;
+  the games QH swaps in are worse training data than the ones it swaps out. QH's selections also hold ~1%
+  fewer states, too little to explain this (60K → 180K games is worth about 1.6 milli-nats).
+- **Pass rate is not the target.** The leaf features lower Unf@95/99 but select games that train a worse
+  win-prob model. A plausible reason: the leaf features describe games as the current win-prob model sees
+  them, so QH favors games resembling what that model already fits, which adds less new information.
+  This was not tested.
+- **Verdict: do not adopt.** The hand-feature classifier stays. If the leaf representation is revisited,
+  judge it by downstream log loss from the start.
+
 ## Files
 
 - `extract.py`: per shard, the 69 quality features, `Lt`/`Le` leaf occupancy and trajectory summaries
@@ -198,5 +234,6 @@ per-seed Δ vs Q in pp ± paired SE (full tables: `results_fresh_sqrt_{pref,leak
 - `combos.py [k]`: feature-set combinations and early weightings, 10 paired seeds.
 - `build_fresh_tournament.py`: pulls the 2026 wide tournament holdout out of the unfiltered CSVs.
 - `fresh_check.py [leaf_cache] [tag]`: fresh-holdout evaluation with a paired bootstrap.
+- `downstream.py {prep|pool|train|all}`: downstream win-prob log loss test (`downstream/`, gitignored, ~4 GB).
 - `train_leak_model.py`: leakage-control win-probability model (`leak_model.mdl`, gitignored). Rebuild its
   leaves with `LEAF_MODEL=leaf_game_rep/leak_model.mdl LEAF_OUT=leaf_game_rep/cache_leak python leaf_game_rep/extract_early.py`.

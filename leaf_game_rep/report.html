@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Leaf-occupancy game representation</title>
-<meta name="claude:search" content="Experiment report on representing a Killer Queen game by the leaves of a win-probability gradient-boosted model it passes through, weighted by time, and whether that helps a game quality classifier. Shows the pipeline, weighting curves, standalone and combined results, a fresh-holdout check, a leakage control and internal-node and square-root (Hellinger) variants as dot-and-interval charts. A research lab notebook or results page.">
+<meta name="claude:search" content="Experiment report on representing a Killer Queen game by the leaves of a win-probability gradient-boosted model it passes through, weighted by time, and whether that helps a game quality classifier. Shows the pipeline, weighting curves, standalone and combined results, a fresh-holdout check, a leakage control and internal-node and square-root (Hellinger) variants, and a downstream win-probability log-loss test, as dot-and-interval charts. A research lab notebook or results page.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -71,12 +71,12 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 <body>
 
 <header class="band hero"><div class="in">
-<h1>Win-prob leaf features carry quality signal, but add little to the hand features</h1>
-<p class="lede">Each game becomes the share of its time spent in every leaf of the preferred win-probability model. On its own, that nearly matches the 69 hand features of the quality classifier. Added to them, it helps by a fraction of a point, which is consistent in direction but too small for our holdout to confirm.</p>
+<h1>Win-prob leaf features lower the quality filter's pass rate, but pick worse training data</h1>
+<p class="lede">Each game becomes the share of its time spent in every leaf of the preferred win-probability model. On its own, that nearly matches the 69 hand features of the quality classifier, and the best version (square-rooted, early-weighted) passes fewer unfiltered games when added to them. But the data it selects trains a win-probability model that is no better on tournament play and worse at a tighter cut. Don't adopt it.</p>
 <div class="figs">
 <div class="fig"><b>21.5%</b><span>unfiltered games passing at 95% tournament recall, leaf rep alone (hand features: 20.8%; lower is better)</span></div>
 <div class="fig"><b class="m">−0.5 to −0.8 pp</b><span>gain from adding square-rooted, early-weighted leaf features, fresh 2026 holdout (95% recall)</span></div>
-<div class="fig"><b>Not leakage</b><span>same gain with a win-prob model that never saw a logged-in game</span></div>
+<div class="fig"><b>+0.0 / +1.2</b><span>milli-nats of win-prob log loss on 2026 tournament games, top 20% / top 10% selection (positive = worse)</span></div>
 </div>
 <div class="pipe" aria-label="Pipeline">
 <div><b>Game</b>~100 materialized states, 52 features each</div>
@@ -89,7 +89,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 </div></header>
 
 <nav class="scroll" aria-label="Sections">
-<a href="#weighting">Weighting</a><a href="#alone">Rep alone</a><a href="#svd">Did SVD help?</a><a href="#combined">Combined</a><a href="#fresh">Fresh holdout &amp; leakage</a><a href="#nodes">Internal nodes</a><a href="#sqrt">Square root</a><a href="#verdict">Overfitting?</a><a href="#next">Next</a><a href="#method">Method</a>
+<a href="#weighting">Weighting</a><a href="#alone">Rep alone</a><a href="#svd">Did SVD help?</a><a href="#combined">Combined</a><a href="#fresh">Fresh holdout &amp; leakage</a><a href="#nodes">Internal nodes</a><a href="#sqrt">Square root</a><a href="#downstream">Downstream</a><a href="#verdict">Overfitting?</a><a href="#next">Next</a><a href="#method">Method</a>
 </nav>
 
 <section class="band" id="weighting"><div class="in two">
@@ -188,7 +188,23 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 </ul>
 <ul>
 <li><b>Nodes: mixed.</b> The root rescues them with the leak model (−0.36 at 95%) but not with the preferred model (+0.29). Nodes on top of square-rooted leaves add nothing.</li>
-<li><b>Candidate recipe</b>: hand features + SVD-32 of √(exp60-weighted leaf shares), 32 extra dims.</li>
+<li><b>Candidate recipe</b>: hand features + SVD-32 of √(exp60-weighted leaf shares), 32 extra dims. Tested downstream below.</li>
+</ul>
+</div>
+</div></section>
+
+<section class="band" id="downstream" style="background:var(--band);color:#fff"><div class="in">
+<h2>Downstream, it doesn't pick better win-prob training data</h2>
+<p style="color:#cdd6ee">Time split at 2026-01-16. Two 5-bag quality classifiers, hand features (Q) and hand + square-rooted exp60 leaves (QH), each score all 924,215 earlier games. The top 20% or 10% train a win-prob model with the preferred recipe, 3 seeds each, and the models are compared on log loss. Δ = QH − Q in milli-nats per state; right of zero means QH is worse. Bars: 95% paired bootstrap over eval games.</p>
+<div class="dp" id="dsPlot" style="--ink:#fff;--mute:#9fb0d8"></div>
+<div class="two" style="margin-top:24px">
+<ul style="color:#e6ebf8">
+<li><b>Top 20%: a tie on tournament play</b> (+0.04 on 2026 games, −0.13 on the old 693), and worse on fresh unfiltered games (+0.59, interval excludes 0).</li>
+<li><b>Top 10%: worse everywhere</b>, +1.2 on 2026 tournament games with an interval excluding 0. Seed SD is about 0.25.</li>
+</ul>
+<ul style="color:#e6ebf8">
+<li><b>The harm grows as the selections diverge</b>: 92.3% overlap with Q's games at 20%, 82.9% at 10%. The games QH swaps in train worse.</li>
+<li><b>Pass rate isn't the target.</b> A plausible reason, untested: leaf features describe games as the current win-prob model sees them, so QH favors games that model already fits, which add less new information.</li>
 </ul>
 </div>
 </div></section>
@@ -197,12 +213,14 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 <div class="verdict">
 <h2>Are we overfitting?</h2>
 <p><b>The models: no.</b> The val-AUC gain reproduces with an independent win-prob model, tree counts at early stopping are similar with and without the leaf features (about 125 vs 136), and 32–64 SVD dims are small next to 32K training games.</p>
-<p style="margin:0"><b>The choice of variant: yes.</b> The best arm changed between eval sets: Q+T+Sexp60 on the original eval, Q+T+Slin on fresh. Read the finding as "some early-weighted leaf summary helps a little", not as one winning recipe.</p>
+<p><b>The choice of variant: yes.</b> The best arm changed between eval sets: Q+T+Sexp60 on the original eval, Q+T+Slin on fresh.</p>
+<p style="margin:0"><b>The metric: yes, most of all.</b> Pass rate at fixed tournament recall rewarded the leaf features; downstream log loss, which decides the recipe, did not.</p>
 </div>
 <div id="next">
 <h2>Next</h2>
 <ul>
-<li><b>Measure what decides the recipe:</b> re-select win-prob training data with Q+Hexp60 (square-rooted exp60 leaves) vs Q and compare log loss on the fresh tournament set (<code>temporal_quality/generalization.py</code>). A 0.3 pp pass-rate change may not show there.</li>
+<li><b>Keep the hand-feature classifier.</b> The downstream test (<code>downstream.py</code>) says not to adopt the leaf features.</li>
+<li><b>If revisited, judge by downstream log loss from the start</b>, not by pass rate. Leaf features from the leak-control model, which don't share the current model's view, would be the variant to try.</li>
 <li><b>Run the full uncompressed vector</b> with the hand features, and try TF-IDF as an alternative to the square root.</li>
 <li><b>Get a bigger anchor</b>: the full 10K fresh tournament set would shrink the bootstrap intervals; it needs the tournament labels from <code>game.csv</code>, which is only an LFS pointer here.</li>
 </ul>
@@ -344,6 +362,18 @@ function drawSq(r){
   deltaPlot($('sqrtPlot'),sq.map(a=>({n:a[0],series:[{m:a[1+o],se:a[2+o],c:'var(--mag)'},{m:a[5+o],se:a[6+o],c:'var(--blue)'}]})),-2.2,1);
 }
 tog('h95','h99',drawSq);
+/* downstream: [set, top, delta, lo, hi] */
+const ds=[['2026 tournament','top 20%',.04,-.51,.58],['Old tournament','top 20%',-.13,-.80,.54],['2026 unfiltered','top 20%',.59,.16,1.04],
+ ['2026 tournament','top 10%',1.23,.13,2.29],['Old tournament','top 10%',1.09,-.36,2.53],['2026 unfiltered','top 10%',1.93,1.15,2.75]];
+{
+  const lo=-1,hi=3,p=v=>(v-lo)/(hi-lo)*100;
+  let h='';
+  for(const [n,t,d,a,b] of ds){
+    h+=`<div class="lab">${n}<small style="color:#9fb0d8">${t} · ${d>0?'+':''}${d.toFixed(2)} [${a>0?'+':''}${a.toFixed(2)}, ${b>0?'+':''}${b.toFixed(2)}]</small></div><div class="trk"><div class="z" style="left:${p(0)}%;background:#9fb0d8"></div><div class="ci" style="left:${p(a)}%;width:${p(b)-p(a)}%;background:#ff5c95;opacity:.45"></div><div class="dot" style="left:${p(d)}%;background:#ff5c95"></div></div>`;
+  }
+  h+=`<div></div><div class="axis" style="color:#9fb0d8">${[-1,0,1,2,3].map(v=>`<span style="left:${p(v)}%">${v>0?'+':''}${v}</span>`).join('')}</div>`;
+  $('dsPlot').innerHTML=h;
+}
 tog('c95','c99',drawComb);
 tog('f95','f99',drawFresh);
 }
