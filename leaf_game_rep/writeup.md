@@ -1,12 +1,12 @@
 # Failed experiment: win-prob leaf occupancy as a game-quality representation
 
-**Verdict: don't adopt.** The idea is to represent each game by how much of its time it spends in each leaf of the
+**Verdict: don't adopt.** A retry with tree subsets and a decay floor (below) didn't change it. The idea is to represent each game by how much of its time it spends in each leaf of the
 win-probability model, and use that in the game quality classifier. That rep alone nearly matches the 69 hand
 features. The best version (square-rooted, early-weighted) lowers the classifier's unfiltered pass rate by about
 0.5–0.8 pp. But the training data it selects produces a win-probability model that is no better on tournament
 play at the current selection size, and measurably worse at a tighter one. The hand-feature classifier stays.
 
-[Summary](#summary) · [Idea](#idea) · [Setup](#setup) · [Results](#results) · [Downstream test](#downstream-test) · [Why it failed](#why-it-failed) · [Lessons](#lessons) · [Reproducing](#reproducing)
+[Summary](#summary) · [Idea](#idea) · [Setup](#setup) · [Results](#results) · [Downstream test](#downstream-test) · [Retry: tree subsets and decay floor](#retry-tree-subsets-and-decay-floor) · [Why it failed](#why-it-failed) · [Lessons](#lessons) · [Reproducing](#reproducing)
 
 Interactive version with charts: [report.html](report.html). Full tables and per-step notes: [README.md](README.md).
 
@@ -22,6 +22,8 @@ Interactive version with charts: [report.html](report.html). Full tables and per
 | Internal nodes | Worse than leaves (+0.37 pp at Unf@95 alone) |
 | Square root before SVD | Best version: −0.76 / −0.48 pp at Unf@95 (preferred / leak-control model), consistent |
 | **Downstream win-prob log loss** | **Top 20%: +0.04 milli-nats on 2026 tournament games (tie). Top 10%: +1.23, worse** |
+| Retry: first n trees, linear decay to floor x | All 100 trees and decay to 0 are best; sqrt-SVD alone then nearly matches the hand features (+0.8 pp Unf@95) |
+| **Retry downstream** | **SVD alone: +0.38 (top 20%), +1.68 (top 10%). Hand + SVD: +0.28, +0.46. No arm beats the hand features** |
 
 ## Idea
 
@@ -104,6 +106,52 @@ The two selections share 92.3% of their games at 20% and 82.9% at 10%. The harm 
 games QH swaps in train worse than the ones it swaps out. QH's selections hold about 1% fewer states, far too
 little to explain the gap: 60K → 180K games is worth about 1.6 milli-nats.
 
+## Retry: tree subsets and decay floor
+
+Two knobs, swept on the sqrt-SVD leaf features alone (H) and on top of the hand features (QH)
+(`sweep_trees_floor.py`, fresh-holdout protocol, 10 paired seeds):
+
+- **Trees:** keep only the first n of the win-prob model's 100 trees (n = 10, 25, 50, 100). Early trees make the
+  coarse splits.
+- **Floor:** weight = time × (1 − (1 − x)·t / game length), so the end of the game keeps weight x
+  (x = 0 is the linear ramp-down, x = 1 uniform time).
+
+Δ Unf@95 on the fresh holdout vs the hand features, pp (SE ≈ 0.15–0.25):
+
+| floor x | H, 10 trees | H, 25 | H, 50 | H, 100 | QH, 10 trees | QH, 25 | QH, 50 | QH, 100 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 | +6.00 | +4.96 | +4.41 | **+0.81** | +0.01 | +0.36 | +0.41 | **−0.63** |
+| 0.25 | +4.98 | +4.49 | +4.37 | +1.88 | +0.11 | +0.45 | +0.38 | −0.22 |
+| 0.5 | +4.80 | +4.70 | +4.52 | +2.29 | +0.05 | +0.13 | +0.33 | −0.18 |
+| 0.75 | +5.28 | +5.50 | +4.41 | +2.40 | +0.27 | +0.38 | +0.38 | +0.24 |
+| 1 (uniform) | +5.31 | +5.54 | +4.41 | +2.18 | +0.22 | +0.42 | +0.66 | +0.20 |
+
+- **More trees is better, with a jump from 50 to 100.** The coarse early trees lose 4–6 pp. The late, fine-grained
+  trees carry most of the quality signal.
+- **Steeper decay is better.** Decay to 0 beats every floor at 100 trees. With it, the sqrt-SVD features alone are
+  within 0.8 pp of the hand features at Unf@95 and 0.2 pp at Unf@99: a learned representation that nearly
+  replaces 69 hand-made features.
+
+Downstream (`DS_ARMS=Q,H:lin0,QH:lin0 DS_TAG=downstream_lin python leaf_game_rep/downstream.py all`), same
+protocol as above; Δ vs the hand features, milli-nats (`results_downstream_lin.txt`):
+
+| arm | eval set | top 20%: Δ [95% CI] | top 10%: Δ [95% CI] |
+|---|---|---|---|
+| H (sqrt-SVD alone) | 2026 tournament | +0.38 [−0.30, +1.05] | **+1.68 [+0.25, +3.15]** |
+| | old tournament | +0.42 [−0.44, +1.35] | **+1.93 [+0.06, +3.89]** |
+| | 2026 unfiltered | +0.17 [−0.36, +0.69] | **+2.05 [+1.04, +3.05]** |
+| QH (hand + sqrt-SVD) | 2026 tournament | +0.28 [−0.20, +0.74] | +0.46 [−0.48, +1.40] |
+| | old tournament | −0.22 [−0.97, +0.57] | +1.10 [−0.12, +2.38] |
+| | 2026 unfiltered | **+0.57 [+0.15, +0.97]** | **+1.48 [+0.75, +2.22]** |
+
+Overlap with the hand-feature selection: H 84.8% (top 20%) and 66.7% (top 10%); QH 92.4% and 83.1%.
+
+- **No arm beats the hand features.** At the current size (top 20%) both are within noise on tournament play;
+  at top 10% the SVD-only classifier is worse on every set.
+- **Same pattern as the first test.** The more a selection departs from the hand-feature one, the worse it trains.
+  That holds even though the SVD-only classifier nearly matches the hand features on pass rate, and selects 15%
+  different games at top 20% for only +0.38 milli-nats.
+
 ## Why it failed
 
 - **Pass rate is not the target.** Unf@p rewards separating logged-in from unfiltered games at fixed tournament
@@ -148,4 +196,7 @@ LEAF_MODEL=leaf_game_rep/leak_model.mdl LEAF_OUT=leaf_game_rep/cache_leak python
 python leaf_game_rep/fresh_check.py cache_leak leak
 NODE_W=exp60 SQRT_W=exp60,lin ARMS=Q,Q+Hexp60,Q+HNexp60 python leaf_game_rep/fresh_check.py cache_early sqrt_pref
 python leaf_game_rep/downstream.py all                 # downstream log loss (~1 h on 4 cores)
+LEAF_FLOORS=0.25,0.5,0.75 LEAF_OUT=leaf_game_rep/cache_floor python leaf_game_rep/extract_early.py
+python leaf_game_rep/sweep_trees_floor.py               # first-n-trees x decay-floor sweep
+DS_ARMS=Q,H:lin0,QH:lin0 DS_TAG=downstream_lin python leaf_game_rep/downstream.py all
 ```

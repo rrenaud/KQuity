@@ -4,6 +4,7 @@
   lin:           f = 1 - t / duration
   Lt:            f = 1 (uniform time; duplicates the main cache, kept so another model's output is complete)
 Also stores win-prob trajectory summaries T (same definition as extract.py).
+LEAF_FLOORS=0.25,0.5 replaces the weightings with linear decay to that floor (keys lin25, lin50).
 LEAF_MODEL / LEAF_OUT env vars select another win-prob model and output dir.
 Game ids/order follow the main cache (leaf_game_rep/cache/<set>/<shard>.npz).
 Output: leaf_game_rep/cache_early/<set>/<shard>.npz
@@ -22,9 +23,15 @@ from extract import CACHE, REPO, SETS, _model, leaf_offsets, drop_unknown_map_ga
 from fast_materialize import fast_materialize  # noqa: E402
 
 OUT = os.environ.get('LEAF_OUT', os.path.join(REPO, 'leaf_game_rep', 'cache_early'))
+FLOORS = [float(x) for x in os.environ['LEAF_FLOORS'].split(',')] if os.environ.get('LEAF_FLOORS') else None
 WEIGHTS = {'Lt': lambda t, d: np.ones_like(t),
            'exp30': lambda t, d: np.exp(-t / 30), 'exp60': lambda t, d: np.exp(-t / 60),
            'lin': lambda t, d: np.clip(1 - t / max(d, 1e-6), 0, 1)}
+
+
+if FLOORS:  # linear decay to a floor: f = 1 - (1 - x) * t / duration; key 'lin<100x>'
+    WEIGHTS = {f'lin{int(round(x * 100))}': (lambda x: lambda t, d: 1 - (1 - x) * np.clip(t / max(d, 1e-6), 0, 1))(x)
+               for x in FLOORS}
 
 
 def trajectory(raw, wt, dur):

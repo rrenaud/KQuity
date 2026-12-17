@@ -3,7 +3,7 @@
 Can a game be represented by which leaves of the win-probability model it spends its time in, and does that
 help the game quality classifier?
 
-[Representation](#representation) · [Results](#results) · [Takeaways](#takeaways) · [Fresh holdout and leakage checks](#fresh-holdout-and-leakage-checks) · [Internal nodes](#internal-nodes) · [Square root before SVD](#square-root-before-svd) · [Downstream: win-prob log loss](#downstream-win-prob-log-loss) · [Files](#files)
+[Representation](#representation) · [Results](#results) · [Takeaways](#takeaways) · [Fresh holdout and leakage checks](#fresh-holdout-and-leakage-checks) · [Internal nodes](#internal-nodes) · [Square root before SVD](#square-root-before-svd) · [Downstream: win-prob log loss](#downstream-win-prob-log-loss) · [Retry: tree subsets and decay floor](#retry-tree-subsets-and-decay-floor) · [Files](#files)
 
 ## Representation
 
@@ -224,6 +224,12 @@ Milli-nats per state; Δ = QH − Q, negative = QH better (`results_downstream.t
 - **Verdict: do not adopt.** The hand-feature classifier stays. If the leaf representation is revisited,
   judge it by downstream log loss from the start.
 
+## Retry: tree subsets and decay floor
+
+See [writeup.md](writeup.md#retry-tree-subsets-and-decay-floor). The best variant (all 100 trees, linear decay to
+0) nearly matches the hand features on pass rate with SVD features alone, but neither it nor hand + it beats the
+hand features downstream (`results_sweep_trees_floor.txt`, `results_downstream_lin.txt`).
+
 ## Files
 
 - `extract.py`: per shard, the 69 quality features, `Lt`/`Le` leaf occupancy and trajectory summaries
@@ -234,6 +240,7 @@ Milli-nats per state; Δ = QH − Q, negative = QH better (`results_downstream.t
 - `combos.py [k]`: feature-set combinations and early weightings, 10 paired seeds.
 - `build_fresh_tournament.py`: pulls the 2026 wide tournament holdout out of the unfiltered CSVs.
 - `fresh_check.py [leaf_cache] [tag]`: fresh-holdout evaluation with a paired bootstrap.
-- `downstream.py {prep|pool|train|all}`: downstream win-prob log loss test (`downstream/`, gitignored, ~4 GB).
+- `sweep_trees_floor.py`: first-n-trees × linear-decay-floor sweep of sqrt-SVD features (see `writeup.md`).
+- `downstream.py {prep|pool|train|all}`: `DS_ARMS` / `DS_TAG` choose the classifiers and output dir; downstream win-prob log loss test (`downstream/`, gitignored, ~4 GB).
 - `train_leak_model.py`: leakage-control win-probability model (`leak_model.mdl`, gitignored). Rebuild its
   leaves with `LEAF_MODEL=leaf_game_rep/leak_model.mdl LEAF_OUT=leaf_game_rep/cache_leak python leaf_game_rep/extract_early.py`.

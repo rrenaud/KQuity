@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Leaf-occupancy game representation</title>
-<meta name="claude:search" content="Experiment report on representing a Killer Queen game by the leaves of a win-probability gradient-boosted model it passes through, weighted by time, and whether that helps a game quality classifier. Shows the pipeline, weighting curves, standalone and combined results, a fresh-holdout check, a leakage control and internal-node and square-root (Hellinger) variants, and a downstream win-probability log-loss test, as dot-and-interval charts. A research lab notebook or results page.">
+<meta name="claude:search" content="Experiment report on representing a Killer Queen game by the leaves of a win-probability gradient-boosted model it passes through, weighted by time, and whether that helps a game quality classifier. Shows the pipeline, weighting curves, standalone and combined results, a fresh-holdout check, a leakage control and internal-node and square-root (Hellinger) variants, and a downstream win-probability log-loss test, and a tree-subset and decay-floor retry, as dot-and-interval charts and heat grids. A research lab notebook or results page.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -59,6 +59,9 @@ svg text{font:13px "Red Hat Text",sans-serif;fill:var(--ink)}
 .tog button[aria-pressed=true]{background:var(--band);color:#fff}
 .tog button:focus-visible{outline:3px solid var(--mag);outline-offset:-3px}
 ul{padding-left:1.2em;max-width:72ch}li{margin-bottom:.45em}
+.grid{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:3px;font-size:14px;max-width:520px}
+.grid div{padding:8px 4px;text-align:center;border-radius:3px}
+.grid .h{font-weight:600;color:var(--mute);background:none}
 .verdict{border-left:4px solid var(--mag);padding-left:16px}
 table{border-collapse:collapse;width:100%;font-size:15px}
 th,td{text-align:right;padding:6px 10px;border-bottom:1px solid var(--rule)}
@@ -89,7 +92,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 </div></header>
 
 <nav class="scroll" aria-label="Sections">
-<a href="#weighting">Weighting</a><a href="#alone">Rep alone</a><a href="#svd">Did SVD help?</a><a href="#combined">Combined</a><a href="#fresh">Fresh holdout &amp; leakage</a><a href="#nodes">Internal nodes</a><a href="#sqrt">Square root</a><a href="#downstream">Downstream</a><a href="#verdict">Overfitting?</a><a href="#next">Next</a><a href="#method">Method</a>
+<a href="#weighting">Weighting</a><a href="#alone">Rep alone</a><a href="#svd">Did SVD help?</a><a href="#combined">Combined</a><a href="#fresh">Fresh holdout &amp; leakage</a><a href="#nodes">Internal nodes</a><a href="#sqrt">Square root</a><a href="#downstream">Downstream</a><a href="#retry">Retry</a><a href="#verdict">Overfitting?</a><a href="#next">Next</a><a href="#method">Method</a>
 </nav>
 
 <section class="band" id="weighting"><div class="in two">
@@ -209,6 +212,24 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 </div>
 </div></section>
 
+<section class="band" id="retry"><div class="in">
+<h2>A retry with fewer trees and a decay floor didn't change the verdict</h2>
+<p>Two knobs on the square-rooted SVD features: keep only the first n of the win-prob model's 100 trees, and decay each moment's weight linearly to a floor x at game end (x = 0 is the ramp-down, x = 1 uniform time). Cells: change in Unf@95 on the fresh holdout vs the hand features, pp; darker = worse. SE ≈ 0.15–0.25.</p>
+<div class="two">
+<div><h3>SVD features alone</h3><div class="grid" id="gridH"></div></div>
+<div><h3>Hand features + SVD features</h3><div class="grid" id="gridQH"></div></div>
+</div>
+<ul style="margin-top:20px">
+<li><b>All 100 trees, with a jump from 50 to 100.</b> The coarse early trees lose 4–6 pp; the late, fine-grained trees carry most of the quality signal.</li>
+<li><b>Steeper decay is better.</b> With decay to 0 and all trees, the SVD features alone are within 0.8 pp of the 69 hand features at 95% recall and 0.2 pp at 99%.</li>
+</ul>
+<h3 style="margin-top:28px">Downstream, still no better than the hand features</h3>
+<p>Same downstream protocol; Δ win-prob log loss vs the hand-feature selection, milli-nats, right of zero = worse; bars are 95% game bootstraps. Overlap with the hand-feature selection: SVD alone 84.8% / 66.7% (top 20% / 10%); hand + SVD 92.4% / 83.1%.</p>
+<div class="key"><span><i style="background:var(--mag)"></i>SVD features alone</span><span><i style="background:var(--blue)"></i>hand + SVD features</span></div>
+<div class="dp" id="ds2Plot"></div>
+<p class="note" style="margin-top:12px">At top 20% both are within noise on tournament play; at top 10% the SVD-only selection is worse on every eval set. As before, the further a selection departs from the hand-feature one, the worse it trains.</p>
+</div></section>
+
 <section class="band" id="verdict" style="background:var(--panel)"><div class="in two">
 <div class="verdict">
 <h2>Are we overfitting?</h2>
@@ -290,7 +311,7 @@ const alone=[
 }
 
 /* generic delta plot */
-function deltaPlot(el,rows,lo,hi){
+function deltaPlot(el,rows,lo,hi,unit='pp'){
   const p=v=>(Math.max(lo,Math.min(hi,v))-lo)/(hi-lo)*100;
   let h='';
   for(const r of rows){
@@ -304,7 +325,7 @@ function deltaPlot(el,rows,lo,hi){
     });
     const lbl=r.series.map(s=>(s.m>0?'+':'')+s.m.toFixed(2)).join(' / ');
     t+=`</div>`;
-    h+=`<div class="lab">${r.n}<small>${lbl} pp</small></div>${t}`;
+    h+=`<div class="lab">${r.n}<small>${lbl} ${unit}</small></div>${t}`;
   }
   const ticks=[];for(let v=Math.ceil(lo);v<=hi;v++)ticks.push(v);
   h+=`<div></div><div class="axis">${ticks.map(v=>`<span style="left:${p(v)}%">${v>0?'+':''}${v}</span>`).join('')}</div>`;
@@ -362,6 +383,23 @@ function drawSq(r){
   deltaPlot($('sqrtPlot'),sq.map(a=>({n:a[0],series:[{m:a[1+o],se:a[2+o],c:'var(--mag)'},{m:a[5+o],se:a[6+o],c:'var(--blue)'}]})),-2.2,1);
 }
 tog('h95','h99',drawSq);
+/* retry sweep grids: rows floor 0..1, cols trees 10,25,50,100 */
+const gH=[[6.00,4.96,4.41,.81],[4.98,4.49,4.37,1.88],[4.80,4.70,4.52,2.29],[5.28,5.50,4.41,2.40],[5.31,5.54,4.41,2.18]];
+const gQH=[[.01,.36,.41,-.63],[.11,.45,.38,-.22],[.05,.13,.33,-.18],[.27,.38,.38,.24],[.22,.42,.66,.20]];
+function grid(el,g,mx){
+  const fl=['0','0.25','0.5','0.75','1'];
+  let h='<div class="h">floor ↓ trees →</div>'+[10,25,50,100].map(t=>`<div class="h">${t}</div>`).join('');
+  g.forEach((r,i)=>{h+=`<div class="h">${fl[i]}</div>`+r.map(v=>{
+    const a=Math.max(0,Math.min(1,v/mx)),neg=v<0;
+    const bg=neg?`rgba(36,86,201,${Math.min(1,-v/1)*.55+.12})`:`rgba(224,17,95,${a*.75+.06})`;
+    return `<div style="background:${bg};color:${(!neg&&a>.55)?'#fff':'var(--ink)'}">${v>0?'+':''}${v.toFixed(2)}</div>`}).join('')});
+  el.innerHTML=h;
+}
+grid($('gridH'),gH,6);grid($('gridQH'),gQH,1);
+deltaPlot($('ds2Plot'),[
+ ['2026 tournament, top 20%',.38,-.30,1.05,.28,-.20,.74],['Old tournament, top 20%',.42,-.44,1.35,-.22,-.97,.57],['2026 unfiltered, top 20%',.17,-.36,.69,.57,.15,.97],
+ ['2026 tournament, top 10%',1.68,.25,3.15,.46,-.48,1.40],['Old tournament, top 10%',1.93,.06,3.89,1.10,-.12,2.38],['2026 unfiltered, top 10%',2.05,1.04,3.05,1.48,.75,2.22]
+].map(([n,a,al,ah,b,bl,bh])=>({n,series:[{m:a,se:0,ci:[al,ah],c:'var(--mag)'},{m:b,se:0,ci:[bl,bh],c:'var(--blue)'}]})),-1,,'mnats');
 /* downstream: [set, top, delta, lo, hi] */
 const ds=[['2026 tournament','top 20%',.04,-.51,.58],['Old tournament','top 20%',-.13,-.80,.54],['2026 unfiltered','top 20%',.59,.16,1.04],
  ['2026 tournament','top 10%',1.23,.13,2.29],['Old tournament','top 10%',1.09,-.36,2.53],['2026 unfiltered','top 10%',1.93,1.15,2.75]];

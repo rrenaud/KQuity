@@ -15,6 +15,10 @@ Time split at 2026-01-16 (as temporal_quality/generalization.py --split time):
                 bootstrap of QH - Q (seed-averaged per-game loss), milli-nats.
 
 usage: python leaf_game_rep/downstream.py {prep|pool|train|all}
+
+DS_ARMS picks the classifiers (default "Q,QH:exp60"): "Q" = hand features, "QH:<w>" = hand + SVD-32 of
+sqrt(leaf shares under weighting w), "H:<w>" = the SVD features alone. w is exp60 or lin0 (linear decay to 0).
+The first arm is the baseline for deltas. DS_TAG names the output dir (default: downstream).
 """
 import glob
 import json
@@ -38,7 +42,31 @@ from symmetry import swap_teams  # noqa: E402
 from extract import drop_unknown_map_games, leaf_offsets  # noqa: E402
 from experiment import PARAMS, N  # noqa: E402
 
-OUT = os.path.join(HERE, 'downstream')
+ARMS = os.environ.get('DS_ARMS', 'Q,QH:exp60').split(',')
+WEIGHTINGS = sorted({a.split(':')[1] for a in ARMS if ':' in a})
+WKEY = {'exp60': 'exp60', 'lin0': 'lin'}  # key in cache_early
+
+
+def wfun(w, t):
+    if w == 'exp60':
+        return np.exp(-t / 60)
+    if w == 'lin0':
+        return np.clip(1 - t / max(t[-1], 1e-6), 0, 1)
+    raise ValueError(w)
+
+
+def arm_X(arm, Q, H):
+    if arm == 'Q':
+        return Q
+    kind, w = arm.split(':')
+    return H[w] if kind == 'H' else np.hstack([Q, H[w]])
+
+
+def akey(arm):
+    return arm.replace(':', '_')
+
+
+OUT = os.path.join(HERE, os.environ.get('DS_TAG', 'downstream'))
 POOL = os.path.join(OUT, 'pool')
 PREF = os.path.join(REPO, 'current_preferred_model.mdl')
 BAGS, SEEDS, FRACS = 5, 3, [0.2, 0.1]
@@ -50,16 +78,17 @@ def load_cls_sets():
         parts = []
         for f in sorted(glob.glob(os.path.join(HERE, 'cache_early', name, '*.npz'))):
             z = np.load(f); m = np.load(os.path.join(HERE, 'cache', name, os.path.basename(f)))
-            parts.append((z['game_ids'], m['Q'], sp.csr_matrix(
-                (z['exp60_data'], z['exp60_indices'], z['exp60_indptr']), shape=tuple(z['shape']))))
+            parts.append((z['game_ids'], m['Q'], {w: sp.csr_matrix(
+                (z[f'{WKEY[w]}_data'], z[f'{WKEY[w]}_indices'], z[f'{WKEY[w]}_indptr']), shape=tuple(z['shape']))
+                for w in WEIGHTINGS}))
         return (np.concatenate([p[0] for p in parts]), np.vstack([p[1] for p in parts]),
-                sp.vstack([p[2] for p in parts]).tocsr())
+                {w: sp.vstack([p[2][w] for p in parts]).tocsr() for w in WEIGHTINGS})
     hold = holdout_ids()
     sets = {}
     for n in ['unf_train', 'logged_in']:
         g, q, L = load(n)
         keep = np.flatnonzero(~np.isin(g, hold))[:N]
-        sets[n] = (g[keep], q[keep], L[keep])
+        sets[n] = (g[keep], q[keep], {w: M[keep] for w, M in L.items()})
     return sets
 
 
@@ -73,13 +102,16 @@ def holdout_ids():
 def prep():
     os.makedirs(OUT, exist_ok=True)
     sets = load_cls_sets()
-    Lall = sp.vstack([sets['unf_train'][2], sets['logged_in'][2]]).sqrt()
-    svd = TruncatedSVD(32, random_state=0).fit(Lall)
-    H = svd.transform(Lall).astype(np.float32)
+    svd, H = {}, {}
+    for w in WEIGHTINGS:
+        Lall = sp.vstack([sets['unf_train'][2][w], sets['logged_in'][2][w]]).sqrt()
+        svd[w] = TruncatedSVD(32, random_state=0).fit(Lall)
+        H[w] = svd[w].transform(Lall).astype(np.float32)
     Q = np.vstack([sets['unf_train'][1], sets['logged_in'][1]])
     y = np.r_[np.zeros(N), np.ones(N)]
-    models = {'Q': [], 'QH': []}
-    for arm, X in [('Q', Q), ('QH', np.hstack([Q, H]))]:
+    models = {a: [] for a in ARMS}
+    for arm in ARMS:
+        X = arm_X(arm, Q, H)
         for seed in range(BAGS):  # same split/bag logic as train_and_evaluate(bag_fraction=0.8)
             tr, va = sklearn.model_selection.train_test_split(np.arange(2 * N), test_size=0.2,
                                                               random_state=seed, stratify=y)
@@ -114,7 +146,8 @@ def game_features(path, tag):
     cols = b.predict(X, pred_leaf=True).astype(np.int64) + offs[:-1][None, :]
     T = cols.shape[1]
     starts = np.flatnonzero(np.r_[True, g[1:] != g[:-1]]); ends = np.r_[starts[1:], len(g)]
-    gids, rr, cc, ww, spans = [], [], [], [], []
+    gids, rr, cc, spans = [], [], [], []
+    ww = {w: [] for w in WEIGHTINGS}
     for s, e in zip(starts, ends):
         if g[s] not in qf.index:
             continue
@@ -122,17 +155,20 @@ def game_features(path, tag):
         dt = np.maximum(np.diff(np.r_[t, t[-1]]), 0)
         if dt.sum() <= 0:
             dt = np.ones_like(dt)
-        w = dt * np.exp(-t / 60)
-        w = w / w.sum() if w.sum() > 0 else np.full(len(w), 1 / len(w))
         uq, inv = np.unique(cols[s:e].ravel(), return_inverse=True)
         rr.append(np.full(len(uq), len(gids))); cc.append(uq)
-        ww.append(np.bincount(inv, weights=np.repeat(w, T)))
+        for wn in WEIGHTINGS:
+            w = dt * wfun(wn, t)
+            w = w / w.sum() if w.sum() > 0 else np.full(len(w), 1 / len(w))
+            ww[wn].append(np.bincount(inv, weights=np.repeat(w, T)))
         gids.append(g[s]); spans.append((s, e))
-    L = sp.csr_matrix((np.concatenate(ww), (np.concatenate(rr), np.concatenate(cc))),
-                      shape=(len(gids), int(offs[-1])))
+    rr, cc = np.concatenate(rr), np.concatenate(cc)
+    H = {}
+    for wn in WEIGHTINGS:
+        L = sp.csr_matrix((np.concatenate(ww[wn]), (rr, cc)), shape=(len(gids), int(offs[-1])))
+        H[wn] = _W['svd'][wn].transform(L.sqrt()).astype(np.float32)
     gids = np.array(gids)
     Q = qf.loc[gids, FEATURE_COLUMNS].values.astype(np.float32)
-    H = _W['svd'].transform(L.sqrt()).astype(np.float32)
     return gids, Q, H, X, y, g, spans
 
 
@@ -141,15 +177,14 @@ def pool_shard(path):
     if os.path.exists(out):
         return out
     gids, Q, H, X, y, g, spans = game_features(path, 'pool')
-    sc = {a: np.mean([m.predict(Q if a == 'Q' else np.hstack([Q, H])) for m in ms], axis=0)
-          for a, ms in _W['cls'].items()}
+    sc = {a: np.mean([m.predict(arm_X(a, Q, H)) for m in ms], axis=0) for a, ms in _W['cls'].items()}
     rng = np.random.default_rng(int(os.path.basename(path)[11:-7]))
     keep = np.zeros(len(g), bool)
     for s, e in spans:
         keep[s:e] = rng.random(e - s) < KEEP
     keep &= ~np.isin(g, _W['hold'])
     ok = ~np.isin(gids, _W['hold'])
-    np.savez(out + '.tmp.npz', gids=gids[ok], score_Q=sc['Q'][ok], score_QH=sc['QH'][ok],
+    np.savez(out + '.tmp.npz', gids=gids[ok], **{f'score_{akey(a)}': v[ok] for a, v in sc.items()},
              X=X[keep].astype(np.float32), y=y[keep], g=g[keep])
     os.replace(out + '.tmp.npz', out)
     return out
@@ -184,7 +219,7 @@ def per_game_loss(p, y, g):
 def train_eval():
     files = sorted(glob.glob(os.path.join(POOL, '*.npz')))
     gids = np.concatenate([np.load(f)['gids'] for f in files])
-    score = {a: np.concatenate([np.load(f)[f'score_{a}'] for f in files]) for a in ['Q', 'QH']}
+    score = {a: np.concatenate([np.load(f)[f'score_{akey(a)}'] for f in files]) for a in ARMS}
     print(f'pool: {len(gids)} games from {len(files)} shards', flush=True)
     X = np.vstack([np.load(f)['X'] for f in files]); y = np.concatenate([np.load(f)['y'] for f in files])
     g = np.concatenate([np.load(f)['g'] for f in files])
@@ -200,10 +235,11 @@ def train_eval():
     for frac in FRACS:
         k = int(len(gids) * frac)
         sel = {a: gids[np.argsort(-score[a], kind='stable')[:k]] for a in score}
-        ov = len(np.intersect1d(sel['Q'], sel['QH'])) / k
-        print(f'\ntop {frac:.0%} = {k} games; selections overlap {ov:.1%}', flush=True)
+        ov = {a: len(np.intersect1d(sel[ARMS[0]], sel[a])) / k for a in ARMS[1:]}
+        print(f'\ntop {frac:.0%} = {k} games; overlap with {ARMS[0]}: ' +
+              ', '.join(f'{a} {v:.1%}' for a, v in ov.items()), flush=True)
         res[frac] = {'k': k, 'overlap': ov, 'loss': {}}
-        for a in ['Q', 'QH']:
+        for a in ARMS:
             in_sel = np.isin(g, sel[a])
             idx = np.flatnonzero(in_sel)
             for seed in range(SEEDS):
@@ -227,24 +263,26 @@ def train_eval():
 def report(res, evals):
     rng = np.random.default_rng(0)
     out = {}
-    print('\nlog loss (milli-nats per state), mean over seeds; delta = QH - Q; negative = QH better')
-    print(f"{'set':<11} {'top':>5} {'Q':>9} {'QH':>9} {'delta':>8} {'seed SD':>8} {'95% game bootstrap':>22}")
+    base = ARMS[0]
+    print(f'\nlog loss (milli-nats per state), mean over seeds; delta = arm - {base}; negative = arm better')
+    print(f"{'arm':<11} {'set':<11} {'top':>5} {base:>9} {'arm':>9} {'delta':>8} {'seed SD':>8} {'95% game bootstrap':>22}")
     for frac, r in res.items():
+      for arm in ARMS[1:]:
         for e in evals:
             L = r['loss'][e]; c = L['counts']
-            q = np.mean(L['Q'], axis=0); h = np.mean(L['QH'], axis=0)  # per-game summed loss, seed-avg
+            q = np.mean(L[base], axis=0); h = np.mean(L[arm], axis=0)  # per-game summed loss, seed-avg
             lq, lh = q.sum() / c.sum() * 1000, h.sum() / c.sum() * 1000
-            per_seed = [(hs.sum() - qs.sum()) / c.sum() * 1000 for qs, hs in zip(L['Q'], L['QH'])]
+            per_seed = [(hs.sum() - qs.sum()) / c.sum() * 1000 for qs, hs in zip(L[base], L[arm])]
             n = len(c); bs = []
             for _ in range(2000):
                 i = rng.integers(0, n, n)
                 bs.append((h[i].sum() - q[i].sum()) / c[i].sum() * 1000)
             lo, hi = np.percentile(bs, [2.5, 97.5])
-            out[f'{e}@{frac}'] = dict(Q=lq, QH=lh, delta=lh - lq, seed_sd=float(np.std(per_seed, ddof=1)),
-                                      ci=[float(lo), float(hi)], k=r['k'], overlap=r['overlap'], games=n)
-            print(f'{e:<11} {frac:>5.0%} {lq:>9.2f} {lh:>9.2f} {lh - lq:>+8.2f} {np.std(per_seed, ddof=1):>8.2f} '
+            out[f'{arm}|{e}@{frac}'] = dict(base=lq, arm=lh, delta=lh - lq, seed_sd=float(np.std(per_seed, ddof=1)),
+                                            ci=[float(lo), float(hi)], k=r['k'], overlap=r['overlap'][arm], games=n)
+            print(f'{arm:<11} {e:<11} {frac:>5.0%} {lq:>9.2f} {lh:>9.2f} {lh - lq:>+8.2f} {np.std(per_seed, ddof=1):>8.2f} '
                   f'[{lo:+7.2f}, {hi:+7.2f}]  ({n} games)')
-    json.dump(out, open(os.path.join(HERE, 'results_downstream.json'), 'w'), indent=1)
+    json.dump(out, open(os.path.join(HERE, f'results_{os.path.basename(OUT)}.json'), 'w'), indent=1)
 
 
 def pool():
