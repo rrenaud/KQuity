@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""Early-weighted leaf occupancy. Weight per state = dt * f(t), normalized per game:
+  exp30 / exp60: f = exp(-t / tau), tau in seconds since gamestart
+  lin:           f = 1 - t / duration
+Game ids/order follow the main cache (leaf_game_rep/cache/<set>/<shard>.npz).
+Output: leaf_game_rep/cache_early/<set>/<shard>.npz
+"""
+import glob
+import os
+import sys
+from multiprocessing import Pool
+
+import numpy as np
+import scipy.sparse as sp
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import extract  # noqa: E402
+from extract import CACHE, REPO, SETS, _model, leaf_offsets, drop_unknown_map_games  # noqa: E402
+from fast_materialize import fast_materialize  # noqa: E402
+
+OUT = os.path.join(REPO, 'leaf_game_rep', 'cache_early')
+WEIGHTS = {'exp30': lambda t, d: np.exp(-t / 30), 'exp60': lambda t, d: np.exp(-t / 60),
+           'lin': lambda t, d: np.clip(1 - t / max(d, 1e-6), 0, 1)}
+
+
+def process(args):
+    set_name, path = args
+    base = os.path.basename(path).replace('.csv.gz', '.npz')
+    out = os.path.join(OUT, set_name, base)
+    if os.path.exists(out):
+        return out
+    ref = np.load(os.path.join(CACHE, set_name, base))['game_ids']
+    states, _, gids, ts = fast_materialize(drop_unknown_map_games(path, set_name))
+    b = _model(); offs = leaf_offsets(b)
+    cols = b.predict(states, pred_leaf=True).astype(np.int64) + offs[:-1][None, :]
+    T = cols.shape[1]
+    starts = np.flatnonzero(np.r_[True, gids[1:] != gids[:-1]])
+    ends = np.r_[starts[1:], len(gids)]
+    span = {g: (s, e) for g, s, e in zip(gids[starts], starts, ends)}
+    acc = {k: ([], [], []) for k in WEIGHTS}
+    for r, g in enumerate(ref):
+        s, e = span[g]
+        t = ts[s:e].astype(np.float64)
+        dt = np.maximum(np.diff(np.r_[t, t[-1]]), 0)
+        if dt.sum() <= 0:
+            dt = np.ones_like(dt)
+        uq, inv = np.unique(cols[s:e].ravel(), return_inverse=True)
+        for k, f in WEIGHTS.items():
+            w = dt * f(t, t[-1])
+            w = w / w.sum() if w.sum() > 0 else np.full(len(w), 1 / len(w))
+            acc[k][0].append(np.full(len(uq), r)); acc[k][1].append(uq)
+            acc[k][2].append(np.bincount(inv, weights=np.repeat(w, T)))
+    shape = (len(ref), int(offs[-1]))
+    save = {'game_ids': ref, 'shape': np.array(shape)}
+    for k, (rr, cc, ww) in acc.items():
+        M = sp.csr_matrix((np.concatenate(ww), (np.concatenate(rr), np.concatenate(cc))),
+                          shape=shape, dtype=np.float32)
+        save.update({f'{k}_data': M.data, f'{k}_indices': M.indices, f'{k}_indptr': M.indptr})
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    np.savez_compressed(out + '.tmp.npz', **save)
+    os.replace(out + '.tmp.npz', out)
+    return out
+
+
+if __name__ == '__main__':
+    os.chdir(REPO)
+    jobs = []
+    for name, pat in SETS.items():
+        files = sorted(glob.glob(pat)) if name != 'tournament' else \
+            [os.path.join(REPO, '..', 'KQ_hivemind_data', pat)]
+        jobs += [(name, f) for f in files]
+    with Pool(3) as pool:
+        for i, o in enumerate(pool.imap_unordered(process, jobs)):
+            print(i, o, flush=True)
