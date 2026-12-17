@@ -3,7 +3,7 @@
 Can a game be represented by which leaves of the win-probability model it spends its time in, and does that
 help the game quality classifier?
 
-[Representation](#representation) · [Results](#results) · [Takeaways](#takeaways) · [Files](#files)
+[Representation](#representation) · [Results](#results) · [Takeaways](#takeaways) · [Fresh holdout and leakage checks](#fresh-holdout-and-leakage-checks) · [Files](#files)
 
 ## Representation
 
@@ -76,9 +76,59 @@ Combinations and early weighting (`combos.py 32`, 10 paired seeds; Δ vs Q in pp
   expected by chance. The production classifier is a 5-bag ensemble, which may absorb part of any gain.
   The win-probability model trained on logged-in games (this classifier's positives), which could inflate
   val AUC. The tournament-anchored Unf metrics are not inflated by it.
-- **Next.** Before adopting a variant, check Q+T+Sexp60 in the bagged-ensemble recipe on the fresh 2026
-  tournament holdout. The downstream metric is win-probability log loss after re-selecting the training data
-  (see `temporal_quality/`).
+
+## Fresh holdout and leakage checks
+
+`fresh_check.py` retrains the arms (same training games, minus any 2026 holdout game). It sets thresholds on the
+2026 late-tournament holdout (1,231 of the 1,239 wide-set games; 8 are on bonus maps). It measures pass rates on
+19,797 fresh 2026 unfiltered games (shards 10x2/10x3, 11x2/11x3; `fresh`) and on the original X02/X03 shards
+(`old`). Neither set took part in choosing arms.
+
+**Leakage control.** `train_leak_model.py` trains a throwaway win-probability model with the preferred recipe
+on 155K games from shards [0-9][0-9][56]. It excludes every game with a login and every tournament game, so
+the model never saw the classifier's positives, its unfiltered train/eval shards, or the holdouts. The leaf
+features are rebuilt from it (`cache_leak/`).
+
+Per-seed: 10 seeds, Δ vs Q in pp ± paired SE.
+
+| arm | val AUC (pref / leak) | fresh@99 pref | fresh@99 leak | fresh@95 pref | fresh@95 leak |
+|---|---|---:|---:|---:|---:|
+| Q | 0.9270 | 32.42% | 32.42% | 25.97% | 25.97% |
+| Q+T | 0.9278 / 0.9279 | −0.38 ± 0.17 | −0.13 ± 0.15 | −0.08 ± 0.18 | +0.21 ± 0.20 |
+| Q+SLt | 0.9289 / 0.9286 | −0.10 ± 0.24 | −0.64 ± 0.16 | +0.69 ± 0.17 | +0.31 ± 0.14 |
+| Q+Sexp60 | 0.9293 / 0.9287 | −0.55 ± 0.22 | −0.94 ± 0.18 | −0.21 ± 0.17 | −0.16 ± 0.14 |
+| Q+T+Sexp60 | 0.9298 / 0.9295 | −0.60 ± 0.19 | −1.01 ± 0.20 | −0.21 ± 0.12 | −0.40 ± 0.13 |
+| Q+T+Slin | 0.9294 / 0.9292 | −1.05 ± 0.21 | −1.70 ± 0.19 | −0.42 ± 0.16 | −0.36 ± 0.13 |
+| Q+T+SLt+Sexp30 | 0.9293 / 0.9296 | −0.69 ± 0.28 | −0.98 ± 0.14 | −0.31 ± 0.18 | −0.30 ± 0.11 |
+
+Average of the 10 seeds' predictions, Δ vs Q with a 95% paired bootstrap over the tournament and fresh
+unfiltered games:
+
+| arm | fresh@99 pref | fresh@99 leak | fresh@95 pref | fresh@95 leak |
+|---|---|---|---|---|
+| Q+Sexp60 | −0.33 [−1.74, +1.03] | −1.18 [−2.52, +0.55] | −0.39 [−1.44, +0.64] | −0.55 [−1.67, +0.73] |
+| Q+T+Sexp60 | −0.43 [−1.95, +0.94] | −0.41 [−2.43, +0.62] | −0.27 [−1.46, +0.91] | −0.61 [−1.79, +0.55] |
+| Q+T+Slin | −0.90 [−2.20, +0.31] | −1.25 [−3.15, −0.06] | −0.94 [−2.10, +0.49] | −0.43 [−1.74, +0.73] |
+| Q+T+SLt+Sexp30 | −0.55 [−2.06, +1.02] | −0.86 [−2.38, +0.33] | −0.37 [−1.92, +0.78] | −0.56 [−1.61, +0.69] |
+
+Full tables: `results_fresh_preferred.txt`, `results_fresh_leak.txt`.
+
+- **The gain is not leakage.** With the leak model, val AUC rises just as much (0.9270 → about 0.929), and
+  the pass-rate gains are the same size or larger. Leaf features from a model that never saw a logged-in game
+  help as much.
+- **Early weighting is consistently in the right direction.** With either model, every early-weighted Q+leaf
+  arm beats Q in per-seed means on both fresh metrics and on the old eval. Uniform-time leaves (Q+SLt) are
+  worse at @95. Training-seed noise does not explain this.
+- **On fresh data, the effect is about −0.2 to −0.6 pp at @95 and −0.5 to −1.7 pp at @99.** That is about half
+  of what the original selection suggested at @95.
+- **The holdout cannot resolve an effect this size.** The bootstrap interval over eval games is about 2–3 pp
+  wide, dominated by the 1,231 tournament games that set the threshold. Only one of 16 intervals excludes 0.
+- **Overfitting.** The single models are not overfit: the val AUC gain reproduces with an independent leaf
+  model. Ranking among the leaf variants is selection noise: the best arm changed between eval sets
+  (Q+T+Sexp60 on the original eval, Q+T+Slin on fresh).
+- **Next.** To act on it, measure the downstream win-probability log loss on the fresh tournament set after
+  re-selecting training data with Q+T+Sexp60 vs Q (`temporal_quality/generalization.py`). That metric decides
+  the recipe. A 0.3 pp change in pass rate is unlikely to show there.
 
 ## Files
 
@@ -88,3 +138,7 @@ Combinations and early weighting (`combos.py 32`, 10 paired seeds; Δ vs Q in pp
 - `experiment.py`: first pass (Q, T, S, full sparse, combinations, linear probes).
 - `svd_sweep.py`: Q + SVD-k for k = 8–128 (not yet run to completion).
 - `combos.py [k]`: feature-set combinations and early weightings, 10 paired seeds.
+- `build_fresh_tournament.py`: pulls the 2026 wide tournament holdout out of the unfiltered CSVs.
+- `fresh_check.py [leaf_cache] [tag]`: fresh-holdout evaluation with a paired bootstrap.
+- `train_leak_model.py`: leakage-control win-probability model (`leak_model.mdl`, gitignored). Rebuild its
+  leaves with `LEAF_MODEL=leaf_game_rep/leak_model.mdl LEAF_OUT=leaf_game_rep/cache_leak python leaf_game_rep/extract_early.py`.

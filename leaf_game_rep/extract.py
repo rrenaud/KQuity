@@ -25,13 +25,16 @@ from fast_materialize import fast_materialize  # noqa: E402
 from game_quality_classifier.game_quality_features import (  # noqa: E402
     compute_quality_features, FEATURE_COLUMNS)
 
-MODEL = os.path.join(REPO, 'current_preferred_model.mdl')
+MODEL = os.environ.get('LEAF_MODEL', os.path.join(REPO, 'current_preferred_model.mdl'))
 CACHE = os.path.join(REPO, 'leaf_game_rep', 'cache')
 SETS = {
     'unf_train': 'unfiltered_partitioned/gameevents_[0-9]0[01].csv.gz',
     'unf_eval': 'unfiltered_partitioned/gameevents_[0-9]0[23].csv.gz',
     'logged_in': 'logged_in_games/gameevents_0[0-3][0-9].csv.gz',
     'tournament': 'late_tournament_games/late_tournament_game_events.csv.gz',
+    # fresh 2026 sets (build_fresh_tournament.py); the preferred model never saw post-2026-01-16 games
+    'unf_fresh': 'unfiltered_partitioned/gameevents_1[01][0-9][23].csv.gz',
+    'tourn2026': 'leaf_game_rep/cache/fresh/tourn2026.csv.gz',
 }
 _booster = None
 
