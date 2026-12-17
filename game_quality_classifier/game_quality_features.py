@@ -7,7 +7,7 @@ Designed for fast iteration: modify features here, re-run classifier.
 import os
 import sys
 from collections import defaultdict
-from itertools import combinations
+from itertools import combinations, groupby
 
 import pandas as pd
 
@@ -17,7 +17,7 @@ if _REPO_ROOT not in sys.path:
 
 from preprocess import (
     iterate_events_from_csv,
-    iterate_events_by_game_and_normalize_time,
+    normalize_times, GameValidationError,
     GameStartEvent, MapStartEvent, VictoryEvent, SpawnEvent,
     PlayerKillEvent, CarryFoodEvent, BerryDepositEvent, BerryKickInEvent,
     BlessMaidenEvent, UseMaidenEvent, GetOnSnailEvent, SnailEatEvent,
@@ -67,6 +67,16 @@ def _best_gate_triple_window(gate_bless_times: defaultdict[int, list[float]]) ->
     return best
 
 
+def _iterate_games(events):  # type: ignore[no-untyped-def]
+    """Group events by consecutive game_id and normalize times, skipping games
+    with no gamestart (e.g. unparseable maps), as the Rust port does."""
+    for game_id, group in groupby(events, key=lambda e: e.game_id):
+        try:
+            yield game_id, normalize_times(list(group))
+        except GameValidationError:
+            continue
+
+
 def compute_quality_features(csv_path: str) -> pd.DataFrame:
     """Compute per-game quality features from a CSV event stream.
 
@@ -81,7 +91,7 @@ def compute_quality_features(csv_path: str) -> pd.DataFrame:
     game_count = 0
 
     events = iterate_events_from_csv(csv_path)
-    for game_id, game_events in iterate_events_by_game_and_normalize_time(events):
+    for game_id, game_events in _iterate_games(events):
         game_count += 1
 
         # Find key structural events (gamestart/map_start are near the
