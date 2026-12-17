@@ -24,6 +24,7 @@ Not all recorded games are competitive — many are casual warm-ups, kids mashin
 Ideas that were tested end to end and didn't pan out, kept so they aren't retried blind.
 
 - [Win-prob leaf occupancy as a game-quality representation](leaf_game_rep/writeup.md) — Represent a game by the time it spends in each leaf of the win-probability model. It nearly matches the hand features and lowers the quality filter's pass rate, but the data it selects trains a win-prob model that is no better (top 20%) or worse (top 10%) on tournament play. ([interactive report](https://rrenaud.github.io/KQuity/leaf_game_rep/report.html))
+- [Bump assists as game-quality features](bump_assists/writeup.md) — Credit a bump assist when a bumped enemy dies to the bumper's teammate (or the snail) within 1 s, by bumper role. Strong univariate signal (tournament games have ~4× the assists of unfiltered ones), but it's redundant with kill counts and game length: every arm is within seed noise of the 69 hand features.
 
 ## Documentation
 
