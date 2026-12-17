@@ -68,6 +68,9 @@ nav:
     - Interactive Slot Map: berry_slot_analysis/berry_slots.html
     - Write-up: berry_slot_analysis/README.md
   - Scene Ablation: scene_ablation/writeup.html
+  - Failed Experiments:
+    - Leaf-Occupancy Game Rep: leaf_game_rep/writeup.md
+    - Leaf-Occupancy Report (interactive): leaf_game_rep/report.html
   - Curated Game Subsets:
     - Logged-In Games: logged_in_games/README.md
     - Quality Filtered: quality_filtered/README.md

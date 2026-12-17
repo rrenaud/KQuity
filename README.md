@@ -19,6 +19,12 @@ Not all recorded games are competitive — many are casual warm-ups, kids mashin
 - [Berry Slots](https://rrenaud.github.io/KQuity/berry_slot_analysis/berry_slots.html) — Which berry holes are hard to run? Per-hole maps of how often each hole is the last one open, how often the team loses then, how long it stays open, drone preference and kick-ins, with 95% intervals; Twilight and Dusk first. ([write-up](berry_slot_analysis/README.md))
 - [Scene Ablation](https://rrenaud.github.io/KQuity/scene_ablation/writeup.html) — Which scenes' games make tournament predictions better? Retrain without each scene and see what happens (spoiler: FPKQL's volume, not its quality).
 
+## Failed experiments
+
+Ideas that were tested end to end and didn't pan out, kept so they aren't retried blind.
+
+- [Win-prob leaf occupancy as a game-quality representation](leaf_game_rep/writeup.md) — Represent a game by the time it spends in each leaf of the win-probability model. It nearly matches the hand features and lowers the quality filter's pass rate, but the data it selects trains a win-prob model that is no better (top 20%) or worse (top 10%) on tournament play. ([interactive report](https://rrenaud.github.io/KQuity/leaf_game_rep/report.html))
+
 ## Documentation
 
 - [Training Guide](docs/training_lightgbm_win_predictor.md) — How the win-probability model is trained end-to-end

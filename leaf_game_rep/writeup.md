@@ -1,0 +1,151 @@
+# Failed experiment: win-prob leaf occupancy as a game-quality representation
+
+**Verdict: don't adopt.** The idea is to represent each game by how much of its time it spends in each leaf of the
+win-probability model, and use that in the game quality classifier. That rep alone nearly matches the 69 hand
+features. The best version (square-rooted, early-weighted) lowers the classifier's unfiltered pass rate by about
+0.5–0.8 pp. But the training data it selects produces a win-probability model that is no better on tournament
+play at the current selection size, and measurably worse at a tighter one. The hand-feature classifier stays.
+
+[Summary](#summary) · [Idea](#idea) · [Setup](#setup) · [Results](#results) · [Downstream test](#downstream-test) · [Why it failed](#why-it-failed) · [Lessons](#lessons) · [Reproducing](#reproducing)
+
+Interactive version with charts: [report.html](report.html). Full tables and per-step notes: [README.md](README.md).
+
+## Summary
+
+| step | finding |
+|---|---|
+| Leaf rep alone (10,000 dims) | Unf@95 21.5% vs 20.8% for the hand features: nearly as good with no hand-made features |
+| SVD-32/64 of the leaf rep | Loses 1.5–2 pp alone; adds nothing to the hand features with uniform time weighting |
+| Early weighting (exp(−t/60s)) | Best standalone weighting; the only kind of leaf feature that helps when combined |
+| Fresh 2026 holdout | Gain shrinks to −0.2 to −0.6 pp at Unf@95; bootstrap intervals include 0 |
+| Leakage control | Same gains with a win-prob model that never saw a logged-in game: not leakage |
+| Internal nodes | Worse than leaves (+0.37 pp at Unf@95 alone) |
+| Square root before SVD | Best version: −0.76 / −0.48 pp at Unf@95 (preferred / leak-control model), consistent |
+| **Downstream win-prob log loss** | **Top 20%: +0.04 milli-nats on 2026 tournament games (tie). Top 10%: +1.23, worse** |
+
+## Idea
+
+The win-probability model already summarizes every game state: each of its 100 trees routes a state to one of 100
+leaves. A game is a path through those leaves over time. The working guess was that junk games (button checks, half
+lobbies, AFK sides, warmups) wander through different leaves than competitive ones. A per-game histogram of leaf
+occupancy would then be a learned, game-agnostic quality representation, instead of 69 hand-written heuristics.
+
+## Setup
+
+**Representation.** Every materialized state of a game goes through `current_preferred_model.mdl` with
+`pred_leaf=True`. For each tree, the game's weighted share of states in each leaf gives 10,000 sparse dims, about
+1,400 nonzero per game. Each tree's block sums to 1, so game length is factored out. Weightings:
+
+- uniform time: a state weighs how long it lasts;
+- event: every state counts once;
+- early: time × exp(−t/30s), exp(−t/60s), or a linear ramp-down to 0 at game end.
+
+Variants: SVD-32 of the shares (fit on training games only); square root before the SVD (Hellinger); internal-node
+shares (sum of the leaf shares beneath each node, 9,900 dims); 11 win-probability trajectory summaries (lead
+changes, closeness, total variation).
+
+**Classifier protocol.** As in `game_quality_classifier/train_quality_classifier.py`: 16K unfiltered vs 16K
+logged-in games, 80/20 split per seed, LightGBM with early stopping. The metric is Unf@p: the share of held-out
+unfiltered games scoring at or above the threshold that keeps p% of late-tournament games. Lower is better.
+Arms are compared with 10 paired seeds.
+
+**Evaluation sets.** Original: X02/X03 unfiltered shards anchored on the 693 late-tournament games. Fresh: 19,797
+unfiltered 2026 games anchored on the 1,231-game 2026 late-tournament holdout. Neither fresh set took part in
+choosing arms.
+
+## Results
+
+**Alone, the rep holds most of the quality signal.** Unf@95, 5 seeds:
+
+| features | dims | Unf@99 | Unf@95 |
+|---|---:|---:|---:|
+| hand features | 69 | 27.9% | 20.8% |
+| leaf shares, time-weighted | 10,000 | 30.4% | 21.5% |
+| leaf shares, event-weighted | 10,000 | 30.1% | 22.0% |
+| SVD-64 of leaf shares | 64 | 29.1% | 23.0% |
+| trajectory summaries | 11 | 56.6% | 41.5% |
+
+**Combined with the hand features, it helped by fractions of a point.** On the fresh holdout, Δ Unf@95 vs the
+hand features, 10-seed mean ± paired SE. The leak-control win-prob model was trained on 155K games with no
+logins, no tournament games, and none of the classifier's shards.
+
+| added to the hand features | preferred model | leak-control model |
+|---|---:|---:|
+| SVD-32, exp60 leaves | −0.21 ± 0.17 | −0.16 ± 0.14 |
+| SVD-32, √ exp60 leaves | **−0.76 ± 0.18** | **−0.48 ± 0.15** |
+| SVD-32, exp60 internal nodes | +0.32 ± 0.13 | +0.30 ± 0.20 |
+| SVD-32, √ exp60 internal nodes | +0.29 ± 0.21 | −0.36 ± 0.16 |
+| trajectory + SVD-32, exp60 leaves | −0.21 ± 0.12 | −0.40 ± 0.13 |
+
+These gains were consistent across both win-prob models, both recall levels and both eval sets, so they looked
+real. The bootstrap over eval games still couldn't confirm them individually: seed-averaged, √ exp60 leaves were
+−1.00 pp [−2.09, +0.25] at Unf@95.
+
+## Downstream test
+
+This is what decides the recipe: does the classifier pick better win-probability training data? `downstream.py`
+uses a time split at 2026-01-16:
+
+1. Two 5-bag quality classifiers (80% bootstrap): hand features (Q), and hand + SVD-32 of √ exp60 leaf shares (QH).
+2. Both score all 924,215 games in unfiltered shards 000–925, all before the cutoff, with holdout games excluded.
+3. The top 20% (184,843 games, close to the current recipe's size) or top 10% train a win-probability model with
+   the preferred recipe (90% state drop, symmetry augmentation, 100 leaves / 100 trees), 3 seeds.
+4. Log loss over all states of three eval sets, with a paired game bootstrap on seed-averaged per-game loss.
+
+Milli-nats per state; Δ = QH − Q, positive = QH worse; seed SD ≈ 0.25:
+
+| eval set | top 20%: Δ [95% CI] | top 10%: Δ [95% CI] |
+|---|---|---|
+| 2026 tournament (1,231 games) | +0.04 [−0.51, +0.58] | **+1.23 [+0.13, +2.29]** |
+| old tournament (693 games) | −0.13 [−0.80, +0.54] | +1.09 [−0.36, +2.53] |
+| 2026 unfiltered (5,000 games) | **+0.59 [+0.16, +1.04]** | **+1.93 [+1.15, +2.75]** |
+
+The two selections share 92.3% of their games at 20% and 82.9% at 10%. The harm grows as they diverge, so the
+games QH swaps in train worse than the ones it swaps out. QH's selections hold about 1% fewer states, far too
+little to explain the gap: 60K → 180K games is worth about 1.6 milli-nats.
+
+## Why it failed
+
+- **Pass rate is not the target.** Unf@p rewards separating logged-in from unfiltered games at fixed tournament
+  recall. The leaf features improved that and still chose worse training data. A classifier can get better at the
+  proxy while getting worse at the downstream goal.
+- **A plausible mechanism (untested).** The leaf features describe each game as the current win-probability model
+  sees it. A classifier using them may favor games the current model already fits well, which add less new
+  information to the next model. That would also explain why the leak-control model's leaves, which don't share
+  the preferred model's view, looked as good or better on pass rate.
+- **Small pass-rate gains were never going to show downstream as gains.** A 0.5 pp change in Unf@95 moves a few
+  thousand games at the margin of a 185K selection. Even if they were better games, the effect would be near the
+  0.25 milli-nat seed noise. A harm can show, because the swapped-in games are systematically different.
+
+## Lessons
+
+- **Judge quality-classifier changes by downstream log loss from the start.** Pass rate at fixed tournament recall
+  is a cheap screen, not evidence. This adds to the existing lesson that more data only helps if it is clean:
+  "clean" has to be measured downstream.
+- **Paired seeds plus an eval-game bootstrap are both needed.** Paired SE covered training noise only. The 693- and
+  1,231-game tournament anchors made Unf@99 move with a handful of games, and 2–3 SE "wins" among 16 arms were
+  expected by chance.
+- **Leakage checks are cheap insurance.** The suspicion that leaves encoded "seen in training" was wrong, and a
+  model trained on disjoint data showed it in under an hour.
+- **Uncentered SVD on proportions needs a square root.** Raw shares let the leaves that every game visits dominate
+  the components. √ (Hellinger) fixed that for leaves; nested internal-node shares stayed poor.
+
+## Reproducing
+
+All code is in `leaf_game_rep/` (data directories symlinked as in `CLAUDE.md`; caches are gitignored, about 5 GB in
+total):
+
+```
+python leaf_game_rep/extract.py                        # Q, trajectory, uniform/event leaf shares
+python leaf_game_rep/build_fresh_tournament.py         # 2026 holdout CSV from unfiltered shards
+python leaf_game_rep/extract.py                        # again, for the fresh sets
+python leaf_game_rep/extract_early.py                  # early-weighted leaf shares
+python leaf_game_rep/experiment.py                     # first pass (5 seeds)
+python leaf_game_rep/combos.py 32                      # combinations, original eval
+python leaf_game_rep/fresh_check.py                    # fresh holdout
+python leaf_game_rep/train_leak_model.py               # leakage-control win-prob model
+LEAF_MODEL=leaf_game_rep/leak_model.mdl LEAF_OUT=leaf_game_rep/cache_leak python leaf_game_rep/extract_early.py
+python leaf_game_rep/fresh_check.py cache_leak leak
+NODE_W=exp60 SQRT_W=exp60,lin ARMS=Q,Q+Hexp60,Q+HNexp60 python leaf_game_rep/fresh_check.py cache_early sqrt_pref
+python leaf_game_rep/downstream.py all                 # downstream log loss (~1 h on 4 cores)
+```
