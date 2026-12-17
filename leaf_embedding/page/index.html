@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Leaf occupancy game embedding</title>
-<meta name="claude:search" content="A research write-up testing whether a whole Killer Queen game can be represented by which gradient-boosted tree leaves its states visit, and using those leaf counts for EPIG-based active learning. Bar charts compare the leaf embedding with raw-feature, trajectory and random-tree baselines on cabinet, quality, login, win-condition and player tasks. Styled like a scientific plate with red and blue inks.">
+<meta name="claude:search" content="A research write-up testing whether a whole Killer Queen game can be represented by which gradient-boosted tree leaves its states visit, and using those leaf counts for EPIG-based active learning. Bar charts compare the leaf embedding with raw-feature, trajectory and random-tree baselines on cabinet, quality, login, win-condition and player tasks, and a retraining test compares EPIG, BALD and random game selection. Styled like a scientific plate with red and blue inks.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap" rel="stylesheet">
 <style>
@@ -95,7 +95,7 @@ pre{background:var(--tint);padding:12px 14px;overflow-x:auto;font-size:14px;line
 </figure>
 </div>
 <nav class="scroll" aria-label="Sections">
-<a href="#build">How it is built</a><a href="#results">Results</a><a href="#weighting">Time weighting</a><a href="#identity">Players and teams</a><a href="#epig">Leaf-count EPIG</a><a href="#caveats">Caveats</a><a href="#reproduce">Reproduce</a>
+<a href="#build">How it is built</a><a href="#results">Results</a><a href="#weighting">Time weighting</a><a href="#identity">Players and teams</a><a href="#epig">Leaf-count EPIG</a><a href="#epig">Retraining test</a><a href="#caveats">Caveats</a><a href="#reproduce">Reproduce</a>
 </nav>
 </div>
 </section>
@@ -199,7 +199,26 @@ pre{background:var(--tint);padding:12px 14px;overflow-x:auto;font-size:14px;line
 </div>
 <h3>What "say 0" means at this scale</h3>
 <p>The absolute values are tiny. One extra game moves a leaf's precision by a few units against about 10⁵, so its expected information about each tournament state is around 10⁻¹⁰ nats. For a model already trained on 400k games, the rule "abstain when EPIG < cost" abstains on essentially every single game. Labels pay off only in bulk, or for a model trained on far less data, such as a per-scene or per-map model.</p>
-<p>The diagonal posterior adds up 100 tree variances as if the trees were independent. That overstates the variance, because later trees correct earlier ones, so read the ranking, not the scale. This is an observational check, not a retraining test. Whether EPIG-chosen games actually lower tournament log-loss more than BALD-chosen ones is the next experiment.</p>
+<p>The diagonal posterior adds up 100 tree variances as if the trees were independent. That overstates the variance, because later trees correct earlier ones, so read the ranking, not the scale.</p>
+<h3>Retraining test: neither score beats random</h3>
+<p>I trained a base model, added the k games each rule picks from a pool of 40,000 (20% filter-rejected), retrained, and scored log-loss on the 2026 tournament holdout. That holdout is never used for selection. Full run: 100 trees × 100 leaves, symmetry-augmented, base of 8,000 games, 5 seeds. Values are change against adding random games; lower is better.</p>
+<div class="scroll"><table>
+<thead><tr><th>Pick rule</th><th>k = 1,000</th><th>k = 4,000</th><th>States per picked game</th></tr></thead>
+<tbody>
+<tr><td>BALD, top-k</td><td>+0.0001 ± 0.0006</td><td class="best">+0.0045 ± 0.0006</td><td>285 / 244</td></tr>
+<tr><td>EPIG, top-k</td><td>+0.0007 ± 0.0013</td><td class="best">+0.0047 ± 0.0018</td><td>335 / 278</td></tr>
+<tr><td>BALD, per game, top-k</td><td>−0.0005 ± 0.0010</td><td>+0.0023 ± 0.0005</td><td>145 / 154</td></tr>
+<tr><td>EPIG, per game, top-k</td><td>+0.0002 ± 0.0019</td><td>+0.0028 ± 0.0014</td><td>182 / 187</td></tr>
+<tr><td>EPIG, per game, sampled</td><td>−0.0007 ± 0.0009</td><td>+0.0004 ± 0.0005</td><td>164 / 165</td></tr>
+<tr><td>Random, filtered games only</td><td>−0.0011 ± 0.0006</td><td>−0.0003 ± 0.0010</td><td>157 / 157</td></tr>
+</tbody></table></div>
+<ul>
+<li><b>There is little room to improve.</b> 4,000 extra random games lower holdout log-loss by only 0.0016 (0.5650 to 0.5634).</li>
+<li><b>No rule beats random.</b> At k = 1,000 every rule is within noise of random. At k = 4,000 top-k picks hurt. Sampling in proportion to EPIG only ties random.</li>
+<li><b>Long games mislead the original scores.</b> They counted one row per state, so they favoured games about twice as long as average, though each game has only one outcome. The per-game forms fix that but still lose under top-k: picking the k highest scorers makes the added data unrepresentative.</li>
+<li><b>EPIG is not ahead of BALD here.</b> The ~30-second fast preset (20 × 15 trees, 1,500-game base) agrees: top-k worse by 0.006–0.009, sampled EPIG tied with random.</li>
+</ul>
+<p>This matches the size estimate above: at this data scale single labels are worth almost nothing, so "say 0" is the right answer. A fairer test of EPIG would importance-weight the picked games when retraining, or start from a much smaller or more specialised model.</p>
 </div>
 </section>
 
@@ -224,7 +243,10 @@ pre{background:var(--tint);padding:12px 14px;overflow-x:auto;font-size:14px;line
 python leaf_embedding/build.py        # ~6 min: embeddings and baselines
 python leaf_embedding/build_swap.py   # side-swapped embedding
 python leaf_embedding/evaluate.py     # ~80 min: probes and retrieval → work/results.json
-python leaf_embedding/epig.py         # ~8 min: leaf-count EPIG and BALD → work/epig_summary.json</pre>
+python leaf_embedding/epig.py         # ~8 min: leaf-count EPIG and BALD → work/epig_summary.json
+python leaf_embedding/al_cache.py     # ~2 min: cache ~50k games' states for the retraining test
+python leaf_embedding/al_run.py --preset fast   # ~30 s
+python leaf_embedding/al_run.py --preset full   # ~28 min</pre>
 </div>
 </section>
 
