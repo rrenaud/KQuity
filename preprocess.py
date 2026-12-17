@@ -467,7 +467,8 @@ class VictoryEvent(GameEvent):
         game_state.victory_condition = self.victory_condition
 
 
-def parse_event(raw_event_row: dict[str, str]) -> GameEvent | None:
+def parse_event(raw_event_row: dict[str, str], include_glance: bool = False) -> GameEvent | None:
+    """Parse one CSV row. glance (bump) events are skipped unless include_glance."""
     skippable_events = {'gameend', 'playernames',
                         'reserveMaiden', 'unreserveMaiden',
                         'cabinetOnline', 'cabinetOffline',
@@ -493,7 +494,7 @@ def parse_event(raw_event_row: dict[str, str]) -> GameEvent | None:
                   'victory': VictoryEvent,
                   }
     event_type = raw_event_row['event_type']
-    if event_type in skippable_events:
+    if event_type in skippable_events and not (include_glance and event_type == 'glance'):
         return None
     assert event_type in dispatcher, f'Unknown event type: {event_type}'
 
@@ -577,23 +578,25 @@ def is_valid_game(events: GameEventsList,
 
 
 def iterate_events_from_csv(csv_path: str,
-                            skip_raw_events_fn: collections.abc.Callable[[dict[str, str]], bool] | None = None) -> GameEventsIterator:
+                            skip_raw_events_fn: collections.abc.Callable[[dict[str, str]], bool] | None = None,
+                            include_glance: bool = False) -> GameEventsIterator:
     for filename in sorted(glob.glob(csv_path)):
         if filename.endswith('.gz'):
             f = gzip.open(filename, 'rt')
         else:
             f = open(filename)
-        yield from iterate_events_from_csv_reader(csv.DictReader(f), skip_raw_events_fn)
+        yield from iterate_events_from_csv_reader(csv.DictReader(f), skip_raw_events_fn, include_glance)
         f.close()
 
 
 def iterate_events_from_csv_reader(csv_event_reader: csv.DictReader,  # type: ignore[type-arg]
-                                   skip_raw_events_fn: collections.abc.Callable[[dict[str, str]], bool] | None = None) -> GameEventsIterator:
+                                   skip_raw_events_fn: collections.abc.Callable[[dict[str, str]], bool] | None = None,
+                                   include_glance: bool = False) -> GameEventsIterator:
     for row in csv_event_reader:
         try:
             if skip_raw_events_fn and skip_raw_events_fn(row):
                 continue
-            maybe_event = parse_event(row)
+            maybe_event = parse_event(row, include_glance)
         except Exception as e:
             print(f'Failed to parse event: {row}, {e}')
             continue
