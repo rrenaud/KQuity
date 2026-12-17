@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leaf occupancy game embedding</title>
+<meta name="claude:search" content="A research write-up testing whether a whole Killer Queen game can be represented by which gradient-boosted tree leaves its states visit, and using those leaf counts for EPIG-based active learning. Bar charts compare the leaf embedding with raw-feature, trajectory and random-tree baselines on cabinet, quality, login, win-condition and player tasks. Styled like a scientific plate with red and blue inks.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e8eaf0);--mute:light-dark(#5a606c,#9aa1ad);--rule:light-dark(#dfe2e8,#272c36);--red:light-dark(#c1121f,#ff5a63);--blue:light-dark(#0b4f8a,#6fb2f0);--tint:light-dark(#f3f5f8,#161a22)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Literata,Georgia,serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,60px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.06;font-weight:700;margin:0 0 18px;max-width:20ch}
+h2{font-size:clamp(24px,2.8vw,32px);line-height:1.12;margin:0 0 14px;font-weight:700;max-width:30ch}
+h3{font-size:18px;margin:22px 0 6px}
+p,li{max-width:68ch}
+.lede{font-size:18.5px;max-width:62ch}
+.mute{color:var(--mute);font-size:14.5px}
+.scroll{overflow-x:auto}
+nav{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:15px;border-top:3px solid var(--ink);padding-top:10px;margin-top:22px}
+nav a{color:var(--blue);text-decoration:none}nav a:hover{text-decoration:underline}
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+.alt{background:var(--tint)}
+.verdicts{display:grid;gap:14px;margin:20px 0 0;padding:0;list-style:none}
+.verdicts li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px}
+.mark{font-weight:700;font-size:20px;line-height:1.3}
+.yes{color:var(--blue)}.no{color:var(--red)}
+.chart{display:grid;gap:22px}
+.task h3{margin:0 0 2px;font-size:16.5px}
+.task .mute{margin:0 0 8px}
+.row{display:grid;grid-template-columns:9.5em minmax(0,1fr) 4.2em;gap:10px;align-items:center;font-size:14.5px;margin:3px 0}
+.track{position:relative;height:16px;background:var(--rule);border-radius:2px}
+.bar{position:absolute;inset:0 auto 0 0;background:var(--mute);border-radius:2px}
+.bar.leaf{background:var(--blue)}.bar.top{background:var(--red)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.key{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin-bottom:6px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:5px}
+table{border-collapse:collapse;font-size:15px;width:100%;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--rule);padding:7px 10px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{font-weight:600;border-bottom:2px solid var(--ink);vertical-align:bottom;white-space:normal}
+td.best{color:var(--red);font-weight:700}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:clamp(20px,4vw,48px)}
+.big{font-size:clamp(38px,5vw,56px);font-weight:700;line-height:1;color:var(--red)}
+.big.b{color:var(--blue)}
+.fig svg{width:100%;height:auto;display:block}
+.eq{background:var(--tint);border-left:3px solid var(--blue);padding:12px 16px;overflow-x:auto;font-size:15.5px;margin:14px 0}
+.alt .eq{background:var(--bg)}
+code{font-size:.92em;overflow-wrap:anywhere}
+pre{background:var(--tint);padding:12px 14px;overflow-x:auto;font-size:14px;line-height:1.5}
+.copy{font:inherit;font-size:14px;min-height:44px;padding:0 16px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;border-radius:3px}
+.copy:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px;margin-top:10px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:9em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.row{grid-template-columns:7.2em minmax(0,1fr) 3.6em}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<section class="band">
+<div class="wrap">
+<div class="hero">
+<div>
+<h1>Leaf counts describe how a game went, not who played it</h1>
+<p class="lede">I tested your idea on 32,000 quality-filtered games: summarise each game by which leaves of the preferred win-probability model its states visit. The result beats hand-built summaries of the 52 raw features on every game-level task tested. It recovers almost nothing about which players or teams were involved. Time weighting makes it worse, not better. The same leaf counts are also the input to leaf-count EPIG, which steers away from low-quality games where BALD steers toward them.</p>
+<ul class="verdicts">
+<li><span class="mark yes">✓</span><span><b>Meaningful for game character.</b> Separates the top and bottom fifth of the quality ranking at AUC 0.957, against 0.929 for raw-feature statistics. Also best on cabinet (12-way) and win condition.</span></li>
+<li><span class="mark no">✗</span><span><b>Not for identity.</b> The 5 nearest games share 15.9% of players (Jaccard), against 15.3% for 5 random games at the same cabinet.</span></li>
+<li><span class="mark no">✗</span><span><b>Time weighting hurts.</b> The final state gets zero weight, so win-condition accuracy falls from 0.95 to 0.87. Count each event once instead.</span></li>
+<li><span class="mark yes">✓</span><span><b>Useful for EPIG.</b> Weighted by p(1−p), a game's leaf counts are exactly the Hessian its label would add to each leaf.</span></li>
+</ul>
+</div>
+<figure class="fig" style="margin:0">
+<svg viewBox="0 0 520 470" role="img" aria-label="A game's states pass down 100 trees; each lands in one leaf per tree; the counts across all leaves form the game's vector.">
+<style>.t{font:15px Literata,Georgia,serif;fill:var(--ink)}.s{font:13px Literata,Georgia,serif;fill:var(--mute)}.ln{stroke:var(--mute);stroke-width:1.2;fill:none}</style>
+<text class="t" x="10" y="24" font-weight="700">One game, about 160 states</text>
+<line x1="20" y1="52" x2="500" y2="52" stroke="var(--ink)" stroke-width="2"/>
+<g id="st"></g>
+<text class="s" x="20" y="80">mapstart</text><text class="s" x="500" y="80" text-anchor="end">victory</text>
+<text class="t" x="10" y="126" font-weight="700">100 trees, 100 leaves each</text>
+<g id="tr"></g>
+<text class="s" x="452" y="250">… ×100</text>
+<text class="t" x="10" y="312" font-weight="700">Game vector: visits per leaf (10,000 slots)</text>
+<g id="hist"></g>
+<line x1="20" y1="420" x2="500" y2="420" stroke="var(--ink)"/>
+<text class="s" x="20" y="444">tree 1 leaves</text><text class="s" x="190" y="444">tree 2</text><text class="s" x="350" y="444">tree 3 …</text>
+<text class="s" x="20" y="466">≈ 1,250 of 10,000 slots non-zero per game</text>
+</svg>
+</figure>
+</div>
+<nav class="scroll" aria-label="Sections">
+<a href="#build">How it is built</a><a href="#results">Results</a><a href="#weighting">Time weighting</a><a href="#identity">Players and teams</a><a href="#epig">Leaf-count EPIG</a><a href="#caveats">Caveats</a><a href="#reproduce">Reproduce</a>
+</nav>
+</div>
+</section>
+
+<section class="band alt" id="build">
+<div class="wrap">
+<h2>The game vector is a histogram over the model's leaves</h2>
+<p>The preferred model (<code>qf_200k_symaug_100l_100t.mdl</code>) is a sum of 100 trees with up to 100 leaves each. <code>pred_leaf=True</code> gives, for every state, the leaf it lands in for each tree. A game becomes a 10,000-slot vector of how much of the game was spent in each leaf. I tried three ways of weighting each state:</p>
+<div class="split">
+<div><h3>Uniform</h3><p>Every event state counts 1/n. The game is the average of its states.</p></div>
+<div><h3>Time</h3><p>A state counts for the seconds until the next event, normalised by game length. This is the "time-weighted" version you asked about.</p></div>
+<div><h3>Time × p(1−p)</h3><p>Time weight times the model's p(1−p) at that state. That is each state's share of the curvature its label would add, which is the EPIG view.</p></div>
+</div>
+<p>For comparisons, vectors are square-rooted and L2-normalised, so cosine similarity is the Bhattacharyya overlap of two games' leaf distributions. Each representation is scored by a logistic-regression probe with 5-fold CV over 3 seeds. Nearest-neighbour tasks use a 128-d SVD.</p>
+<p>Baselines:</p>
+<ul>
+<li><b>Raw stats.</b> Time-weighted mean, standard deviation and final value of the 52 features, plus duration and event count (158 numbers).</li>
+<li><b>Trajectory.</b> 11 statistics of the model's own win-probability curve: mean, spread, extremes, crossings of 0.5, total variation.</li>
+<li><b>Random trees.</b> An unsupervised <code>RandomTreesEmbedding</code> with the same 100-tree, 100-leaf budget, time-weighted. It controls for whether training on the winner matters.</li>
+</ul>
+</div>
+</section>
+
+<section class="band" id="results">
+<div class="wrap">
+<h2>Leaf counts lead on three of four game-level tasks, by a few points</h2>
+<p class="mute">32,000 quality-filtered games: 24,000 random and 8,000 from tournaments. Bars start at chance (dashed baseline). Seed spread is under 0.013 everywhere, under 0.001 for quality.</p>
+<div class="key"><span><i class="sw" style="background:var(--red)"></i>best</span><span><i class="sw" style="background:var(--blue)"></i>leaf embeddings</span><span><i class="sw" style="background:var(--mute)"></i>baselines</span></div>
+<div class="chart two" id="chart"></div>
+
+<h3>All numbers</h3>
+<div class="scroll">
+<table class="stack" id="tbl">
+<thead><tr><th>Representation</th><th>Cabinet F1 (12)</th><th>Cabinet, day map only</th><th>Quality AUC</th><th>Logins AUC</th><th>Win cond. acc.</th><th>Player Jaccard, 5-NN</th><th>Shares a team, 1-NN</th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
+<p class="mute">Chance or random-neighbour levels: cabinet 0.083; quality and logins 0.5; win condition 0.72 (always guessing the most common one); player Jaccard 0.153; shares a team 0.320. Quality compares the top and bottom fifth of the quality classifier's ranking among casual games. Logins compares ≥9 against ≤4 logged-in players.</p>
+<p>Training the trees on the winner helps with quality (0.957 against 0.938 for random trees) and with distinguishing cabinets when the map is held fixed (0.184 against 0.165). The random trees do better on login count (0.662 against 0.627). An unsupervised partition keeps pace and texture details that a winner-trained model has no reason to split on, and login count apparently depends on those. The trajectory baseline is far behind everywhere: a win-probability curve throws away most of what the leaves keep.</p>
+</div>
+</section>
+
+<section class="band alt" id="weighting">
+<div class="wrap">
+<div class="two">
+<div>
+<h2>Time weighting drops the ending</h2>
+<p>Weighting each state by the seconds until the next event gives the last state zero weight. The last state is where the berries are full, the snail is home or the queens are dead. Uniform weighting predicts win condition at 0.952. Time weighting gets 0.867, and time × p(1−p) gets 0.822, because p(1−p) also shrinks to almost nothing once the result is certain. On every other task the three weightings are within a point of each other.</p>
+<p><b>Recommendation:</b> use uniform (per-event) weighting for a game representation. If you want time weighting for another reason, add the final state's leaves as a separate block.</p>
+</div>
+<div id="wbars" class="chart"></div>
+</div>
+</div>
+</section>
+
+<section class="band" id="identity">
+<div class="wrap">
+<h2>Who played barely shows</h2>
+<div class="two">
+<div>
+<p><b>Players.</b> I took 1,394 casual games with at least 6 logins. For each, I found the 5 most similar games at the same cabinet on a different day, so the match can't just be the same session. The average player overlap is 0.159, against 0.153 for 5 random games from that pool. Every representation lands between 0.157 and 0.160. These 52 features describe game state, not style, so this is expected.</p>
+<p><b>Tournament teams.</b> Within a tournament, the most similar game shares a team 38% of the time, against 32% at random. Matching regardless of which side each team played (blue/gold swapped) raises that to 40.5%. Finding another game from the same match is almost never possible: 2.4% against 1.3%.</p>
+</div>
+<div>
+<div class="big">+0.6 pts</div><p class="mute">player-overlap gain from nearest neighbours (0.159 vs 0.153)</p>
+<div class="big b">40.5%</div><p class="mute">nearest tournament game shares a team, side-invariant (random: 32.0%)</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band alt" id="epig">
+<div class="wrap">
+<h2>Leaf-count EPIG favours tournament-like games; BALD favours oddities</h2>
+<p>This treats the GBM as a linear model over leaf indicators, with each tree's structure held fixed, and puts a diagonal Gaussian (Laplace) posterior on the leaf values:</p>
+<ul>
+<li>Each leaf's precision is Π<sub>l</sub> = 1 + H<sub>l</sub>, where H<sub>l</sub> is the summed p(1−p) of training rows in that leaf. I estimated it from this sample and scaled it to 400k games, the model's 200k games after symmetry augmentation.</li>
+<li>Labeling a game g adds h<sub>g,l</sub>, its p(1−p)-weighted visits to leaf l. That is the change in leaf counts a label makes.</li>
+<li>A small-variance expansion gives BALD at a state as about q·Var f / 2 nats, with q = p(1−p).</li>
+</ul>
+<div class="eq">EPIG(g) ≈ ½ Σ<sub>l</sub> a<sub>l</sub> [ 1/Π<sub>l</sub> − 1/(Π<sub>l</sub> + h<sub>g,l</sub>) ], &nbsp; a<sub>l</sub> = mean over target states x* of q* · 1[x* lands in l]</div>
+<p>Target: the 693 late-tournament holdout games (161k states), which the model never trained on. Candidates: the 32,000 quality-filtered games plus 6,000 logged-in games the quality filter rejected, 15.8% of the pool.</p>
+<div class="two">
+<div>
+<h3>Share of each score's top 10% that the quality filter rejected</h3>
+<div id="ebars" class="chart"></div>
+<p class="mute">Rank correlation between EPIG and BALD across all candidates: 0.51.</p>
+</div>
+<div>
+<h3>Median score by group</h3>
+<div class="scroll"><table>
+<thead><tr><th></th><th>EPIG (×10⁻¹⁰ nats per target state)</th><th>BALD (×10⁻⁵ nats)</th></tr></thead>
+<tbody>
+<tr><td>Quality-filtered</td><td>1.35</td><td>6.32</td></tr>
+<tr><td>Rejected by filter</td><td>0.94</td><td class="best">9.63</td></tr>
+<tr><td>Tournament (within filtered)</td><td class="best">1.66</td><td>6.07</td></tr>
+<tr><td>Casual (within filtered)</td><td>1.27</td><td>6.40</td></tr>
+</tbody></table></div>
+<p>The rankings point opposite ways. BALD scores rejected and casual games highest, because the model is least sure about unusual play. EPIG scores tournament games highest, because labels there sharpen the leaves the target set actually uses.</p>
+</div>
+</div>
+<h3>What "say 0" means at this scale</h3>
+<p>The absolute values are tiny. One extra game moves a leaf's precision by a few units against about 10⁵, so its expected information about each tournament state is around 10⁻¹⁰ nats. For a model already trained on 400k games, the rule "abstain when EPIG < cost" abstains on essentially every single game. Labels pay off only in bulk, or for a model trained on far less data, such as a per-scene or per-map model.</p>
+<p>The diagonal posterior adds up 100 tree variances as if the trees were independent. That overstates the variance, because later trees correct earlier ones, so read the ranking, not the scale. This is an observational check, not a retraining test. Whether EPIG-chosen games actually lower tournament log-loss more than BALD-chosen ones is the next experiment.</p>
+</div>
+</section>
+
+<section class="band" id="caveats">
+<div class="wrap">
+<h2>Caveats</h2>
+<ul>
+<li>The quality task partly measures itself. The quality ranking comes from a classifier over 69 hand-made whole-game features, and the win model was trained on top-ranked quality-filtered games, so some sampled games were in its training set. Win condition and cabinet are not affected.</li>
+<li>Probes are linear. A nonlinear probe would probably close some of the gap between raw stats and leaf counts, so the edge measures how much ready-to-use structure the leaves add, not an upper bound.</li>
+<li>The embedding treats blue and gold differently. Here that only matters for matching tournament teams, and the side-invariant version is reported.</li>
+<li>All results come from one model and one sample of 32,000 games. Leaf-count EPIG uses a diagonal, fixed-structure posterior: a label can never create a new split.</li>
+</ul>
+</div>
+</section>
+
+<section class="band alt" id="reproduce">
+<div class="wrap">
+<h2>Reproduce</h2>
+<p>Scripts are in <code>leaf_embedding/</code> on branch <code>claude/cool-albattani-y9hm5f</code> of KQuity. Run them with KQ_hivemind_data checked out next to it, including <code>unfiltered_partitioned/game.csv</code> and <code>usergame.csv</code> via git LFS. Intermediates (about 1 GB) go to <code>leaf_embedding/work/</code>, which is git-ignored.</p>
+<p><button class="copy" id="cp" type="button">Copy commands</button></p>
+<pre id="cmds">git -C ../KQ_hivemind_data lfs pull --include "unfiltered_partitioned/game.csv,unfiltered_partitioned/usergame.csv"
+python leaf_embedding/build.py        # ~6 min: embeddings and baselines
+python leaf_embedding/build_swap.py   # side-swapped embedding
+python leaf_embedding/evaluate.py     # ~80 min: probes and retrieval → work/results.json
+python leaf_embedding/epig.py         # ~8 min: leaf-count EPIG and BALD → work/epig_summary.json</pre>
+</div>
+</section>
+
+<script>
+{
+const R={
+ 'Leaf, uniform':{c:.195,cd:.184,q:.957,l:.627,w:.952,p:.1586,t:.378,leaf:1},
+ 'Leaf, time':{c:.194,cd:.178,q:.953,l:.621,w:.867,p:.1600,t:.379,leaf:1},
+ 'Leaf, time×p(1−p)':{c:.192,cd:.180,q:.954,l:.622,w:.822,p:.1596,t:.388,leaf:1},
+ 'Random trees':{c:.191,cd:.165,q:.938,l:.662,w:.812,p:.1591,t:.355},
+ 'Raw stats':{c:.174,cd:.159,q:.929,l:.604,w:.924,p:.1571,t:.370},
+ 'Raw + trajectory':{c:.173,cd:.156,q:.931,l:.606,w:.932,p:.1567,t:.379},
+ 'Trajectory':{c:.103,cd:.088,q:.784,l:.541,w:.739,p:.1577,t:.331}};
+const names=Object.keys(R);
+const T=[
+ {k:'q',h:'Quality: top vs bottom fifth',s:'AUC, chance 0.5',lo:.5,hi:1},
+ {k:'c',h:'Which of 12 cabinets',s:'macro-F1, chance 0.083',lo:.083,hi:.22},
+ {k:'w',h:'Win condition',s:'accuracy, majority class 0.72',lo:.72,hi:1},
+ {k:'l',h:'Many vs few logged-in players',s:'AUC, chance 0.5',lo:.5,hi:.7}];
+const bars=(rows,lo,hi,fmt)=>{const best=Math.max(...rows.map(r=>r[1]));return rows.map(([n,v,leaf])=>`<div class="row"><span>${n}</span><span class="track"><span class="bar ${v===best?'top':leaf?'leaf':''}" style="width:${Math.max(1,(v-lo)/(hi-lo)*100).toFixed(1)}%"></span></span><span class="num">${fmt(v)}</span></div>`).join('')};
+const f3=v=>v.toFixed(3);
+document.getElementById('chart').innerHTML=T.map(t=>`<div class="task"><h3>${t.h}</h3><p class="mute">${t.s}</p>${bars(names.map(n=>[n,R[n][t.k],R[n].leaf]),t.lo,t.hi,f3)}</div>`).join('');
+const cols=['c','cd','q','l','w','p','t'];
+const mx=cols.map(c=>Math.max(...names.map(n=>R[n][c])));
+document.querySelector('#tbl tbody').innerHTML=names.map(n=>`<tr><td>${n}</td>${cols.map((c,i)=>`<td class="${R[n][c]===mx[i]?'best':''}">${R[n][c].toFixed(3)}</td>`).join('')}</tr>`).join('');
+document.getElementById('wbars').innerHTML=`<div class="task"><h3>Win-condition accuracy by weighting</h3><p class="mute">majority class 0.72</p>${bars([['Uniform',.952,1],['Time',.867,1],['Time×p(1−p)',.822,1]],.72,1,f3)}</div><div class="task"><h3>Quality AUC by weighting</h3><p class="mute">chance 0.5</p>${bars([['Uniform',.957,1],['Time',.953,1],['Time×p(1−p)',.954,1]],.5,1,f3)}</div>`;
+document.getElementById('ebars').innerHTML=bars([['BALD',.455,0],['Base rate',.158,0],['EPIG',.102,1]],0,.5,v=>Math.round(v*100)+'%');
+const st=document.getElementById('st');let s='';for(let i=0;i<40;i++){const x=20+i*12.3;s+=`<circle cx="${x}" cy="52" r="3.4" fill="${i%9===4?'var(--red)':'var(--ink)'}"/>`}st.innerHTML=s;
+const tr=document.getElementById('tr');let g='';
+[[110,'var(--red)'],[270,'var(--blue)'],[410,'var(--mute)']].forEach(([x,c],k)=>{
+ g+=`<path class="ln" d="M${x} 150 L${x-50} 195 M${x} 150 L${x+50} 195 M${x-50} 195 L${x-75} 240 M${x-50} 195 L${x-25} 240 M${x+50} 195 L${x+25} 240 M${x+50} 195 L${x+75} 240"/>`;
+ g+=`<circle cx="${x}" cy="150" r="5" fill="var(--ink)"/>`;
+ [x-75,x-25,x+25,x+75].forEach((lx,j)=>{g+=`<rect x="${lx-9}" y="240" width="18" height="18" rx="2" fill="${j===(k+1)%4?c:'var(--rule)'}"/>`});
+ g+=`<path d="M${x} 150 L${k%2?x+50:x-50} 195 L${x+[-25,25,-75][k]} 240" stroke="${c}" stroke-width="3" fill="none"/>`});
+g+=`<path class="ln" d="M150 60 Q150 100 110 145" stroke-dasharray="3 3"/>`;
+tr.innerHTML=g;
+const h=document.getElementById('hist');let hh='';const hv=[0,.2,.9,0,.1,0,.5,0,0,.3,0,.8,.1,0,0,.4,0,.6,0,.2,0,0,.7,.1,.3,0,0,.5,0,.9,.2,0,0,.1,.6,0];
+hv.forEach((v,i)=>{const x=24+i*13.2;const y=420-v*80;hh+=`<rect x="${x}" y="${y}" width="9" height="${v*80}" fill="${v>.75?'var(--red)':'var(--blue)'}"/>`});h.innerHTML=hh;
+document.getElementById('cp').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(document.getElementById('cmds').textContent);e.target.textContent='Copied'}catch{e.target.textContent='Copy failed: select the text'}});
+}
+</script>
+</body>
+</html>
