@@ -6,7 +6,7 @@ features. The best version (square-rooted, early-weighted) lowers the classifier
 0.5–0.8 pp. But the training data it selects produces a win-probability model that is no better on tournament
 play at the current selection size, and measurably worse at a tighter one. The hand-feature classifier stays.
 
-[Summary](#summary) · [Idea](#idea) · [Setup](#setup) · [Results](#results) · [Downstream test](#downstream-test) · [Retry: tree subsets and decay floor](#retry-tree-subsets-and-decay-floor) · [Why it failed](#why-it-failed) · [Lessons](#lessons) · [Reproducing](#reproducing)
+[Summary](#summary) · [Idea](#idea) · [Setup](#setup) · [Results](#results) · [Downstream test](#downstream-test) · [Retry: tree subsets and decay floor](#retry-tree-subsets-and-decay-floor) · [What the SVD components mean](#what-the-svd-components-mean) · [Why it failed](#why-it-failed) · [Lessons](#lessons) · [Reproducing](#reproducing)
 
 Interactive version with charts: [report.html](report.html). Full tables and per-step notes: [README.md](README.md).
 
@@ -152,6 +152,41 @@ Overlap with the hand-feature selection: H 84.8% (top 20%) and 66.7% (top 10%); 
   That holds even though the SVD-only classifier nearly matches the hand features on pass rate, and selects 15%
   different games at top 20% for only +0.38 milli-nats.
 
+## What the SVD components mean
+
+`interp_svd.py` takes the best variant: sqrt leaf shares, all 100 trees, linear decay to 0, SVD-32 fit on the
+classifier's 32K training games. Each component is read three ways:
+
+- **Game level:** Spearman correlation with the 69 hand features and the trajectory summaries.
+- **State level:** for each state, the sum over trees of the component's loading on the leaf the state lands in,
+  correlated with readable state quantities. The states come from 4 re-materialized shards.
+- **Extremes:** the 300 highest- and lowest-scoring games.
+
+Signs are oriented so + leans logged-in. In the win-prob features, label 1 = **blue** wins
+(`fast_materialize.py:319`).
+
+| # | variance | AUC logged-in vs unfiltered | reading | evidence |
+|---|---:|---:|---|---|
+| 1 | 0.4%* | 0.63 | **Long, unresolved games** | Game: gate uses +0.47, kills +0.40, distinct leaves visited +0.45, lead changes +0.38. State: both queens on spare lives (+0.63), empty hives (−0.63), early clock (−0.62), neutral gates (+0.51). Top games: 218 s median, 61 kills, 16 lead changes; bottom: 70 s, 27% economic wins |
+| 2 | 11.9% | **0.88** | **Upgraded play vs bots and no gates** | Game: gate uses +0.87, first gate use by each drone (earlier = higher, −0.8). State: speed upgrades held +0.72, warriors on the map +0.71, bots −0.48. Top: 91% logged-in, 35 gate uses, 0.3 bots. Bottom: 0% logged-in, no gate uses, 7.7 bots on average, 44% economic wins |
+| 3 | 4.1% | 0.58 | **Berry race** | Game: deposits +0.80, economic win +0.49, Day map −0.40. State: berries in hives +0.86, berries left on map −0.71, berry gap +0.58. Top: 76% economic wins; bottom: 92% military, no deposits |
+| 4 | 3.1% | 0.50 | **Who leads the fight** (blue ↔ gold) | State: P(blue wins) +0.64, gold-minus-blue warriors −0.60, queen lives −0.54, gates −0.51, while gold has more berries (+0.41). Top: blue wins 93% |
+| 5 | 2.4% | 0.50 | **Who leads on lives and berries** (gold ↔ blue) | State: gold-minus-blue queen lives +0.61, hive berries +0.54, P(blue) −0.44. Top: blue wins 17% |
+
+\* The first component of an uncentered SVD mostly carries the mean, so its share of the variance around the
+mean is small even though it holds most of the norm. On √ shares it also tracks how spread out a game's leaf
+distribution is, since Σ√p is largest when time is spread over many leaves.
+
+- **Component 2 is the quality axis.** It alone separates logged-in from unfiltered at AUC 0.88. It says what
+  the hand features say about gates and drones (first gate use per drone, gate-use rate), and adds a state-level
+  view: competitive games spend their time in states with warriors and speed drones on the map and no bots.
+- **Components 4 and 5 are spent on which side is winning**, which has nothing to do with quality
+  (AUC 0.50). The leaves are color-specific, and "blue ahead" vs "gold ahead" is a large source of variance.
+  Symmetrizing the representation, by adding each state's color-swapped twin (`symmetry.swap_teams`) before
+  taking leaf shares, would free those components for game-type structure.
+- **Component 3 is economic vs military games**, mostly a property of how the game was won, which may be why
+  the leaf features shift the selection toward a different mix of games without making it better.
+
 ## Why it failed
 
 - **Pass rate is not the target.** Unf@p rewards separating logged-in from unfiltered games at fixed tournament
@@ -198,5 +233,6 @@ NODE_W=exp60 SQRT_W=exp60,lin ARMS=Q,Q+Hexp60,Q+HNexp60 python leaf_game_rep/fre
 python leaf_game_rep/downstream.py all                 # downstream log loss (~1 h on 4 cores)
 LEAF_FLOORS=0.25,0.5,0.75 LEAF_OUT=leaf_game_rep/cache_floor python leaf_game_rep/extract_early.py
 python leaf_game_rep/sweep_trees_floor.py               # first-n-trees x decay-floor sweep
+python leaf_game_rep/interp_svd.py 5                    # interpret the first 5 SVD components
 DS_ARMS=Q,H:lin0,QH:lin0 DS_TAG=downstream_lin python leaf_game_rep/downstream.py all
 ```

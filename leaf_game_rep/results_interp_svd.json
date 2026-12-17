@@ -1,0 +1,642 @@
+{
+ "1": {
+  "variance_share": 0.004448130261152983,
+  "auc": 0.6262161875,
+  "hand": [
+   [
+    "total_use_maiden",
+    0.4749429978489149
+   ],
+   [
+    "total_bless_maiden",
+    0.4369175590724894
+   ],
+   [
+    "total_event_count",
+    0.40842735133541413
+   ],
+   [
+    "gameplay_events",
+    0.40770385134156534
+   ],
+   [
+    "total_kills",
+    0.39774669913728006
+   ],
+   [
+    "best_gate_triple_window_frac",
+    -0.3968440194610939
+   ],
+   [
+    "deposit_rate",
+    -0.38630026220069563
+   ],
+   [
+    "total_get_off_snail",
+    0.38150079300004924
+   ]
+  ],
+  "traj": [
+   [
+    "distinct_leaves_per_tree",
+    0.4465299297132275
+   ],
+   [
+    "n_states",
+    0.41719305344752966
+   ],
+   [
+    "lead_changes",
+    0.3770993691708349
+   ],
+   [
+    "total_variation",
+    0.3767943467377943
+   ]
+  ],
+  "state": [
+   [
+    "min queen lives",
+    0.6274237466103304
+   ],
+   [
+    "max hive fill",
+    -0.625023862654511
+   ],
+   [
+    "time (s)",
+    -0.6239459550159049
+   ],
+   [
+    "queen lives left (both)",
+    0.6199533416619237
+   ],
+   [
+    "berries in hives (both)",
+    -0.5933993796260161
+   ],
+   [
+    "gates neutral",
+    0.514624165426102
+   ],
+   [
+    "berry gap |blue-gold|",
+    -0.4829263813043727
+   ],
+   [
+    "berries left on map",
+    0.4329926591241187
+   ]
+  ],
+  "extremes": {
+   "top": {
+    "logged-in share": 0.7666666666666667,
+    "median duration s": 217.99301147460938,
+    "military / econ / snail %": [
+     89.33332824707031,
+     0.6666666865348816,
+     10.0
+    ],
+    "median kills": 61.0,
+    "median deposits": 0.0,
+    "median gate uses": 38.0,
+    "median snail mounts": 28.0,
+    "mean bots": 0.3700000047683716,
+    "median active players": 10.0,
+    "median lead changes": 16.0,
+    "blue win share": 0.49,
+    "mean time blue favored": 0.47758333465550096
+   },
+   "bottom": {
+    "logged-in share": 0.5333333333333333,
+    "median duration s": 69.95249938964844,
+    "military / econ / snail %": [
+     59.33333206176758,
+     26.666667938232422,
+     14.0
+    ],
+    "median kills": 17.0,
+    "median deposits": 8.5,
+    "median gate uses": 9.0,
+    "median snail mounts": 5.0,
+    "mean bots": 0.8833333253860474,
+    "median active players": 10.0,
+    "median lead changes": 2.0,
+    "blue win share": 0.55,
+    "mean time blue favored": 0.556150591589588
+   }
+  }
+ },
+ "2": {
+  "variance_share": 0.11945129930973053,
+  "auc": 0.879236373046875,
+  "hand": [
+   [
+    "total_use_maiden",
+    0.866985005404223
+   ],
+   [
+    "first_maiden_use_pid_04",
+    -0.828122477366082
+   ],
+   [
+    "first_maiden_use_pid_05",
+    -0.8136655710938171
+   ],
+   [
+    "first_maiden_use_pid_03",
+    -0.8107433148092199
+   ],
+   [
+    "first_maiden_use_pid_02",
+    -0.7764031831194516
+   ],
+   [
+    "maiden_use_rate",
+    0.7746089853937598
+   ],
+   [
+    "first_maiden_use_team_2",
+    -0.7738390808508602
+   ],
+   [
+    "total_bless_maiden",
+    0.7626921236321421
+   ]
+  ],
+  "traj": [
+   [
+    "distinct_leaves_per_tree",
+    0.7171031788677271
+   ],
+   [
+    "n_states",
+    0.6755875126029093
+   ],
+   [
+    "total_variation",
+    0.5301908682271288
+   ],
+   [
+    "lead_changes",
+    0.37436237978074555
+   ]
+  ],
+  "state": [
+   [
+    "speed upgrades held (both)",
+    0.7163109551270602
+   ],
+   [
+    "warriors on map (both teams)",
+    0.7114886282140563
+   ],
+   [
+    "speed warriors (both)",
+    0.6267983737564161
+   ],
+   [
+    "bots (both)",
+    -0.48067173939028224
+   ],
+   [
+    "berries in hives (both)",
+    -0.442483354627858
+   ],
+   [
+    "max hive fill",
+    -0.4285439618952394
+   ],
+   [
+    "berries left on map",
+    0.3361964780419104
+   ],
+   [
+    "berry gap |blue-gold|",
+    -0.2694971631961194
+   ]
+  ],
+  "extremes": {
+   "top": {
+    "logged-in share": 0.9066666666666666,
+    "median duration s": 196.0155029296875,
+    "military / econ / snail %": [
+     92.66666412353516,
+     0.0,
+     7.3333330154418945
+    ],
+    "median kills": 49.0,
+    "median deposits": 0.0,
+    "median gate uses": 35.0,
+    "median snail mounts": 26.0,
+    "mean bots": 0.27666667103767395,
+    "median active players": 10.0,
+    "median lead changes": 15.0,
+    "blue win share": 0.4533333333333333,
+    "mean time blue favored": 0.42856515203466794
+   },
+   "bottom": {
+    "logged-in share": 0.0,
+    "median duration s": 57.961997985839844,
+    "military / econ / snail %": [
+     33.66666793823242,
+     43.66666793823242,
+     22.666667938232422
+    ],
+    "median kills": 9.0,
+    "median deposits": 19.0,
+    "median gate uses": 0.0,
+    "median snail mounts": 2.0,
+    "mean bots": 7.650000095367432,
+    "median active players": 10.0,
+    "median lead changes": 5.0,
+    "blue win share": 0.56,
+    "mean time blue favored": 0.5528914057137445
+   }
+  }
+ },
+ "3": {
+  "variance_share": 0.040660589933395386,
+  "auc": 0.579038677734375,
+  "hand": [
+   [
+    "total_berry_deposits",
+    0.7967622933488715
+   ],
+   [
+    "deposit_rate",
+    0.579870589106539
+   ],
+   [
+    "carry_rate",
+    0.5275470291938659
+   ],
+   [
+    "vc_economic",
+    0.49201478481571326
+   ],
+   [
+    "total_berry_kick_ins",
+    0.47668344405403645
+   ],
+   [
+    "map_day",
+    -0.4006180372642883
+   ],
+   [
+    "max_player_event_share",
+    -0.38835863658629305
+   ],
+   [
+    "total_carry_food",
+    0.38016747785650384
+   ]
+  ],
+  "traj": [
+   [
+    "distinct_leaves_per_tree",
+    0.3010394254030223
+   ],
+   [
+    "total_variation",
+    0.273399436506067
+   ],
+   [
+    "n_states",
+    0.18727776836947638
+   ],
+   [
+    "lead_changes",
+    0.15567632279598495
+   ]
+  ],
+  "state": [
+   [
+    "berries in hives (both)",
+    0.8592208972420083
+   ],
+   [
+    "max hive fill",
+    0.8347888024689726
+   ],
+   [
+    "berries left on map",
+    -0.7148695215492353
+   ],
+   [
+    "berry gap |blue-gold|",
+    0.5829377946482864
+   ],
+   [
+    "snail moving",
+    -0.21158558493482874
+   ],
+   [
+    "queen lives left (both)",
+    -0.17164317423251796
+   ],
+   [
+    "min queen lives",
+    -0.1705390143461008
+   ],
+   [
+    "gates neutral",
+    -0.16980180366492323
+   ]
+  ],
+  "extremes": {
+   "top": {
+    "logged-in share": 0.9266666666666666,
+    "median duration s": 107.5,
+    "military / econ / snail %": [
+     24.33333396911621,
+     75.66666412353516,
+     0.0
+    ],
+    "median kills": 28.0,
+    "median deposits": 19.0,
+    "median gate uses": 15.0,
+    "median snail mounts": 4.0,
+    "mean bots": 0.36000001430511475,
+    "median active players": 10.0,
+    "median lead changes": 12.0,
+    "blue win share": 0.4766666666666667,
+    "mean time blue favored": 0.47415641768525046
+   },
+   "bottom": {
+    "logged-in share": 0.7233333333333334,
+    "median duration s": 155.54598999023438,
+    "military / econ / snail %": [
+     92.33333587646484,
+     0.0,
+     7.6666669845581055
+    ],
+    "median kills": 42.5,
+    "median deposits": 0.0,
+    "median gate uses": 26.0,
+    "median snail mounts": 18.0,
+    "mean bots": 0.3566666543483734,
+    "median active players": 10.0,
+    "median lead changes": 10.0,
+    "blue win share": 0.39666666666666667,
+    "mean time blue favored": 0.35386336158437187
+   }
+  }
+ },
+ "4": {
+  "variance_share": 0.030576400458812714,
+  "auc": 0.501882451171875,
+  "hand": [
+   [
+    "carry_rate",
+    -0.047486498926878166
+   ],
+   [
+    "max_player_event_share",
+    0.04240918802902561
+   ],
+   [
+    "total_berry_deposits",
+    -0.034534701618320715
+   ],
+   [
+    "total_snail_eat",
+    0.03219466785284202
+   ],
+   [
+    "total_snail_escape",
+    0.03032241618988673
+   ],
+   [
+    "snail_escape_rate",
+    0.028800979692855767
+   ],
+   [
+    "deposit_rate",
+    -0.028063987024839653
+   ],
+   [
+    "time_to_first_snail",
+    -0.026564110389248496
+   ]
+  ],
+  "traj": [
+   [
+    "tw_blue_favored",
+    0.5786954096165126
+   ],
+   [
+    "tw_abs_logit",
+    -0.02709362092634187
+   ],
+   [
+    "tw_uncertainty",
+    0.02607257164736514
+   ],
+   [
+    "tw_decisiveness",
+    -0.026072551949541993
+   ]
+  ],
+  "state": [
+   [
+    "P(blue wins), win-prob model",
+    0.6395961495949499
+   ],
+   [
+    "gold-blue warriors",
+    -0.6036512221548528
+   ],
+   [
+    "snail position (signed)",
+    0.5835845916225347
+   ],
+   [
+    "gold-blue queen lives",
+    -0.5444529317431568
+   ],
+   [
+    "gold-held gates",
+    -0.5141633578554321
+   ],
+   [
+    "gold-blue hive berries",
+    0.4139073525918662
+   ],
+   [
+    "time (s)",
+    0.03352221851716489
+   ],
+   [
+    "berries carried (both)",
+    -0.018297086716256506
+   ]
+  ],
+  "extremes": {
+   "top": {
+    "logged-in share": 0.8233333333333334,
+    "median duration s": 93.93800354003906,
+    "military / econ / snail %": [
+     79.0,
+     3.3333334922790527,
+     17.66666603088379
+    ],
+    "median kills": 29.0,
+    "median deposits": 4.0,
+    "median gate uses": 16.0,
+    "median snail mounts": 14.0,
+    "mean bots": 0.3333333432674408,
+    "median active players": 10.0,
+    "median lead changes": 2.0,
+    "blue win share": 0.93,
+    "mean time blue favored": 0.95010412722826
+   },
+   "bottom": {
+    "logged-in share": 0.8,
+    "median duration s": 98.3584976196289,
+    "military / econ / snail %": [
+     82.66666412353516,
+     2.6666667461395264,
+     14.666666030883789
+    ],
+    "median kills": 31.0,
+    "median deposits": 5.0,
+    "median gate uses": 17.0,
+    "median snail mounts": 14.0,
+    "mean bots": 0.34333333373069763,
+    "median active players": 10.0,
+    "median lead changes": 2.0,
+    "blue win share": 0.06,
+    "mean time blue favored": 0.06447596316728171
+   }
+  }
+ },
+ "5": {
+  "variance_share": 0.023758310824632645,
+  "auc": 0.501534306640625,
+  "hand": [
+   [
+    "active_player_count",
+    -0.036473775272161384
+   ],
+   [
+    "workers_never_touched_objective",
+    0.0350452413492423
+   ],
+   [
+    "total_event_count",
+    -0.028600711508848752
+   ],
+   [
+    "gameplay_events",
+    -0.028398700162787793
+   ],
+   [
+    "total_get_on_snail",
+    -0.027862155490623274
+   ],
+   [
+    "time_to_first_bless",
+    0.02761944372411809
+   ],
+   [
+    "total_get_off_snail",
+    -0.027437715367774503
+   ],
+   [
+    "get_off_snail_rate",
+    -0.026693476242408944
+   ]
+  ],
+  "traj": [
+   [
+    "tw_blue_favored",
+    -0.5664336416221047
+   ],
+   [
+    "n_states",
+    -0.028320860820342096
+   ],
+   [
+    "total_variation",
+    -0.025522884266673432
+   ],
+   [
+    "distinct_leaves_per_tree",
+    -0.024165492920147958
+   ]
+  ],
+  "state": [
+   [
+    "gold-blue queen lives",
+    0.608854796371968
+   ],
+   [
+    "gold-blue hive berries",
+    0.5409127311443891
+   ],
+   [
+    "P(blue wins), win-prob model",
+    -0.43787061360909313
+   ],
+   [
+    "snail position (signed)",
+    0.4035279275866008
+   ],
+   [
+    "gold-held gates",
+    0.17146571551147022
+   ],
+   [
+    "queen lives left (both)",
+    0.04141368605901133
+   ],
+   [
+    "min queen lives",
+    0.03942573117875102
+   ],
+   [
+    "gates neutral",
+    0.038926969216466614
+   ]
+  ],
+  "extremes": {
+   "top": {
+    "logged-in share": 0.73,
+    "median duration s": 113.94349670410156,
+    "military / econ / snail %": [
+     75.0,
+     21.66666603088379,
+     3.3333334922790527
+    ],
+    "median kills": 32.0,
+    "median deposits": 10.0,
+    "median gate uses": 19.0,
+    "median snail mounts": 12.5,
+    "mean bots": 0.46000000834465027,
+    "median active players": 10.0,
+    "median lead changes": 4.0,
+    "blue win share": 0.17,
+    "mean time blue favored": 0.12621364581796418
+   },
+   "bottom": {
+    "logged-in share": 0.7566666666666667,
+    "median duration s": 125.4844970703125,
+    "military / econ / snail %": [
+     73.66667175292969,
+     20.66666603088379,
+     5.6666669845581055
+    ],
+    "median kills": 34.5,
+    "median deposits": 10.0,
+    "median gate uses": 20.0,
+    "median snail mounts": 14.0,
+    "mean bots": 0.550000011920929,
+    "median active players": 10.0,
+    "median lead changes": 4.0,
+    "blue win share": 0.7833333333333333,
+    "mean time blue favored": 0.8592597275972367
+   }
+  }
+ }
+}

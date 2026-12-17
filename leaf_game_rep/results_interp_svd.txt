@@ -1,0 +1,146 @@
+variance share of first components: [0.004 0.119 0.041 0.031 0.024]
+
+=== component 1 (oriented: + = logged-in-like) ===
+variance share 0.004; AUC logged-in vs unfiltered 0.626
+mean score: unfiltered +4.857, logged-in +5.106
+game-level Spearman with hand features:
+   +0.47  total_use_maiden
+   +0.44  total_bless_maiden
+   +0.41  total_event_count
+   +0.41  gameplay_events
+   +0.40  total_kills
+   -0.40  best_gate_triple_window_frac
+   -0.39  deposit_rate
+   +0.38  total_get_off_snail
+game-level Spearman with trajectory summaries:
+   +0.45  distinct_leaves_per_tree
+   +0.42  n_states
+   +0.38  lead_changes
+   +0.38  total_variation
+state-level: loading sum vs state quantities (Spearman):
+   +0.63  min queen lives
+   -0.63  max hive fill
+   -0.62  time (s)
+   +0.62  queen lives left (both)
+   -0.59  berries in hives (both)
+   +0.51  gates neutral
+   -0.48  berry gap |blue-gold|
+   +0.43  berries left on map
+   top 300: logged-in share 0.77; median duration s 217.99; military / econ / snail % [89.3  0.7 10. ]; median kills 61.0; median deposits 0.0; median gate uses 38.0; median snail mounts 28.0; mean bots 0.37; median active players 10.0; median lead changes 16.0; blue win share 0.49; mean time blue favored 0.48
+bottom 300: logged-in share 0.53; median duration s 69.95; military / econ / snail % [59.3 26.7 14. ]; median kills 17.0; median deposits 8.5; median gate uses 9.0; median snail mounts 5.0; mean bots 0.88; median active players 10.0; median lead changes 2.0; blue win share 0.55; mean time blue favored 0.56
+
+=== component 2 (oriented: + = logged-in-like) ===
+variance share 0.119; AUC logged-in vs unfiltered 0.879
+mean score: unfiltered -2.210, logged-in +1.937
+game-level Spearman with hand features:
+   +0.87  total_use_maiden
+   -0.83  first_maiden_use_pid_04
+   -0.81  first_maiden_use_pid_05
+   -0.81  first_maiden_use_pid_03
+   -0.78  first_maiden_use_pid_02
+   +0.77  maiden_use_rate
+   -0.77  first_maiden_use_team_2
+   +0.76  total_bless_maiden
+game-level Spearman with trajectory summaries:
+   +0.72  distinct_leaves_per_tree
+   +0.68  n_states
+   +0.53  total_variation
+   +0.37  lead_changes
+state-level: loading sum vs state quantities (Spearman):
+   +0.72  speed upgrades held (both)
+   +0.71  warriors on map (both teams)
+   +0.63  speed warriors (both)
+   -0.48  bots (both)
+   -0.44  berries in hives (both)
+   -0.43  max hive fill
+   +0.34  berries left on map
+   -0.27  berry gap |blue-gold|
+   top 300: logged-in share 0.91; median duration s 196.02; military / econ / snail % [92.7  0.   7.3]; median kills 49.0; median deposits 0.0; median gate uses 35.0; median snail mounts 26.0; mean bots 0.28; median active players 10.0; median lead changes 15.0; blue win share 0.45; mean time blue favored 0.43
+bottom 300: logged-in share 0.0; median duration s 57.96; military / econ / snail % [33.7 43.7 22.7]; median kills 9.0; median deposits 19.0; median gate uses 0.0; median snail mounts 2.0; mean bots 7.65; median active players 10.0; median lead changes 5.0; blue win share 0.56; mean time blue favored 0.55
+
+=== component 3 (oriented: + = logged-in-like) ===
+variance share 0.041; AUC logged-in vs unfiltered 0.579
+mean score: unfiltered -0.286, logged-in +0.395
+game-level Spearman with hand features:
+   +0.80  total_berry_deposits
+   +0.58  deposit_rate
+   +0.53  carry_rate
+   +0.49  vc_economic
+   +0.48  total_berry_kick_ins
+   -0.40  map_day
+   -0.39  max_player_event_share
+   +0.38  total_carry_food
+game-level Spearman with trajectory summaries:
+   +0.30  distinct_leaves_per_tree
+   +0.27  total_variation
+   +0.19  n_states
+   +0.16  lead_changes
+state-level: loading sum vs state quantities (Spearman):
+   +0.86  berries in hives (both)
+   +0.83  max hive fill
+   -0.71  berries left on map
+   +0.58  berry gap |blue-gold|
+   -0.21  snail moving
+   -0.17  queen lives left (both)
+   -0.17  min queen lives
+   -0.17  gates neutral
+   top 300: logged-in share 0.93; median duration s 107.5; military / econ / snail % [24.3 75.7  0. ]; median kills 28.0; median deposits 19.0; median gate uses 15.0; median snail mounts 4.0; mean bots 0.36; median active players 10.0; median lead changes 12.0; blue win share 0.48; mean time blue favored 0.47
+bottom 300: logged-in share 0.72; median duration s 155.55; military / econ / snail % [92.3  0.   7.7]; median kills 42.5; median deposits 0.0; median gate uses 26.0; median snail mounts 18.0; mean bots 0.36; median active players 10.0; median lead changes 10.0; blue win share 0.4; mean time blue favored 0.35
+
+=== component 4 (oriented: + = logged-in-like) ===
+variance share 0.031; AUC logged-in vs unfiltered 0.502
+mean score: unfiltered -0.010, logged-in +0.010
+game-level Spearman with hand features:
+   -0.05  carry_rate
+   +0.04  max_player_event_share
+   -0.03  total_berry_deposits
+   +0.03  total_snail_eat
+   +0.03  total_snail_escape
+   +0.03  snail_escape_rate
+   -0.03  deposit_rate
+   -0.03  time_to_first_snail
+game-level Spearman with trajectory summaries:
+   +0.58  tw_blue_favored
+   -0.03  tw_abs_logit
+   +0.03  tw_uncertainty
+   -0.03  tw_decisiveness
+state-level: loading sum vs state quantities (Spearman):
+   +0.64  P(blue wins), win-prob model
+   -0.60  gold-blue warriors
+   +0.58  snail position (signed)
+   -0.54  gold-blue queen lives
+   -0.51  gold-held gates
+   +0.41  gold-blue hive berries
+   +0.03  time (s)
+   -0.02  berries carried (both)
+   top 300: logged-in share 0.82; median duration s 93.94; military / econ / snail % [79.   3.3 17.7]; median kills 29.0; median deposits 4.0; median gate uses 16.0; median snail mounts 14.0; mean bots 0.33; median active players 10.0; median lead changes 2.0; blue win share 0.93; mean time blue favored 0.95
+bottom 300: logged-in share 0.8; median duration s 98.36; military / econ / snail % [82.7  2.7 14.7]; median kills 31.0; median deposits 5.0; median gate uses 17.0; median snail mounts 14.0; mean bots 0.34; median active players 10.0; median lead changes 2.0; blue win share 0.06; mean time blue favored 0.06
+
+=== component 5 (oriented: + = logged-in-like) ===
+variance share 0.024; AUC logged-in vs unfiltered 0.502
+mean score: unfiltered +0.001, logged-in +0.004
+game-level Spearman with hand features:
+   -0.04  active_player_count
+   +0.04  workers_never_touched_objective
+   -0.03  total_event_count
+   -0.03  gameplay_events
+   -0.03  total_get_on_snail
+   +0.03  time_to_first_bless
+   -0.03  total_get_off_snail
+   -0.03  get_off_snail_rate
+game-level Spearman with trajectory summaries:
+   -0.57  tw_blue_favored
+   -0.03  n_states
+   -0.03  total_variation
+   -0.02  distinct_leaves_per_tree
+state-level: loading sum vs state quantities (Spearman):
+   +0.61  gold-blue queen lives
+   +0.54  gold-blue hive berries
+   -0.44  P(blue wins), win-prob model
+   +0.40  snail position (signed)
+   +0.17  gold-held gates
+   +0.04  queen lives left (both)
+   +0.04  min queen lives
+   +0.04  gates neutral
+   top 300: logged-in share 0.73; median duration s 113.94; military / econ / snail % [75.  21.7  3.3]; median kills 32.0; median deposits 10.0; median gate uses 19.0; median snail mounts 12.5; mean bots 0.46; median active players 10.0; median lead changes 4.0; blue win share 0.17; mean time blue favored 0.13
+bottom 300: logged-in share 0.76; median duration s 125.48; military / econ / snail % [73.7 20.7  5.7]; median kills 34.5; median deposits 10.0; median gate uses 20.0; median snail mounts 14.0; mean bots 0.55; median active players 10.0; median lead changes 4.0; blue win share 0.78; mean time blue favored 0.86

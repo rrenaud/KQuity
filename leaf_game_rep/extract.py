@@ -129,7 +129,7 @@ def process(args):
             np.std(p),
             np.max(np.abs(np.diff(p))) if e - s > 1 else 0.0,
             np.sum(np.abs(np.diff(p))),            # total variation
-            np.sum(wt * (p > 0.5)),               # time-frac gold favored
+            np.sum(wt * (p > 0.5)),               # time-frac blue favored (label 1 = blue wins)
             float(np.mean(np.abs(p - 0.5) < 0.15)),
             e - s,
         ])
