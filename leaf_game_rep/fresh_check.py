@@ -40,6 +40,8 @@ ARMS = os.environ['ARMS'].split(',') if os.environ.get('ARMS') else \
 # node (= sum of the leaf shares beneath it). NODE_W lists the weightings to build them for; NODE_MODEL is
 # the win-prob model whose tree structure maps leaves to nodes.
 NODE_W = [w for w in os.environ.get('NODE_W', '').split(',') if w]
+# Square-root (Hellinger) variants: H<w> = sqrt(leaf shares), HN<w> = sqrt(node shares), taken before the SVD.
+SQRT_W = [w for w in os.environ.get('SQRT_W', '').split(',') if w]
 NODE_MODEL = os.environ.get('NODE_MODEL', os.path.join(os.path.dirname(HERE), 'current_preferred_model.mdl'))
 
 
@@ -90,12 +92,21 @@ def main():
         for d in D.values():
             for w in NODE_W:
                 d['N' + w] = (d[w] @ M).tocsr()
-    for w in W + ['N' + w for w in NODE_W]:
+    for d in D.values():
+        for w in SQRT_W:
+            d['H' + w] = d[w].sqrt()
+            if w in NODE_W:
+                d['HN' + w] = d['N' + w].sqrt()
+    extra = ['N' + w for w in NODE_W] + ['H' + w for w in SQRT_W] + \
+        ['HN' + w for w in SQRT_W if w in NODE_W]
+    for w in W + extra:
         svd = TruncatedSVD(K, random_state=0).fit(sp.vstack([D['unf_train'][w], D['logged_in'][w]]))
         for d in D.values():
-            d[('S' + w) if not w.startswith('N') else w] = svd.transform(d[w]).astype(np.float32)
-            if not w.startswith('N'):
+            if w in W:  # raw leaf shares -> S<w>; extra matrices keep their own name
+                d['S' + w] = svd.transform(d[w]).astype(np.float32)
                 del d[w]
+            else:
+                d[w] = svd.transform(d[w]).astype(np.float32)
 
     def X(d, arm):
         return np.hstack([d[b] for b in arm.split('+')])

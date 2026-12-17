@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Leaf-occupancy game representation</title>
-<meta name="claude:search" content="Experiment report on representing a Killer Queen game by the leaves of a win-probability gradient-boosted model it passes through, weighted by time, and whether that helps a game quality classifier. Shows the pipeline, weighting curves, standalone and combined results, a fresh-holdout check, a leakage control and an internal-node variant as dot-and-interval charts. A research lab notebook or results page.">
+<meta name="claude:search" content="Experiment report on representing a Killer Queen game by the leaves of a win-probability gradient-boosted model it passes through, weighted by time, and whether that helps a game quality classifier. Shows the pipeline, weighting curves, standalone and combined results, a fresh-holdout check, a leakage control and internal-node and square-root (Hellinger) variants as dot-and-interval charts. A research lab notebook or results page.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -75,7 +75,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 <p class="lede">Each game becomes the share of its time spent in every leaf of the preferred win-probability model. On its own, that nearly matches the 69 hand features of the quality classifier. Added to them, it helps by a fraction of a point, which is consistent in direction but too small for our holdout to confirm.</p>
 <div class="figs">
 <div class="fig"><b>21.5%</b><span>unfiltered games passing at 95% tournament recall, leaf rep alone (hand features: 20.8%; lower is better)</span></div>
-<div class="fig"><b class="m">−0.2 to −0.6 pp</b><span>gain from adding early-weighted leaf features, fresh 2026 holdout (95% recall)</span></div>
+<div class="fig"><b class="m">−0.5 to −0.8 pp</b><span>gain from adding square-rooted, early-weighted leaf features, fresh 2026 holdout (95% recall)</span></div>
 <div class="fig"><b>Not leakage</b><span>same gain with a win-prob model that never saw a logged-in game</span></div>
 </div>
 <div class="pipe" aria-label="Pipeline">
@@ -83,13 +83,13 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 <div><b>Win-prob model</b>100 trees × 100 leaves; each state lands in one leaf per tree</div>
 <div><b>Leaf shares</b>per tree, weighted share of game time in each leaf; sums to 1 per tree</div>
 <div><b>10,000 dims</b>sparse, ~1,400 nonzero per game</div>
-<div><b>SVD-32</b>fit on training games only</div>
+<div><b>√ then SVD-32</b>square root of the shares, SVD fit on training games only</div>
 <div class="k"><b>+ 69 hand features</b>LightGBM quality classifier</div>
 </div>
 </div></header>
 
 <nav class="scroll" aria-label="Sections">
-<a href="#weighting">Weighting</a><a href="#alone">Rep alone</a><a href="#svd">Did SVD help?</a><a href="#combined">Combined</a><a href="#fresh">Fresh holdout &amp; leakage</a><a href="#nodes">Internal nodes</a><a href="#verdict">Overfitting?</a><a href="#next">Next</a><a href="#method">Method</a>
+<a href="#weighting">Weighting</a><a href="#alone">Rep alone</a><a href="#svd">Did SVD help?</a><a href="#combined">Combined</a><a href="#fresh">Fresh holdout &amp; leakage</a><a href="#nodes">Internal nodes</a><a href="#sqrt">Square root</a><a href="#verdict">Overfitting?</a><a href="#next">Next</a><a href="#method">Method</a>
 </nav>
 
 <section class="band" id="weighting"><div class="in two">
@@ -175,7 +175,25 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 </div>
 </div></section>
 
-<section class="band" id="verdict"><div class="in two">
+<section class="band" id="sqrt"><div class="in">
+<h2>Taking the square root before the SVD helps leaves, consistently</h2>
+<p>Per tree, √p has unit length and Euclidean distance between √p and √q is the Hellinger distance between the two leaf distributions. The root shrinks large shares and stretches small ones (0.25 → 0.5, 0.01 → 0.1) and roughly evens out count-like noise, so the SVD no longer spends its 32 dimensions on the leaves every game visits. Fresh holdout, 10-seed mean ± paired SE vs Q, in pp. S/N = raw leaf/node shares, H/HN = square-rooted.</p>
+<div class="key"><span><i style="background:var(--mag)"></i>preferred win-prob model</span><span><i style="background:var(--blue)"></i>leak-control model</span></div>
+<div class="tog" role="group" aria-label="Recall level"><button id="h95" aria-pressed="true">95% recall</button><button id="h99" aria-pressed="false">99% recall</button></div>
+<div class="dp" id="sqrtPlot"></div>
+<div class="two" style="margin-top:24px">
+<ul>
+<li><b>Leaves: better with the root, with both models and at both recall levels.</b> Q+Hexp60 is −0.76 / −0.48 pp at 95% vs −0.21 / −0.16 raw, and also wins on the original eval set. It is the best arm without trajectory features, and adding them doesn't help.</li>
+<li><b>Still not individually confirmed.</b> Seed-averaged, Q+Hexp60 is −1.00 pp at 95% with a bootstrap interval of [−2.09, +0.25]: the 1,231-game tournament anchor is the limit.</li>
+</ul>
+<ul>
+<li><b>Nodes: mixed.</b> The root rescues them with the leak model (−0.36 at 95%) but not with the preferred model (+0.29). Nodes on top of square-rooted leaves add nothing.</li>
+<li><b>Candidate recipe</b>: hand features + SVD-32 of √(exp60-weighted leaf shares), 32 extra dims.</li>
+</ul>
+</div>
+</div></section>
+
+<section class="band" id="verdict" style="background:var(--panel)"><div class="in two">
 <div class="verdict">
 <h2>Are we overfitting?</h2>
 <p><b>The models: no.</b> The val-AUC gain reproduces with an independent win-prob model, tree counts at early stopping are similar with and without the leaf features (about 125 vs 136), and 32–64 SVD dims are small next to 32K training games.</p>
@@ -184,8 +202,8 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 <div id="next">
 <h2>Next</h2>
 <ul>
-<li><b>Measure what decides the recipe:</b> re-select win-prob training data with Q+T+Sexp60 vs Q and compare log loss on the fresh tournament set (<code>temporal_quality/generalization.py</code>). A 0.3 pp pass-rate change may not show there.</li>
-<li><b>Fix the SVD input</b> (square root or TF-IDF) for leaves and internal nodes, and run the full uncompressed vector with the hand features.</li>
+<li><b>Measure what decides the recipe:</b> re-select win-prob training data with Q+Hexp60 (square-rooted exp60 leaves) vs Q and compare log loss on the fresh tournament set (<code>temporal_quality/generalization.py</code>). A 0.3 pp pass-rate change may not show there.</li>
+<li><b>Run the full uncompressed vector</b> with the hand features, and try TF-IDF as an alternative to the square root.</li>
 <li><b>Get a bigger anchor</b>: the full 10K fresh tournament set would shrink the bootstrap intervals; it needs the tournament labels from <code>game.csv</code>, which is only an LFS pointer here.</li>
 </ul>
 </div>
@@ -314,6 +332,18 @@ function drawNodes(r){
   deltaPlot($('nodePlot'),nodes.map(a=>({n:a[0],series:[{m:a[1+o],se:a[2+o],c:'var(--mag)'},{m:a[5+o],se:a[6+o],c:'var(--blue)'}]})),-2.2,1);
 }
 tog('n95','n99',drawNodes);
+/* sqrt: [arm, pref s99,se99,s95,se95, leak s99,se99,s95,se95] */
+const sq=[
+ ['Q+Sexp60 (raw leaves)',-.55,.22,-.21,.17,-.94,.18,-.16,.14],['Q+Hexp60 (√ leaves)',-1.27,.21,-.76,.18,-1.11,.24,-.48,.15],
+ ['Q+Nexp60 (raw nodes)',.46,.16,.32,.13,-.50,.17,.30,.20],['Q+HNexp60 (√ nodes)',-.09,.09,.29,.21,-1.42,.16,-.36,.16],
+ ['Q+T+Hexp60',-1.50,.16,-.51,.13,-.95,.15,-.44,.14],['Q+T+HNexp60',-.37,.15,-.05,.16,-1.22,.21,-.58,.12],
+ ['Q+T+Hexp60+HNexp60',-.87,.12,-.24,.15,-1.44,.16,-.57,.11],['Q+T+Slin (raw)',-1.05,.21,-.42,.16,-1.70,.19,-.36,.13],
+ ['Q+T+Hlin (√)',-.92,.14,-.53,.11,-1.56,.22,-.54,.17]];
+function drawSq(r){
+  const o=r==99?0:2;
+  deltaPlot($('sqrtPlot'),sq.map(a=>({n:a[0],series:[{m:a[1+o],se:a[2+o],c:'var(--mag)'},{m:a[5+o],se:a[6+o],c:'var(--blue)'}]})),-2.2,1);
+}
+tog('h95','h99',drawSq);
 tog('c95','c99',drawComb);
 tog('f95','f99',drawFresh);
 }

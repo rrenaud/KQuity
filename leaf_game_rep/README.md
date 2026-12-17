@@ -3,7 +3,7 @@
 Can a game be represented by which leaves of the win-probability model it spends its time in, and does that
 help the game quality classifier?
 
-[Representation](#representation) · [Results](#results) · [Takeaways](#takeaways) · [Fresh holdout and leakage checks](#fresh-holdout-and-leakage-checks) · [Internal nodes](#internal-nodes) · [Files](#files)
+[Representation](#representation) · [Results](#results) · [Takeaways](#takeaways) · [Fresh holdout and leakage checks](#fresh-holdout-and-leakage-checks) · [Internal nodes](#internal-nodes) · [Square root before SVD](#square-root-before-svd) · [Files](#files)
 
 ## Representation
 
@@ -154,6 +154,39 @@ SE (full tables: `results_fresh_nodes_{pref,leak}.txt`):
   uncentered SVD spends its 32 components on coarse splits (time with more or fewer berries, snail ahead or
   behind). Those largely duplicate the hand features. The same unscaled-SVD issue as with leaves, only worse;
   a per-column scaling or square root would be the fair test.
+
+## Square root before SVD
+
+`SQRT_W=exp60,lin` adds `H<w>` = SVD-32 of sqrt(leaf shares) and `HN<w>` = SVD-32 of sqrt(node shares).
+Per tree, √p has unit length, and Euclidean distance between √p and √q is the Hellinger distance between the
+two leaf distributions. The root shrinks large shares and stretches small ones and roughly evens out
+count-like noise, so the SVD no longer spends itself on the leaves every game visits. Fresh holdout,
+per-seed Δ vs Q in pp ± paired SE (full tables: `results_fresh_sqrt_{pref,leak}.txt`):
+
+| arm | fresh@99 pref | fresh@99 leak | fresh@95 pref | fresh@95 leak |
+|---|---:|---:|---:|---:|
+| Q+Sexp60 (raw leaves) | −0.55 ± 0.22 | −0.94 ± 0.18 | −0.21 ± 0.17 | −0.16 ± 0.14 |
+| **Q+Hexp60 (sqrt leaves)** | **−1.27 ± 0.21** | **−1.11 ± 0.24** | **−0.76 ± 0.18** | **−0.48 ± 0.15** |
+| Q+Nexp60 (raw nodes) | +0.46 ± 0.16 | −0.50 ± 0.17 | +0.32 ± 0.13 | +0.30 ± 0.20 |
+| Q+HNexp60 (sqrt nodes) | −0.09 ± 0.09 | −1.42 ± 0.16 | +0.29 ± 0.21 | −0.36 ± 0.16 |
+| Q+T+Sexp60 | −0.60 ± 0.19 | −1.01 ± 0.20 | −0.21 ± 0.12 | −0.40 ± 0.13 |
+| Q+T+Hexp60 | −1.50 ± 0.16 | −0.95 ± 0.15 | −0.51 ± 0.13 | −0.44 ± 0.14 |
+| Q+T+HNexp60 | −0.37 ± 0.15 | −1.22 ± 0.21 | −0.05 ± 0.16 | −0.58 ± 0.12 |
+| Q+T+Hexp60+HNexp60 | −0.87 ± 0.12 | −1.44 ± 0.16 | −0.24 ± 0.15 | −0.57 ± 0.11 |
+| Q+T+Slin | −1.05 ± 0.21 | −1.70 ± 0.19 | −0.42 ± 0.16 | −0.36 ± 0.13 |
+| Q+T+Hlin | −0.92 ± 0.14 | −1.56 ± 0.22 | −0.53 ± 0.11 | −0.54 ± 0.17 |
+
+(Raw-node rows differ from the previous section by up to 0.15 pp: run-to-run variation with the same seeds.)
+
+- **Sqrt helps leaves, consistently.** Q+Hexp60 beats Q+Sexp60 with both models, at both recall levels and on
+  the old eval set too: −0.76 / −0.48 pp at fresh@95 vs −0.21 / −0.16. It is the best arm without
+  trajectory features, and trajectory features add nothing on top of it.
+- **Still not individually confirmed.** Seed-averaged, Q+Hexp60 is −1.00 pp [−2.09, +0.25] at fresh@95 with
+  the preferred model: the interval still includes 0, as the 1,231-game tournament anchor limits it.
+- **Sqrt rescues nodes only with the leak model** (fresh@95 −0.36 vs +0.30 raw); with the preferred model they
+  stay worse than Q. Nodes on top of sqrt leaves add nothing. Leaves are the better representation.
+- **Candidate recipe:** Q + SVD-32 of sqrt(exp60-weighted leaf shares). The next test is downstream
+  win-probability log loss after re-selecting training data with it.
 
 ## Files
 
