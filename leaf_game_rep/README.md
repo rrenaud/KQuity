@@ -3,7 +3,7 @@
 Can a game be represented by which leaves of the win-probability model it spends its time in, and does that
 help the game quality classifier?
 
-[Representation](#representation) · [Results](#results) · [Takeaways](#takeaways) · [Fresh holdout and leakage checks](#fresh-holdout-and-leakage-checks) · [Files](#files)
+[Representation](#representation) · [Results](#results) · [Takeaways](#takeaways) · [Fresh holdout and leakage checks](#fresh-holdout-and-leakage-checks) · [Internal nodes](#internal-nodes) · [Files](#files)
 
 ## Representation
 
@@ -122,13 +122,38 @@ Full tables: `results_fresh_preferred.txt`, `results_fresh_leak.txt`.
 - **On fresh data, the effect is about −0.2 to −0.6 pp at @95 and −0.5 to −1.7 pp at @99.** That is about half
   of what the original selection suggested at @95.
 - **The holdout cannot resolve an effect this size.** The bootstrap interval over eval games is about 2–3 pp
-  wide, dominated by the 1,231 tournament games that set the threshold. Only one of 16 intervals excludes 0.
+  wide, dominated by the 1,231 tournament games that set the threshold. Only one of the 24 fresh intervals (6 arms × 2 models × 2 recall levels) excludes 0.
 - **Overfitting.** The single models are not overfit: the val AUC gain reproduces with an independent leaf
   model. Ranking among the leaf variants is selection noise: the best arm changed between eval sets
   (Q+T+Sexp60 on the original eval, Q+T+Slin on fresh).
 - **Next.** To act on it, measure the downstream win-probability log loss on the fresh tournament set after
   re-selecting training data with Q+T+Sexp60 vs Q (`temporal_quality/generalization.py`). That metric decides
   the recipe. A 0.3 pp change in pass rate is unlikely to show there.
+
+## Internal nodes
+
+`NODE_W=exp60,lin ARMS=... python leaf_game_rep/fresh_check.py [cache] [tag]` adds `N<w>`. For each internal
+node, `N<w>` is the share of the game's weighted time whose states pass through it, i.e. the sum of the leaf
+shares beneath it: 99 nodes per tree, 9,900 dims, built from the cached leaf matrices through the tree
+structure. As with leaves, it is SVD-32 before the classifier. Fresh holdout, per-seed Δ vs Q in pp ± paired
+SE (full tables: `results_fresh_nodes_{pref,leak}.txt`):
+
+| arm | fresh@99 pref | fresh@99 leak | fresh@95 pref | fresh@95 leak |
+|---|---:|---:|---:|---:|
+| Q+Sexp60 (leaves) | −0.55 ± 0.22 | −0.94 ± 0.18 | −0.21 ± 0.17 | −0.16 ± 0.14 |
+| Q+Nexp60 (nodes) | +0.61 ± 0.16 | −0.45 ± 0.16 | +0.37 ± 0.17 | +0.37 ± 0.22 |
+| Q+T+Sexp60 | −0.60 ± 0.19 | −1.01 ± 0.20 | −0.21 ± 0.12 | −0.40 ± 0.13 |
+| Q+T+Nexp60 | +0.21 ± 0.13 | −0.51 ± 0.22 | +0.08 ± 0.13 | +0.16 ± 0.23 |
+| Q+T+Sexp60+Nexp60 | −0.45 ± 0.19 | −0.86 ± 0.27 | −0.36 ± 0.23 | −0.31 ± 0.22 |
+| Q+T+Slin | −1.05 ± 0.21 | −1.70 ± 0.19 | −0.42 ± 0.16 | −0.36 ± 0.13 |
+| Q+T+Nlin | −0.07 ± 0.12 | −0.71 ± 0.20 | −0.05 ± 0.17 | −0.11 ± 0.15 |
+
+- **Node shares are worse than leaf shares**, with both win-prob models. Alone with Q they hurt at 95%
+  (+0.37 pp). Adding them to the leaf features changes nothing.
+- **Likely why:** node shares are nested and the shallow ones hold most of the mass in every game, so the
+  uncentered SVD spends its 32 components on coarse splits (time with more or fewer berries, snail ahead or
+  behind). Those largely duplicate the hand features. The same unscaled-SVD issue as with leaves, only worse;
+  a per-column scaling or square root would be the fair test.
 
 ## Files
 

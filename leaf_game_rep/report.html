@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leaf-occupancy game representation</title>
+<meta name="claude:search" content="Experiment report on representing a Killer Queen game by the leaves of a win-probability gradient-boosted model it passes through, weighted by time, and whether that helps a game quality classifier. Shows the pipeline, weighting curves, standalone and combined results, a fresh-holdout check, a leakage control and an internal-node variant as dot-and-interval charts. A research lab notebook or results page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#0e1530,#e8ecf6);--mute:light-dark(#566078,#9aa5c0);--band:#0b1f4b;--panel:light-dark(#f2f4f9,#0f1a3a);--rule:light-dark(#d8dce6,#22305a);--mag:#e0115f;--blue:light-dark(#2456c9,#7aa2ff);--q:light-dark(#0e1530,#e8ecf6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:700;line-height:1.08;margin:0 0 .5em}
+h1{font-size:clamp(32px,4.6vw,50px);max-width:20ch}
+h2{font-size:clamp(24px,3vw,32px);max-width:28ch}
+h3{font-size:18px}
+p{max-width:70ch;margin:0 0 1em}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.hero{background:var(--band);color:#fff}
+.hero p{color:#cdd6ee}
+.hero .lede{font-size:18px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin:28px 0}
+.fig{border-top:2px solid #3a5291;padding-top:12px}
+.fig b{display:block;font:700 clamp(30px,3.6vw,42px)/1 "Red Hat Display",sans-serif;color:#fff}
+.fig b.m{color:#ff5c95}
+.fig span{color:#cdd6ee;font-size:15px}
+.pipe{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin-top:8px}
+.pipe div{background:#14306e;border-radius:6px;padding:10px 12px;font-size:14px;color:#e6ebf8;flex:1 1 130px}
+.pipe div b{display:block;color:#fff;font-size:15px}
+.pipe div.k{background:var(--mag)}
+nav.scroll{display:flex;gap:18px;white-space:nowrap;padding:12px max(5vw,16px);border-bottom:1px solid var(--rule);font-size:15px}
+nav a{color:var(--blue);text-decoration:none}
+nav a:hover{text-decoration:underline}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:clamp(20px,3vw,40px);align-items:start}
+.panel{background:var(--panel);border-radius:8px;padding:clamp(16px,2.4vw,24px)}
+.note{color:var(--mute);font-size:14px}
+svg text{font:13px "Red Hat Text",sans-serif;fill:var(--ink)}
+/* dot plots */
+.dp{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1fr);gap:4px 12px;align-items:center}
+.dp .lab{font-size:14px;line-height:1.25}
+.dp .lab small{display:block;color:var(--mute);font-size:13px}
+.trk{position:relative;height:30px}
+.trk .z{position:absolute;top:0;bottom:0;width:1px;background:var(--mute);opacity:.6}
+.trk .ci{position:absolute;height:8px;top:11px;border-radius:4px;opacity:.28}
+.trk .se{position:absolute;height:2px;top:14px}
+.trk .dot{position:absolute;width:12px;height:12px;border-radius:50%;top:9px;margin-left:-6px}
+.trk .val{position:absolute;top:6px;font-size:13px;white-space:nowrap}
+.trk.two-row{height:44px}
+.axis{position:relative;height:20px;font-size:13px;color:var(--mute)}
+.axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.key{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;margin:6px 0 12px}
+.key i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.tog{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden;margin:4px 0 14px}
+.tog button{font:600 15px "Red Hat Text",sans-serif;background:none;color:var(--ink);border:0;padding:0 16px;min-height:44px;cursor:pointer}
+.tog button[aria-pressed=true]{background:var(--band);color:#fff}
+.tog button:focus-visible{outline:3px solid var(--mag);outline-offset:-3px}
+ul{padding-left:1.2em;max-width:72ch}li{margin-bottom:.45em}
+.verdict{border-left:4px solid var(--mag);padding-left:16px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:right;padding:6px 10px;border-bottom:1px solid var(--rule)}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--mute)}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+@media(max-width:600px){table{font-size:13px}.dp{grid-template-columns:minmax(0,1fr)}.dp .lab{margin-top:8px}}
+</style>
+</head>
+<body>
+
+<header class="band hero"><div class="in">
+<h1>Win-prob leaf features carry quality signal, but add little to the hand features</h1>
+<p class="lede">Each game becomes the share of its time spent in every leaf of the preferred win-probability model. On its own, that nearly matches the 69 hand features of the quality classifier. Added to them, it helps by a fraction of a point, which is consistent in direction but too small for our holdout to confirm.</p>
+<div class="figs">
+<div class="fig"><b>21.5%</b><span>unfiltered games passing at 95% tournament recall, leaf rep alone (hand features: 20.8%; lower is better)</span></div>
+<div class="fig"><b class="m">−0.2 to −0.6 pp</b><span>gain from adding early-weighted leaf features, fresh 2026 holdout (95% recall)</span></div>
+<div class="fig"><b>Not leakage</b><span>same gain with a win-prob model that never saw a logged-in game</span></div>
+</div>
+<div class="pipe" aria-label="Pipeline">
+<div><b>Game</b>~100 materialized states, 52 features each</div>
+<div><b>Win-prob model</b>100 trees × 100 leaves; each state lands in one leaf per tree</div>
+<div><b>Leaf shares</b>per tree, weighted share of game time in each leaf; sums to 1 per tree</div>
+<div><b>10,000 dims</b>sparse, ~1,400 nonzero per game</div>
+<div><b>SVD-32</b>fit on training games only</div>
+<div class="k"><b>+ 69 hand features</b>LightGBM quality classifier</div>
+</div>
+</div></header>
+
+<nav class="scroll" aria-label="Sections">
+<a href="#weighting">Weighting</a><a href="#alone">Rep alone</a><a href="#svd">Did SVD help?</a><a href="#combined">Combined</a><a href="#fresh">Fresh holdout &amp; leakage</a><a href="#nodes">Internal nodes</a><a href="#verdict">Overfitting?</a><a href="#next">Next</a><a href="#method">Method</a>
+</nav>
+
+<section class="band" id="weighting"><div class="in two">
+<div>
+<h2>Early weighting counts the opening more than the endgame</h2>
+<p>Each state's weight is how long it lasts (time to the next state) times a multiplier that depends on when it happens. Weights are then rescaled so each game sums to 1.</p>
+<ul>
+<li><b>Uniform</b>: multiplier 1; every second counts equally.</li>
+<li><b>exp30 / exp60</b>: exp(−t/30s) or exp(−t/60s); fixed clock, so long games are mostly their first minute or two.</li>
+<li><b>Linear ramp-down</b>: 1 − t / game length; scales with each game, falling to 0 at its end.</li>
+</ul>
+<p class="note">Curves shown for a 3-minute game.</p>
+</div>
+<div class="panel"><svg id="wsvg" width="100%" height="260" role="img" aria-label="Weight multiplier versus time for the four weightings"></svg></div>
+</div></section>
+
+<section class="band" id="alone" style="background:var(--panel)"><div class="in">
+<h2>Alone, the leaf rep comes within a point of the hand features</h2>
+<p>Unfiltered games passing at the threshold that keeps 95% of late-tournament games. Lower is better. No hand features in any row except the reference.</p>
+<div class="key"><span><i style="background:var(--q)"></i>hand features (reference)</span><span><i style="background:var(--blue)"></i>full 10,000-dim leaf vector</span><span><i style="background:var(--mag)"></i>SVD-compressed leaf vector</span></div>
+<div class="dp" id="alonePlot"></div>
+<p class="note" style="margin-top:12px">First four rows: 5 seeds; SVD-32 rows: 10 seeds. Each block's reference is from its own run. The 11 win-prob trajectory summaries alone (lead changes, closeness, etc.) are far behind at 41.5%, off this scale.</p>
+</div></section>
+
+<section class="band" id="svd"><div class="in two">
+<div>
+<h2>SVD lost signal alone and added nothing with uniform weighting</h2>
+<ul>
+<li><b>Compression cost 1.5–2 pp alone.</b> The full vector passes 21.5%; SVD-64 passes 23.0% and SVD-32 23.6%.</li>
+<li><b>Uniform SVD added nothing to the hand features</b>: 20.7% vs 20.8% (SVD-64, 5 seeds).</li>
+<li><b>Early weighting is where the SVD arms gain</b>: SVD-32 of exp60 passes 22.3% alone, and the early-weighted versions are the ones that beat the hand features when combined.</li>
+<li><b>Untested: the full vector with the hand features.</b> That run died with the session, so we don't know whether skipping the compression would do better.</li>
+</ul>
+</div>
+<div class="panel">
+<h3>Why the SVD may be weak</h3>
+<p>The leaf vector is per-game normalized (each tree's 100 leaves sum to 1), but there is no per-leaf scaling. Uncentered TruncatedSVD on raw shares is dominated by leaves that hold mass in nearly every game, such as common midgame states. Rare leaves that some games visit a lot, plausibly button-check or empty-lobby states, get squeezed out.</p>
+<p style="margin:0">Cheap fixes to try: square-root the shares first (Hellinger), or down-weight leaves that every game visits (TF-IDF-style).</p>
+</div>
+</div></section>
+
+<section class="band" id="combined" style="background:var(--panel)"><div class="in">
+<h2>Combined with the hand features, every arm is within a point</h2>
+<p>Change in pass rate vs the 69 hand features alone (Q), in percentage points, on the original eval set; 10 paired seeds, dot = mean, whisker = ± paired SE. Left of zero is better. T = 11 trajectory summaries; S… = SVD-32 of the leaf shares under that weighting.</p>
+<div class="tog" role="group" aria-label="Recall level"><button id="c95" aria-pressed="true">95% recall</button><button id="c99" aria-pressed="false">99% recall</button></div>
+<div class="dp" id="combPlot"></div>
+<p class="note" style="margin-top:12px">The biggest single effect (−1.56 pp at 99%) gives nothing at 95%, and with 16 arms one 2–3 SE result is expected by chance.</p>
+</div></section>
+
+<section class="band" id="fresh"><div class="in">
+<h2>On fresh 2026 data the gain shrinks, and it isn't leakage</h2>
+<p>Thresholds set on the 2026 late-tournament holdout (1,231 games); pass rates on 19,797 fresh 2026 unfiltered games. Neither set was used to choose arms. Leak model: a throwaway win-prob model trained with the same recipe on 155K games with no logins, no tournament games, and none of the classifier's shards; the leaf features were rebuilt from it.</p>
+<div class="key"><span><i style="background:var(--mag)"></i>preferred win-prob model</span><span><i style="background:var(--blue)"></i>leak-control model</span><span>dot ± whisker: 10-seed mean ± paired SE · pale bar: 95% bootstrap over eval games (seed-averaged model)</span></div>
+<div class="tog" role="group" aria-label="Recall level"><button id="f95" aria-pressed="true">95% recall</button><button id="f99" aria-pressed="false">99% recall</button></div>
+<div class="dp" id="freshPlot"></div>
+<div class="two" style="margin-top:28px">
+<ul>
+<li><b>Not leakage.</b> The leak model gives the same val-AUC rise (0.9270 → about 0.9295) and the same or larger pass-rate gains. My guess that the leaves encoded "seen in training" was wrong.</li>
+<li><b>Early weighting is consistently in the right direction.</b> With either model, every early-weighted arm beats Q in per-seed means on both fresh metrics. Uniform leaves (Q+SLt) are worse at 95%.</li>
+</ul>
+<ul>
+<li><b>The size is about −0.2 to −0.6 pp at 95%</b>, roughly half what the original eval suggested, and −0.5 to −1.7 pp at 99%.</li>
+<li><b>The holdout can't resolve it.</b> Bootstrap intervals are 2–3 pp wide, dominated by the 1,231 tournament games that set the threshold. Only 1 of the 24 fresh intervals excludes zero.</li>
+</ul>
+</div>
+</div></section>
+
+<section class="band" id="nodes" style="background:var(--panel)"><div class="in">
+<h2>Internal nodes do worse than leaves</h2>
+<p>For each internal node, the share of the game's weighted time whose states pass through it, i.e. the sum of the leaf shares beneath it: 99 nodes per tree, 9,900 dims, also compressed to SVD-32. Same fresh-holdout setup; N… = node shares, S… = leaf shares. 10-seed mean ± paired SE vs Q, in pp; left of zero is better.</p>
+<div class="key"><span><i style="background:var(--mag)"></i>preferred win-prob model</span><span><i style="background:var(--blue)"></i>leak-control model</span></div>
+<div class="tog" role="group" aria-label="Recall level"><button id="n95" aria-pressed="true">95% recall</button><button id="n99" aria-pressed="false">99% recall</button></div>
+<div class="dp" id="nodePlot"></div>
+<div class="two" style="margin-top:24px">
+<ul>
+<li><b>Nodes alone hurt</b>: Q+Nexp60 is +0.37 pp at 95% with both models, where leaves are −0.2.</li>
+<li><b>Nodes on top of leaves add nothing</b>: Q+T+Sexp60+Nexp60 is within noise of Q+T+Sexp60.</li>
+</ul>
+<ul>
+<li><b>Likely why</b>: node shares are nested and shallow nodes hold most of the mass in every game, so the unscaled SVD spends its 32 components on coarse splits (more or fewer berries, snail ahead or behind), which the hand features already cover.</li>
+<li><b>Fair retest</b>: scale per column or take square roots before the SVD, for leaves and nodes alike.</li>
+</ul>
+</div>
+</div></section>
+
+<section class="band" id="verdict"><div class="in two">
+<div class="verdict">
+<h2>Are we overfitting?</h2>
+<p><b>The models: no.</b> The val-AUC gain reproduces with an independent win-prob model, tree counts at early stopping are similar with and without the leaf features (about 125 vs 136), and 32–64 SVD dims are small next to 32K training games.</p>
+<p style="margin:0"><b>The choice of variant: yes.</b> The best arm changed between eval sets: Q+T+Sexp60 on the original eval, Q+T+Slin on fresh. Read the finding as "some early-weighted leaf summary helps a little", not as one winning recipe.</p>
+</div>
+<div id="next">
+<h2>Next</h2>
+<ul>
+<li><b>Measure what decides the recipe:</b> re-select win-prob training data with Q+T+Sexp60 vs Q and compare log loss on the fresh tournament set (<code>temporal_quality/generalization.py</code>). A 0.3 pp pass-rate change may not show there.</li>
+<li><b>Fix the SVD input</b> (square root or TF-IDF) for leaves and internal nodes, and run the full uncompressed vector with the hand features.</li>
+<li><b>Get a bigger anchor</b>: the full 10K fresh tournament set would shrink the bootstrap intervals; it needs the tournament labels from <code>game.csv</code>, which is only an LFS pointer here.</li>
+</ul>
+</div>
+</div></section>
+
+<section class="band" id="method" style="background:var(--panel)"><div class="in">
+<h2>Method</h2>
+<div class="two">
+<ul>
+<li><b>Classifier protocol</b> as in <code>train_quality_classifier.py</code>, single model: 16K unfiltered (shards X00/X01) vs 16K logged-in (shards 000–039), 80/20 split per seed, LightGBM (127 leaves, lr 0.05, min child 75), early stopping on val AUC.</li>
+<li><b>Metric</b>: share of held-out unfiltered games scoring at or above the threshold that keeps 99% or 95% of tournament games. Original eval: X02/X03 shards anchored on the 693 late-tournament games.</li>
+<li><b>Paired seeds</b>: every arm uses the same split per seed, so deltas cancel split noise.</li>
+</ul>
+<ul>
+<li><b>Leaf model</b>: <code>current_preferred_model.mdl</code> (100 trees × 100 leaves, 52 features).</li>
+<li><b>Dropped games</b>: games on bonus maps the Python parser doesn't know (0–28 per logged-in shard; 8 of the 1,239 fresh tournament games).</li>
+<li><b>Code and full tables</b>: <code>leaf_game_rep/</code> on branch <code>claude/dreamy-galileo-2dcqcu</code> of KQuity; see its README.</li>
+</ul>
+</div>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+/* weighting curves */
+const ws=$('wsvg');
+function drawW(){
+  const W=ws.clientWidth,H=260,L=40,R=16,T=14,B=34,D=180;
+  const x=t=>L+(W-L-R)*t/D,y=v=>T+(H-T-B)*(1-v);
+  const fs=[['uniform',t=>1,'var(--q)'],['exp60',t=>Math.exp(-t/60),'var(--mag)'],['exp30',t=>Math.exp(-t/30),'var(--blue)'],['linear ramp-down',t=>1-t/D,'var(--mute)']];
+  let s='';
+  for(const v of [0,.5,1])s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${v}</text>`;
+  for(const t of [0,60,120,180])s+=`<text x="${x(t)}" y="${H-12}" text-anchor="middle">${t}s</text>`;
+  const lab={'uniform':[150,1],'exp60':[52,Math.exp(-52/60)],'exp30':[20,Math.exp(-20/30)],'linear ramp-down':[110,1-110/D]};
+  const off={'uniform':[-4,-8],'exp60':[8,-6],'exp30':[8,-4],'linear ramp-down':[8,-6]};
+  for(const [n,f,c] of fs){
+    let d='';for(let t=0;t<=D;t+=2)d+=(t?'L':'M')+x(t).toFixed(1)+','+y(f(t)).toFixed(1);
+    s+=`<path d="${d}" fill="none" stroke="${c}" stroke-width="2.5"/>`;
+    const [t,v]=lab[n];s+=`<text x="${x(t)+off[n][0]}" y="${y(v)+off[n][1]}" style="fill:${c};font-weight:600">${n}</text>`;
+  }
+  ws.innerHTML=s;
+}
+const roW=new ResizeObserver(drawW);roW.observe(ws);
+
+/* standalone dot plot */
+const alone=[
+ ['Hand features (Q)','5 seeds, reference',20.8,'var(--q)'],
+ ['Full vector, time-weighted','10,000 dims',21.5,'var(--blue)'],
+ ['Full vector, event-weighted','10,000 dims',22.0,'var(--blue)'],
+ ['SVD-64, time-weighted','',23.0,'var(--mag)'],
+ ['Hand features (Q)','10 seeds, reference',20.76,'var(--q)'],
+ ['SVD-32, uniform','',23.56,'var(--mag)'],
+ ['SVD-32, exp30','',23.49,'var(--mag)'],
+ ['SVD-32, exp60','',22.27,'var(--mag)'],
+ ['SVD-32, linear ramp-down','',22.52,'var(--mag)']];
+{
+  const lo=19,hi=25,p=v=>(v-lo)/(hi-lo)*100;
+  let h='';
+  for(const [n,s,v,c] of alone){
+    h+=`<div class="lab">${n}${s?`<small>${s}</small>`:''}</div><div class="trk"><div class="dot" style="left:${p(v)}%;background:${c}"></div><div class="val" style="left:calc(${p(v)}% + 10px)">${v.toFixed(1)}%</div></div>`;
+  }
+  h+=`<div></div><div class="axis">${[19,20,21,22,23,24,25].map(t=>`<span style="left:${p(t)}%">${t}%</span>`).join('')}</div>`;
+  $('alonePlot').innerHTML=h;
+}
+
+/* generic delta plot */
+function deltaPlot(el,rows,lo,hi){
+  const p=v=>(Math.max(lo,Math.min(hi,v))-lo)/(hi-lo)*100;
+  let h='';
+  for(const r of rows){
+    const tall=r.series.length>1;
+    let t=`<div class="trk${tall?' two-row':''}"><div class="z" style="left:${p(0)}%"></div>`;
+    r.series.forEach((s,i)=>{
+      const top=tall?i*20-4:0;
+      if(s.ci)t+=`<div class="ci" style="top:${11+top}px;left:${p(s.ci[0])}%;width:${p(s.ci[1])-p(s.ci[0])}%;background:${s.c}"></div>`;
+      t+=`<div class="se" style="top:${14+top}px;left:${p(s.m-s.se)}%;width:${p(s.m+s.se)-p(s.m-s.se)}%;background:${s.c}"></div>`;
+      t+=`<div class="dot" style="top:${9+top}px;left:${p(s.m)}%;background:${s.c}"></div>`;
+    });
+    const lbl=r.series.map(s=>(s.m>0?'+':'')+s.m.toFixed(2)).join(' / ');
+    t+=`</div>`;
+    h+=`<div class="lab">${r.n}<small>${lbl} pp</small></div>${t}`;
+  }
+  const ticks=[];for(let v=Math.ceil(lo);v<=hi;v++)ticks.push(v);
+  h+=`<div></div><div class="axis">${ticks.map(v=>`<span style="left:${p(v)}%">${v>0?'+':''}${v}</span>`).join('')}</div>`;
+  el.innerHTML=h;
+}
+
+/* combined, original eval: [arm, d99, se99, d95, se95] */
+const comb=[
+ ['Q+T',.65,.29,-.33,.17],['Q+SLt',-.32,.18,-.16,.20],['Q+Sexp30',-.67,.32,-.06,.21],['Q+Sexp60',.19,.28,-.44,.16],
+ ['Q+Slin',-.47,.24,-.28,.22],['Q+T+SLt',-.37,.21,-.18,.20],['Q+T+Sexp30',-.66,.28,-.13,.20],['Q+T+Sexp60',-.40,.26,-.56,.23],
+ ['Q+T+Slin',-.68,.41,-.30,.18],['Q+T+SLt+Sexp30',-1.56,.26,.07,.24],['Q+T+SLt+Sexp60+Slin',-.74,.44,-.37,.19],['All weightings',-.66,.31,.17,.19]];
+function drawComb(r){
+  deltaPlot($('combPlot'),comb.map(a=>({n:a[0],series:[{m:r==99?a[1]:a[3],se:r==99?a[2]:a[4],c:'var(--mag)'}]})),-2,1);
+}
+
+/* fresh: [arm, pref{s99,se99,s95,se95,ci99,ci95,e99,e95}, leak{...}] — per-seed mean/SE and ensemble delta with bootstrap CI */
+const fresh=[
+ ['Q+T',{s99:-.38,se99:.17,s95:-.08,se95:.18,e99:-.37,ci99:[-1.42,.47],e95:-.17,ci95:[-.84,.66]},{s99:-.13,se99:.15,s95:.21,se95:.20,e99:-.04,ci99:[-1.19,.55],e95:.17,ci95:[-.46,1.16]}],
+ ['Q+SLt',{s99:-.10,se99:.24,s95:.69,se95:.17,e99:-.03,ci99:[-1.25,1.48],e95:.84,ci95:[-.34,1.73]},{s99:-.64,se99:.16,s95:.31,se95:.14,e99:-.55,ci99:[-2.03,1.31],e95:.24,ci95:[-.79,1.23]}],
+ ['Q+Sexp60',{s99:-.55,se99:.22,s95:-.21,se95:.17,e99:-.33,ci99:[-1.74,1.03],e95:-.39,ci95:[-1.44,.64]},{s99:-.94,se99:.18,s95:-.16,se95:.14,e99:-1.18,ci99:[-2.52,.55],e95:-.55,ci95:[-1.67,.73]}],
+ ['Q+T+Sexp60',{s99:-.60,se99:.19,s95:-.21,se95:.12,e99:-.43,ci99:[-1.95,.94],e95:-.27,ci95:[-1.46,.91]},{s99:-1.01,se99:.20,s95:-.40,se95:.13,e99:-.41,ci99:[-2.43,.62],e95:-.61,ci95:[-1.79,.55]}],
+ ['Q+T+Slin',{s99:-1.05,se99:.21,s95:-.42,se95:.16,e99:-.90,ci99:[-2.20,.31],e95:-.94,ci95:[-2.10,.49]},{s99:-1.70,se99:.19,s95:-.36,se95:.13,e99:-1.25,ci99:[-3.15,-.06],e95:-.43,ci95:[-1.74,.73]}],
+ ['Q+T+SLt+Sexp30',{s99:-.69,se99:.28,s95:-.31,se95:.18,e99:-.55,ci99:[-2.06,1.02],e95:-.37,ci95:[-1.92,.78]},{s99:-.98,se99:.14,s95:-.30,se95:.11,e99:-.86,ci99:[-2.38,.33],e95:-.56,ci95:[-1.61,.69]}]];
+function drawFresh(r){
+  const k=r==99?'99':'95';
+  deltaPlot($('freshPlot'),fresh.map(([n,a,b])=>({n,series:[
+    {m:a['s'+k],se:a['se'+k],ci:a['ci'+k],c:'var(--mag)'},
+    {m:b['s'+k],se:b['se'+k],ci:b['ci'+k],c:'var(--blue)'}]})),-3.2,2);
+}
+
+function tog(a,b,draw){
+  const set=r=>{$(a).setAttribute('aria-pressed',r==95);$(b).setAttribute('aria-pressed',r==99);draw(r)};
+  $(a).addEventListener('click',()=>set(95));$(b).addEventListener('click',()=>set(99));set(95);
+}
+/* internal nodes vs leaves, fresh per-seed: [arm, pref s99,se99,s95,se95, leak s99,se99,s95,se95] */
+const nodes=[
+ ['Q+Sexp60 (leaves)',-.55,.22,-.21,.17,-.94,.18,-.16,.14],['Q+Nexp60 (nodes)',.61,.16,.37,.17,-.45,.16,.37,.22],
+ ['Q+T+Sexp60',-.60,.19,-.21,.12,-1.01,.20,-.40,.13],['Q+T+Nexp60',.21,.13,.08,.13,-.51,.22,.16,.23],
+ ['Q+T+Sexp60+Nexp60',-.45,.19,-.36,.23,-.86,.27,-.31,.22],['Q+T+Slin',-1.05,.21,-.42,.16,-1.70,.19,-.36,.13],
+ ['Q+T+Nlin',-.07,.12,-.05,.17,-.71,.20,-.11,.15]];
+function drawNodes(r){
+  const o=r==99?0:2;
+  deltaPlot($('nodePlot'),nodes.map(a=>({n:a[0],series:[{m:a[1+o],se:a[2+o],c:'var(--mag)'},{m:a[5+o],se:a[6+o],c:'var(--blue)'}]})),-2.2,1);
+}
+tog('n95','n99',drawNodes);
+tog('c95','c99',drawComb);
+tog('f95','f99',drawFresh);
+}
+</script>
+</body>
+</html>

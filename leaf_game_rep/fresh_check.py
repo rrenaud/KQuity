@@ -34,7 +34,31 @@ TAG = sys.argv[2] if len(sys.argv) > 2 else 'preferred'
 K = 32
 W = ['Lt', 'exp30', 'exp60', 'lin']
 SETS = ['unf_train', 'logged_in', 'unf_eval', 'unf_fresh', 'tournament', 'tourn2026']
-ARMS = ['Q', 'Q+T', 'Q+SLt', 'Q+Sexp60', 'Q+T+Sexp60', 'Q+T+Slin', 'Q+T+SLt+Sexp30']
+ARMS = os.environ['ARMS'].split(',') if os.environ.get('ARMS') else \
+    ['Q', 'Q+T', 'Q+SLt', 'Q+Sexp60', 'Q+T+Sexp60', 'Q+T+Slin', 'Q+T+SLt+Sexp30']
+# Internal-node shares: N<w> = share of the game's weighted time whose states pass through each internal
+# node (= sum of the leaf shares beneath it). NODE_W lists the weightings to build them for; NODE_MODEL is
+# the win-prob model whose tree structure maps leaves to nodes.
+NODE_W = [w for w in os.environ.get('NODE_W', '').split(',') if w]
+NODE_MODEL = os.environ.get('NODE_MODEL', os.path.join(os.path.dirname(HERE), 'current_preferred_model.mdl'))
+
+
+def leaf_to_node_matrix(model_path):
+    """Sparse (total leaves x total internal nodes) 0/1 matrix: leaf is under node."""
+    import lightgbm as lgb
+    rows, cols = [], []
+    leaf_off = node_off = 0
+    for t in lgb.Booster(model_file=model_path).dump_model()['tree_info']:
+        def walk(n, anc):
+            if 'leaf_index' in n:
+                for a in anc:
+                    rows.append(leaf_off + n['leaf_index']); cols.append(node_off + a)
+                return
+            anc = anc + [n['split_index']]
+            walk(n['left_child'], anc); walk(n['right_child'], anc)
+        walk(t['tree_structure'], [])
+        leaf_off += t['num_leaves']; node_off += t['num_leaves'] - 1
+    return sp.csr_matrix((np.ones(len(rows), np.float32), (rows, cols)), shape=(leaf_off, node_off))
 SEEDS = 10
 
 
@@ -60,11 +84,18 @@ def main():
         keep = np.flatnonzero(~np.isin(D[n]['gid'], hold))[:N]
         D[n] = {k: v[keep] for k, v in D[n].items()}
     print({n: len(d['gid']) for n, d in D.items()}, flush=True)
-    for w in W:
+    if NODE_W:
+        M = leaf_to_node_matrix(NODE_MODEL)
+        print('leaf->node matrix', M.shape, 'nnz', M.nnz, flush=True)
+        for d in D.values():
+            for w in NODE_W:
+                d['N' + w] = (d[w] @ M).tocsr()
+    for w in W + ['N' + w for w in NODE_W]:
         svd = TruncatedSVD(K, random_state=0).fit(sp.vstack([D['unf_train'][w], D['logged_in'][w]]))
         for d in D.values():
-            d['S' + w] = svd.transform(d[w]).astype(np.float32)
-            del d[w]
+            d[('S' + w) if not w.startswith('N') else w] = svd.transform(d[w]).astype(np.float32)
+            if not w.startswith('N'):
+                del d[w]
 
     def X(d, arm):
         return np.hstack([d[b] for b in arm.split('+')])
