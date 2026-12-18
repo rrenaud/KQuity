@@ -6,7 +6,7 @@ Implements [PLAN.md](PLAN.md): per-state MLPs distilled from the LightGBM teache
 
 ## Status
 
-- **Phase 0 (data, teacher, eval harness): done.** Checked end to end on a 2,000-game train split. The teacher's eval numbers are in the expected range (below), so the stop rule does not trigger.
+- **Phase 0 (data, teacher, eval harness): done at full scale** (200K train, 10K val, OOF teacher) on Beast; numbers below. The teacher matches the expected range, so the stop rule does not trigger.
 - **Phase 1 and Phase 2 code: done, smoke-tested only.** All arms (1a–1f, 1g, 2a–2d) ran on the 2K-game cache on CPU. Those numbers are not results: the student models saw 1% of the planned data. The real runs need the full 200K-game build and the RTX 4090 box. Per the stop rules, post the Phase 1 table for review before running Phase 2 at scale.
 - Phases 3 and 4 are not implemented. Both are conditional on Phase 2's gate.
 
@@ -49,16 +49,19 @@ Data is found under the repo (symlinked data dirs, as in `CLAUDE.md`) or in a si
 
 ## Phase 0 numbers
 
-From `results_phase0.txt`. Train and val were the 2K-game smoke split. The eval sets do not depend on it.
+From `results_phase0.txt`, full-scale build on Beast (2026-12-17, ~4 min with the native decoder and the OOF teacher).
 
 | split | games | states | states/game mean | p99 | max | teacher log loss (mn) | acc | ECE |
 |---|---|---|---|---|---|---|---|---|
 | tourn2026 | 1,231 | 244,726 | 198.8 | 609 | 929 | **560.14** | 69.45% | 1.51% |
 | tourn_old | 693 | 161,203 | 232.6 | 700 | 1,374 | **566.85** | 69.03% | 3.62% |
-| train (first 2K QF games) | 2,000 | 622,157 | 311.1 | 816 | 1,281 | | | |
+| train (top 200K QF games) | 200,000 | 33,915,162 | 169.6 | 489 | 1,362 | | | |
+| val (next 10K) | 10,000 | 1,304,097 | 130.4 | 331 | 743 | 562.68 | 69.88% | 1.02% |
 
 - **Acceptance:** `leaf_game_rep/results_downstream.txt` has 560.9–561.4 (tourn2026) and 565.6–567.5 (tourn_old) for retrained preferred-recipe models, so the teacher's numbers are in range. Those were fresh models, not `current_preferred_model.mdl`, which explains the ~1 mn difference.
-- **Full-scale sizes (estimated):** QF games average ~311 states, so 200K train games are ~62M states (124M with swaps). On disk that is ~13 GB of features, 2 × 6.2 GB of leaves and 2 × 12.4 GB of float16 contrib. Plan for ~60 GB of cache.
+- **Full-scale sizes:** the top QF games are shorter than the first 2K suggested (169.6 vs 311 states/game), so train is 33.9M states (67.8M with swaps) and the whole cache is 41 GB.
+- **Cross-fitted teacher** (mean of 5 fold models on eval): 560.65 on tourn2026 (+0.51 [-0.25, +1.28] vs teacher), 566.21 on tourn_old (-0.64 [-1.70, +0.36]). Indistinguishable from the teacher.
+- **Throughput (W7900, ROCm):** one Phase 1 epoch over 67.8M states at batch 8,192 is ~51 s, so a 10-epoch MLP run is under 10 minutes.
 - **Holdouts:** 1,893 holdout games are in `quality_filtered/` itself. They are dropped before the top-200K cut, and their absence from train and val is asserted.
 - **Sum identity:** exact leaf-value lookup matches `predict(raw_score=True)` to 4e-15. LightGBM folds the initial score into tree 0, so `INIT_SCORE = 0`. The stored float16 `contrib` sums to within 3.3e-4 (max) of the logit.
 
