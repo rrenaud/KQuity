@@ -164,8 +164,10 @@ def build(n, threads, oof=False, cap='tuned', src=B.CACHE):
                                            'seconds')}), flush=True)
 
 
-def epochs_for(n_states, batch=8192, target_steps=30_000, lo=10, hi=200):
-    """Epoch cap so small N still gets enough optimizer steps (early stopping decides when to stop)."""
+def epochs_for(n_states, batch=8192, target_steps=10_000, lo=4, hi=16):
+    """Default schedule length in epochs (the cosine decays to 0 over it; early stopping can end it sooner).
+    Small N overfits within 1-2 epochs at lr 1e-3, so a long horizon only means an undecayed lr; tune.py also
+    searches max_epochs."""
     steps_per_epoch = math.ceil(2 * n_states / batch)
     return int(min(hi, max(lo, math.ceil(target_steps / steps_per_epoch))))
 

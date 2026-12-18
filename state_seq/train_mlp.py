@@ -370,11 +370,13 @@ def train_one(arm, lam, seed, enc_kind, data, val, a, encoder=None):
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=a.wd)
     steps_per_epoch = math.ceil(data.size / a.batch)
     total = steps_per_epoch * a.max_epochs
-    eval_steps = min(a.eval_steps, steps_per_epoch)
+    # small N overfits within 1-2 epochs, so evaluate (and checkpoint) several times per epoch
+    eval_steps = min(a.eval_steps, max(10, math.ceil(steps_per_epoch / a.evals_per_epoch)))
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: 0.5 * (1 + math.cos(math.pi * min(s, total) / total)))
     Xv = np.asarray(val['features']); yv = np.asarray(val['labels'], np.float32)
     best, best_state, bad, step, t0 = float('inf'), None, 0, 0, time.time()
-    history = []
+    history = []  # (step, val log loss mn, mean train label-BCE mn since the previous eval, with dropout)
+    tr_sum, tr_n = torch.zeros((), device=dev), 0
     done = False
     for epoch in range(a.max_epochs):
         order = epoch_order(data.size, seed, epoch)
@@ -385,9 +387,11 @@ def train_one(arm, lam, seed, enc_kind, data, val, a, encoder=None):
             logit, pa, _ = model(x)
             loss = train_loss(logit, y, aux, pa, idx, lam, dev, a.kd_temp)
             opt.zero_grad(); loss.backward(); opt.step(); sched.step(); step += 1
+            tr_sum += F.binary_cross_entropy_with_logits(logit.detach(), y); tr_n += 1
             if step % eval_steps == 0 or step == total:
                 v = bce_mn(predict_logits(model, Xv), yv)
-                history.append((step, v))
+                history.append((step, v, float(tr_sum) * 1000 / max(tr_n, 1)))
+                tr_sum.zero_(); tr_n = 0
                 if v < best - 1e-4:
                     best, bad = v, 0
                     best_state = {k: t.detach().clone() for k, t in model.state_dict().items()}
@@ -400,7 +404,8 @@ def train_one(arm, lam, seed, enc_kind, data, val, a, encoder=None):
         if done:
             break
     model.load_state_dict(best_state)
-    return model, dict(arm=arm, lam=lam, seed=seed, input=enc_kind, val_logloss=best, steps=step,
+    return model, dict(arm=arm, lam=lam, seed=seed, input=enc_kind, val_logloss=best, steps=step, total_steps=total,
+                       eval_steps=eval_steps, lr=a.lr, wd=a.wd, dropout=a.dropout, hidden=a.hidden, layers=a.layers,
                        seconds=time.time() - t0, history=history)
 
 
@@ -440,6 +445,7 @@ def parse_args(argv=None):
     ap.add_argument('--kd-alphas', default='0.3,0.7,1.0', help='1s mixing weights (its lambda grid)')
     ap.add_argument('--max-epochs', type=int, default=10)
     ap.add_argument('--eval-steps', type=int, default=2000)
+    ap.add_argument('--evals-per-epoch', type=int, default=4, help='at least this many val evals per epoch')
     ap.add_argument('--patience', type=int, default=5)
     ap.add_argument('--tag', help='run/results tag (default phase1_<input>)')
     ap.add_argument('--cache', default=CACHE)

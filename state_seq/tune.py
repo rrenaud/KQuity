@@ -34,20 +34,21 @@ import train_mlp as M  # noqa: E402
 from build_data import EVAL_SPLITS, load_split  # noqa: E402
 
 SPACE = dict(lr=(3e-4, 1e-2), wd=(0.0, 1e-5, 1e-4, 1e-3), dropout=(0.0, 0.1, 0.2, 0.3), hidden=(256, 512),
-             layers=(2, 3, 4))
+             layers=(2, 3, 4), max_epochs=(4, 8, 16, 32))  # max_epochs = cosine schedule length
 LR_MULTS = (0.5, 1.0, 2.0)
-HP_KEYS = ('lr', 'wd', 'dropout', 'hidden', 'layers')
+HP_KEYS = ('lr', 'wd', 'dropout', 'hidden', 'layers', 'max_epochs')
 
 
-def sample_configs(k, seed=0):
+def sample_configs(k, default_epochs, seed=0):
     """k trunk configs; the first is train_mlp's default, so tuning can only match or beat it on val."""
     rng = np.random.default_rng(seed)
-    out = [dict(lr=1e-3, wd=1e-4, dropout=0.1, hidden=256, layers=3)]
+    out = [dict(lr=1e-3, wd=1e-4, dropout=0.1, hidden=256, layers=3, max_epochs=default_epochs)]
     lo, hi = SPACE['lr']
     while len(out) < k:
         out.append(dict(lr=float(math.exp(rng.uniform(math.log(lo), math.log(hi)))),
                         wd=float(rng.choice(SPACE['wd'])), dropout=float(rng.choice(SPACE['dropout'])),
-                        hidden=int(rng.choice(SPACE['hidden'])), layers=int(rng.choice(SPACE['layers']))))
+                        hidden=int(rng.choice(SPACE['hidden'])), layers=int(rng.choice(SPACE['layers'])),
+                        max_epochs=int(rng.choice(SPACE['max_epochs']))))
     return out
 
 
@@ -102,7 +103,7 @@ def main(argv=None):
 
     if 'A' in t.stages:
         log['A'] = []
-        for i, hp in enumerate(sample_configs(t.trials)):
+        for i, hp in enumerate(sample_configs(t.trials, t.max_epochs)):
             v = trial('1a', 0.0, hp, seeds[0])
             log['A'].append(dict(hp=hp, val=v))
             print(f'A {i + 1}/{t.trials} {hp} -> val {v:.2f}', flush=True)

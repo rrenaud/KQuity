@@ -65,6 +65,14 @@ From `results_phase0.txt`, full-scale build on Beast (2026-12-17, ~4 min with th
 - **Holdouts:** 1,893 holdout games are in `quality_filtered/` itself. They are dropped before the top-200K cut, and their absence from train and val is asserted.
 - **Sum identity:** exact leaf-value lookup matches `predict(raw_score=True)` to 4e-15. LightGBM folds the initial score into tree 0, so `INIT_SCORE = 0`. The stored float16 `contrib` sums to within 3.3e-4 (max) of the logit.
 
+## Status 2026-12-17 (handoff)
+
+- **Full-scale sanity** (`results_sanity_{std,ple-t}.txt`): every Phase 1 arm runs at 200K games; 1 epoch, 1 seed, all within about ±1.7 mn of the teacher. Not a result.
+- **Scaling, untuned students** (`results_scaling_std.txt`, `scaling_std.png`, 2K/5K/10K games, 3 seeds, vs a val-tuned size-matched LGB): at 2K, labels-only 1a is +13.6 mn on tourn2026 and the distilled arms close it to parity; from 5K, 1a is about at parity. tourn_old does not confirm the small tourn2026 wins.
+- **Protocol flaw in those runs, now fixed in code** (`curves.py` flags it): at small N the MLPs overfit within 1-2 epochs, but val was checked once per epoch and the cosine schedule ran over 72-360 epochs, so lr never decayed and the "best" was an epoch-1 snapshot. Now evals are 4x per epoch, the default schedule is 4-16 epochs (`scaling.epochs_for`), and `tune.py` searches `max_epochs`. **Rerun the scaling and tuning jobs before drawing conclusions.**
+- **In flight on Beast** when this was written: an in-process Bayesian HP search (`hpsearch.py`, uncommitted) and an agent-driven Optuna-MCP search (`optuna/`, skill `.claude/skills/state-seq-trial`), both at N=2K. Their results land in `results_hpsearch_n2000_std.*` and `optuna/REPORT.md`.
+- **On a new machine:** run `cargo build --release --workspace` in `kq-rs`, `python state_seq/build_data.py --oof` (~4 min) and `python state_seq/scaling.py build --n 2000,5000,10000,25000 --oof` (~7 min). Caches and runs are gitignored. LightGBM must be 4.7.0. Outside Beast/Prune there is no gpuq, so drop the `gpuq submit` wrapper.
+
 ## Hyperparameter tuning
 
 `tune.py` (and `scaling.py tune`) tunes the students on val only, because the LightGBM baseline is tuned per data size. Stage A is a trunk random search on 1a (lr, weight decay, dropout, width, depth). Stage B sweeps lambda (alpha for 1s) × lr multiplier per arm. Stage C reruns each best config with 3 seeds.
