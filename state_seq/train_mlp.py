@@ -51,8 +51,18 @@ from build_data import CACHE, EVAL_SPLITS, load_split  # noqa: E402
 from symmetry import SWAP_PERM, SWAP_SIGN  # noqa: E402
 
 RUNS = os.path.join(HERE, 'runs')
-N_TREES, N_LEAVES = 100, 100
-AUX_DIM = {'1a': 0, '1b': 1, '1c': N_TREES, '1d': N_TREES * N_LEAVES, '1e': 32, '1f': 32}
+N_TREES, N_LEAVES = 100, 100  # the preferred teacher; a scaling.py cache records its own in meta.json
+
+
+def tree_shape(cache):
+    """(n_trees, n_leaves) of the teacher a cache was built with."""
+    meta = os.path.join(cache, 'meta.json')
+    m = json.load(open(meta)) if os.path.exists(meta) else {}
+    return m.get('n_trees', N_TREES), m.get('num_leaves', N_LEAVES)
+
+
+def aux_dim(kind, n_trees=N_TREES, n_leaves=N_LEAVES):
+    return {'1a': 0, '1b': 1, '1c': n_trees, '1d': n_trees * n_leaves, '1e': 32, '1f': 32}[kind]
 
 
 def device():
@@ -129,7 +139,9 @@ def build_encoder(kind, data, max_bins=32):
     thr = None
     if kind == 'ple-t':
         import teacher as T
-        thr = T.split_thresholds(T.load_teacher())
+        # a cache built by scaling.py carries its own (size-matched) teacher
+        own = os.path.join(data.cache, 'teacher.mdl')
+        thr = T.split_thresholds(T.load_teacher(own, n_trees=None) if os.path.exists(own) else T.load_teacher())
     return PLE(ple_edges(kind, Xs, max_bins, thr), mu, sd)
 
 
@@ -177,15 +189,15 @@ class TrainStates:
         return self.features(idx)
 
 
-def leaf_cols(leaves):
-    return leaves.astype(np.int64) + (np.arange(leaves.shape[1]) * N_LEAVES)[None, :]
+def leaf_cols(leaves, n_leaves=N_LEAVES):
+    return leaves.astype(np.int64) + (np.arange(leaves.shape[1]) * n_leaves)[None, :]
 
 
-def _onehot(leaves):
+def _onehot(leaves, n_leaves=N_LEAVES):
     import scipy.sparse as sp
     n, t = leaves.shape
-    return sp.csr_matrix((np.ones(n * t, np.float32), leaf_cols(leaves).ravel(), np.arange(0, n * t + 1, t)),
-                         shape=(n, t * N_LEAVES))
+    return sp.csr_matrix((np.ones(n * t, np.float32), leaf_cols(leaves, n_leaves).ravel(),
+                          np.arange(0, n * t + 1, t)), shape=(n, t * n_leaves))
 
 
 def derived_targets(kind, data, val, cache=CACHE, block=500_000):
@@ -198,12 +210,13 @@ def derived_targets(kind, data, val, cache=CACHE, block=500_000):
     rng = np.random.default_rng(0)
     fit_idx = np.sort(rng.choice(data.size, size=min(1_000_000, data.size), replace=False))
     leaves_fit = data.array('leaves', fit_idx)
+    _, nl = tree_shape(cache)
     if kind == 'svd':
         from sklearn.decomposition import TruncatedSVD
-        model = TruncatedSVD(32, random_state=0).fit(_onehot(leaves_fit))
-        f = lambda L: model.transform(_onehot(L)).astype(np.float32)  # noqa: E731
+        model = TruncatedSVD(32, random_state=0).fit(_onehot(leaves_fit, nl))
+        f = lambda L: model.transform(_onehot(L, nl)).astype(np.float32)  # noqa: E731
     else:
-        f = pretrain_leaf_embedding(leaves_fit, data.array('contrib', fit_idx))
+        f = pretrain_leaf_embedding(leaves_fit, data.array('contrib', fit_idx), n_leaves=nl)
     for src, name, dst in (('leaves', f'{kind}32', d), ('leaves_swap', f'{kind}32_swap', d),
                            ('leaves', f'{kind}32', os.path.join(cache, 'val'))):
         L = (data.d if dst == d else val)[src]
@@ -215,16 +228,17 @@ def derived_targets(kind, data, val, cache=CACHE, block=500_000):
     print(f'{kind}32 targets built', flush=True)
 
 
-def pretrain_leaf_embedding(leaves, contrib, epochs=5, batch=4096, seed=0):
+def pretrain_leaf_embedding(leaves, contrib, epochs=5, batch=4096, seed=0, n_leaves=N_LEAVES):
     """EmbeddingBag(10,000, 32, sum) -> Linear(32, 100), trained to reconstruct z-scored contrib."""
     torch.manual_seed(seed)
     dev = device()
     c = contrib.astype(np.float32)
     mu, sd = c.mean(0), c.std(0) + 1e-6
-    emb = nn.EmbeddingBag(N_TREES * N_LEAVES, 32, mode='sum').to(dev)
-    dec = nn.Linear(32, N_TREES).to(dev)
+    n_trees = leaves.shape[1]
+    emb = nn.EmbeddingBag(n_trees * n_leaves, 32, mode='sum').to(dev)
+    dec = nn.Linear(32, n_trees).to(dev)
     opt = torch.optim.Adam(list(emb.parameters()) + list(dec.parameters()), lr=3e-3)
-    cols = torch.as_tensor(leaf_cols(leaves)); tgt = torch.as_tensor((c - mu) / sd)
+    cols = torch.as_tensor(leaf_cols(leaves, n_leaves)); tgt = torch.as_tensor((c - mu) / sd)
     for ep in range(epochs):
         perm = torch.randperm(len(cols)); tot = 0.0
         for s in range(0, len(cols), batch):
@@ -236,7 +250,7 @@ def pretrain_leaf_embedding(leaves, contrib, epochs=5, batch=4096, seed=0):
 
     def f(L):
         with torch.no_grad():
-            return emb(torch.as_tensor(leaf_cols(L)).to(dev)).cpu().numpy().astype(np.float32)
+            return emb(torch.as_tensor(leaf_cols(L, n_leaves)).to(dev)).cpu().numpy().astype(np.float32)
     return f
 
 
@@ -255,7 +269,8 @@ class AuxTarget:
         if self.kind in ('1e', '1f'):
             derived_targets('svd' if self.kind == '1e' else 'emb', data, val, cache)
         self.data, self.val = data, val
-        self.dim = AUX_DIM[self.kind]
+        self.n_trees, self.n_leaves = tree_shape(cache)
+        self.dim = aux_dim(self.kind, self.n_trees, self.n_leaves)
         self.mu = self.sd = None
         if self.name and self.kind != '1d':
             s = np.sort(np.random.default_rng(1).choice(data.size, size=min(1_000_000, data.size), replace=False))
@@ -276,7 +291,7 @@ class AuxTarget:
 
     def loss(self, pred, tgt):
         if self.kind == '1d':
-            return F.cross_entropy(pred.view(-1, N_LEAVES), tgt.view(-1))
+            return F.cross_entropy(pred.view(-1, self.n_leaves), tgt.view(-1))
         return F.mse_loss(pred, tgt)
 
 

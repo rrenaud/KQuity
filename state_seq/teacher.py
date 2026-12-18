@@ -38,10 +38,11 @@ def default_threads():
     return min(os.cpu_count() or 1, 16)  # LightGBM deadlocks with default threads on the 256-CPU box
 
 
-def load_teacher(path=TEACHER):
+def load_teacher(path=TEACHER, n_trees=N_TREES):
+    """n_trees=None skips the tree-count check (size-matched teachers from scaling.py are smaller)."""
     b = lgb.Booster(model_file=path)
     assert b.num_feature() == 52, b.num_feature()
-    assert b.num_trees() == N_TREES, b.num_trees()
+    assert n_trees is None or b.num_trees() == n_trees, b.num_trees()
     return b
 
 
@@ -105,7 +106,7 @@ def _fold_of_games(n_games, seed=0):
     return np.random.default_rng(seed).permutation(n_games) % OOF_FOLDS
 
 
-def build_oof(cache, threads=None, seed=0):
+def build_oof(cache, threads=None, seed=0, num_leaves=N_LEAVES, num_trees=N_TREES):
     """Cross-fitted teacher: out-of-fold targets on train, fold-mean on every other split."""
     from build_data import SPLITS, load_split
     from symmetry import swap_teams
@@ -116,13 +117,13 @@ def build_oof(cache, threads=None, seed=0):
     fold = np.repeat(fold_g, np.diff(off))
     keep = np.random.default_rng(seed + 1).random(len(y)) >= 0.9  # 90% state drop
     n = len(y)
-    oof = {k: (np.empty(n, np.float32), np.empty((n, N_TREES), np.float16)) for k in ('', '_swap')}
+    oof = {k: (np.empty(n, np.float32), np.empty((n, num_trees), np.float16)) for k in ('', '_swap')}
     others = {}
     for f in range(OOF_FOLDS):
         m = keep & (fold != f)
         Xs, ys = swap_teams(X[m], y[m])
-        b = lgb.train(dict(PREFERRED_PARAMS, seed=seed + f, num_threads=threads),
-                      lgb.Dataset(np.vstack([X[m], Xs]), np.r_[y[m], ys]), num_boost_round=N_TREES)
+        b = lgb.train(dict(PREFERRED_PARAMS, num_leaves=num_leaves, seed=seed + f, num_threads=threads),
+                      lgb.Dataset(np.vstack([X[m], Xs]), np.r_[y[m], ys]), num_boost_round=num_trees)
         tab = leaf_value_table(b)
         held = np.flatnonzero(fold == f)
         for suffix, Xh in (('', X[held]), ('_swap', swap_teams(X[held], y[held])[0])):
@@ -133,7 +134,7 @@ def build_oof(cache, threads=None, seed=0):
                 continue
             Xo = np.asarray(load_split(name, ['features'], out=cache)['features'])
             r = teacher_arrays(b, Xo, threads, table=tab)
-            acc = others.setdefault(name, [np.zeros(len(Xo)), np.zeros((len(Xo), N_TREES))])
+            acc = others.setdefault(name, [np.zeros(len(Xo)), np.zeros((len(Xo), num_trees))])
             acc[0] += r['teacher_logit'] / OOF_FOLDS; acc[1] += r['contrib'].astype(np.float64) / OOF_FOLDS
         print(f'oof fold {f}: trained on {m.sum() * 2} states', flush=True)
     d = os.path.join(cache, 'train')
