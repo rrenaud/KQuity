@@ -1,0 +1,35 @@
+seed 0 done
+seed 1 done
+seed 2 done
+seed 3 done
+seed 4 done
+seed 5 done
+seed 6 done
+seed 7 done
+seed 8 done
+seed 9 done
+seed 10 done
+seed 11 done
+seed 12 done
+seed 13 done
+seed 14 done
+seed 15 done
+seed 16 done
+seed 17 done
+seed 18 done
+seed 19 done
+
+per-seed pass rates, mean and paired delta vs Q (pp, +- SE over 20 seeds); lower is better
+Q                      AUC 0.9264  unf_fresh@99 32.41% +0.00±0.00  unf_fresh@95 25.99% +0.00±0.00  unf_eval@99 29.79% +0.00±0.00  unf_eval@95 23.25% +0.00±0.00
+Q+pooled count 8x4     AUC 0.9271  unf_fresh@99 31.95% -0.46±0.12  unf_fresh@95 26.30% +0.30±0.09  unf_eval@99 29.37% -0.42±0.11  unf_eval@95 23.45% +0.20±0.10
+Q+pooled share 8x4     AUC 0.9265  unf_fresh@99 32.03% -0.38±0.11  unf_fresh@95 26.26% +0.27±0.09  unf_eval@99 29.44% -0.35±0.10  unf_eval@95 23.48% +0.23±0.09
+
+20-seed averaged scores, paired bootstrap over games (2000 draws; anchor and unfiltered both resampled)
+  unf_fresh@99 Q+pooled count 8x4     Q 31.72%  delta -0.10 pp  95% CI [-1.18, +0.84]  P(delta<0) 0.70
+  unf_fresh@99 Q+pooled share 8x4     Q 31.72%  delta -0.03 pp  95% CI [-1.43, +0.72]  P(delta<0) 0.73
+  unf_fresh@95 Q+pooled count 8x4     Q 25.50%  delta +0.45 pp  95% CI [-0.32, +1.01]  P(delta<0) 0.16
+  unf_fresh@95 Q+pooled share 8x4     Q 25.50%  delta +0.64 pp  95% CI [-0.37, +1.27]  P(delta<0) 0.16
+  unf_eval@99 Q+pooled count 8x4     Q 29.20%  delta -0.06 pp  95% CI [-1.14, +0.82]  P(delta<0) 0.67
+  unf_eval@99 Q+pooled share 8x4     Q 29.20%  delta -0.03 pp  95% CI [-1.41, +0.74]  P(delta<0) 0.67
+  unf_eval@95 Q+pooled count 8x4     Q 22.68%  delta +0.28 pp  95% CI [-0.51, +1.01]  P(delta<0) 0.29
+  unf_eval@95 Q+pooled share 8x4     Q 22.68%  delta +0.71 pp  95% CI [-0.30, +1.37]  P(delta<0) 0.10

@@ -201,7 +201,12 @@ distribution is, since Σ√p is largest when time is spread over many leaves.
   games (slightly worse). Alone (8×4): AUC 0.892, Unf@95 35.3%. Pooling all event types into one grid
   (`results_grid_pooled.txt`) splits the two cutoffs: raw counts on 8×4 are +0.22 ± 0.14 pp at Unf@95 but
   −0.59 ± 0.18 at Unf@99; shares and per-minute rates do the same, smaller. With the 95% cutoff worse every
-  time, this isn't a gain. The clearest difference is where drones die:
+  time, this isn't a gain. Because the shipped filter uses the 99% threshold, this was re-checked with 20 seeds
+  (`grid_confirm.py`, `results_grid_confirm.txt`): per seed, pooled counts are −0.46 ± 0.12 pp at Unf@99 on fresh
+  games and −0.42 ± 0.11 on the older eval set, but with the 20 seeds averaged into one score (as the bagged
+  production ensemble does) the change is −0.10 pp, 95% CI [−1.18, +0.84] when the tournament anchor is
+  resampled too. The per-seed gain mostly averages away, and the 99% cutoff rests on about 12 tournament
+  games, so sub-1 pp changes there can't be resolved. The clearest difference is where drones die:
   25% of drone kills happen in the killer's own half in unfiltered games vs 31–34% in logged-in and tournament
   games, and snail eats are more one-sided in unfiltered games (67% vs 53–55%).
 - **Component 3 is economic vs military games**, mostly a property of how the game was won, which may be why
