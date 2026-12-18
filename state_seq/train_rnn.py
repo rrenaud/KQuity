@@ -39,7 +39,7 @@ from torch.nn.utils.rnn import pack_padded_sequence, pad_packed_sequence
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE)); sys.path.insert(0, HERE)
 from build_data import CACHE, EVAL_SPLITS, load_split  # noqa: E402
-from train_mlp import (MLP, AuxTarget, TrainStates, base_arm, build_encoder, device,  # noqa: E402
+from train_mlp import (MLP, AuxTarget, TrainStates, base_arm, build_encoder, device, train_loss,  # noqa: E402
                        epoch_order, run_dir)
 
 N_STEP_EXTRA = 2
@@ -213,9 +213,7 @@ def train_one(arm, seed, data_games, val_games, encoder, a, aux=None, trunk_path
             model.train()
             logit, pa, _ = model(b['x'].to(dev), b['extra'].to(dev), b['lens'],
                                  b['base'].to(dev) if needs_base(arm) else None)
-            loss = F.binary_cross_entropy_with_logits(logit, b['y'].to(dev))
-            if aux is not None and aux.name and lam > 0 and pa is not None:
-                loss = loss + lam * aux.loss(pa, aux.train(b['idx']).to(dev))
+            loss = train_loss(logit, b['y'].to(dev), aux, pa, b['idx'], lam, dev, a.kd_temp)
             opt.zero_grad(); loss.backward()
             nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             opt.step(); sched.step(); step += 1
@@ -245,8 +243,10 @@ def parse_args(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--arms', default='2a,2b')
     ap.add_argument('--input', default='std', choices=['std', 'ple-q', 'ple-t'])
-    ap.add_argument('--aux', default='1a', help='phase-1 auxiliary target for 2a (1a = none, 1b..1f, 1g:1b, 1g:1c)')
+    ap.add_argument('--aux', default='1a', help='phase-1 teacher term for 2a (1a = none, 1b..1f, 1s = soft-label KD with alpha = --aux-lambda, '
+                         '1g:1b, 1g:1c, 1g:1s)')
     ap.add_argument('--aux-lambda', type=float, default=0.3)
+    ap.add_argument('--kd-temp', type=float, default=1.0, help='temperature T of the 1s soft-label loss')
     ap.add_argument('--trunk', help='2c: phase-1 checkpoint path; {seed} is replaced by the seed')
     ap.add_argument('--seeds', default='0,1,2')
     ap.add_argument('--hidden', type=int, default=256)

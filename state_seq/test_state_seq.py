@@ -169,3 +169,31 @@ def test_ple_encoding_monotone():
     out = enc(x)
     assert enc.out_dim == 2 + 51
     torch.testing.assert_close(out[:, :2], torch.tensor([[0.0, 0.0], [1.0, 0.5], [1.0, 1.0]]))
+
+
+def test_soft_label_kd_loss():
+    """1s: alpha=0 is plain BCE on labels; at alpha=1 the gradient vanishes when the student matches the teacher."""
+    import torch
+    import torch.nn.functional as F
+    from train_mlp import train_loss
+
+    class FakeAux:
+        kind, name = '1s', 'teacher_logit'
+
+        def __init__(self, t):
+            self.t = t
+
+        def train(self, idx):
+            return self.t[idx]
+
+    torch.manual_seed(0)
+    t = torch.randn(64)
+    y = (torch.rand(64) < 0.5).float()
+    idx = np.arange(64)
+    z = torch.randn(64, requires_grad=True)
+    aux = FakeAux(t)
+    assert torch.allclose(train_loss(z, y, aux, None, idx, 0.0, 'cpu'), F.binary_cross_entropy_with_logits(z, y))
+    for T in (1.0, 2.0):
+        zt = t.clone().requires_grad_(True)
+        train_loss(zt, y, aux, None, idx, 1.0, 'cpu', kd_temp=T).backward()
+        assert zt.grad.abs().max() < 1e-6

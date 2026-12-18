@@ -21,7 +21,9 @@ dimension with train statistics, so one lambda grid fits every arm:
   1e  MSE on SVD-32 of the leaf one-hot (TruncatedSVD fit on train states only)
   1f  MSE on a 32-d leaf embedding: EmbeddingBag(10,000, 32, sum) -> Linear(32, 100) pretrained to
       reconstruct contrib from the leaf indices, then frozen
-  1g:<arm>  <arm> (1b or 1c) with out-of-fold teacher targets (build_data.py --oof). Leaf-based arms
+  1s  soft-label distillation on the main head (no aux head): (1 - a) * BCE(z, y) + a * T^2 * BCE(z / T,
+      sigmoid(z_teacher / T)); a sweeps --kd-alphas (1.0 = pure distillation, no real labels), T = --kd-temp
+  1g:<arm>  <arm> (1b, 1c or 1s) with out-of-fold teacher targets (build_data.py --oof). Leaf-based arms
       have no OOF version: the 5 fold models have different trees.
 
 Symmetry augmentation is virtual: index i >= n is the swap of state i - n (symmetry.swap_teams), with
@@ -62,7 +64,27 @@ def tree_shape(cache):
 
 
 def aux_dim(kind, n_trees=N_TREES, n_leaves=N_LEAVES):
-    return {'1a': 0, '1b': 1, '1c': n_trees, '1d': n_trees * n_leaves, '1e': 32, '1f': 32}[kind]
+    # 1s (soft-label distillation) acts on the main head, so it has no auxiliary head
+    return {'1a': 0, '1b': 1, '1c': n_trees, '1d': n_trees * n_leaves, '1e': 32, '1f': 32, '1s': 0}[kind]
+
+
+def train_loss(logit, y, aux, pa, idx, lam, dev, kd_temp=1.0):
+    """BCE on the real labels plus the arm's teacher term.
+
+    1s (soft-label KD, Hinton et al. 2015 for a binary output): lam is the mixing weight alpha in [0, 1],
+      (1 - alpha) * BCE(z, y) + alpha * T^2 * BCE(z / T, sigmoid(z_teacher / T)).
+      alpha = 0 is 1a (labels only); alpha = 1 is pure distillation.
+    other arms: BCE(z, y) + lam * aux.loss(aux head, target)."""
+    bce = F.binary_cross_entropy_with_logits(logit, y)
+    if aux is None or not aux.name or lam <= 0:
+        return bce
+    if aux.kind == '1s':
+        T = kd_temp
+        soft = torch.sigmoid(aux.train(idx).to(dev) / T)
+        return (1 - lam) * bce + lam * T * T * F.binary_cross_entropy_with_logits(logit / T, soft)
+    if pa is None:
+        return bce
+    return bce + lam * aux.loss(pa, aux.train(idx).to(dev))
 
 
 def device():
@@ -260,10 +282,10 @@ class AuxTarget:
     def __init__(self, arm, data, val, cache=CACHE):
         self.arm, self.kind = arm, base_arm(arm)
         oof = arm.startswith('1g:')
-        if oof and self.kind not in ('1b', '1c'):
-            raise ValueError('1g supports 1b and 1c only (OOF leaves are not comparable across fold models)')
+        if oof and self.kind not in ('1b', '1c', '1s'):
+            raise ValueError('1g supports 1b, 1c and 1s only (OOF leaves are not comparable across fold models)')
         self.name = {'1a': None, '1b': 'teacher_logit', '1c': 'contrib', '1d': 'leaves', '1e': 'svd32',
-                     '1f': 'emb32'}[self.kind]
+                     '1f': 'emb32', '1s': 'teacher_logit'}[self.kind]
         if self.name and oof:
             self.name += '_oof'
         if self.kind in ('1e', '1f'):
@@ -272,7 +294,7 @@ class AuxTarget:
         self.n_trees, self.n_leaves = tree_shape(cache)
         self.dim = aux_dim(self.kind, self.n_trees, self.n_leaves)
         self.mu = self.sd = None
-        if self.name and self.kind != '1d':
+        if self.name and self.kind not in ('1d', '1s'):
             s = np.sort(np.random.default_rng(1).choice(data.size, size=min(1_000_000, data.size), replace=False))
             v = self._raw(s).astype(np.float64)
             self.mu = v.mean(0).astype(np.float32); self.sd = (v.std(0) + 1e-6).astype(np.float32)
@@ -284,6 +306,8 @@ class AuxTarget:
     def _fix(self, v):
         if self.kind == '1d':
             return torch.as_tensor(v.astype(np.int64))
+        if self.kind == '1s':  # raw teacher logit: the soft label is sigmoid(logit / T)
+            return torch.as_tensor(v.astype(np.float32).reshape(-1))
         return torch.as_tensor((v.astype(np.float32) - self.mu) / self.sd)
 
     def train(self, idx):
@@ -359,9 +383,7 @@ def train_one(arm, lam, seed, enc_kind, data, val, a, encoder=None):
             x = torch.as_tensor(data.features(idx)).to(dev); y = torch.as_tensor(data.labels(idx)).to(dev)
             model.train()
             logit, pa, _ = model(x)
-            loss = F.binary_cross_entropy_with_logits(logit, y)
-            if aux.name and lam > 0:
-                loss = loss + lam * aux.loss(pa, aux.train(idx).to(dev))
+            loss = train_loss(logit, y, aux, pa, idx, lam, dev, a.kd_temp)
             opt.zero_grad(); loss.backward(); opt.step(); sched.step(); step += 1
             if step % eval_steps == 0 or step == total:
                 v = bce_mn(predict_logits(model, Xv), yv)
@@ -414,6 +436,8 @@ def parse_args(argv=None):
     ap.add_argument('--layers', type=int, default=3)
     ap.add_argument('--dropout', type=float, default=0.1)
     ap.add_argument('--ple-bins', type=int, default=32)
+    ap.add_argument('--kd-temp', type=float, default=1.0, help='temperature T of the 1s soft-label loss')
+    ap.add_argument('--kd-alphas', default='0.3,0.7,1.0', help='1s mixing weights (its lambda grid)')
     ap.add_argument('--max-epochs', type=int, default=10)
     ap.add_argument('--eval-steps', type=int, default=2000)
     ap.add_argument('--patience', type=int, default=5)
@@ -439,7 +463,8 @@ def main(argv=None):
     print(f'input {a.input}: {encoder.out_dim} dims', flush=True)
     summary = {}
     for arm in a.arms.split(','):
-        lam_grid = [0.0] if base_arm(arm) == '1a' else (lambdas if a.sweep else lambdas[:1])
+        grid = [float(x) for x in a.kd_alphas.split(',')] if base_arm(arm) == '1s' else lambdas
+        lam_grid = [0.0] if base_arm(arm) == '1a' else (grid if a.sweep else grid[:1])
         sweep = {}
         for lam in lam_grid:
             model, info = train_one(arm, lam, seeds[0], a.input, data, val, a, encoder)

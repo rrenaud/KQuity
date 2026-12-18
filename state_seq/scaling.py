@@ -24,7 +24,8 @@ teacher.mdl and meta.json. Runs are tagged scale_n<N>_<input>.
 usage:
   python state_seq/scaling.py build --n 2000,5000,10000,25000 [--oof] [--capacity preferred]
   python state_seq/scaling.py run   --n 2000,5000 --input std --arms 1a,1b,1c --seeds 0,1,2 [-- extra train_mlp args]
-  python state_seq/scaling.py summary --input std     # results_scaling_<input>.{txt,json} + scaling_<input>.png
+  python state_seq/scaling.py tune  --n 2000,5000 --input std [-- --trials 16]   (hyperparameters tuned on val)
+  python state_seq/scaling.py summary --input std [--hp]   # results_scaling_<input>[_hp].{txt,json} + plot
 """
 import argparse
 import json
@@ -169,8 +170,8 @@ def epochs_for(n_states, batch=8192, target_steps=30_000, lo=10, hi=200):
     return int(min(hi, max(lo, math.ceil(target_steps / steps_per_epoch))))
 
 
-def tag_of(n, inp, cap='tuned'):
-    return f'scale_n{n}_{inp}' + ('' if cap == 'tuned' else f'_{cap}')
+def tag_of(n, inp, cap='tuned', hp=False):
+    return f'scale_n{n}_{inp}' + ('' if cap == 'tuned' else f'_{cap}') + ('_hp' if hp else '')
 
 
 def run(ns, inp, arms, seeds, extra, cap='tuned'):
@@ -184,17 +185,29 @@ def run(ns, inp, arms, seeds, extra, cap='tuned'):
         train_mlp.main(argv)
 
 
-def summary(inp, ns=None, cap='tuned'):
+def tune(ns, inp, arms, seeds, extra, cap='tuned'):
+    """Per N: tune.py (trunk random search on 1a, then lambda x lr per arm, then seeds), all on val."""
+    import tune as TU
+    for n in ns:
+        cache = scale_dir(n, cap)
+        meta = json.load(open(os.path.join(cache, 'meta.json')))
+        argv = ['--cache', cache, '--tag', tag_of(n, inp, cap, hp=True), '--input', inp, '--arms', arms,
+                '--seeds', seeds, '--max-epochs', str(epochs_for(meta['n_states']))] + extra
+        print(f'== N={n} games ({meta["n_states"]} states): tune {" ".join(argv)}', flush=True)
+        TU.main(argv)
+
+
+def summary(inp, ns=None, cap='tuned', hp=False):
     """Delta vs the size-matched teacher, by arm and N, on every eval split."""
     import train_mlp
     from evaluate import evaluate
     ns = ns or sorted(n for n in (int(d[1:].split('_')[0]) for d in os.listdir(SCALE_ROOT))
-                      if os.path.exists(os.path.join(train_mlp.RUNS, tag_of(n, inp, cap), 'summary.json')))
+                      if os.path.exists(os.path.join(train_mlp.RUNS, tag_of(n, inp, cap, hp), 'summary.json')))
     ns = sorted(set(ns))
     rows = []
-    sfx = '' if cap == 'tuned' else f'_{cap}'
+    sfx = ('' if cap == 'tuned' else f'_{cap}') + ('_hp' if hp else '')
     for n in ns:
-        tag = tag_of(n, inp, cap)
+        tag = tag_of(n, inp, cap, hp)
         summ = json.load(open(os.path.join(train_mlp.RUNS, tag, 'summary.json')))
         for split in B.EVAL_SPLITS + ('val',):
             arms = {arm: [train_mlp.load_preds(tag, r, split) for r in s['runs']] for arm, s in summ.items()}
@@ -265,10 +278,11 @@ def main(argv=None):
     if '--' in argv:
         i = argv.index('--'); argv, extra = argv[:i], argv[i + 1:]
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('cmd', choices=['build', 'run', 'summary'])
+    ap.add_argument('cmd', choices=['build', 'run', 'tune', 'summary'])
     ap.add_argument('--n', default='2000,5000,10000,25000')
     ap.add_argument('--input', default='std')
-    ap.add_argument('--arms', default='1a,1b,1c,1d,1e,1f')
+    ap.add_argument('--arms', default=None, help='default: 1a-1f for run, 1b-1f,1s,1g:1c for tune')
+    ap.add_argument('--hp', action='store_true', help='summary: the tune (hyperparameter-tuned) runs')
     ap.add_argument('--seeds', default='0,1,2')
     ap.add_argument('--oof', action='store_true')
     ap.add_argument('--capacity', default='tuned', choices=['matched', 'preferred', 'tuned'],
@@ -281,9 +295,11 @@ def main(argv=None):
         for n in ns:
             build(n, a.threads, a.oof, a.capacity)
     elif a.cmd == 'run':
-        run(ns, a.input, a.arms, a.seeds, extra, a.capacity)
+        run(ns, a.input, a.arms or '1a,1b,1c,1d,1e,1f', a.seeds, extra, a.capacity)
+    elif a.cmd == 'tune':
+        tune(ns, a.input, a.arms or '1b,1c,1d,1e,1f,1s,1g:1c', a.seeds, extra, a.capacity)
     else:
-        summary(a.input, ns if '--n' in argv else None, a.capacity)
+        summary(a.input, ns if '--n' in argv else None, a.capacity, a.hp)
 
 
 if __name__ == '__main__':

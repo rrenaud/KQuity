@@ -65,6 +65,12 @@ From `results_phase0.txt`, full-scale build on Beast (2026-12-17, ~4 min with th
 - **Holdouts:** 1,893 holdout games are in `quality_filtered/` itself. They are dropped before the top-200K cut, and their absence from train and val is asserted.
 - **Sum identity:** exact leaf-value lookup matches `predict(raw_score=True)` to 4e-15. LightGBM folds the initial score into tree 0, so `INIT_SCORE = 0`. The stored float16 `contrib` sums to within 3.3e-4 (max) of the logit.
 
+## Hyperparameter tuning
+
+`tune.py` (and `scaling.py tune`) tunes the students on val only, because the LightGBM baseline is tuned per data size. Stage A is a trunk random search on 1a (lr, weight decay, dropout, width, depth). Stage B sweeps lambda (alpha for 1s) × lr multiplier per arm. Stage C reruns each best config with 3 seeds.
+
+**To do:** fact-check this hand-rolled sweep later against a dedicated hyperparameter sweeper, such as Optuna/TPE with pruning or a W&B sweep, using the same val objective. Does a proper search find materially better configs, and do the arm rankings hold? Until then, treat arm gaps of about 1 mn as possibly tuning-dependent.
+
 ## Implementation notes
 
 Choices the plan left open, or places where it was adjusted:
