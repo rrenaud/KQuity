@@ -184,6 +184,16 @@ distribution is, since Σ√p is largest when time is spread over many leaves.
   (AUC 0.50). The leaves are color-specific, and "blue ahead" vs "gold ahead" is a large source of variance.
   Symmetrizing the representation, by adding each state's color-swapped twin (`symmetry.swap_teams`) before
   taking leaf shares, would free those components for game-type structure.
+- **Time with warriors and speed drones on the map is not one of the 69 features, but they cover it.** They predict
+  component 2 with cross-validated R² 0.977. On a 5,828-game sample, time-averaged warriors on the map correlate
+  +0.83 with component 2 but only +0.11 with what the hand features leave unexplained; adding four such
+  time averages to the hand features raises R² from 0.960 to 0.976.
+- **Side check: where speed drones die doesn't help** (`death_features.py`, `results_death_features.txt`). For
+  speed-drone and plain-drone deaths, the mean distance to the nearest gate, the nearest wings gate, the own
+  hive and the enemy hive are nearly the same in unfiltered, logged-in and tournament games (median about 205 px
+  to a gate and 680 px to the own hive). The only difference is whether speed drones die at all (39% of
+  unfiltered games vs 83% of logged-in), which gate-use counts already capture. Added to the hand features:
+  +0.02 ± 0.16 pp at Unf@95 (no change).
 - **Component 3 is economic vs military games**, mostly a property of how the game was won, which may be why
   the leaf features shift the selection toward a different mix of games without making it better.
 

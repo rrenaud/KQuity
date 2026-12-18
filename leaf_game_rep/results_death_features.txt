@@ -1,0 +1,11 @@
+median of per-game means (games with >= 1 speed-drone death):
+  unfiltered       games with a speed-drone death 39%; sd_deaths 0.00, sd_dist_gate 210.32, sd_dist_wings_gate 253.75, sd_dist_own_hive 681.55, sd_dist_enemy_hive 732.01, sd_frac_near_gate 0.00, sd_frac_near_hive 0.00, drone_dist_gate 245.03, drone_dist_own_hive 653.94, drone_dist_enemy_hive 738.88
+  logged-in        games with a speed-drone death 83%; sd_deaths 2.00, sd_dist_gate 203.79, sd_dist_wings_gate 246.61, sd_dist_own_hive 682.38, sd_dist_enemy_hive 724.66, sd_frac_near_gate 0.33, sd_frac_near_hive 0.00, drone_dist_gate 229.53, drone_dist_own_hive 678.05, drone_dist_enemy_hive 740.90
+  2026 tournament  games with a speed-drone death 81%; sd_deaths 2.00, sd_dist_gate 210.66, sd_dist_wings_gate 252.69, sd_dist_own_hive 683.74, sd_dist_enemy_hive 727.91, sd_frac_near_gate 0.33, sd_frac_near_hive 0.00, drone_dist_gate 235.69, drone_dist_own_hive 639.90, drone_dist_enemy_hive 717.97
+
+pass rate and paired delta vs Q (pp, +- SE), 10 seeds, anchor = 2026 tournament; lower is better
+Q            AUC 0.9270  unf_fresh@95 25.97% +0.00±0.00  unf_fresh@99 32.42% +0.00±0.00  unf_eval@95 23.21% +0.00±0.00
+Q+deaths     AUC 0.9265  unf_fresh@95 25.99% +0.02±0.16  unf_fresh@99 32.44% +0.02±0.15  unf_eval@95 23.28% +0.07±0.16
+deaths only  AUC 0.8150  unf_fresh@95 65.80% +39.83±0.36  unf_fresh@99 89.13% +56.72±1.49  unf_eval@95 61.92% +38.70±0.46
+
+importance rank (gain, of 80) of the death features in Q+deaths: sd_deaths #70, sd_death_rate #51, sd_dist_gate #43, sd_dist_wings_gate #42, sd_dist_own_hive #36, sd_dist_enemy_hive #30, sd_frac_near_gate #67, sd_frac_near_hive #74, drone_dist_gate #27, drone_dist_own_hive #28, drone_dist_enemy_hive #32
