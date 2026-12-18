@@ -88,6 +88,9 @@ def train_loss(logit, y, aux, pa, idx, lam, dev, kd_temp=1.0):
 
 
 def device():
+    """cuda (ROCm too) if available; STATE_SEQ_DEVICE=cpu forces CPU (small-N trials outside the GPU queue)."""
+    if os.environ.get('STATE_SEQ_DEVICE') == 'cpu':
+        return torch.device('cpu')
     return torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
 

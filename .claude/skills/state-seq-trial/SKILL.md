@@ -22,7 +22,10 @@ state_seq/scripts/run_trial.sh --arm 1c --lam 1.0 --lr 1e-3 --wd 1e-4 --dropout 
 - Defaults: cache `state_seq/cache_scale/n2000` (2,000 training games, size-matched LightGBM teacher), input
   `std`, seed 0, epoch cap from `scaling.epochs_for` with early stopping on val. Pass `--cache`, `--input`,
   `--seed` only if the task says to.
-- Never call `gpuq` directly, never start training outside gpuq, never cancel other people's or other
+- Small-N trials (N=2000) run on CPU outside the GPU queue when the environment has `TRIAL_DEVICE=cpu`
+  (the launcher sets it); run_trial.sh handles both modes, so call it the same way. Each CPU trial takes
+  ~10-90 s.
+- Never call `gpuq` directly, never start GPU training outside gpuq, never cancel other people's or other
   sessions' gpuq runs.
 
 ## Parameters and ranges
@@ -30,9 +33,9 @@ state_seq/scripts/run_trial.sh --arm 1c --lam 1.0 --lr 1e-3 --wd 1e-4 --dropout 
 | flag | meaning | range |
 |---|---|---|
 | `--arm` | 1a labels only; 1b teacher-logit MSE; 1c per-tree contrib MSE; 1e leaf SVD-32; 1s soft-label KD | fixed per study |
-| `--lam` | teacher weight: lambda for 1b/1c/1e (log scale) ; **alpha in [0, 1] for 1s** ; 0 for 1a | 0.1 to 30 (log) ; 0 to 1 |
+| `--lam` | teacher weight: lambda for 1b/1c/1e (log scale) ; **alpha in [0, 1] for 1s** ; 0 for 1a | 0.1 to 300 (log) ; 0 to 1 |
 | `--lr` | AdamW learning rate (log) | 1e-4 to 3e-2 |
-| `--wd` | weight decay (log; use 1e-7 as "off") | 1e-7 to 1e-2 |
+| `--wd` | weight decay (log; use 1e-7 as "off") | 1e-7 to 1e-1 |
 | `--dropout` | dropout | 0 to 0.5 |
 | `--hidden` | width | 128, 256, 512, 1024 |
 | `--layers` | depth | 1 to 5 |

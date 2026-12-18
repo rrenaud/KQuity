@@ -33,7 +33,7 @@ sys.path.insert(0, REPO); sys.path.insert(0, HERE)
 import train_mlp as M  # noqa: E402
 from build_data import EVAL_SPLITS, load_split  # noqa: E402
 
-SPACE = dict(lr=(3e-4, 1e-2), wd=(0.0, 1e-5, 1e-4, 1e-3), dropout=(0.0, 0.1, 0.2, 0.3), hidden=(256, 512),
+SPACE = dict(lr=(3e-4, 1e-2), wd=(0.0, 1e-5, 1e-4, 1e-3, 1e-2, 3e-2), dropout=(0.0, 0.1, 0.2, 0.3), hidden=(256, 512),
              layers=(2, 3, 4), max_epochs=(4, 8, 16, 32))  # max_epochs = cosine schedule length
 LR_MULTS = (0.5, 1.0, 2.0)
 HP_KEYS = ('lr', 'wd', 'dropout', 'hidden', 'layers', 'max_epochs')

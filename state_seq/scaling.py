@@ -62,7 +62,7 @@ def capacity(n, kind='matched'):
     return [(lv, tr) for lo, lv, tr in CAPACITY if n >= lo][-1]
 
 
-def tune_capacity(X, y, Xv, yv, threads, seed=0):
+def tune_capacity(X, y, Xv, yv, threads, seed=0, leaves=TUNE_LEAVES, max_trees=TUNE_MAX_TREES):
     """(num_leaves, num_trees, grid) with the best val log loss, preferred recipe otherwise."""
     import lightgbm as lgb
     from symmetry import swap_teams
@@ -72,9 +72,9 @@ def tune_capacity(X, y, Xv, yv, threads, seed=0):
     dtr = lgb.Dataset(np.vstack([Xk, Xs]), np.r_[yk, ys], free_raw_data=False)
     dva = lgb.Dataset(Xv, yv, reference=dtr)
     grid = []
-    for lv in TUNE_LEAVES:
+    for lv in leaves:
         b = lgb.train(dict(T.PREFERRED_PARAMS, num_leaves=lv, seed=seed, num_threads=threads), dtr,
-                      num_boost_round=TUNE_MAX_TREES, valid_sets=[dva],
+                      num_boost_round=max_trees, valid_sets=[dva],
                       callbacks=[lgb.early_stopping(20, verbose=False)])
         grid.append(dict(num_leaves=lv, n_trees=b.best_iteration, val_logloss=b.best_score['valid_0']['binary_logloss']))
         print(f'  tune: {lv} leaves -> {b.best_iteration} trees, val {grid[-1]["val_logloss"] * 1000:.2f} mn', flush=True)
@@ -110,7 +110,7 @@ def fit_teacher(X, y, threads, num_leaves, num_trees, seed=0):
     return b, int(2 * keep.sum())
 
 
-def build(n, threads, oof=False, cap='tuned', src=B.CACHE):
+def build(n, threads, oof=False, cap='tuned', src=B.CACHE, leaves=TUNE_LEAVES, max_trees=TUNE_MAX_TREES):
     from symmetry import swap_teams
     t0 = time.time()
     out = scale_dir(n, cap)
@@ -127,10 +127,10 @@ def build(n, threads, oof=False, cap='tuned', src=B.CACHE):
     if cap == 'tuned':
         va = B.load_split('val', ['features', 'labels'], out=src)
         num_leaves, num_trees, grid = tune_capacity(X, y, np.asarray(va['features']), np.asarray(va['labels']),
-                                                    threads)
+                                                    threads, leaves=leaves, max_trees=max_trees)
     else:
         num_leaves, num_trees = capacity(n, cap)
-    assert num_leaves <= 256, 'leaf indices are stored as uint8'
+    assert num_leaves <= 255, 'leaf indices are stored as uint8'
     b, n_fit = fit_teacher(X, y, threads, num_leaves, num_trees)
     os.makedirs(out, exist_ok=True)
     b.save_model(teacher_path(out))
@@ -173,7 +173,9 @@ def epochs_for(n_states, batch=8192, target_steps=10_000, lo=4, hi=16):
 
 
 def tag_of(n, inp, cap='tuned', hp=False):
-    return f'scale_n{n}_{inp}' + ('' if cap == 'tuned' else f'_{cap}') + ('_hp' if hp else '')
+    """hp: False (fixed defaults), True ('_hp', tune.py) or a suffix string such as 'bo' (hpsearch.py)."""
+    sfx = '' if not hp else ('_hp' if hp is True else f'_{hp}')
+    return f'scale_n{n}_{inp}' + ('' if cap == 'tuned' else f'_{cap}') + sfx
 
 
 def run(ns, inp, arms, seeds, extra, cap='tuned'):
@@ -207,7 +209,7 @@ def summary(inp, ns=None, cap='tuned', hp=False):
                       if os.path.exists(os.path.join(train_mlp.RUNS, tag_of(n, inp, cap, hp), 'summary.json')))
     ns = sorted(set(ns))
     rows = []
-    sfx = ('' if cap == 'tuned' else f'_{cap}') + ('_hp' if hp else '')
+    sfx = ('' if cap == 'tuned' else f'_{cap}') + ('' if not hp else ('_hp' if hp is True else f'_{hp}'))
     for n in ns:
         tag = tag_of(n, inp, cap, hp)
         summ = json.load(open(os.path.join(train_mlp.RUNS, tag, 'summary.json')))
@@ -285,6 +287,9 @@ def main(argv=None):
     ap.add_argument('--input', default='std')
     ap.add_argument('--arms', default=None, help='default: 1a-1f for run, 1b-1f,1s,1g:1c for tune')
     ap.add_argument('--hp', action='store_true', help='summary: the tune (hyperparameter-tuned) runs')
+    ap.add_argument('--hp-tag', help="summary: runs tagged scale_n<N>_<input>_<HP_TAG>, e.g. bo (hpsearch.py)")
+    ap.add_argument('--tune-leaves', default=','.join(map(str, TUNE_LEAVES)), help='build: teacher num_leaves grid')
+    ap.add_argument('--tune-max-trees', type=int, default=TUNE_MAX_TREES, help='build: max boosting rounds')
     ap.add_argument('--seeds', default='0,1,2')
     ap.add_argument('--oof', action='store_true')
     ap.add_argument('--capacity', default='tuned', choices=['matched', 'preferred', 'tuned'],
@@ -295,13 +300,14 @@ def main(argv=None):
     ns = [int(x) for x in a.n.split(',')]
     if a.cmd == 'build':
         for n in ns:
-            build(n, a.threads, a.oof, a.capacity)
+            build(n, a.threads, a.oof, a.capacity, leaves=[int(x) for x in a.tune_leaves.split(',')],
+                  max_trees=a.tune_max_trees)
     elif a.cmd == 'run':
         run(ns, a.input, a.arms or '1a,1b,1c,1d,1e,1f', a.seeds, extra, a.capacity)
     elif a.cmd == 'tune':
         tune(ns, a.input, a.arms or '1b,1c,1d,1e,1f,1s,1g:1c', a.seeds, extra, a.capacity)
     else:
-        summary(a.input, ns if '--n' in argv else None, a.capacity, a.hp)
+        summary(a.input, ns if '--n' in argv else None, a.capacity, a.hp_tag or a.hp)
 
 
 if __name__ == '__main__':
