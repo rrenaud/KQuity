@@ -1,0 +1,38 @@
+unf_train: 20000 games, 0 without grid counts
+unf_eval: 20000 games, 0 without grid counts
+logged_in: 37746 games, 0 without grid counts
+unf_fresh: 19797 games, 0 without grid counts
+tourn2026: 1231 games, 0 without grid counts
+
+share of events in the actor's own half of the screen (pooled over games):
+  unfiltered      kill_worker 0.25, kill_soldier 0.54, kill_queen 0.48, glance 0.49, kick_in 0.43, use_gate 0.60, snail_on 0.50, snail_eat 0.67, snail_escape 0.31
+  logged-in       kill_worker 0.34, kill_soldier 0.53, kill_queen 0.52, glance 0.50, kick_in 0.47, use_gate 0.54, snail_on 0.54, snail_eat 0.55, snail_escape 0.40
+  2026 tournament kill_worker 0.31, kill_soldier 0.55, kill_queen 0.51, glance 0.50, kick_in 0.47, use_gate 0.53, snail_on 0.54, snail_eat 0.53, snail_escape 0.41
+seed 0 done
+seed 1 done
+seed 2 done
+seed 3 done
+seed 4 done
+seed 5 done
+seed 6 done
+seed 7 done
+seed 8 done
+seed 9 done
+
+pass rate and paired delta vs Q (pp, +- SE), 10 seeds, anchor = 2026 tournament; lower is better
+Q                          dims   69  AUC 0.9270  unf_fresh@95 25.97% +0.00±0.00  unf_fresh@99 32.42% +0.00±0.00  unf_eval@95 23.21% +0.00±0.00
+Q+pooled share 4x2         dims   77  AUC 0.9279  unf_fresh@95 26.48% +0.51±0.17  unf_fresh@99 32.23% -0.19±0.14  unf_eval@95 23.65% +0.44±0.18
+Q+pooled share 8x4         dims  101  AUC 0.9270  unf_fresh@95 26.23% +0.26±0.16  unf_fresh@99 32.00% -0.42±0.16  unf_eval@95 23.45% +0.24±0.15
+Q+pooled count 8x4         dims  101  AUC 0.9274  unf_fresh@95 26.20% +0.22±0.14  unf_fresh@99 31.83% -0.59±0.18  unf_eval@95 23.29% +0.08±0.13
+Q+pooled per-min 8x4       dims  101  AUC 0.9270  unf_fresh@95 26.46% +0.48±0.13  unf_fresh@99 32.10% -0.31±0.15  unf_eval@95 23.65% +0.44±0.13
+Q+pooled share 16x8        dims  197  AUC 0.9260  unf_fresh@95 26.25% +0.28±0.17  unf_fresh@99 32.26% -0.16±0.15  unf_eval@95 23.53% +0.31±0.17
+Q+per-type count 8x4       dims  285  AUC 0.9275  unf_fresh@95 26.18% +0.21±0.12  unf_fresh@99 32.66% +0.24±0.12  unf_eval@95 23.24% +0.02±0.10
+pooled share 8x4 only      dims   32  AUC 0.8829  unf_fresh@95 38.22% +12.25±0.26  unf_fresh@99 51.07% +18.65±0.36  unf_eval@95 32.77% +9.56±0.25
+
+share of total split gain taken by the added features:
+  Q+pooled share 4x2         4.8%
+  Q+pooled share 8x4         10.4%
+  Q+pooled count 8x4         6.0%
+  Q+pooled per-min 8x4       10.7%
+  Q+pooled share 16x8        13.2%
+  Q+per-type count 8x4       8.4%

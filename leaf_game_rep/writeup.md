@@ -198,7 +198,10 @@ distribution is, since Σ√p is largest when time is spread over many leaves.
   `results_grid_features.txt`). Per-game share of each event type (drone, warrior and queen kills, glances,
   kick-ins, gate uses; snail mount, eat and escape along x) in each cell of a 4×2, 8×4 or 16×8 grid, mirrored
   into the acting team's frame. Added to the hand features: +0.38, +0.40, +0.31 pp at Unf@95 on fresh 2026
-  games (slightly worse). Alone (8×4): AUC 0.892, Unf@95 35.3%. The clearest difference is where drones die:
+  games (slightly worse). Alone (8×4): AUC 0.892, Unf@95 35.3%. Pooling all event types into one grid
+  (`results_grid_pooled.txt`) splits the two cutoffs: raw counts on 8×4 are +0.22 ± 0.14 pp at Unf@95 but
+  −0.59 ± 0.18 at Unf@99; shares and per-minute rates do the same, smaller. With the 95% cutoff worse every
+  time, this isn't a gain. The clearest difference is where drones die:
   25% of drone kills happen in the killer's own half in unfiltered games vs 31–34% in logged-in and tournament
   games, and snail eats are more one-sided in unfiltered games (67% vs 53–55%).
 - **Component 3 is economic vs military games**, mostly a property of how the game was won, which may be why
