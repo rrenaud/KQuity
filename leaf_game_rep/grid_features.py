@@ -12,7 +12,8 @@ The screen sums fine cells into coarser grids and turns counts into per-type sha
 to 1; all zero when the type never happens; the hand features already hold the totals).
 
 usage: python leaf_game_rep/grid_features.py extract
-       python leaf_game_rep/grid_features.py screen
+       python leaf_game_rep/grid_features.py screen           # per-type share grids
+       python leaf_game_rep/grid_features.py screen pooled    # one grid of all events: shares, counts, per minute
 """
 import csv
 import glob
@@ -127,6 +128,26 @@ def coarse(F, fx, fy):
     return np.hstack(out)
 
 
+def pooled(F, fx, fy):
+    """All located events in one grid (snail events go in the bottom row): raw counts per cell."""
+    n = len(F)
+    a = F[:, :len(T2) * NX * NY].reshape(n, len(T2), NX, NY).sum(1).astype(np.float32)
+    a[:, :, 0] += F[:, len(T2) * NX * NY:].reshape(n, len(T1), NX).sum(1)
+    return a.reshape(n, NX // fx, fx, NY // fy, fy).sum((2, 4)).reshape(n, -1)
+
+
+def per_type_counts(F, fx, fy):
+    n = len(F)
+    a = F[:, :len(T2) * NX * NY].reshape(n, len(T2), NX // fx, fx, NY // fy, fy).sum((3, 5)).reshape(n, -1)
+    b = F[:, len(T2) * NX * NY:].reshape(n, len(T1), NX // fx, fx).sum(3).reshape(n, -1)
+    return np.hstack([a, b]).astype(np.float32)
+
+
+def shares(m):
+    s = m.sum(1, keepdims=True)
+    return np.divide(m, s, out=np.zeros_like(m), where=s > 0)
+
+
 def screen():
     import lightgbm as lgb
     import sklearn.metrics
@@ -163,12 +184,26 @@ def screen():
                                               for i, t in enumerate(T2 + T1)))
 
     grids = {'4x2': (4, 4), '8x4': (2, 2), '16x8': (1, 1)}
-    G = {k: {n: coarse(D[n]['G'], *f) for n in SETS} for k, f in grids.items()}
     y = np.r_[np.zeros(N), np.ones(N)]
+    G = {}
+    if MODE == 'pooled':
+        mins = {n: np.maximum(D[n]['Q'][:, 0], 1.0)[:, None] / 60 for n in SETS}  # duration_seconds
+        for k, f in grids.items():
+            P = {n: pooled(D[n]['G'], *f) for n in SETS}
+            G[f'pooled share {k}'] = {n: shares(P[n]) for n in SETS}
+            if k == '8x4':
+                G['pooled count 8x4'] = P
+                G['pooled per-min 8x4'] = {n: P[n] / mins[n] for n in SETS}
+        G['per-type count 8x4'] = {n: per_type_counts(D[n]['G'], 2, 2) for n in SETS}
+    else:
+        G = {f'grid{k}': {n: coarse(D[n]['G'], *f) for n in SETS} for k, f in grids.items()}
     arms = {'Q': lambda n: D[n]['Q']}
-    for k in grids:
-        arms[f'Q+grid{k}'] = (lambda k: lambda n: np.hstack([D[n]['Q'], G[k][n]]))(k)
-    arms['grid8x4 only'] = lambda n: G['8x4'][n]
+    for k in G:
+        arms[f'Q+{k}'] = (lambda k: lambda n: np.hstack([D[n]['Q'], G[k][n]]))(k)
+    if MODE == 'pooled':
+        arms['pooled share 8x4 only'] = lambda n: G['pooled share 8x4'][n]
+    else:
+        arms['grid8x4 only'] = lambda n: G['grid8x4'][n]
     res = {a: [] for a in arms}
     nseeds = 10
     for seed in range(nseeds):
@@ -184,20 +219,25 @@ def screen():
                 su = m.predict(fx(ue))
                 for rec in (.99, .95):
                     r[f'{ue}@{int(rec * 100)}'] = float((su >= np.percentile(st, 100 * (1 - rec))).mean())
-            if a == 'Q+grid8x4':
+            if a.startswith('Q+'):
                 gi = m.feature_importance('gain')
                 r['grid_gain_share'] = float(gi[69:].sum() / gi.sum())
             res[a].append(r)
         print('seed', seed, 'done', flush=True)
     print(f'\npass rate and paired delta vs Q (pp, +- SE), {nseeds} seeds, anchor = 2026 tournament; lower is better')
     for a, rs in res.items():
-        row = f'{a:<14} dims {arms[a]("tourn2026").shape[1]:>4}  AUC {np.mean([r["auc"] for r in rs]):.4f}'
+        row = f'{a:<26} dims {arms[a]("tourn2026").shape[1]:>4}  AUC {np.mean([r["auc"] for r in rs]):.4f}'
         for m_ in ['unf_fresh@95', 'unf_fresh@99', 'unf_eval@95']:
             v = np.array([r[m_] for r in rs]) * 100; b = np.array([r[m_] for r in res['Q']]) * 100
             row += f'  {m_} {v.mean():.2f}% {(v - b).mean():+.2f}±{(v - b).std(ddof=1) / np.sqrt(nseeds):.2f}'
         print(row)
-    print(f"\nQ+grid8x4: grid features' share of total gain {np.mean([r['grid_gain_share'] for r in res['Q+grid8x4']]):.1%}")
+    print('\nshare of total split gain taken by the added features:')
+    for a, rs in res.items():
+        if a.startswith('Q+'):
+            print(f"  {a:<26} {np.mean([r['grid_gain_share'] for r in rs]):.1%}")
 
+
+MODE = sys.argv[2] if len(sys.argv) > 2 else 'per-type'
 
 if __name__ == '__main__':
     {'extract': extract, 'screen': screen}[sys.argv[1]]()
