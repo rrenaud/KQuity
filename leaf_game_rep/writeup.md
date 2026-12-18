@@ -194,6 +194,13 @@ distribution is, since Σ√p is largest when time is spread over many leaves.
   to a gate and 680 px to the own hive). The only difference is whether speed drones die at all (39% of
   unfiltered games vs 83% of logged-in), which gate-use counts already capture. Added to the hand features:
   +0.02 ± 0.16 pp at Unf@95 (no change).
+- **Side check: gridded event-location histograms don't help either** (`grid_features.py`,
+  `results_grid_features.txt`). Per-game share of each event type (drone, warrior and queen kills, glances,
+  kick-ins, gate uses; snail mount, eat and escape along x) in each cell of a 4×2, 8×4 or 16×8 grid, mirrored
+  into the acting team's frame. Added to the hand features: +0.38, +0.40, +0.31 pp at Unf@95 on fresh 2026
+  games (slightly worse). Alone (8×4): AUC 0.892, Unf@95 35.3%. The clearest difference is where drones die:
+  25% of drone kills happen in the killer's own half in unfiltered games vs 31–34% in logged-in and tournament
+  games, and snail eats are more one-sided in unfiltered games (67% vs 53–55%).
 - **Component 3 is economic vs military games**, mostly a property of how the game was won, which may be why
   the leaf features shift the selection toward a different mix of games without making it better.
 

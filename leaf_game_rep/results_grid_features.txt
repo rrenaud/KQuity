@@ -1,0 +1,29 @@
+unf_train: 20000 games, 0 without grid counts
+unf_eval: 20000 games, 0 without grid counts
+logged_in: 37746 games, 0 without grid counts
+unf_fresh: 19797 games, 0 without grid counts
+tourn2026: 1231 games, 0 without grid counts
+
+share of events in the actor's own half of the screen (pooled over games):
+  unfiltered      kill_worker 0.25, kill_soldier 0.54, kill_queen 0.48, glance 0.49, kick_in 0.43, use_gate 0.60, snail_on 0.50, snail_eat 0.67, snail_escape 0.31
+  logged-in       kill_worker 0.34, kill_soldier 0.53, kill_queen 0.52, glance 0.50, kick_in 0.47, use_gate 0.54, snail_on 0.54, snail_eat 0.55, snail_escape 0.40
+  2026 tournament kill_worker 0.31, kill_soldier 0.55, kill_queen 0.51, glance 0.50, kick_in 0.47, use_gate 0.53, snail_on 0.54, snail_eat 0.53, snail_escape 0.41
+seed 0 done
+seed 1 done
+seed 2 done
+seed 3 done
+seed 4 done
+seed 5 done
+seed 6 done
+seed 7 done
+seed 8 done
+seed 9 done
+
+pass rate and paired delta vs Q (pp, +- SE), 10 seeds, anchor = 2026 tournament; lower is better
+Q              dims   69  AUC 0.9270  unf_fresh@95 25.97% +0.00±0.00  unf_fresh@99 32.42% +0.00±0.00  unf_eval@95 23.21% +0.00±0.00
+Q+grid4x2      dims  129  AUC 0.9276  unf_fresh@95 26.35% +0.38±0.11  unf_fresh@99 32.45% +0.03±0.09  unf_eval@95 23.38% +0.16±0.11
+Q+grid8x4      dims  285  AUC 0.9267  unf_fresh@95 26.37% +0.40±0.14  unf_fresh@99 32.55% +0.13±0.10  unf_eval@95 23.55% +0.34±0.13
+Q+grid16x8     dims  885  AUC 0.9262  unf_fresh@95 26.28% +0.31±0.25  unf_fresh@99 32.73% +0.32±0.19  unf_eval@95 23.58% +0.37±0.24
+grid8x4 only   dims  216  AUC 0.8920  unf_fresh@95 35.29% +9.32±0.15  unf_fresh@99 44.36% +11.94±0.24  unf_eval@95 30.19% +6.98±0.16
+
+Q+grid8x4: grid features' share of total gain 14.1%
