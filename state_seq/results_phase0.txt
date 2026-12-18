@@ -1,0 +1,13 @@
+Phase 0: teacher (current_preferred_model.mdl) on the eval splits
+  train: 2000 games, 622157 states, states/game mean 311.1 p99 816 max 1281 (source quality_filtered/encoded/all_games.kqg)
+  val: 100 games, 26711 states, states/game mean 267.1 p99 584 max 659 (source quality_filtered/encoded/all_games.kqg)
+  tourn2026: 1231 games, 244726 states, states/game mean 198.8 p99 609 max 929 (source leaf_game_rep/cache/fresh/tourn2026.csv.gz)
+  tourn_old: 693 games, 161203 states, states/game mean 232.6 p99 700 max 1374 (source late_tournament_games/encoded/all_games.kqg)
+
+== tourn2026: 1231 games, 244726 states (log loss in milli-nats per state; delta = arm - ref, negative = arm better)
+arm                    seeds  logloss seedSD    acc    ECE    0-30s   30-90s  90-infs   d vs teacher            95% CI
+teacher                    1   560.14   0.00 69.45%  1.51%   660.34   549.62   523.89                                  
+
+== tourn_old: 693 games, 161203 states (log loss in milli-nats per state; delta = arm - ref, negative = arm better)
+arm                    seeds  logloss seedSD    acc    ECE    0-30s   30-90s  90-infs   d vs teacher            95% CI
+teacher                    1   566.85   0.00 69.03%  3.62%   658.94   577.61   529.02                                  
