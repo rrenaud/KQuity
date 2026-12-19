@@ -12,17 +12,76 @@
 //! Opt-in (`berry_difficulty`), 54 features: [52] blue, [53] gold difficulty-adjusted
 //! berry count, 12 - sum of the weights of the team's empty holes
 //! (fast_materialize.berry_difficulty_counts; weights in berry_difficulty_weights.json).
+//!
+//! Opt-in (`time_since`), 12 more features after those: seconds since each team's most
+//! recent event of each `TimeSince` kind, blue kinds then gold kinds (fast_materialize
+//! TIME_SINCE_KINDS). An event that has not happened yet counts from gamestart.
 
 use anyhow::{anyhow, Result};
 use std::sync::OnceLock;
 
 pub const NUM_FEATURES: usize = 52;
 pub const NUM_BERRY_DIFFICULTY_FEATURES: usize = 2;
-pub const NUM_FEATURES_WITH_BERRY_DIFFICULTY: usize = NUM_FEATURES + NUM_BERRY_DIFFICULTY_FEATURES;
 
-/// Feature width for a materialization with or without the berry difficulty columns.
-pub fn num_features(berry_difficulty: bool) -> usize {
-    if berry_difficulty { NUM_FEATURES_WITH_BERRY_DIFFICULTY } else { NUM_FEATURES }
+/// Per-team event kinds for the opt-in time-since features. Most swing back and forth
+/// between the teams (queen kills, warrior trades, gate flips, snail pushes).
+pub mod time_since {
+    /// this team's queen died
+    pub const QUEEN_DEATH: usize = 0;
+    /// this team lost a warrior
+    pub const WARRIOR_DEATH: usize = 1;
+    /// this team lost a drone (non-warrior worker)
+    pub const DRONE_DEATH: usize = 2;
+    /// a gate changed to this team's color
+    pub const GATE_FLIP: usize = 3;
+    /// a rider of this team started moving the snail (getOnSnail / snailEat)
+    pub const SNAIL_PUSH: usize = 4;
+    /// a berry went into this team's hive (deposit or kick-in)
+    pub const BERRY: usize = 5;
+    pub const N_KINDS: usize = 6;
+}
+pub const NUM_TIME_SINCE_FEATURES: usize = 2 * time_since::N_KINDS;
+/// Opt-in gate age: seconds since each of the 5 gates last changed color (gamestart if never).
+pub const NUM_GATE_AGE_FEATURES: usize = 5;
+/// Opt-in positions (CSV path only: packed games drop positions), 12 columns.
+/// Queens [0:6], per team (blue then gold): last known x in the snail frame
+/// ((x/1920 - 0.5) * gold_sym), y / 1080, and seconds since that sighting. x and y are NaN
+/// until the queen is first seen; the age then counts from gamestart.
+/// Warriors [6:12], per team over its current warriors with a known position: the smallest
+/// distance to the enemy queen's last known position (wrapping horizontally, / 1920), the mean
+/// x in the snail frame, and the mean sighting age. NaN when the team has no such warrior.
+pub const NUM_POSITION_FEATURES: usize = 12;
+
+/// Which opt-in columns follow the 52 base features, in this order:
+/// berry difficulty (2), then time-since (12).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct FeatureSet {
+    pub berry_difficulty: bool,
+    pub time_since: bool,
+    pub gate_age: bool,
+    pub positions: bool,
+}
+
+impl FeatureSet {
+    pub fn num_features(&self) -> usize {
+        NUM_FEATURES
+            + if self.berry_difficulty { NUM_BERRY_DIFFICULTY_FEATURES } else { 0 }
+            + if self.time_since { NUM_TIME_SINCE_FEATURES } else { 0 }
+            + if self.gate_age { NUM_GATE_AGE_FEATURES } else { 0 }
+            + if self.positions { NUM_POSITION_FEATURES } else { 0 }
+    }
+    /// Column of the first position feature (only meaningful with `positions`).
+    pub fn positions_offset(&self) -> usize {
+        self.gate_age_offset() + if self.gate_age { NUM_GATE_AGE_FEATURES } else { 0 }
+    }
+    /// Column of the first gate-age feature (only meaningful with `gate_age`).
+    pub fn gate_age_offset(&self) -> usize {
+        self.time_since_offset() + if self.time_since { NUM_TIME_SINCE_FEATURES } else { 0 }
+    }
+    /// Column of the first time-since feature (only meaningful with `time_since`).
+    pub fn time_since_offset(&self) -> usize {
+        NUM_FEATURES + if self.berry_difficulty { NUM_BERRY_DIFFICULTY_FEATURES } else { 0 }
+    }
 }
 
 /// Per-map (MAP_NAMES order) per-hole difficulty weights, embedded at build time.
@@ -114,6 +173,12 @@ pub struct State {
     pub snail_last_ts: f64,
     pub map_idx: usize,
     pub gold_on_left: bool,
+    /// last_ts[team][time_since kind]: seconds since gamestart of the most recent such event
+    pub last_ts: [[f64; time_since::N_KINDS]; 2],
+    /// gate_ts[m]: seconds since gamestart when gate m last changed color
+    pub gate_ts: [f64; 5],
+    /// pos[pid]: last known (x, y, rel_ts) of position id 1..=10 (index 0 unused); x NaN = never seen
+    pub pos: [[f64; 3]; 11],
 }
 
 impl State {
@@ -130,6 +195,9 @@ impl State {
             snail_last_ts: 0.0,
             map_idx,
             gold_on_left,
+            last_ts: [[0.0; time_since::N_KINDS]; 2],
+            gate_ts: [0.0; 5],
+            pos: [[f64::NAN, f64::NAN, 0.0]; 11],
         }
     }
 
@@ -138,10 +206,25 @@ impl State {
         if self.gold_on_left { 1.0 } else { -1.0 }
     }
 
+    /// Record a sighting of position id `pid` at (x, y); out-of-range ids are ignored.
+    #[inline]
+    pub fn see(&mut self, pid: i64, x: i64, y: i64, rel_ts: f64) {
+        if (1..=10).contains(&pid) {
+            self.pos[pid as usize] = [x as f64, y as f64, rel_ts];
+        }
+    }
+
+    /// Record that a `kind` event happened for `team` at `rel_ts`.
+    #[inline]
+    pub fn mark(&mut self, team: usize, kind: usize, rel_ts: f64) {
+        self.last_ts[team][kind] = rel_ts;
+    }
+
     /// Mark berry `bi` deposited for `team` (index checked like a Python list of 12).
     #[inline]
-    pub fn deposit(&mut self, team: usize, bi: i64) -> Result<()> {
+    pub fn deposit(&mut self, team: usize, bi: i64, rel_ts: f64) -> Result<()> {
         let bi = py_index(bi, 12)?;
+        self.mark(team, time_since::BERRY, rel_ts);
         if !self.food_dep[team][bi] {
             self.food_dep[team][bi] = true;
             self.food_count[team] += 1;
@@ -153,6 +236,7 @@ impl State {
     #[inline]
     pub fn start_snail(&mut self, sx: i64, rider_pid: i64, rel_ts: f64) -> Result<()> {
         let (team, widx) = team_and_worker(rider_pid)?;
+        self.mark(team, time_since::SNAIL_PUSH, rel_ts);
         let base = if self.w[team][widx][HAS_SPEED] { SPEED_SNAIL_PPS } else { VANILLA_SNAIL_PPS };
         self.snail_x = sx as f64;
         self.snail_last_ts = rel_ts;
@@ -167,27 +251,104 @@ impl State {
         self.snail_vel = 0.0;
     }
 
+    /// Bless gate `m` to `color` (+1 blue, -1 gold); a color change marks GATE_FLIP.
     #[inline]
-    pub fn kill_worker(&mut self, team: usize, widx: usize) {
+    pub fn bless(&mut self, m: usize, color: i64, rel_ts: f64) {
+        if self.maidens[m] != color {
+            self.mark(if color == 1 { 0 } else { 1 }, time_since::GATE_FLIP, rel_ts);
+            self.gate_ts[m] = rel_ts;
+        }
+        self.maidens[m] = color;
+    }
+
+    #[inline]
+    pub fn kill_queen(&mut self, team: usize, rel_ts: f64) {
+        self.eggs[team] -= 1;
+        self.mark(team, time_since::QUEEN_DEATH, rel_ts);
+    }
+
+    #[inline]
+    pub fn kill_worker(&mut self, team: usize, widx: usize, rel_ts: f64) {
+        let kind = if self.w[team][widx][HAS_WINGS] { time_since::WARRIOR_DEATH } else { time_since::DRONE_DEATH };
+        self.mark(team, kind, rel_ts);
         let w = &mut self.w[team][widx];
         w[HAS_FOOD] = false;
         w[HAS_SPEED] = false;
         w[HAS_WINGS] = false;
     }
 
-    /// Vectorize at `event_ts` (seconds since gamestart) into `out`: len 52, or 54
-    /// with the berry difficulty columns appended.
+    /// Vectorize at `event_ts` (seconds since gamestart) into `out`, whose length
+    /// is `fs.num_features()`.
     #[inline]
-    pub fn vectorize(&self, event_ts: f64, out: &mut [f32]) {
+    pub fn vectorize(&self, event_ts: f64, fs: FeatureSet, out: &mut [f32]) {
+        debug_assert_eq!(out.len(), fs.num_features());
         vectorize_parts(
             &self.w, &self.eggs, &self.food_count, &self.maidens, self.map_idx,
             self.snail_x, self.snail_vel, self.snail_last_ts, event_ts,
             self.berries_avail, self.gold_sym(), &mut out[..NUM_FEATURES],
         );
-        if out.len() == NUM_FEATURES_WITH_BERRY_DIFFICULTY {
+        if fs.berry_difficulty {
             let bd = berry_difficulty(&self.food_dep, self.map_idx);
             out[NUM_FEATURES] = bd[0] as f32;
             out[NUM_FEATURES + 1] = bd[1] as f32;
+        }
+        if fs.time_since {
+            let o = fs.time_since_offset();
+            for team in 0..2 {
+                for k in 0..time_since::N_KINDS {
+                    out[o + team * time_since::N_KINDS + k] = (event_ts - self.last_ts[team][k]) as f32;
+                }
+            }
+        }
+        if fs.gate_age {
+            let o = fs.gate_age_offset();
+            for m in 0..5 {
+                out[o + m] = (event_ts - self.gate_ts[m]) as f32;
+            }
+        }
+        if fs.positions {
+            let o = fs.positions_offset();
+            let gs = self.gold_sym();
+            // blue queen is position id 2, gold queen 1
+            let queen = |team: usize| if team == 0 { 2usize } else { 1 };
+            for team in 0..2 {
+                let [x, y, t] = self.pos[queen(team)];
+                out[o + team * 3] = ((x / SCREEN_WIDTH - 0.5) * gs) as f32;
+                out[o + team * 3 + 1] = (y / 1080.0) as f32;
+                out[o + team * 3 + 2] = (event_ts - t) as f32;
+            }
+            for team in 0..2 {
+                let [qx, qy, _] = self.pos[queen(1 - team)];
+                let (mut n, mut min_d, mut sx, mut sage) = (0usize, f64::NAN, 0.0, 0.0);
+                for widx in 0..4 {
+                    if !self.w[team][widx][HAS_WINGS] {
+                        continue;
+                    }
+                    // gold workers are 3,5,7,9 and blue 4,6,8,10
+                    let [x, y, t] = self.pos[3 + 2 * widx + (team == 0) as usize];
+                    if x.is_nan() {
+                        continue;
+                    }
+                    n += 1;
+                    sx += x;
+                    sage += event_ts - t;
+                    if !qx.is_nan() {
+                        let dx = (x - qx).abs();
+                        let d = dx.min(SCREEN_WIDTH - dx).hypot(y - qy) / SCREEN_WIDTH;
+                        if min_d.is_nan() || d < min_d {
+                            min_d = d;
+                        }
+                    }
+                }
+                let b = o + 6 + team * 3;
+                if n == 0 {
+                    out[b..b + 3].fill(f32::NAN);
+                } else {
+                    out[b] = min_d as f32;
+                    out[b + 1] = ((sx / n as f64 / SCREEN_WIDTH - 0.5) * gs) as f32;
+                    out[b + 2] = (sage / n as f64) as f32;
+                }
+            }
         }
     }
 }
@@ -251,10 +412,29 @@ pub fn vectorize_parts(
     out[51] = (berries_avail as f64 / 70.0) as f32;
 }
 
-/// Blue/Gold perspective swap (symmetry.swap_teams) for 52- or 54-feature rows, in place.
-pub fn swap_teams_row(row: &mut [f32]) {
-    if row.len() == NUM_FEATURES_WITH_BERRY_DIFFICULTY {
+/// Blue/Gold perspective swap (symmetry.swap_teams) for a `fs` row, in place.
+pub fn swap_teams_row(row: &mut [f32], fs: FeatureSet) {
+    debug_assert_eq!(row.len(), fs.num_features());
+    if fs.berry_difficulty {
         row.swap(NUM_FEATURES, NUM_FEATURES + 1);
+    }
+    if fs.time_since {
+        let o = fs.time_since_offset();
+        for k in 0..time_since::N_KINDS {
+            row.swap(o + k, o + time_since::N_KINDS + k);
+        }
+    }
+    if fs.positions {
+        let o = fs.positions_offset();
+        for base in [o, o + 6] {
+            for k in 0..3 {
+                row.swap(base + k, base + 3 + k);
+            }
+        }
+        // x columns are in the snail frame, which flips with the perspective
+        for c in [o, o + 3, o + 7, o + 10] {
+            row[c] = -row[c];
+        }
     }
     for i in 0..20 {
         row.swap(i, i + 20);

@@ -1,0 +1,7 @@
+base             LL=0.56836                                    R=1.196 gate_revert=-0.418 gate|jump|=0.0211
+queen_full       LL=0.56832 dLL=-0.00003 [-0.00025,+0.00019]   R=1.168 gate_revert=-0.357 gate|jump|=0.0178
+queen_age_only   LL=0.56829 dLL=-0.00006 [-0.00022,+0.00013]   R=1.172 gate_revert=-0.358 gate|jump|=0.0179
+queen_xy_only    LL=0.56835 dLL=-0.00001 [-0.00019,+0.00019]   R=1.195 gate_revert=-0.417 gate|jump|=0.0210
+age_bucket4      LL=0.56831 dLL=-0.00004 [-0.00019,+0.00008]   R=1.182 gate_revert=-0.381 gate|jump|=0.0187
+grid6x3_age4     LL=0.56826 dLL=-0.00009 [-0.00027,+0.00011]   R=1.177 gate_revert=-0.375 gate|jump|=0.0186
+grid3x2_age2     LL=0.56823 dLL=-0.00012 [-0.00028,+0.00006]   R=1.181 gate_revert=-0.393 gate|jump|=0.0192

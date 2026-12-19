@@ -128,6 +128,59 @@ def test_symmetry_augment_berry_difficulty(tmp_path, bench_bin: str) -> None:
     assert np.array_equal(np.concatenate([X, sx]), Xr) and np.array_equal(np.concatenate([y, sy]), yr)
 
 
+TIME_SINCE_SETS = [(False, ['--time-since'], 64), (True, ['--berry-difficulty', '--time-since'], 66)]
+GATE_AGE_SETS = [(False, False, ['--gate-age'], 57), (True, True, ['--berry-difficulty', '--time-since', '--gate-age'], 71)]
+
+
+@pytest.mark.parametrize('bd,ts,flags,nf', GATE_AGE_SETS)
+def test_gate_age_parity(tmp_path, bench_bin: str, bd: bool, ts: bool, flags: list[str], nf: int) -> None:
+    from event_codec import fast_materialize_from_codec
+    from fast_materialize import fast_materialize
+    from symmetry import swap_teams
+    kq('materialize', '--csv', BENCH, '--drop', '0.9', *flags, '--out', str(tmp_path / 'csv'))
+    py = fast_materialize(BENCH, 0.9, berry_difficulty=bd, time_since=ts, gate_age=True)
+    assert py[0].shape[1] == nf
+    assert_same(py, load(str(tmp_path / 'csv')))
+    kq('materialize', '--bin', bench_bin, '--symmetry-augment', *flags, '--out', str(tmp_path / 'bin'))
+    X, y, _, _ = fast_materialize_from_codec(bench_bin, berry_difficulty=bd, time_since=ts, gate_age=True)
+    sx, sy = swap_teams(X, y)
+    Xr, yr, _, _ = load(str(tmp_path / 'bin'))
+    assert np.array_equal(np.concatenate([X, sx]), Xr) and np.array_equal(np.concatenate([y, sy]), yr)
+
+
+@pytest.mark.parametrize('drop', [0.0, 0.9])
+@pytest.mark.parametrize('bd,flags,nf', TIME_SINCE_SETS)
+def test_csv_path_time_since(tmp_path, drop: float, bd: bool, flags: list[str], nf: int) -> None:
+    from fast_materialize import fast_materialize
+    kq('materialize', '--csv', BENCH, '--drop', str(drop), *flags, '--out', str(tmp_path / 'rs'))
+    py = fast_materialize(BENCH, drop, berry_difficulty=bd, time_since=True)
+    assert py[0].shape[1] == nf
+    assert_same(py, load(str(tmp_path / 'rs')))
+
+
+@pytest.mark.parametrize('drop,seed', [(0.0, 42), (0.9, 7)])
+@pytest.mark.parametrize('bd,flags,nf', TIME_SINCE_SETS)
+def test_codec_path_time_since(tmp_path, bench_bin: str, drop: float, seed: int, bd: bool,
+                               flags: list[str], nf: int) -> None:
+    from event_codec import fast_materialize_from_codec
+    kq('materialize', '--bin', bench_bin, '--drop', str(drop), '--seed', str(seed), *flags,
+       '--out', str(tmp_path / 'rs'))
+    py = fast_materialize_from_codec(bench_bin, drop, seed=seed, berry_difficulty=bd, time_since=True)
+    assert py[0].shape[1] == nf
+    assert_same(py, load(str(tmp_path / 'rs')))
+
+
+@pytest.mark.parametrize('bd,flags,nf', TIME_SINCE_SETS)
+def test_symmetry_augment_time_since(tmp_path, bench_bin: str, bd: bool, flags: list[str], nf: int) -> None:
+    from event_codec import fast_materialize_from_codec
+    from symmetry import swap_teams
+    kq('materialize', '--bin', bench_bin, '--symmetry-augment', *flags, '--out', str(tmp_path / 'rs'))
+    X, y, _, _ = fast_materialize_from_codec(bench_bin, berry_difficulty=bd, time_since=True)
+    sx, sy = swap_teams(X, y)
+    Xr, yr, _, _ = load(str(tmp_path / 'rs'))
+    assert np.array_equal(np.concatenate([X, sx]), Xr) and np.array_equal(np.concatenate([y, sy]), yr)
+
+
 def test_quality_features(tmp_path) -> None:
     from game_quality_classifier.game_quality_features import compute_quality_features, FEATURE_COLUMNS
     kq('quality-features', '--csv', BENCH, '--out', str(tmp_path / 'rs'))

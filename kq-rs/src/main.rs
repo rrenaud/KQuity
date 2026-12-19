@@ -1,6 +1,7 @@
 use anyhow::{bail, Context, Result};
 use clap::{Parser, Subcommand};
 use kq::lgb::{Booster, Dataset, Params};
+use kq::state::FeatureSet;
 use kq::{codec, events, export, materialize_csv, metrics, npy, quality, Materialized};
 use rayon::prelude::*;
 use std::collections::HashSet;
@@ -36,6 +37,22 @@ struct Source {
     /// append the 2 difficulty-adjusted berry counts (blue, gold): 54 features
     #[arg(long)]
     berry_difficulty: bool,
+    /// append 12 time-since features: seconds since each team's last queen death, warrior death,
+    /// drone death, gate flip, snail push and berry (after the berry difficulty columns, if any)
+    #[arg(long)]
+    time_since: bool,
+    /// append 5 gate-age features: seconds since each gate last changed color (after the above)
+    #[arg(long)]
+    gate_age: bool,
+    /// append 12 position features (queens: last known x, y, seconds ago; warriors: nearest to enemy queen, mean x, mean age); CSV input only
+    #[arg(long)]
+    positions: bool,
+}
+
+impl Source {
+    fn feature_set(&self) -> FeatureSet {
+        FeatureSet { berry_difficulty: self.berry_difficulty, time_since: self.time_since, gate_age: self.gate_age, positions: self.positions }
+    }
 }
 
 #[derive(Subcommand)]
@@ -181,10 +198,13 @@ fn materialize(src: &Source, exclude: &HashSet<i64>) -> Result<Materialized> {
         if !exclude.is_empty() {
             bail!("--holdout exclusion is only supported with --bin");
         }
-        materialize_csv::fast_materialize(csv, src.drop, src.max_games, src.berry_difficulty)?
+        materialize_csv::fast_materialize(csv, src.drop, src.max_games, src.feature_set())?
     } else {
         if src.bin.is_empty() {
             bail!("need --csv or --bin");
+        }
+        if src.positions {
+            bail!("--positions needs --csv: packed games do not keep positions");
         }
         let mut all = load_entries(&src.bin)?;
         all.retain(|(g, _)| !exclude.contains(&(*g as i64)));
@@ -192,7 +212,7 @@ fn materialize(src: &Source, exclude: &HashSet<i64>) -> Result<Materialized> {
             all.truncate(mg);
         }
         let refs: Vec<(u32, &[u8])> = all.iter().map(|(g, d)| (*g, d.as_slice())).collect();
-        codec::materialize_entries(&refs, src.drop, src.seed, src.berry_difficulty)
+        codec::materialize_entries(&refs, src.drop, src.seed, src.feature_set())
     };
     if src.symmetry_augment {
         m.symmetry_augment();
@@ -232,7 +252,7 @@ fn main() -> Result<()> {
     match cli.cmd {
         Cmd::Encode { csv, out, shards } => {
             let t = Instant::now();
-            let g = events::read_csv_games(&csv, None)?;
+            let g = events::read_csv_games(&csv, None, false)?;
             let (entries, rejected) = codec::encode_grouped(&g);
             match shards {
                 None => {
@@ -268,7 +288,7 @@ fn main() -> Result<()> {
                 Some(h) => {
                     let e = codec::read_packed(h)?;
                     let refs: Vec<(u32, &[u8])> = e.iter().map(|(g, d)| (*g, d.as_slice())).collect();
-                    let mut m = codec::materialize_entries(&refs, 0.0, 42, src.berry_difficulty);
+                    let mut m = codec::materialize_entries(&refs, 0.0, 42, src.feature_set());
                     m.symmetry_augment();
                     eprintln!("holdout: {} states (symmetry-augmented) from {} games", m.len(), n_games(&m.game_ids));
                     Some(m)
@@ -300,7 +320,7 @@ fn main() -> Result<()> {
             eprintln!("saved {out}");
             if let Some(h) = hold {
                 let pred = |x: &[f32]| booster.predict(x, h.nf).unwrap();
-                let mt = metrics::evaluate(&pred, &h.features, &h.labels, &h.timestamps, &h.game_ids);
+                let mt = metrics::evaluate(&pred, &h.features, h.fs, &h.labels, &h.timestamps, &h.game_ids);
                 print_metrics(&mt);
                 if let Some(p) = metrics_json {
                     std::fs::write(&p, serde_json::to_string_pretty(&serde_json::json!({
@@ -314,7 +334,7 @@ fn main() -> Result<()> {
             let b = Booster::from_file(&model)?;
             let m = materialize(&src, &HashSet::new())?;
             let pred = |x: &[f32]| b.predict(x, m.nf).unwrap();
-            let mt = metrics::evaluate(&pred, &m.features, &m.labels, &m.timestamps, &m.game_ids);
+            let mt = metrics::evaluate(&pred, &m.features, m.fs, &m.labels, &m.timestamps, &m.game_ids);
             print_metrics(&mt);
             if let Some(p) = json {
                 std::fs::write(&p, serde_json::to_string_pretty(&mt)?)?;
