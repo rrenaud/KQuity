@@ -1,0 +1,2 @@
+{"mcpServers": {"optuna": {"command": "/home/rrenaud/.local/bin/optuna-mcp",
+  "args": ["--storage", "sqlite:////home/rrenaud/KQuity/state_seq/optuna/studies.db"]}}}

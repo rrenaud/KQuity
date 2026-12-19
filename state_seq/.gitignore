@@ -1,0 +1,5 @@
+cache/
+runs/
+results_smoke_*
+cache_scale/
+optuna/*.db

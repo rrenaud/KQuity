@@ -1,0 +1,39 @@
+pool: 924215 games from 926 shards
+stored states: 16946542
+
+top 20% = 184843 games; overlap with Q: H:lin0 84.8%, QH:lin0 92.4%
+  Q seed 0: 3047588 states; tourn2026 561.32, tourn_old 566.92, unf_fresh 585.20
+  Q seed 1: 3049102 states; tourn2026 561.08, tourn_old 567.24, unf_fresh 585.09
+  Q seed 2: 3045344 states; tourn2026 560.95, tourn_old 567.53, unf_fresh 584.81
+  H:lin0 seed 0: 3025643 states; tourn2026 561.55, tourn_old 567.41, unf_fresh 585.25
+  H:lin0 seed 1: 3027115 states; tourn2026 561.25, tourn_old 567.25, unf_fresh 585.46
+  H:lin0 seed 2: 3023625 states; tourn2026 561.70, tourn_old 568.30, unf_fresh 584.89
+  QH:lin0 seed 0: 3023827 states; tourn2026 561.50, tourn_old 567.44, unf_fresh 585.70
+  QH:lin0 seed 1: 3025298 states; tourn2026 561.30, tourn_old 566.43, unf_fresh 585.54
+  QH:lin0 seed 2: 3021788 states; tourn2026 561.39, tourn_old 567.19, unf_fresh 585.56
+
+top 10% = 92421 games; overlap with Q: H:lin0 66.7%, QH:lin0 83.1%
+  Q seed 0: 1747131 states; tourn2026 561.25, tourn_old 566.67, unf_fresh 585.46
+  Q seed 1: 1748127 states; tourn2026 561.39, tourn_old 565.74, unf_fresh 585.30
+  Q seed 2: 1747216 states; tourn2026 561.12, tourn_old 565.59, unf_fresh 585.08
+  H:lin0 seed 0: 1689721 states; tourn2026 563.14, tourn_old 567.34, unf_fresh 587.45
+  H:lin0 seed 1: 1690936 states; tourn2026 562.60, tourn_old 568.08, unf_fresh 587.46
+  H:lin0 seed 2: 1689437 states; tourn2026 563.04, tourn_old 568.38, unf_fresh 587.06
+  QH:lin0 seed 0: 1728687 states; tourn2026 561.36, tourn_old 567.22, unf_fresh 587.18
+  QH:lin0 seed 1: 1729591 states; tourn2026 561.94, tourn_old 566.75, unf_fresh 586.21
+  QH:lin0 seed 2: 1728632 states; tourn2026 561.82, tourn_old 567.35, unf_fresh 586.87
+
+log loss (milli-nats per state), mean over seeds; delta = arm - Q; negative = arm better
+arm         set           top         Q       arm    delta  seed SD     95% game bootstrap
+H:lin0      tourn2026     20%    561.12    561.50    +0.38     0.31 [  -0.30,   +1.05]  (1231 games)
+H:lin0      tourn_old     20%    567.23    567.66    +0.42     0.39 [  -0.44,   +1.35]  (693 games)
+H:lin0      unf_fresh     20%    585.03    585.20    +0.17     0.17 [  -0.36,   +0.69]  (5000 games)
+QH:lin0     tourn2026     20%    561.12    561.40    +0.28     0.13 [  -0.20,   +0.74]  (1231 games)
+QH:lin0     tourn_old     20%    567.23    567.02    -0.22     0.67 [  -0.97,   +0.57]  (693 games)
+QH:lin0     unf_fresh     20%    585.03    585.60    +0.57     0.16 [  +0.15,   +0.97]  (5000 games)
+H:lin0      tourn2026     10%    561.25    562.93    +1.68     0.40 [  +0.25,   +3.15]  (1231 games)
+H:lin0      tourn_old     10%    566.00    567.93    +1.93     1.12 [  +0.06,   +3.89]  (693 games)
+H:lin0      unf_fresh     10%    585.28    587.33    +2.05     0.10 [  +1.04,   +3.05]  (5000 games)
+QH:lin0     tourn2026     10%    561.25    561.71    +0.46     0.31 [  -0.48,   +1.40]  (1231 games)
+QH:lin0     tourn_old     10%    566.00    567.11    +1.10     0.61 [  -0.12,   +2.38]  (693 games)
+QH:lin0     unf_fresh     10%    585.28    586.75    +1.48     0.49 [  +0.75,   +2.22]  (5000 games)
