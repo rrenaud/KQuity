@@ -1,0 +1,16 @@
+{
+  "_doc": "Game versions encodable in bits 3-7 of the per-game header byte (see game_version.py). APPEND-ONLY: a version's id is its 1-based position in 'versions' and is baked into every encoded dataset, so never reorder or delete. Id 0 means unknown/legacy (also what files encoded before this table decode to). At most 31 versions fit. Raw strings are normalized (quotes and ' (BETA)' stripped); a numeric string not listed here maps to the greatest listed version at or below it. Python (game_version.py) and Rust (kq-rs/src/game_version.rs) both read this file.",
+  "versions": [
+    "17.26", "17.27", "17.28", "17.29", "17.30",
+    "19.1",
+    "20.3", "20.6", "20.8", "20.9", "20.10", "20.11", "20.12", "20.13",
+    "21.0", "21.0.2", "21.0.3", "21.0.4", "21.0.5", "21.0.6", "21.0.7",
+    "21.1", "21.2", "21.3"
+  ],
+  "famine_respawn_seconds": 90.0,
+  "_famine_doc": "When the last berry on the map is consumed (deposit, kick-in or gate use) a famine starts; this many seconds later every berry respawns (berries_avail resets to the map total). Measured as the gap from the last consume to the next carryFood over ~1.5k famines: sharp edge at ~89 s, mode 90.0-90.5 s, identical in every year 2022-2026 (so not version dependent). Applied at the first event at/after start + this delay.",
+  "total_berries": {
+    "_doc": "Per-map berry total overrides by game version (map_structure_info.json holds the default). A rule applies to versions >= min_version, compared numerically. Inferred from famine timing: 90 s after a map runs dry berries respawn, so the first no-carry gap follows exactly 'total' berries consumed. Dusk is 66 through 19.1 and 60 from 20.11 (no exceptions in ~1.7k famine games); no Dusk famines were seen on 20.3-20.9, so 20.11 is the earliest version observed at 60. Day/Night/Twilight did not change.",
+    "map_dusk": [{"min_version": "20.11", "total": 60}]
+  }
+}

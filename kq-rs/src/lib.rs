@@ -4,6 +4,7 @@
 pub mod codec;
 pub mod events;
 pub mod export;
+pub mod game_version;
 pub mod lgb;
 pub mod maps;
 pub mod metrics;

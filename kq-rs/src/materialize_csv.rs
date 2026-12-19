@@ -35,7 +35,7 @@ pub fn apply_csv_event(st: &mut State, info: &MapInfo, e: &RawEvent, rel_ts: f64
             let (t, wi) = team_and_worker(pid)?;
             st.w[t][wi][HAS_FOOD] = false;
             let bi = info.berry_index(hx, hy).ok_or_else(|| anyhow!("berry ({hx},{hy})"))?;
-            st.deposit(t, bi as i64)?;
+            st.deposit(t, bi as i64, rel_ts)?;
         }
         EType::BerryKickIn => {
             let v = split_vals(&e.values);
@@ -46,7 +46,7 @@ pub fn apply_csv_event(st: &mut State, info: &MapInfo, e: &RawEvent, rel_ts: f64
                 t = 1 - t;
             }
             let bi = info.berry_index(hx, hy).ok_or_else(|| anyhow!("berry ({hx},{hy})"))?;
-            st.deposit(t, bi as i64)?;
+            st.deposit(t, bi as i64, rel_ts)?;
         }
         EType::BlessMaiden => {
             let v = split_vals(&e.values);
@@ -65,6 +65,7 @@ pub fn apply_csv_event(st: &mut State, info: &MapInfo, e: &RawEvent, rel_ts: f64
                 st.w[t][wi][HAS_WINGS] = true;
             }
             st.w[t][wi][HAS_FOOD] = false;
+            st.consume_berry(rel_ts); // the carried berry is spent at the gate
         }
         EType::PlayerKill => {
             let v = split_vals(&e.values);
@@ -97,14 +98,27 @@ pub struct PreparedGame<'a> {
     pub events: Vec<&'a RawEvent>,
     pub gamestart_us: i64,
     pub info: &'static MapInfo,
+    /// Game version id from mapstart (game_version.rs).
+    pub version_id: u8,
+}
+
+impl PreparedGame<'_> {
+    /// Fresh replay state with this game's version-dependent berry total.
+    pub fn new_state(&self) -> State {
+        let total = crate::game_version::total_berries(
+            crate::maps::MAP_NAMES[self.info.map_idx], self.version_id, self.info.total_berries);
+        let mut st = State::new(self.info.map_idx, self.info.gold_on_left, total);
+        st.version_id = self.version_id;
+        st
+    }
 }
 
 pub fn prepare_game(raw: &[RawEvent]) -> Option<PreparedGame<'_>> {
     let mut events: Vec<&RawEvent> = raw.iter().collect();
     events.sort_by_key(|e| e.ts_us); // stable, like list.sort
-    let (gs, map_name, gol) = game_header(&events)?;
+    let (gs, map_name, gol, vid) = game_header(&events)?;
     let info = maps().by_name(&map_name, gol)?;
-    Some(PreparedGame { events, gamestart_us: gs, info })
+    Some(PreparedGame { events, gamestart_us: gs, info, version_id: vid })
 }
 
 /// Process one game (fast_materialize._process_game). Appends rows to `out`.
@@ -124,12 +138,13 @@ fn process_game(
         return Ok(0);
     }
     let label: i8 = if split_vals(&last.values)[0] == "Blue" { 1 } else { 0 };
-    let mut st = State::new(g.info.map_idx, g.info.gold_on_left, g.info.total_berries);
+    let mut st = g.new_state();
     let no_drop = drop_prob == 0.0;
     let mut n = 0;
     let mut row = vec![0f32; nf];
     for e in &g.events {
         let rel_ts = delta_seconds(e.ts_us, g.gamestart_us);
+        st.respawn_berries_if_due(rel_ts);
         if rel_ts > 5.0 && (no_drop || rng.random() > drop_prob) {
             st.vectorize(rel_ts, &mut row);
             feats.extend_from_slice(&row);

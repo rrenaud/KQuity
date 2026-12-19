@@ -16,6 +16,7 @@ import numpy as np
 import numpy.typing as npt
 
 import constants
+import game_version
 import map_structure
 from constants import Team, ContestableState, VictoryCondition, PlayerCategory, MaidenType, Map
 from _types import GameStateVector, GameStatesMatrix
@@ -101,14 +102,33 @@ class InferredSnailState:
 
 
 class GameState:
-    def __init__(self, map_info: map_structure.MapStructureInfo) -> None:
+    def __init__(self, map_info: map_structure.MapStructureInfo, version_id: int = 0) -> None:
         self.map_info: map_structure.MapStructureInfo = map_info
+        # Game version id (game_version.py); 0 = unknown.  Constants that changed between
+        # versions (berry total) derive from it; it is not a model feature (yet).
+        self.version_id: int = version_id
         self.teams: list[TeamState] = [TeamState() for _ in range(2)]
-        self.berries_available: int = map_info.total_berries
+        self.total_berries: int = game_version.total_berries(
+            map_info.map_id.name, version_id, map_info.total_berries)
+        self.berries_available: int = self.total_berries
+        # Time the map ran out of berries; they respawn FAMINE_RESPAWN_S later.
+        self.famine_start: float | None = None
         self.maiden_states: list[ContestableState] = [ContestableState.NEUTRAL for _ in range(5)]
         self.snail_state: InferredSnailState = InferredSnailState(self)
         self.winning_team: Team | None = None
         self.victory_condition: VictoryCondition | None = None
+
+    def consume_berry(self, ts: float) -> None:
+        """A berry left the map (deposit, kick-in or gate use) at game time ts."""
+        self.berries_available -= 1
+        if self.berries_available <= 0 and self.famine_start is None:
+            self.famine_start = ts
+
+    def respawn_berries_if_due(self, ts: float) -> None:
+        """Call before processing the event at game time ts."""
+        if self.famine_start is not None and ts >= self.famine_start + game_version.FAMINE_RESPAWN_S:
+            self.berries_available = self.total_berries
+            self.famine_start = None
 
     def get_team(self, team: Team) -> TeamState:
         return self.teams[team.value]
@@ -224,7 +244,7 @@ class BerryDepositEvent(GameEvent):
             raise GameValidationError('Invalid berry deposit event: {} {}'.format(self.hole_x, self.hole_y))
 
         team_state.food_deposited[berry_index] = True
-        game_state.berries_available -= 1
+        game_state.consume_berry(self.timestamp)
 
     def swap_teams(self) -> 'BerryDepositEvent':
         result = copy.copy(self)
@@ -251,7 +271,7 @@ class BerryKickInEvent(GameEvent):
             raise GameValidationError('Invalid berry deposit event: {} {}'.format(self.hole_x, self.hole_y))
 
         game_state.get_team(team).food_deposited[berry_index] = True
-        game_state.berries_available -= 1
+        game_state.consume_berry(self.timestamp)
 
     def swap_teams(self) -> 'BerryKickInEvent':
         result = copy.copy(self)
@@ -428,6 +448,7 @@ class UseMaidenEvent(GameEvent):
             worker_state.has_wings = True
 
         worker_state.has_food = False
+        game_state.consume_berry(self.timestamp)  # the carried berry is spent at the gate
 
     def swap_teams(self) -> 'UseMaidenEvent':
         result = copy.copy(self)
@@ -565,7 +586,7 @@ def is_valid_game(events: GameEventsList,
         map_info: map_structure.MapStructureInfo = map_structure_infos.get_map_info(
             game_start.map, game_start.gold_on_left)
 
-        game_state = GameState(map_info)
+        game_state = GameState(map_info, game_version.version_id(game_start.game_version))
         for event in events:
             event.modify_game_state(game_state)
 
@@ -646,8 +667,9 @@ def iterate_game_events_with_state(events: GameEventsIterator,
         map_info: map_structure.MapStructureInfo = map_structure_infos.get_map_info(
             map_start.map, map_start.gold_on_left)
 
-        game_state = GameState(map_info)
+        game_state = GameState(map_info, game_version.version_id(map_start.game_version))
         for game_event in game_events:
+            game_state.respawn_berries_if_due(game_event.timestamp)
             yield game_id, game_event, game_state, game_events
             game_event.modify_game_state(game_state)
 

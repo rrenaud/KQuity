@@ -87,7 +87,8 @@ fn counterfactuals(sn: Snap, out: &mut Vec<f32>) -> Vec<String> {
                 let mut cw = s.w;
                 cw[team][wi][gain] = true;
                 cw[team][wi][HAS_FOOD] = false;
-                sn.vz(&cw, &s.eggs, &s.food_count, &s.maidens, s.snail_x, out);
+                // the berry is spent at the gate
+                sn.vec(&cw, &s.eggs, &s.food_count, &s.maidens, s.snail_x, s.snail_vel, s.snail_last_ts, (s.berries_avail - 1).max(0), out);
                 names.push(format!("{p}{suf}"));
             }
         }
@@ -128,11 +129,12 @@ struct Point {
 /// Replays one game and returns its prediction entries, or None (no states / invalid game).
 pub fn export_game(raw: &[RawEvent], model: &Booster, with_cf: bool) -> Result<Option<(Vec<Value>, bool)>> {
     let Some(g) = prepare_game(raw) else { return Ok(None) };
-    let mut st = State::new(g.info.map_idx, g.info.gold_on_left, g.info.total_berries);
+    let mut st = g.new_state();
     let mut x: Vec<f32> = Vec::new();
     let mut pts: Vec<Point> = Vec::new();
     for e in &g.events {
         let rel_ts = delta_seconds(e.ts_us, g.gamestart_us);
+        st.respawn_berries_if_due(rel_ts);
         if rel_ts > 5.0 {
             let base = x.len() / NUM_FEATURES;
             let mut row = [0f32; NUM_FEATURES];

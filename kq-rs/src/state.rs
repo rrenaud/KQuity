@@ -109,11 +109,17 @@ pub struct State {
     /// 0 neutral, 1 blue, -1 gold
     pub maidens: [i64; 5],
     pub berries_avail: i64,
+    /// Berries on the map at game start (what a respawn resets `berries_avail` to).
+    pub total_berries: i64,
+    /// Game time the map ran out of berries; they respawn `famine_respawn_seconds` later.
+    pub famine_t: Option<f64>,
     pub snail_x: f64,
     pub snail_vel: f64,
     pub snail_last_ts: f64,
     pub map_idx: usize,
     pub gold_on_left: bool,
+    /// Game version id (game_version.rs), 0 = unknown. Not a model feature (yet).
+    pub version_id: u8,
 }
 
 impl State {
@@ -125,11 +131,14 @@ impl State {
             food_count: [0, 0],
             maidens: [0; 5],
             berries_avail: total_berries,
+            total_berries,
+            famine_t: None,
             snail_x: SCREEN_WIDTH / 2.0,
             snail_vel: 0.0,
             snail_last_ts: 0.0,
             map_idx,
             gold_on_left,
+            version_id: 0,
         }
     }
 
@@ -140,14 +149,34 @@ impl State {
 
     /// Mark berry `bi` deposited for `team` (index checked like a Python list of 12).
     #[inline]
-    pub fn deposit(&mut self, team: usize, bi: i64) -> Result<()> {
+    pub fn deposit(&mut self, team: usize, bi: i64, ts: f64) -> Result<()> {
         let bi = py_index(bi, 12)?;
         if !self.food_dep[team][bi] {
             self.food_dep[team][bi] = true;
             self.food_count[team] += 1;
         }
-        self.berries_avail -= 1;
+        self.consume_berry(ts);
         Ok(())
+    }
+
+    /// A berry left the map (deposit, kick-in or gate use) at game time `ts`.
+    #[inline]
+    pub fn consume_berry(&mut self, ts: f64) {
+        self.berries_avail -= 1;
+        if self.berries_avail <= 0 && self.famine_t.is_none() {
+            self.famine_t = Some(ts);
+        }
+    }
+
+    /// Call before processing the event at game time `ts`: berries respawn after a famine.
+    #[inline]
+    pub fn respawn_berries_if_due(&mut self, ts: f64) {
+        if let Some(t0) = self.famine_t {
+            if ts >= t0 + crate::game_version::famine_respawn_seconds() {
+                self.berries_avail = self.total_berries;
+                self.famine_t = None;
+            }
+        }
     }
 
     #[inline]

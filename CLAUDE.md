@@ -8,7 +8,7 @@ Two classifiers:
 
 ## Preferred model
 
-`current_preferred_model.mdl` points to the 599-tree CatBoost model at `models/catboost_599/model.cbm`. It needs 54 features: the standard 52 plus the two berry-difficulty counts using the exact weights in `models/catboost_599/berry_weights.json`. Use `win_model.load_win_model`, and pass its `berry_difficulty` and `berry_weights` to the packed-game materializer. The generic `berry_difficulty_weights.json` was fitted separately and is not interchangeable. For prediction exports use `ebm_model.load_win_model`, which supports CatBoost, LightGBM, and EBM. Berry what-if ranges enumerate open holes; `cr` contains Blue-perspective min/max changes.
+`current_preferred_model.mdl` points to the CatBoost model at `models/catboost_berryfix/model.cbm` (retrained 2026-12-19 on the fixed `berries_avail` feature: gate use spends a berry, famine respawn after 90 s, per-version berry totals; see `model_experiments/berry_fix/README.md`, recipe `rebuild_catboost.py`). It needs 54 features: the standard 52 plus the two berry-difficulty counts using the exact weights in `models/catboost_berryfix/berry_weights.json` (identical to `models/catboost_599/berry_weights.json`, not refit). Use `win_model.load_win_model`, and pass its `berry_difficulty` and `berry_weights` to the packed-game materializer. The generic `berry_difficulty_weights.json` was fitted separately and is not interchangeable. For prediction exports use `ebm_model.load_win_model`, which supports CatBoost, LightGBM, and EBM. Berry what-if ranges enumerate open holes; `cr` contains Blue-perspective min/max changes. Older models are kept: `models/catboost_599` (pre-fix feature) and the LightGBM `combined_li_qf/qf_200k_symaug_100l_100t.mdl` (pre-fix; `state_seq` is pinned to it because its caches were built from it) and `..._berryfix.mdl` (fixed-feature LightGBM-52, the only model the Rust `kq` binary can load).
 
 ## Data
 
@@ -25,6 +25,7 @@ To re-encode from CSV: `python encode_datasets.py`
 ## Key modules
 
 - `packed_games.py` — Packed games files (.kqg v2 / legacy .bin v1): the one shared reader/writer; format spec in its docstring. Rust twin: `kq-rs/kqg`.
+- `game_version.py` + `game_versions.json` — Game version ids stored in bits 3-7 of every encoded game's header byte (0 = unknown/legacy). Never mask the header yourself; use `unpack_header`. The table is append-only (ids are baked into datasets). The version sets per-version constants: Dusk has 60 berries from 20.11 on, 66 before (`total_berries`); Day/Night/Twilight did not change. The version is on `GameState.version_id` / Rust `State.version_id` but is not a model feature. Rust twin: `kq-rs/src/game_version.rs`. `retag_game_versions.py` adds versions to datasets encoded before this existed (done for all datasets in KQ_hivemind_data, 2026-12-18); new encodes get them automatically.
 - `event_codec.py` — Compact binary codec for game events. Use `materialize_entries()` or `fast_materialize_from_codec()` to go from binary → numpy features.
 - `fast_materialize.py` — CSV events → numpy feature matrix (52 features). Use for raw CSV files only.
 - `preprocess.py` — Slow OO path with GameEvent classes. Used for verification and event-level operations.

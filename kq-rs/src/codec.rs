@@ -1,6 +1,6 @@
 //! Compact binary game codec, byte-compatible with event_codec.py.
 //!
-//! Game payload: [header=(map_idx<<1)|gold_on_left] then per event
+//! Game payload: [header=(vid<<3)|(map_idx<<1)|gold_on_left, see game_version.rs] then per event
 //! [ts delta in centiseconds: 1 or 2 bytes][opcode<<4 | payload: 1-3 bytes].
 //! Packed files (v2 .kqg, legacy v1 .bin) are read/written by the `kqg` crate.
 
@@ -56,10 +56,10 @@ fn opcode_of(t: EType) -> Option<u8> {
 pub fn encode_game(raw: &[RawEvent]) -> Option<Vec<u8>> {
     let mut events: Vec<&RawEvent> = raw.iter().collect();
     events.sort_by_key(|e| e.ts_us);
-    let (gs, map_name, gol) = game_header(&events)?;
+    let (gs, map_name, gol, vid) = game_header(&events)?;
     let map_idx = map_index(&map_name)?;
     let info = maps().get(map_idx, gol);
-    encode_events(&events, gs, map_idx as i64, gol, info).ok().flatten()
+    encode_events(&events, gs, map_idx as i64, gol, vid, info).ok().flatten()
 }
 
 fn encode_events(
@@ -67,9 +67,10 @@ fn encode_events(
     gs_us: i64,
     map_idx: i64,
     gol: bool,
+    vid: u8,
     info: &crate::maps::MapInfo,
 ) -> Result<Option<Vec<u8>>> {
-    let hdr = ((map_idx << 1) | gol as i64) as u8;
+    let hdr = crate::game_version::pack_header(map_idx as usize, gol, vid);
     let mut buf = vec![hdr];
     let mut last_cs: i64 = 0;
     let b = |x: i64| -> u8 { (x & 0xFF) as u8 };
@@ -168,10 +169,11 @@ pub struct WalkEnd {
 /// already visited have been reported to `on_event` (matters for RNG consumption).
 pub fn walk(data: &[u8], mut on_event: impl FnMut(f64, u8, u32, &State)) -> Result<WalkEnd> {
     let hdr = *data.first().context("empty game")?;
-    let map_idx = ((hdr >> 1) & 3) as usize;
-    let gol = hdr & 1 == 1;
+    let (map_idx, gol, vid) = crate::game_version::unpack_header(hdr);
     let info = maps().get(map_idx, gol);
-    let mut st = State::new(map_idx, gol, info.total_berries);
+    let total = crate::game_version::total_berries(crate::maps::MAP_NAMES[map_idx], vid, info.total_berries);
+    let mut st = State::new(map_idx, gol, total);
+    st.version_id = vid;
     let mut winner = None;
     let mut cond = None;
     let mut pos = 1usize;
@@ -209,6 +211,7 @@ pub fn walk(data: &[u8], mut on_event: impl FnMut(f64, u8, u32, &State)) -> Resu
                 (((b0 & 0xF) as u32) << 16) | ((b1 as u32) << 8) | b2 as u32
             }
         };
+        st.respawn_berries_if_due(rel_ts);
         on_event(rel_ts, op, payload, &st);
         let p = payload as i64;
         match op {
@@ -223,7 +226,7 @@ pub fn walk(data: &[u8], mut on_event: impl FnMut(f64, u8, u32, &State)) -> Resu
             OP_BERRY_DEPOSIT => {
                 let (t, wi) = team_and_worker(p & 0xF)?;
                 st.w[t][wi][HAS_FOOD] = false;
-                st.deposit(t, p >> 4)?;
+                st.deposit(t, p >> 4, rel_ts)?;
             }
             OP_BERRY_KICK_IN => {
                 let pid = (p >> 1) & 0xF;
@@ -231,7 +234,7 @@ pub fn walk(data: &[u8], mut on_event: impl FnMut(f64, u8, u32, &State)) -> Resu
                 if p & 1 == 0 {
                     t = 1 - t;
                 }
-                st.deposit(t, p >> 5)?;
+                st.deposit(t, p >> 5, rel_ts)?;
             }
             OP_BLESS_MAIDEN => {
                 let m = py_index(p >> 1, 5)?;
@@ -246,6 +249,7 @@ pub fn walk(data: &[u8], mut on_event: impl FnMut(f64, u8, u32, &State)) -> Resu
                     st.w[t][wi][HAS_WINGS] = true;
                 }
                 st.w[t][wi][HAS_FOOD] = false;
+                st.consume_berry(rel_ts); // the carried berry is spent at the gate
             }
             OP_GET_ON_SNAIL => st.start_snail(p >> 4, p & 0xF, rel_ts)?,
             OP_SNAIL_EAT => st.start_snail(p >> 8, (p >> 4) & 0xF, rel_ts)?,

@@ -41,6 +41,7 @@ from typing import Any
 import numpy as np
 import numpy.typing as npt
 
+import game_version
 from ebm_model import load_win_model
 from win_model import preferred_berry_counts
 from fast_materialize import (
@@ -79,10 +80,10 @@ def _compute_counterfactuals(
     results: list[tuple[str, list[float] | None]] = []
 
     def _vz(cw: list[list[list[bool]]], ce: list[int], cfc: list[int],
-            cms: list[int], csx: float) -> list[float] | None:
+            cms: list[int], csx: float, cba: int | None = None) -> list[float] | None:
         return _vectorize_counterfactual(
             cw, ce, cfc, cms, map_idx, csx, snail_vel, snail_last_ts,
-            rel_ts, berries_avail, gold_sym)
+            rel_ts, berries_avail if cba is None else cba, gold_sym)
 
     # --- Queen kills (2) ---
     for team, name in [(0, 'bqk'), (1, 'gqk')]:
@@ -119,8 +120,10 @@ def _compute_counterfactuals(
                 cw = copy.deepcopy(w)
                 cw[team][widx][3] = True   # gets wings
                 cw[team][widx][1] = False  # drops food at maiden
+                # the berry is spent at the gate
                 results.append((f'{team_prefix}sdw',
-                                _vz(cw, eggs, food_count, maiden_states, snail_x)))
+                                _vz(cw, eggs, food_count, maiden_states, snail_x,
+                                    max(0, berries_avail - 1))))
                 break
 
         # Non-speed drone gets wings: no speed, no wings
@@ -130,8 +133,10 @@ def _compute_counterfactuals(
                 cw = copy.deepcopy(w)
                 cw[team][widx][3] = True   # gets wings
                 cw[team][widx][1] = False  # drops food at maiden
+                # the berry is spent at the gate
                 results.append((f'{team_prefix}dw',
-                                _vz(cw, eggs, food_count, maiden_states, snail_x)))
+                                _vz(cw, eggs, food_count, maiden_states, snail_x,
+                                    max(0, berries_avail - 1))))
                 break
 
         # Warrior gets speed: has_wings=True, has_speed=False
@@ -141,8 +146,10 @@ def _compute_counterfactuals(
                 cw = copy.deepcopy(w)
                 cw[team][widx][2] = True   # gets speed
                 cw[team][widx][1] = False  # drops food at maiden
+                # the berry is spent at the gate
                 results.append((f'{team_prefix}ws',
-                                _vz(cw, eggs, food_count, maiden_states, snail_x)))
+                                _vz(cw, eggs, food_count, maiden_states, snail_x,
+                                    max(0, berries_avail - 1))))
                 break
 
     # --- Snail (2) ---
@@ -383,6 +390,7 @@ def _vectorize_game(
     gamestart_dt: datetime.datetime | None = None
     map_name: str | None = None
     gold_on_left: bool | None = None
+    vid = 0
 
     for dt, event_type, values_str in raw_events:
         if event_type == 'gamestart' and gamestart_dt is None:
@@ -391,6 +399,7 @@ def _vectorize_game(
             vals = values_str[1:-1].split(',')
             map_name = vals[0]
             gold_on_left = (vals[1] == 'True')
+            vid = game_version.version_id(vals[4]) if len(vals) > 4 else 0
 
     if gamestart_dt is None or map_name is None or gold_on_left is None:
         return None
@@ -402,7 +411,8 @@ def _vectorize_game(
     berry_lookup: dict[tuple[int, int], int] = map_lookup['berry_lookup']  # type: ignore[assignment]
     maiden_lookup: dict[tuple[int, int], tuple[str, int]] = map_lookup['maiden_lookup']  # type: ignore[assignment]
     map_idx: int = map_lookup['map_index']  # type: ignore[assignment]
-    total_berries: int = map_lookup['total_berries']  # type: ignore[assignment]
+    total_berries: int = game_version.total_berries(
+        map_name, vid, map_lookup['total_berries'])  # type: ignore[arg-type]
 
     # Initialize game state
     w: list[list[list[bool]]] = [[[False, False, False, False] for _ in range(4)] for _ in range(2)]
@@ -411,6 +421,7 @@ def _vectorize_game(
     food_count = [0, 0]
     maiden_states = [0, 0, 0, 0, 0]
     berries_avail = total_berries
+    famine_t: float | None = None  # when the map ran out of berries; they respawn FAMINE_RESPAWN_S later
     snail_x = float(SCREEN_WIDTH) / 2.0
     snail_vel = 0.0
     snail_last_ts = 0.0
@@ -437,6 +448,9 @@ def _vectorize_game(
 
     for dt, event_type, values_str in raw_events:
         rel_ts = (dt - gamestart_dt).total_seconds()
+        if famine_t is not None and rel_ts >= famine_t + game_version.FAMINE_RESPAWN_S:
+            berries_avail = total_berries  # famine over: the berries respawned
+            famine_t = None
         vals = values_str[1:-1].split(',') if event_type not in _NO_VALS_EVENTS else []
 
         # Vectorize BEFORE applying this event (same as fast_materialize)
@@ -543,6 +557,8 @@ def _vectorize_game(
                 food_dep[team][bi] = True
                 food_count[team] += 1
             berries_avail -= 1
+            if berries_avail <= 0 and famine_t is None:
+                famine_t = rel_ts
         elif event_type == 'berryKickIn':
             hole_x, hole_y = int(vals[0]), int(vals[1])
             pid = int(vals[2])
@@ -555,6 +571,8 @@ def _vectorize_game(
                 food_dep[team][bi] = True
                 food_count[team] += 1
             berries_avail -= 1
+            if berries_avail <= 0 and famine_t is None:
+                famine_t = rel_ts
         elif event_type == 'blessMaiden':
             mx, my = int(vals[0]), int(vals[1])
             color = 1 if vals[2] == 'Blue' else -1
@@ -570,6 +588,9 @@ def _vectorize_game(
             else:
                 w[team][widx][3] = True
             w[team][widx][1] = False
+            berries_avail -= 1  # the carried berry is spent at the gate
+            if berries_avail <= 0 and famine_t is None:
+                famine_t = rel_ts
         elif event_type == 'playerKill':
             killed_pid = int(vals[3])
             killed_cat = vals[4]

@@ -29,7 +29,8 @@ v2 (``.kqg``, written by default)
 
     A chunk holds up to CHUNK_GAMES consecutive games.  Its columns, in order:
         game_id   u32 per game
-        header    u8  per game   (map_idx << 1 | gold_on_left)
+        header    u8  per game   (version_id << 3 | map_idx << 1 | gold_on_left;
+                          see game_version.py)
         n_events  u16 per game
         opcode    u8  per event
         ts_delta  u16 per event  (centiseconds since previous event)
@@ -183,7 +184,7 @@ class GameTable:
 
     @property
     def headers(self) -> npt.NDArray[np.uint8]:
-        """Per-game header byte: (map_idx << 1) | gold_on_left."""
+        """Per-game header byte: (version_id << 3) | (map_idx << 1) | gold_on_left (game_version.unpack_header)."""
         return self.buf[self.offsets[:-1]]
 
     @staticmethod

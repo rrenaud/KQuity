@@ -25,7 +25,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 sys.path.insert(0, REPO); sys.path.insert(0, HERE)
 
-TEACHER = os.path.join(REPO, 'current_preferred_model.mdl')
+# Pinned to the model state_seq's caches (teacher logits, leaves, SVD/embeddings) were built from.
+# current_preferred_model.mdl was retrained on 2026-12-18 (berries_avail fixes); using it here would
+# silently mix teachers with the cached data.  Rebuild the caches before switching this.
+TEACHER = os.path.join(REPO, 'model_experiments/combined_li_qf/qf_200k_symaug_100l_100t.mdl')
 N_TREES = 100
 N_LEAVES = 100
 INIT_SCORE = 0.0

@@ -10,7 +10,7 @@ from symmetry import swap_teams
 from win_model import load_win_model
 
 ROOT = Path(__file__).resolve().parents[1]
-MODEL = ROOT / 'models/catboost_599/model.cbm'
+MODEL = ROOT / 'models/catboost_berryfix/model.cbm'
 
 
 def events():

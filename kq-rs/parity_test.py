@@ -18,7 +18,7 @@ os.chdir(REPO)  # map_structure.MapStructureInfos opens a relative path
 
 KQ = os.path.join(REPO, 'kq-rs', 'target', 'release', 'kq')
 BENCH = 'tests/benchmark_events_*.csv.gz'
-MODEL = 'current_preferred_model.mdl'
+MODEL = 'model_experiments/combined_li_qf/qf_200k_symaug_100l_100t_berryfix.mdl'  # Rust loads LightGBM only (preferred model is CatBoost)
 
 
 @pytest.fixture(scope='session', autouse=True)
@@ -193,3 +193,72 @@ def test_export_counterfactuals(tmp_path) -> None:
     py, rs = json.load(open(tmp_path / 'py.json')), json.load(open(tmp_path / 'rs.json'))
     py.pop('exported_at'), rs.pop('exported_at')
     assert len(py['games']) > 0 and py == rs
+
+
+VERSION_VARIANTS = ['17.26', '"17.28 (BETA)"', '19.1', '20.11', '21.0.4', '21.0.9', '', 'VERSION UNKNOWN']
+
+
+@pytest.fixture(scope='module')
+def versioned_csv(tmp_path_factory: pytest.TempPathFactory) -> str:
+    """Benchmark games re-labelled with every game version (new game ids: id * 10 + variant)."""
+    import csv
+    import gzip
+    import re
+    d = tmp_path_factory.mktemp('versioned')
+    keep: dict[str, list[list[str]]] = {}
+    with gzip.open('tests/benchmark_events_000.csv.gz', 'rt') as f:
+        reader = csv.reader(f)
+        header = next(reader)
+        for row in reader:
+            keep.setdefault(row[4], []).append(row)
+    dusk = [g for g, rows in keep.items() if any(r[2] == 'mapstart' and 'map_dusk' in r[3] for r in rows)]
+    other = [g for g in keep if g not in dusk]
+    with gzip.open(d / 'gameevents_000.csv.gz', 'wt', newline='') as f:
+        w = csv.writer(f)
+        w.writerow(header)
+        for gid in dusk[:6] + other[:6]:
+            for k, v in enumerate(VERSION_VARIANTS):
+                for r in keep[gid]:
+                    vals = r[3]
+                    if r[2] in ('gamestart', 'mapstart'):
+                        vals = re.sub(r',[^,]*\}$', ',' + v + '}', vals)
+                    w.writerow([r[0], r[1], r[2], vals, int(gid) * 10 + k])
+    return str(d / 'gameevents_*.csv.gz')
+
+
+def test_versioned_encode_matches_python(tmp_path, versioned_csv: str) -> None:
+    from event_codec import encode_csv_to_packed
+    import packed_games as pg
+    import game_version as gv
+    encode_csv_to_packed(versioned_csv, str(tmp_path / 'py.kqg'))
+    kq('encode', '--csv', versioned_csv, '--out', str(tmp_path / 'rs.kqg'))
+    a = pg.load_games(str(tmp_path / 'py.kqg'), backend='numpy')
+    b = pg.load_games(str(tmp_path / 'rs.kqg'), backend='numpy')
+    assert np.array_equal(a.game_ids, b.game_ids) and np.array_equal(a.offsets, b.offsets)
+    assert np.array_equal(a.buf, b.buf)
+    # every variant got the version id the table says
+    got = {int(g) % 10: gv.unpack_header(int(h))[2] for g, h in zip(a.game_ids, a.headers)}
+    assert got == {k: gv.version_id(v) for k, v in enumerate(VERSION_VARIANTS)}
+
+
+@pytest.mark.parametrize('bd', [False, True])
+def test_versioned_csv_and_codec_paths(tmp_path, versioned_csv: str, bd: bool) -> None:
+    from event_codec import encode_csv_to_packed, fast_materialize_from_codec
+    from fast_materialize import fast_materialize
+    flag = ['--berry-difficulty'] if bd else []
+    kq('materialize', '--csv', versioned_csv, *flag, '--out', str(tmp_path / 'csv'))
+    py = fast_materialize(versioned_csv, 0.0, berry_difficulty=bd)
+    assert_same(py, load(str(tmp_path / 'csv')))
+    encode_csv_to_packed(versioned_csv, str(tmp_path / 'py.kqg'))
+    kq('materialize', '--bin', str(tmp_path / 'py.kqg'), '--seed', '42', *flag, '--out', str(tmp_path / 'bin'))
+    assert_same(fast_materialize_from_codec(str(tmp_path / 'py.kqg'), 0.0, seed=42, berry_difficulty=bd),
+                load(str(tmp_path / 'bin')))
+    # Dusk games on 20.11+ start with 60 berries instead of 66; other maps are unchanged
+    X, ids = py[0], py[2]
+    k_old, k_new = VERSION_VARIANTS.index('17.26'), VERSION_VARIANTS.index('20.11')
+    lower = 0
+    for base in set(int(i) // 10 for i in ids):
+        a, b = X[ids == base * 10 + k_old][:, 51], X[ids == base * 10 + k_new][:, 51]
+        assert (b <= a).all()
+        lower += int((b < a).any())
+    assert lower >= 1
