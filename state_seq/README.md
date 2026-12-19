@@ -67,6 +67,9 @@ From `results_phase0.txt`, full-scale build on Beast (2026-12-17, ~4 min with th
 
 ## Status 2026-12-17 (handoff)
 
+Superseded by [HANDOFF.md](HANDOFF.md) (2026-12-18). The notes below are kept for the cache-rebuild steps.
+
+
 - **Full-scale sanity** (`results_sanity_{std,ple-t}.txt`): every Phase 1 arm runs at 200K games; 1 epoch, 1 seed, all within about ±1.7 mn of the teacher. Not a result.
 - **Scaling, untuned students** (`results_scaling_std.txt`, `scaling_std.png`, 2K/5K/10K games, 3 seeds, vs a val-tuned size-matched LGB): at 2K, labels-only 1a is +13.6 mn on tourn2026 and the distilled arms close it to parity; from 5K, 1a is about at parity. tourn_old does not confirm the small tourn2026 wins.
 - **Protocol flaw in those runs, now fixed in code** (`curves.py` flags it): at small N the MLPs overfit within 1-2 epochs, but val was checked once per epoch and the cosine schedule ran over 72-360 epochs, so lr never decayed and the "best" was an epoch-1 snapshot. Now evals are 4x per epoch, the default schedule is 4-16 epochs (`scaling.epochs_for`), and `tune.py` searches `max_epochs`. **Rerun the scaling and tuning jobs before drawing conclusions.**

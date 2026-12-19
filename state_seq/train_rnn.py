@@ -118,13 +118,14 @@ def from_padded(pad, lens):
 
 
 class SeqModel(nn.Module):
-    def __init__(self, arm, encoder, hidden=256, layers=2, aux_dim=0, trunk=None):
+    def __init__(self, arm, encoder, hidden=256, layers=2, aux_dim=0, trunk=None, dropout=0.0):
         super().__init__()
         self.arm = arm
+        self.drop = nn.Dropout(dropout)
         self.encoder = encoder
         self.trunk = trunk  # 2c: phase-1 MLP (encoder inside), its hidden layer feeds the GRU
         d_in = (trunk.hidden if trunk is not None else encoder.out_dim) + N_STEP_EXTRA
-        self.gru = nn.GRU(d_in, hidden, num_layers=layers, batch_first=True)
+        self.gru = nn.GRU(d_in, hidden, num_layers=layers, batch_first=True, dropout=dropout if layers > 1 else 0.0)
         if arm in ('2b', '2d'):
             self.head = nn.Sequential(nn.Linear(hidden, hidden), nn.SiLU(), nn.Linear(hidden, 1))
             nn.init.zeros_(self.head[-1].weight); nn.init.zeros_(self.head[-1].bias)
@@ -143,7 +144,7 @@ class SeqModel(nn.Module):
         out, _ = self.gru(packed)
         out, _ = pad_packed_sequence(out, batch_first=True)
         h = from_padded(out, lens)
-        logit = self.head(h).squeeze(-1)
+        logit = self.head(self.drop(h)).squeeze(-1)
         if base is not None:
             logit = logit + base
         aux = self.aux(h) if self.aux is not None else trunk_aux
@@ -194,11 +195,13 @@ def train_one(arm, seed, data_games, val_games, encoder, a, aux=None, trunk_path
         aux = None
     if trunk is not None:
         encoder = trunk.encoder
-    model = SeqModel(arm, encoder, a.hidden, a.layers, aux.dim if (aux and arm == '2a') else 0, trunk).to(dev)
+    model = SeqModel(arm, encoder, a.hidden, a.layers, aux.dim if (aux and arm == '2a') else 0, trunk,
+                     getattr(a, 'dropout', 0.0)).to(dev)
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=a.wd)
     steps_per_epoch = math.ceil(data_games.size / a.batch_games)
     total = steps_per_epoch * a.max_epochs
-    eval_steps = min(a.eval_steps, steps_per_epoch)
+    # small N overfits within a few epochs: evaluate several times per epoch (as train_mlp)
+    eval_steps = min(a.eval_steps, max(5, math.ceil(steps_per_epoch / getattr(a, 'evals_per_epoch', 4))))
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: 0.5 * (1 + math.cos(math.pi * min(s, total) / total)))
     yv = np.asarray(val_games.states.d['labels'], np.float32)
     best, best_state, bad, step, t0, history, truncated = float('inf'), None, 0, 0, time.time(), [], 0
@@ -235,6 +238,7 @@ def train_one(arm, seed, data_games, val_games, encoder, a, aux=None, trunk_path
             break
     model.load_state_dict(best_state)
     return model, dict(arm=arm, seed=seed, input=a.input, hidden=a.hidden, layers=a.layers, aux=a.aux,
+                       lr=a.lr, wd=a.wd, dropout=getattr(a, 'dropout', 0.0), total_steps=total, eval_steps=eval_steps,
                        aux_lambda=lam, val_logloss=best, steps=step, seconds=time.time() - t0,
                        truncated_games=truncated, max_len=a.max_len, history=history)
 
@@ -255,6 +259,8 @@ def parse_args(argv=None):
     ap.add_argument('--max-len', type=int, default=0)
     ap.add_argument('--lr', type=float, default=1e-3)
     ap.add_argument('--wd', type=float, default=1e-4)
+    ap.add_argument('--dropout', type=float, default=0.0, help='GRU inter-layer and output dropout')
+    ap.add_argument('--evals-per-epoch', type=int, default=4)
     ap.add_argument('--ple-bins', type=int, default=32)
     ap.add_argument('--max-epochs', type=int, default=10)
     ap.add_argument('--eval-steps', type=int, default=500)
