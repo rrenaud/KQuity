@@ -34,7 +34,7 @@ import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from torch.nn.utils.rnn import pack_padded_sequence, pad_packed_sequence
+from torch.nn.utils.rnn import PackedSequence, pack_padded_sequence, pad_packed_sequence
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE)); sys.path.insert(0, HERE)
@@ -125,7 +125,9 @@ class SeqModel(nn.Module):
         self.encoder = encoder
         self.trunk = trunk  # 2c: phase-1 MLP (encoder inside), its hidden layer feeds the GRU
         d_in = (trunk.hidden if trunk is not None else encoder.out_dim) + N_STEP_EXTRA
-        self.gru = nn.GRU(d_in, hidden, num_layers=layers, batch_first=True, dropout=dropout if layers > 1 else 0.0)
+        # One single-layer GRU per layer, with our own dropout between them: nn.GRU's built-in inter-layer
+        # dropout makes MIOpen JIT-compile a rocrand kernel, which fails on Beast (headers missing). Same math.
+        self.gru = nn.ModuleList(nn.GRU(d_in if i == 0 else hidden, hidden, batch_first=True) for i in range(layers))
         if arm in ('2b', '2d'):
             self.head = nn.Sequential(nn.Linear(hidden, hidden), nn.SiLU(), nn.Linear(hidden, 1))
             nn.init.zeros_(self.head[-1].weight); nn.init.zeros_(self.head[-1].bias)
@@ -141,7 +143,12 @@ class SeqModel(nn.Module):
             h0 = self.encoder(x)
         z = to_padded(torch.cat([h0, extra], 1), lens)
         packed = pack_padded_sequence(z, torch.as_tensor(lens), batch_first=True, enforce_sorted=False)
-        out, _ = self.gru(packed)
+        for i, g in enumerate(self.gru):
+            if i:
+                packed = PackedSequence(self.drop(packed.data), packed.batch_sizes, packed.sorted_indices,
+                                        packed.unsorted_indices)
+            packed, _ = g(packed)
+        out = packed
         out, _ = pad_packed_sequence(out, batch_first=True)
         h = from_padded(out, lens)
         logit = self.head(self.drop(h)).squeeze(-1)
