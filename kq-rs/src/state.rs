@@ -25,22 +25,40 @@ pub fn num_features(berry_difficulty: bool) -> usize {
     if berry_difficulty { NUM_FEATURES_WITH_BERRY_DIFFICULTY } else { NUM_FEATURES }
 }
 
-/// Per-map (MAP_NAMES order) per-hole difficulty weights, embedded at build time.
-pub fn berry_difficulty_weights() -> &'static [[f64; 12]; 4] {
-    static W: OnceLock<[[f64; 12]; 4]> = OnceLock::new();
-    W.get_or_init(|| {
-        let v: serde_json::Value = serde_json::from_str(include_str!("../../berry_difficulty_weights.json"))
-            .expect("berry_difficulty_weights.json");
-        let mut out = [[0f64; 12]; 4];
-        for (m, name) in crate::maps::MAP_NAMES.iter().enumerate() {
-            let a = v[*name].as_array().expect("12 weights per map");
-            assert_eq!(a.len(), 12, "{name}: need 12 weights");
-            for (s, x) in a.iter().enumerate() {
-                out[m][s] = x.as_f64().expect("weight");
-            }
+static WEIGHTS_OVERRIDE: OnceLock<[[f64; 12]; 4]> = OnceLock::new();
+
+/// Use these weights instead of the embedded generic ones (a model carries the weights its 54
+/// features were trained with).  Process-wide, set once; a second, different set is an error.
+pub fn set_berry_difficulty_weights(w: [[f64; 12]; 4]) {
+    if let Err(w2) = WEIGHTS_OVERRIDE.set(w) {
+        assert!(w2 == *WEIGHTS_OVERRIDE.get().unwrap(), "conflicting berry difficulty weights in one process");
+    }
+}
+
+/// Parse {map_name: [12 weights]} (the format of berry_difficulty_weights.json).
+pub fn parse_berry_weights(text: &str) -> Result<[[f64; 12]; 4]> {
+    let v: serde_json::Value = serde_json::from_str(text)?;
+    let mut out = [[0f64; 12]; 4];
+    for (m, name) in crate::maps::MAP_NAMES.iter().enumerate() {
+        let a = v[*name].as_array().ok_or_else(|| anyhow!("{name}: need 12 weights"))?;
+        if a.len() != 12 {
+            return Err(anyhow!("{name}: need 12 weights"));
         }
-        out
-    })
+        for (s, x) in a.iter().enumerate() {
+            out[m][s] = x.as_f64().ok_or_else(|| anyhow!("{name}: weight {s} is not a number"))?;
+        }
+    }
+    Ok(out)
+}
+
+/// Per-map (MAP_NAMES order) per-hole difficulty weights: the override if one was set, else the
+/// generic ones embedded at build time.
+pub fn berry_difficulty_weights() -> &'static [[f64; 12]; 4] {
+    if let Some(w) = WEIGHTS_OVERRIDE.get() {
+        return w;
+    }
+    static W: OnceLock<[[f64; 12]; 4]> = OnceLock::new();
+    W.get_or_init(|| parse_berry_weights(include_str!("../../berry_difficulty_weights.json")).expect("berry_difficulty_weights.json"))
 }
 
 /// Difficulty-adjusted berry counts [blue, gold]; same subtraction order as Python (f64).
@@ -116,6 +134,8 @@ pub struct State {
     pub snail_x: f64,
     pub snail_vel: f64,
     pub snail_last_ts: f64,
+    /// pid riding the snail, 0 if none (export only; not a feature)
+    pub snail_rider: i64,
     pub map_idx: usize,
     pub gold_on_left: bool,
     /// Game version id (game_version.rs), 0 = unknown. Not a model feature (yet).
@@ -136,6 +156,7 @@ impl State {
             snail_x: SCREEN_WIDTH / 2.0,
             snail_vel: 0.0,
             snail_last_ts: 0.0,
+            snail_rider: 0,
             map_idx,
             gold_on_left,
             version_id: 0,
@@ -186,6 +207,7 @@ impl State {
         self.snail_x = sx as f64;
         self.snail_last_ts = rel_ts;
         self.snail_vel = base * snail_mult(self.gold_on_left, team);
+        self.snail_rider = rider_pid;
         Ok(())
     }
 
@@ -194,6 +216,7 @@ impl State {
         self.snail_x = sx as f64;
         self.snail_last_ts = rel_ts;
         self.snail_vel = 0.0;
+        self.snail_rider = 0;
     }
 
     #[inline]

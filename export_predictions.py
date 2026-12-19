@@ -264,7 +264,8 @@ def _load_formations() -> list[dict[str, int]]:
     with open(json_path) as f:
         data = json.load(f)
     states = data['states']
-    probs = data['avg_win_prob']
+    # `win_prob` is the current key; `avg_win_prob` / `empirical_win_prob` are older files.
+    probs = next(data[k] for k in ('win_prob', 'empirical_win_prob', 'avg_win_prob') if k in data)
     indexed = sorted(range(len(states)), key=lambda i: probs[i])
     return [states[i] for i in indexed]
 

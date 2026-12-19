@@ -1,6 +1,7 @@
 use anyhow::{bail, Context, Result};
 use clap::{Parser, Subcommand};
 use kq::lgb::{Booster, Dataset, Params};
+use kq::winmodel::WinModel;
 use kq::{codec, events, export, materialize_csv, metrics, npy, quality, Materialized};
 use rayon::prelude::*;
 use std::collections::HashSet;
@@ -36,6 +37,23 @@ struct Source {
     /// append the 2 difficulty-adjusted berry counts (blue, gold): 54 features
     #[arg(long)]
     berry_difficulty: bool,
+    /// per-map hole weights for --berry-difficulty ({"map_day": [12 numbers], ...}); default is the
+    /// generic berry_difficulty_weights.json.  A CatBoost --model brings its own weights.
+    #[arg(long)]
+    berry_weights: Option<String>,
+}
+
+/// Make the source match a model's feature layout (CatBoost models take 54 features).
+fn prepare_source(src: &mut Source, model: Option<&WinModel>) -> Result<()> {
+    if let Some(m) = model {
+        let wants = m.berry_difficulty()?;
+        if wants && !src.berry_difficulty {
+            src.berry_difficulty = true;
+        } else if !wants && src.berry_difficulty {
+            bail!("--berry-difficulty gives 54 features, but this model takes {}", m.num_features()?);
+        }
+    }
+    Ok(())
 }
 
 #[derive(Subcommand)]
@@ -174,6 +192,9 @@ fn load_entries(bins: &[String]) -> Result<Vec<codec::Entry>> {
 }
 
 fn materialize(src: &Source, exclude: &HashSet<i64>) -> Result<Materialized> {
+    if let Some(p) = &src.berry_weights {
+        kq::state::set_berry_difficulty_weights(kq::state::parse_berry_weights(&std::fs::read_to_string(p)?)?);
+    }
     let mut m = if let Some(csv) = &src.csv {
         if src.seed != 42 {
             bail!("the CSV path always uses seed 42 (as fast_materialize does)");
@@ -310,8 +331,9 @@ fn main() -> Result<()> {
                 }
             }
         }
-        Cmd::Eval { model, src, json } => {
-            let b = Booster::from_file(&model)?;
+        Cmd::Eval { model, mut src, json } => {
+            let b = WinModel::from_file(&model)?;
+            prepare_source(&mut src, Some(&b))?;
             let m = materialize(&src, &HashSet::new())?;
             let pred = |x: &[f32]| b.predict(x, m.nf).unwrap();
             let mt = metrics::evaluate(&pred, &m.features, &m.labels, &m.timestamps, &m.game_ids);
@@ -320,8 +342,9 @@ fn main() -> Result<()> {
                 std::fs::write(&p, serde_json::to_string_pretty(&mt)?)?;
             }
         }
-        Cmd::Predict { model, src, out } => {
-            let b = Booster::from_file(&model)?;
+        Cmd::Predict { model, mut src, out } => {
+            let b = WinModel::from_file(&model)?;
+            prepare_source(&mut src, Some(&b))?;
             let m = materialize(&src, &HashSet::new())?;
             let t = Instant::now();
             let p = b.predict(&m.features, m.nf)?;
@@ -342,7 +365,7 @@ fn main() -> Result<()> {
             if wanted.is_empty() {
                 bail!("need --game-ids or --chapters");
             }
-            let b = Booster::from_file(&model)?;
+            let b = WinModel::from_file(&model)?;
             let g = events::read_csv_games_filtered(&csv, &wanted)?;
             let missing = wanted.len() - g.order.len();
             if missing > 0 {

@@ -67,7 +67,7 @@ ln -s /home/rrenaud/KQuity/model_experiments worktree_path/model_experiments
 
 ## Rust port (`kq-rs/`)
 
-`kq-rs/` is a Rust rewrite of both paths (codec, 52-feature materialization, 69 quality features, symmetry, eval metrics, export with counterfactuals) with LightGBM linked through its C API (same 4.7.0 engine as the Python wheel, interchangeable `.mdl` files). Outputs are bit-identical to the Python pipeline; see `docs/rust_port.md`. Build with `cd kq-rs && cargo build --release`, then run `kq-rs/target/release/kq --help`. If you change feature logic on either side, run `pytest kq-rs/parity_test.py`; it fails on any drift.
+`kq-rs/` is a Rust rewrite of both paths (codec, 52-feature materialization, 69 quality features, symmetry, eval metrics, export with counterfactuals) with LightGBM linked through its C API (same 4.7.0 engine as the Python wheel, interchangeable `.mdl` files) and a built-in CatBoost evaluator for the preferred model (it reads `model.kq.json`, produced by `python catboost_to_kq.py models/catboost_berryfix/model.cbm`; re-run after retraining). Outputs are bit-identical to the Python pipeline; see `docs/rust_port.md`. Build with `cd kq-rs && cargo build --release`, then run `kq-rs/target/release/kq --help`. If you change feature logic on either side, run `pytest kq-rs/parity_test.py`; it fails on any drift.
 
 ## Running tests
 

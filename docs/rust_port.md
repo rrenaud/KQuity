@@ -58,6 +58,7 @@ The other shared pieces:
 - **The codec format.** Per-game payloads are byte-identical. Packed files are read/written by the shared `kqg` crate (`.kqg` v2, legacy `.bin` v1 still read), the twin of `packed_games.py`.
 - **Symmetry swap** (`swap_teams`) for augmentation and the symmetry-deviation metric.
 - **LightGBM.** Training parameters and predict calls only, no custom objectives.
+- **CatBoost (inference only).** The preferred model is CatBoost, which the Rust binary evaluates itself (`catboost.rs`, no CatBoost library): oblivious trees, `sigmoid(scale * sum(leaves) + bias)` in f64. It reads `<model>.kq.json`, written next to the `.cbm` by `python catboost_to_kq.py model.cbm`; that file also carries the berry-difficulty weights the model's 54 features need, so `--model current_preferred_model.mdl` just works (54 features and its weights are selected automatically). Training stays LightGBM-only. After retraining the CatBoost model re-run the converter; `tests/test_catboost_kq.py` fails if the JSON is stale. Predictions agree with CatBoost to ~1e-16 (not bit-identical, the sigmoid's last bit can differ); the export JSON is identical after 4-decimal rounding.
 
 ## What was left in Python
 
@@ -96,6 +97,8 @@ kq-rs/
     kqg/              # .kqg/.bin packed games reader/writer; also libkqg.so (C ABI) for packed_games.py
     quality.rs        # 69 quality features
     export.rs         # export_predictions + counterfactuals
+    catboost.rs       # CatBoost oblivious-tree evaluator (reads model.kq.json)
+    winmodel.rs       # LightGBM-or-CatBoost model loader used by predict/eval/export
     lgb.rs            # LightGBM C API wrapper (Dataset, train w/ early stopping, predict, save)
     metrics.rs        # eval_metrics
     pyrand.rs         # CPython random.Random + numpy RandomState permutation
@@ -141,7 +144,8 @@ $K quality-score --model quality_cache/quality_model_bag*.mdl \
 | `fast_materialize_from_codec`, drop 0 and 0.9/seed 7 | bit-identical |
 | symmetry augmentation | bit-identical |
 | `compute_quality_features` (69 cols) | bit-identical float64 |
-| `Booster.predict` with the preferred model | bit-identical |
+| `Booster.predict` with a LightGBM model | bit-identical |
+| CatBoost predict / eval / export with the preferred model | within 1e-12 (export JSON identical) |
 | `lgb.train` on identical data | identical tree text, identical predictions |
 | `eval_metrics` suites | equal to ≤1e-14; same egg-inversion sample |
 | `export_predictions --counterfactuals` | identical JSON (290k lines over 40 games) |

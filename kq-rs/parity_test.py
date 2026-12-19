@@ -18,7 +18,22 @@ os.chdir(REPO)  # map_structure.MapStructureInfos opens a relative path
 
 KQ = os.path.join(REPO, 'kq-rs', 'target', 'release', 'kq')
 BENCH = 'tests/benchmark_events_*.csv.gz'
-MODEL = 'model_experiments/combined_li_qf/qf_200k_symaug_100l_100t_berryfix.mdl'  # Rust loads LightGBM only (preferred model is CatBoost)
+LGB_MODEL = 'model_experiments/combined_li_qf/qf_200k_symaug_100l_100t_berryfix.mdl'
+CB_MODEL = 'models/catboost_berryfix/model.cbm'  # Rust reads it through model.kq.json (catboost_to_kq.py)
+MODELS = [pytest.param(LGB_MODEL, id='lightgbm'), pytest.param(CB_MODEL, id='catboost')]
+
+
+def py_model(path: str):
+    from win_model import load_win_model
+    return load_win_model(path)
+
+
+def py_features(model, path: str):
+    """Features exactly as the model was trained on (54 columns with its own berry weights for CatBoost)."""
+    from event_codec import fast_materialize_from_codec
+    if not model.berry_difficulty:
+        return fast_materialize_from_codec(path)
+    return fast_materialize_from_codec(path, berry_difficulty=True, berry_weights=model.berry_weights)
 
 
 @pytest.fixture(scope='session', autouse=True)
@@ -136,12 +151,16 @@ def test_quality_features(tmp_path) -> None:
     assert np.array_equal(df[FEATURE_COLUMNS].values, np.load(tmp_path / 'rs_quality_features.npy'))
 
 
-def test_predict(tmp_path, bench_bin: str) -> None:
-    import lightgbm as lgb
-    from event_codec import fast_materialize_from_codec
-    kq('predict', '--model', MODEL, '--bin', bench_bin, '--out', str(tmp_path / 'rs'))
-    X, _, _, _ = fast_materialize_from_codec(bench_bin)
-    assert np.array_equal(lgb.Booster(model_file=MODEL).predict(X), np.load(tmp_path / 'rs_pred.npy'))
+@pytest.mark.parametrize('model_path', MODELS)
+def test_predict(tmp_path, bench_bin: str, model_path: str) -> None:
+    kq('predict', '--model', model_path, '--bin', bench_bin, '--out', str(tmp_path / 'rs'))
+    m = py_model(model_path)
+    X, _, _, _ = py_features(m, bench_bin)
+    expected, got = m.predict(X), np.load(tmp_path / 'rs_pred.npy')
+    if model_path == LGB_MODEL:
+        assert np.array_equal(expected, got)
+    else:  # CatBoost sums 599 trees in f64 on both sides; only the sigmoid's last bit can differ
+        assert np.abs(expected - got).max() < 1e-12
 
 
 def test_train_identical_model(tmp_path, bench_bin: str) -> None:
@@ -160,14 +179,13 @@ def test_train_identical_model(tmp_path, bench_bin: str) -> None:
     assert trees(py.model_to_string()) == trees(rs.model_to_string())
 
 
-def test_eval_metrics(tmp_path, bench_bin: str) -> None:
-    import lightgbm as lgb
-    from event_codec import fast_materialize_from_codec
+@pytest.mark.parametrize('model_path', MODELS)
+def test_eval_metrics(tmp_path, bench_bin: str, model_path: str) -> None:
     from eval_metrics import compute_standard_metrics, compute_calibration_metrics, compute_kq_metrics
-    kq('eval', '--model', MODEL, '--bin', bench_bin, '--json', str(tmp_path / 'm.json'))
+    kq('eval', '--model', model_path, '--bin', bench_bin, '--json', str(tmp_path / 'm.json'))
     rs = json.load(open(tmp_path / 'm.json'))
-    m = lgb.Booster(model_file=MODEL)
-    X, y, _, _ = fast_materialize_from_codec(bench_bin)
+    m = py_model(model_path)
+    X, y, _, _ = py_features(m, bench_bin)
     p, yf = m.predict(X), y.astype(np.float64)
     for k, v in compute_standard_metrics(p, yf).items():
         assert rs['standard'][k] == pytest.approx(v, abs=1e-12)
@@ -179,16 +197,17 @@ def test_eval_metrics(tmp_path, bench_bin: str) -> None:
     assert rs['kq']['symmetry_deviation'] == pytest.approx(kqm['symmetry_deviation'], abs=1e-12)
 
 
-def test_export_counterfactuals(tmp_path) -> None:
+@pytest.mark.parametrize('model_path', MODELS)
+def test_export_counterfactuals(tmp_path, model_path: str) -> None:
     parts = tmp_path / 'parts'
     parts.mkdir()
     for i in range(16):
         os.symlink(os.path.join(REPO, f'tests/benchmark_events_{i:03d}.csv.gz'), parts / f'gameevents_{i:03d}.csv.gz')
     ids = ['1230684', '1231139', '1232007', '1233251', '1234400']
-    subprocess.run([sys.executable, 'export_predictions.py', '--model', MODEL, '--data-dir', str(parts),
+    subprocess.run([sys.executable, 'export_predictions.py', '--model', model_path, '--data-dir', str(parts),
                     '--counterfactuals', '--game-ids', *ids, '-o', str(tmp_path / 'py.json')],
                    check=True, capture_output=True)
-    kq('export', '--model', MODEL, '--csv', str(parts / 'gameevents_*.csv.gz'), '--counterfactuals',
+    kq('export', '--model', model_path, '--csv', str(parts / 'gameevents_*.csv.gz'), '--counterfactuals',
        '--game-ids', *ids, '-o', str(tmp_path / 'rs.json'))
     py, rs = json.load(open(tmp_path / 'py.json')), json.load(open(tmp_path / 'rs.json'))
     py.pop('exported_at'), rs.pop('exported_at')
