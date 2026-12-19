@@ -136,7 +136,11 @@ def load_ebm(path: str, symmetrize: bool = True) -> EBMPredictor:
 
 
 def load_win_model(path: str) -> Any:
-    """Load a win-probability model by extension: *.ebm.pkl -> EBM, else LightGBM."""
+    """Load EBM, preferred CatBoost, or LightGBM (resolving CatBoost symlinks)."""
+    from pathlib import Path
+    if Path(path).resolve().suffix == '.cbm':
+        from win_model import load_win_model as load_catboost
+        return load_catboost(path)
     if path.endswith('.pkl'):
         return load_ebm(path)
     import lightgbm as lgb

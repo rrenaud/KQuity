@@ -1,0 +1,30 @@
+{
+  "engine": "catboost",
+  "iterations_best": 598,
+  "train_seconds": 115.04680728912354,
+  "train_fraction": 0.9,
+  "seed": 0,
+  "results": {
+    "tourn": {
+      "loss": 0.5081115273069913,
+      "delta_vs_preferred": -0.0029950571527996555,
+      "se": 0.0003976249004243282,
+      "delta_vs_berry_seed0": -0.00161538557896622,
+      "n": 10168
+    },
+    "competitive": {
+      "loss": 0.5362281690402818,
+      "delta_vs_preferred": -0.0028367573133899556,
+      "se": 0.00043189721087327456,
+      "delta_vs_berry_seed0": -0.001121214671643081,
+      "n": 10000
+    },
+    "casual": {
+      "loss": 0.5332527558007012,
+      "delta_vs_preferred": -0.004991054315563813,
+      "se": 0.00045942002469618183,
+      "delta_vs_berry_seed0": -0.0031228491944013457,
+      "n": 10000
+    }
+  }
+}

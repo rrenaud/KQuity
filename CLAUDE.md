@@ -8,7 +8,7 @@ Two classifiers:
 
 ## Preferred model
 
-`current_preferred_model.mdl` (symlink) → `model_experiments/combined_li_qf/qf_200k_symaug_100l_100t.mdl`. This is the combined logged-in + quality-filtered model (200k QF games, symmetry-augmented, 100 leaves / 100 trees). Use this for export_predictions and any inference tasks.
+`current_preferred_model.mdl` points to the 599-tree CatBoost model at `models/catboost_599/model.cbm`. It needs 54 features: the standard 52 plus the two berry-difficulty counts using the exact weights in `models/catboost_599/berry_weights.json`. Use `win_model.load_win_model`, and pass its `berry_difficulty` and `berry_weights` to the packed-game materializer. The generic `berry_difficulty_weights.json` was fitted separately and is not interchangeable. For prediction exports use `ebm_model.load_win_model`, which supports CatBoost, LightGBM, and EBM. Berry what-if ranges enumerate open holes; `cr` contains Blue-perspective min/max changes.
 
 ## Data
 
