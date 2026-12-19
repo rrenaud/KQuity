@@ -29,11 +29,11 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import numpy as np
-import lightgbm as lgb
 
 from event_codec import (read_packed_games, walk_game_events, OP_PLAYER_KILL,
                          _game_state_to_vectorize_args, _vectorize_state,
                          NUM_FEATURES)
+from win_model import preferred_berry_counts
 from combat_value import core
 from combat_value.kills import _piece_of, PIECES
 
@@ -131,7 +131,11 @@ def compute(data_path, model, nb=50, max_games=None, batch_games=4000,
                 _game_state_to_vectorize_args(gs)
             _vectorize_state(buf, 0, w, eggs, food, md, mi, sx, sv, st,
                              rel_ts, ba, gsym)
-            rows.append(buf[0])
+            if getattr(model, "berry_difficulty", False):
+                rows.append(np.concatenate([buf[0], preferred_berry_counts(
+                    [gs.teams[t].food_deposited for t in (0, 1)], mi)]))
+            else:
+                rows.append(buf[0])
             K_type.append(K); K_team.append(kp % 2)
             V_type.append(V); V_team.append(vp % 2)
             n_kills += 1
@@ -168,7 +172,8 @@ def main() -> None:
     args = ap.parse_args()
 
     print(f"Loading model {args.model}")
-    model = lgb.Booster(model_file=args.model)
+    from win_model import load_win_model
+    model = load_win_model(args.model)
     print(f"Scoring kills from {args.data} into {args.bins} P(attacker-wins) bins")
     result = compute(args.data, model, nb=args.bins, max_games=args.max_games)
     with open(args.out, 'w') as f:

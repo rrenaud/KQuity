@@ -628,7 +628,8 @@ def _game_state_to_vectorize_args(game_state: GameState) -> tuple[
 def materialize_entries(entries: collections.abc.Iterable[tuple[int, bytes]],
                         drop_state_probability: float = 0.0,
                         seed: int = 42,
-                        berry_difficulty: bool = False) -> MaterializeResult:
+                        berry_difficulty: bool = False,
+                        berry_weights: list[list[float]] | None = None) -> MaterializeResult:
     """Materialize features from an iterable of (game_id, encoded_bytes).
 
     This is the shared materialization core used by both
@@ -640,6 +641,8 @@ def materialize_entries(entries: collections.abc.Iterable[tuple[int, bytes]],
         drop_state_probability: Probability of dropping each eligible state.
         seed: RNG seed for state dropping (default: 42).
         berry_difficulty: Append the 2 difficulty-adjusted berry counts (54 columns).
+        berry_weights: Optional per-map hole weights; required for models trained
+            with weights other than the generic default.
 
     Returns:
         (states, labels, game_ids, timestamps): numpy arrays.
@@ -693,7 +696,7 @@ def materialize_entries(entries: collections.abc.Iterable[tuple[int, bytes]],
                                      rel_ts, berries_avail, gold_sym, None,
                                      berry_difficulty_counts(
                                          [game_state.teams[0].food_deposited,
-                                          game_state.teams[1].food_deposited], map_idx)
+                                          game_state.teams[1].food_deposited], map_idx, berry_weights)
                                      if berry_difficulty else None)
                     timestamp_buf[write_idx] = rel_ts
                     write_idx += 1
@@ -726,7 +729,8 @@ def fast_materialize_from_codec(bin_path: str,
                                 max_games: int | None = None,
                                 exclude_game_ids: set[int] | None = None,
                                 seed: int = 42,
-                                berry_difficulty: bool = False) -> MaterializeResult:
+                                berry_difficulty: bool = False,
+                                berry_weights: list[list[float]] | None = None) -> MaterializeResult:
     """Materialize features from a packed games file (v2 .kqg or legacy v1 .bin).
 
     Args:
@@ -737,6 +741,8 @@ def fast_materialize_from_codec(bin_path: str,
         exclude_game_ids: Set of game IDs to skip entirely.
         seed: RNG seed for state dropping (default: 42).
         berry_difficulty: Append the 2 difficulty-adjusted berry counts (54 columns).
+        berry_weights: Optional per-map hole weights; required for models trained
+            with weights other than the generic default.
 
     Returns:
         (states, labels, game_ids, timestamps): numpy arrays matching
@@ -753,4 +759,4 @@ def fast_materialize_from_codec(bin_path: str,
             yield game_id, encoded
 
     return materialize_entries(_iter_entries(), drop_state_probability,
-                              seed=seed, berry_difficulty=berry_difficulty)
+                              seed=seed, berry_difficulty=berry_difficulty, berry_weights=berry_weights)

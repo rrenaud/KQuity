@@ -133,13 +133,14 @@ def _load_berry_difficulty(json_path: str | None = None) -> list[list[float]]:
 BERRY_DIFFICULTY_WEIGHTS = _load_berry_difficulty()
 
 
-def berry_difficulty_counts(food_dep: list[list[bool]], map_idx: int) -> list[float]:
+def berry_difficulty_counts(food_dep: list[list[bool]], map_idx: int,
+                            weights: list[list[float]] | None = None) -> list[float]:
     """Difficulty-adjusted berry counts [blue, gold]: 12 - sum of weights of empty holes.
 
     Equals the raw berry count when every hole weighs 1. Subtraction runs in hole
     order in float64; kq-rs state::berry_difficulty matches it bit for bit.
     """
-    wts = BERRY_DIFFICULTY_WEIGHTS[map_idx]
+    wts = (weights if weights is not None else BERRY_DIFFICULTY_WEIGHTS)[map_idx]
     out = []
     for team in (0, 1):
         adj = 12.0

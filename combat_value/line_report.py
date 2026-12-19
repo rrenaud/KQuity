@@ -22,7 +22,6 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import numpy as np
-import lightgbm as lgb
 
 from combat_value import core, analysis
 from combat_value.html_report import MATCHUPS, PIECE_LABEL, MIN_N
@@ -317,10 +316,13 @@ def main() -> None:
                                        cache['meta']['n_states'], cache['meta']['data'])
     else:
         print(f"Loading model {args.model}")
-        model = lgb.Booster(model_file=args.model)
+        from win_model import load_win_model
+        model = load_win_model(args.model)
         print(f"Materializing up to {args.max_games} games from {args.data}")
         from event_codec import fast_materialize_from_codec
-        X, y, gids, ts = fast_materialize_from_codec(args.data, max_games=args.max_games)
+        X, y, gids, ts = fast_materialize_from_codec(args.data, max_games=args.max_games,
+                                              berry_difficulty=model.berry_difficulty,
+                                              berry_weights=model.berry_weights)
         print(f"  {len(X):,} states")
         grids = compute_grids(model, X, gids, ts)
         n_games, n_states, data_src = args.max_games, len(X), args.data

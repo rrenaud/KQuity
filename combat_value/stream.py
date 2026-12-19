@@ -172,7 +172,8 @@ def compute_cache(data_path, model, matchups, batch_games=4000, max_games=None,
         nonlocal n_states
         if not entries:
             return
-        X, y, gids, ts = materialize_entries(entries)
+        X, y, gids, ts = materialize_entries(entries, berry_difficulty=getattr(model, "berry_difficulty", False),
+                                            berry_weights=getattr(model, "berry_weights", None))
         n_states += len(X)
         # Share predictions across matchups: the unique (piece, team) kills are
         # predicted once and reused, ~10x fewer model queries than evaluating
@@ -236,9 +237,9 @@ def main() -> None:
     ap.add_argument('--out', default='combat_value/_bucket_cache.json')
     args = ap.parse_args()
 
-    import lightgbm as lgb
     print(f"Loading model {args.model}")
-    model = lgb.Booster(model_file=args.model)
+    from win_model import load_win_model
+    model = load_win_model(args.model)
     print(f"Streaming {args.data} (batch {args.batch_games}, "
           f"limit {args.max_games or 'all'}, {len(MATRIX_MATCHUPS)} matchups)")
     cache = compute_cache(args.data, model, MATRIX_MATCHUPS,

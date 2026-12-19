@@ -1,0 +1,1287 @@
+{
+ "inputs": {
+  "/tmp/kquity_future/train.bin": "ea6f149a187040a830d823f2617c6c6124dd54b3708ccfd906bc8315de5ef6ca",
+  "/home/rrenaud/projects/KQuity-tq/temporal_quality/cache/eval_time20260116_nohold_tourn.bin": "ad385c16c506c0203e61a4c2060178cac4995200caecb6e3236ed1ced2b0cc37",
+  "/home/rrenaud/projects/KQuity-tq/temporal_quality/cache/eval_time20260116_nohold_competitive.bin": "1e94a651f19d33417cbbe63bb21080d51f4e33dee39789a71560ac1690b38738",
+  "/home/rrenaud/projects/KQuity-tq/temporal_quality/cache/eval_time20260116_nohold_casual.bin": "ac3f7170a9a65ba95c3563e2c5d7aebae6e19ff13d65cfb1d3a555e90052f048"
+ },
+ "kq_sha256": "01f94e9578929a79510274ce5ac459a02e52270e7bd1770b482549408b376aee",
+ "threads": 16,
+ "runs": [
+  {
+   "n_games": 2500,
+   "seed": 0,
+   "leaves": 15,
+   "trees": 25,
+   "scores": {
+    "lgb52": {
+     "tourn": {
+      "mean": 0.5616900920847293,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5789353812849871,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.591450614996889,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10000
+     }
+    },
+    "lgb54": {
+     "tourn": {
+      "mean": 0.5590619992558954,
+      "delta_vs_lgb52": -0.0026280928288338564,
+      "se_delta": 0.00027794848689815784,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5764174423813105,
+      "delta_vs_lgb52": -0.002517938903676643,
+      "se_delta": 0.00029025655928123013,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.589833709842921,
+      "delta_vs_lgb52": -0.0016169051539679587,
+      "se_delta": 0.0004256176401157197,
+      "n_eval_games": 10000
+     }
+    },
+    "lgb54es": {
+     "tourn": {
+      "mean": 0.5212301276733763,
+      "delta_vs_lgb52": -0.040459964411352994,
+      "se_delta": 0.0010955640674400063,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5472718637969203,
+      "delta_vs_lgb52": -0.031663517488066825,
+      "se_delta": 0.0011494629948657637,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5525961576061689,
+      "delta_vs_lgb52": -0.03885445739072014,
+      "se_delta": 0.0010630008669446397,
+      "n_eval_games": 10000
+     }
+    },
+    "cat54": {
+     "tourn": {
+      "mean": 0.520474938716529,
+      "delta_vs_lgb52": -0.04121515336820037,
+      "se_delta": 0.001203754720679005,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5472488651103403,
+      "delta_vs_lgb52": -0.031686516174646844,
+      "se_delta": 0.001293664542412054,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5535525944538399,
+      "delta_vs_lgb52": -0.037898020543049214,
+      "se_delta": 0.0013512691270601781,
+      "n_eval_games": 10000
+     }
+    }
+   },
+   "lgb_es_leaves": 6,
+   "lgb_es_trees": 567,
+   "cat_trees": 299
+  },
+  {
+   "n_games": 5000,
+   "seed": 0,
+   "leaves": 35,
+   "trees": 35,
+   "scores": {
+    "lgb52": {
+     "tourn": {
+      "mean": 0.532948774537096,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5551736146070936,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5585026337691512,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10000
+     }
+    },
+    "lgb54": {
+     "tourn": {
+      "mean": 0.5316925409084331,
+      "delta_vs_lgb52": -0.0012562336286630921,
+      "se_delta": 0.00038128233800166505,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.553484089148125,
+      "delta_vs_lgb52": -0.001689525458968705,
+      "se_delta": 0.0003891162865477262,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5570117869768075,
+      "delta_vs_lgb52": -0.0014908467923436528,
+      "se_delta": 0.0003127670076200277,
+      "n_eval_games": 10000
+     }
+    },
+    "lgb54es": {
+     "tourn": {
+      "mean": 0.5148741783275443,
+      "delta_vs_lgb52": -0.018074596209551833,
+      "se_delta": 0.0008546297898961875,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5410566228366833,
+      "delta_vs_lgb52": -0.014116991770410323,
+      "se_delta": 0.0008716602097668634,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5478061486666709,
+      "delta_vs_lgb52": -0.01069648510248035,
+      "se_delta": 0.0009194579351992138,
+      "n_eval_games": 10000
+     }
+    },
+    "cat54": {
+     "tourn": {
+      "mean": 0.5151103492005854,
+      "delta_vs_lgb52": -0.01783842533651067,
+      "se_delta": 0.0007557087615092298,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5410062942427316,
+      "delta_vs_lgb52": -0.014167320364362064,
+      "se_delta": 0.000766573087513807,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5482425177184334,
+      "delta_vs_lgb52": -0.01026011605071788,
+      "se_delta": 0.0008273856278055011,
+      "n_eval_games": 10000
+     }
+    }
+   },
+   "lgb_es_leaves": 8,
+   "lgb_es_trees": 589,
+   "cat_trees": 223
+  },
+  {
+   "n_games": 10000,
+   "seed": 0,
+   "leaves": 50,
+   "trees": 50,
+   "scores": {
+    "lgb52": {
+     "tourn": {
+      "mean": 0.5214332992514937,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5463474277354158,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5486429408744766,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10000
+     }
+    },
+    "lgb54": {
+     "tourn": {
+      "mean": 0.5205310275104543,
+      "delta_vs_lgb52": -0.0009022717410392562,
+      "se_delta": 0.0004170600126136043,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5446126113652643,
+      "delta_vs_lgb52": -0.0017348163701515421,
+      "se_delta": 0.0004262471826960415,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5488407624490034,
+      "delta_vs_lgb52": 0.00019782157452663565,
+      "se_delta": 0.00042565636648470473,
+      "n_eval_games": 10000
+     }
+    },
+    "lgb54es": {
+     "tourn": {
+      "mean": 0.5143232175625868,
+      "delta_vs_lgb52": -0.007110081688906876,
+      "se_delta": 0.0005242976364688482,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.540365344300435,
+      "delta_vs_lgb52": -0.005982083434980783,
+      "se_delta": 0.0005509595509984009,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5420403607903707,
+      "delta_vs_lgb52": -0.006602580084105908,
+      "se_delta": 0.0005764212152144641,
+      "n_eval_games": 10000
+     }
+    },
+    "cat54": {
+     "tourn": {
+      "mean": 0.5129598241283302,
+      "delta_vs_lgb52": -0.008473475123163501,
+      "se_delta": 0.0005355101661397288,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5392594156160049,
+      "delta_vs_lgb52": -0.0070880121194108765,
+      "se_delta": 0.0005664722772238743,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5443945961088337,
+      "delta_vs_lgb52": -0.00424834476564287,
+      "se_delta": 0.0006729142076847758,
+      "n_eval_games": 10000
+     }
+    }
+   },
+   "lgb_es_leaves": 11,
+   "lgb_es_trees": 313,
+   "cat_trees": 261
+  },
+  {
+   "n_games": 20000,
+   "seed": 0,
+   "leaves": 50,
+   "trees": 50,
+   "scores": {
+    "lgb52": {
+     "tourn": {
+      "mean": 0.5209749447671411,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5461557649719401,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5468778942169562,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10000
+     }
+    },
+    "lgb54": {
+     "tourn": {
+      "mean": 0.5197905195352966,
+      "delta_vs_lgb52": -0.0011844252318445512,
+      "se_delta": 0.0003816710784339727,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5443837493601242,
+      "delta_vs_lgb52": -0.0017720156118158456,
+      "se_delta": 0.0003934307394522106,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5465174472080082,
+      "delta_vs_lgb52": -0.00036044700894797855,
+      "se_delta": 0.00036641122630464573,
+      "n_eval_games": 10000
+     }
+    },
+    "lgb54es": {
+     "tourn": {
+      "mean": 0.5116611157395518,
+      "delta_vs_lgb52": -0.009313829027589426,
+      "se_delta": 0.0005130841046697305,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5385081793022777,
+      "delta_vs_lgb52": -0.0076475856696623734,
+      "se_delta": 0.0005357362330390018,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5377095434084271,
+      "delta_vs_lgb52": -0.009168350808529058,
+      "se_delta": 0.0005007831299767506,
+      "n_eval_games": 10000
+     }
+    },
+    "cat54": {
+     "tourn": {
+      "mean": 0.5097044583546423,
+      "delta_vs_lgb52": -0.011270486412498915,
+      "se_delta": 0.0005757796012631502,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5372487493413879,
+      "delta_vs_lgb52": -0.008907015630552182,
+      "se_delta": 0.0006185645865749485,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5395997310472008,
+      "delta_vs_lgb52": -0.007278163169755328,
+      "se_delta": 0.0008100902520601471,
+      "n_eval_games": 10000
+     }
+    }
+   },
+   "lgb_es_leaves": 15,
+   "lgb_es_trees": 340,
+   "cat_trees": 433
+  },
+  {
+   "n_games": 40000,
+   "seed": 0,
+   "leaves": 75,
+   "trees": 75,
+   "scores": {
+    "lgb52": {
+     "tourn": {
+      "mean": 0.5135670675354969,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5408736538816755,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5397748070285524,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10000
+     }
+    },
+    "lgb54": {
+     "tourn": {
+      "mean": 0.5121965013753955,
+      "delta_vs_lgb52": -0.0013705661601014928,
+      "se_delta": 0.00040817741503389177,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5391215380222748,
+      "delta_vs_lgb52": -0.001752115859400788,
+      "se_delta": 0.0004193785110539614,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5390837198093031,
+      "delta_vs_lgb52": -0.0006910872192492349,
+      "se_delta": 0.0003403616660097167,
+      "n_eval_games": 10000
+     }
+    },
+    "lgb54es": {
+     "tourn": {
+      "mean": 0.5097808859348965,
+      "delta_vs_lgb52": -0.0037861816006005172,
+      "se_delta": 0.0004433511188258151,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5373627597857136,
+      "delta_vs_lgb52": -0.003510894095962049,
+      "se_delta": 0.0004629740644706995,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5340187503406248,
+      "delta_vs_lgb52": -0.005756056687927517,
+      "se_delta": 0.00040456248189551944,
+      "n_eval_games": 10000
+     }
+    },
+    "cat54": {
+     "tourn": {
+      "mean": 0.5085819886143859,
+      "delta_vs_lgb52": -0.004985078921111033,
+      "se_delta": 0.0004427250955688174,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5365787679102022,
+      "delta_vs_lgb52": -0.004294885971473447,
+      "se_delta": 0.00048029004350120646,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.535832812581753,
+      "delta_vs_lgb52": -0.003941994446799325,
+      "se_delta": 0.0006046780554524212,
+      "n_eval_games": 10000
+     }
+    }
+   },
+   "lgb_es_leaves": 21,
+   "lgb_es_trees": 519,
+   "cat_trees": 588
+  },
+  {
+   "n_games": 80000,
+   "seed": 0,
+   "leaves": 100,
+   "trees": 100,
+   "scores": {
+    "lgb52": {
+     "tourn": {
+      "mean": 0.5111986410404855,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5394073910118202,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5396792806264883,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10000
+     }
+    },
+    "lgb54": {
+     "tourn": {
+      "mean": 0.5103194473478486,
+      "delta_vs_lgb52": -0.0008791936926369184,
+      "se_delta": 0.0004080808290694965,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5377790661411643,
+      "delta_vs_lgb52": -0.0016283248706557849,
+      "se_delta": 0.0004202844999582608,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5370856529820186,
+      "delta_vs_lgb52": -0.0025936276444696927,
+      "se_delta": 0.00041413151898116613,
+      "n_eval_games": 10000
+     }
+    },
+    "lgb54es": {
+     "tourn": {
+      "mean": 0.5090249343284606,
+      "delta_vs_lgb52": -0.0021737067120248875,
+      "se_delta": 0.00041926786007312727,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5368018986997648,
+      "delta_vs_lgb52": -0.0026054923120554614,
+      "se_delta": 0.0004470794181406853,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.536210479411638,
+      "delta_vs_lgb52": -0.0034688012148503537,
+      "se_delta": 0.0004463977722666541,
+      "n_eval_games": 10000
+     }
+    },
+    "cat54": {
+     "tourn": {
+      "mean": 0.5082151758989365,
+      "delta_vs_lgb52": -0.0029834651415490587,
+      "se_delta": 0.0004076196307627004,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5364835767205327,
+      "delta_vs_lgb52": -0.0029238142912874727,
+      "se_delta": 0.0004444103115768655,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5368730653425814,
+      "delta_vs_lgb52": -0.002806215283906817,
+      "se_delta": 0.0007005915100234721,
+      "n_eval_games": 10000
+     }
+    }
+   },
+   "lgb_es_leaves": 29,
+   "lgb_es_trees": 782,
+   "cat_trees": 774
+  },
+  {
+   "n_games": 182216,
+   "seed": 0,
+   "leaves": 100,
+   "trees": 100,
+   "scores": {
+    "lgb52": {
+     "tourn": {
+      "mean": 0.5108099689213342,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5390176617057083,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5380688998648496,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10000
+     }
+    },
+    "lgb54": {
+     "tourn": {
+      "mean": 0.5097269128859575,
+      "delta_vs_lgb52": -0.0010830560353768746,
+      "se_delta": 0.0004067906567739659,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5373493837119249,
+      "delta_vs_lgb52": -0.0016682779937833754,
+      "se_delta": 0.00042453170293357074,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5363756049951024,
+      "delta_vs_lgb52": -0.0016932948697471542,
+      "se_delta": 0.00038160754634083076,
+      "n_eval_games": 10000
+     }
+    },
+    "lgb54es": {
+     "tourn": {
+      "mean": 0.5084767609732321,
+      "delta_vs_lgb52": -0.0023332079481021397,
+      "se_delta": 0.0004204850755377485,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5362305674949788,
+      "delta_vs_lgb52": -0.0027870942107294907,
+      "se_delta": 0.00044724920446173106,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5361648833565604,
+      "delta_vs_lgb52": -0.0019040165082890982,
+      "se_delta": 0.000380674613177203,
+      "n_eval_games": 10000
+     }
+    },
+    "cat54": {
+     "tourn": {
+      "mean": 0.5076157746208063,
+      "delta_vs_lgb52": -0.003194194300527855,
+      "se_delta": 0.00041285293262808133,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.535866896896544,
+      "delta_vs_lgb52": -0.003150764809164217,
+      "se_delta": 0.00045058045736554877,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5349143209350263,
+      "delta_vs_lgb52": -0.0031545789298231337,
+      "se_delta": 0.0005266351942724506,
+      "n_eval_games": 10000
+     }
+    }
+   },
+   "lgb_es_leaves": 43,
+   "lgb_es_trees": 592,
+   "cat_trees": 858
+  },
+  {
+   "n_games": 2500,
+   "seed": 1,
+   "leaves": 15,
+   "trees": 25,
+   "scores": {
+    "lgb52": {
+     "tourn": {
+      "mean": 0.5586464945047619,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5753226391377652,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5845798495148081,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10000
+     }
+    },
+    "lgb54": {
+     "tourn": {
+      "mean": 0.5566719113753887,
+      "delta_vs_lgb52": -0.0019745831293732133,
+      "se_delta": 0.00025863044915375817,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5736504696281126,
+      "delta_vs_lgb52": -0.0016721695096524425,
+      "se_delta": 0.0002677694360669645,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5812161852970875,
+      "delta_vs_lgb52": -0.003363664217720739,
+      "se_delta": 0.0002711231177271737,
+      "n_eval_games": 10000
+     }
+    },
+    "lgb54es": {
+     "tourn": {
+      "mean": 0.5177079245144139,
+      "delta_vs_lgb52": -0.04093856999034796,
+      "se_delta": 0.0011577386737968976,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5455657935171615,
+      "delta_vs_lgb52": -0.029756845620603666,
+      "se_delta": 0.0012386699691961244,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5477908969025044,
+      "delta_vs_lgb52": -0.0367889526123038,
+      "se_delta": 0.0013563520222451126,
+      "n_eval_games": 10000
+     }
+    },
+    "cat54": {
+     "tourn": {
+      "mean": 0.5179030281143108,
+      "delta_vs_lgb52": -0.04074346639045109,
+      "se_delta": 0.0010619802709865174,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5445060893688839,
+      "delta_vs_lgb52": -0.03081654976888136,
+      "se_delta": 0.00110970130505483,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5462088098676955,
+      "delta_vs_lgb52": -0.03837103964711264,
+      "se_delta": 0.0011985206144512685,
+      "n_eval_games": 10000
+     }
+    }
+   },
+   "lgb_es_leaves": 6,
+   "lgb_es_trees": 784,
+   "cat_trees": 207
+  },
+  {
+   "n_games": 5000,
+   "seed": 1,
+   "leaves": 35,
+   "trees": 35,
+   "scores": {
+    "lgb52": {
+     "tourn": {
+      "mean": 0.5346187667057899,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5584395159520271,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5639400122038667,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10000
+     }
+    },
+    "lgb54": {
+     "tourn": {
+      "mean": 0.533500984416511,
+      "delta_vs_lgb52": -0.0011177822892789212,
+      "se_delta": 0.0003569527161049964,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5571028847355964,
+      "delta_vs_lgb52": -0.0013366312164307802,
+      "se_delta": 0.00036920270876241877,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5644878655006778,
+      "delta_vs_lgb52": 0.0005478532968110105,
+      "se_delta": 0.00034644104628742687,
+      "n_eval_games": 10000
+     }
+    },
+    "lgb54es": {
+     "tourn": {
+      "mean": 0.5184194631263239,
+      "delta_vs_lgb52": -0.016199303579466067,
+      "se_delta": 0.0005897112967880396,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5452107525946556,
+      "delta_vs_lgb52": -0.013228763357371708,
+      "se_delta": 0.0006215949244346045,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5479090296672928,
+      "delta_vs_lgb52": -0.01603098253657401,
+      "se_delta": 0.0005257441958552352,
+      "n_eval_games": 10000
+     }
+    },
+    "cat54": {
+     "tourn": {
+      "mean": 0.516970233154312,
+      "delta_vs_lgb52": -0.017648533551477937,
+      "se_delta": 0.0005915266907867378,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5443659501920749,
+      "delta_vs_lgb52": -0.014073565759952342,
+      "se_delta": 0.0006329281409902572,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5502146024047528,
+      "delta_vs_lgb52": -0.01372540979911401,
+      "se_delta": 0.0006379605225380429,
+      "n_eval_games": 10000
+     }
+    }
+   },
+   "lgb_es_leaves": 8,
+   "lgb_es_trees": 287,
+   "cat_trees": 187
+  },
+  {
+   "n_games": 10000,
+   "seed": 1,
+   "leaves": 50,
+   "trees": 50,
+   "scores": {
+    "lgb52": {
+     "tourn": {
+      "mean": 0.52434169310056,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.549986958239458,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5551380471287346,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10000
+     }
+    },
+    "lgb54": {
+     "tourn": {
+      "mean": 0.5232860018604112,
+      "delta_vs_lgb52": -0.0010556912401488644,
+      "se_delta": 0.0004092023925324644,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5484502075025876,
+      "delta_vs_lgb52": -0.0015367507368705309,
+      "se_delta": 0.00041687067941567233,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.554772977852804,
+      "delta_vs_lgb52": -0.00036506927593061385,
+      "se_delta": 0.00034224332909610036,
+      "n_eval_games": 10000
+     }
+    },
+    "lgb54es": {
+     "tourn": {
+      "mean": 0.5164552450316744,
+      "delta_vs_lgb52": -0.007886448068885636,
+      "se_delta": 0.0005294429438964886,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5433517648153336,
+      "delta_vs_lgb52": -0.006635193424124499,
+      "se_delta": 0.0005557913255076363,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5563757435912756,
+      "delta_vs_lgb52": 0.0012376964625410113,
+      "se_delta": 0.0006676137517431603,
+      "n_eval_games": 10000
+     }
+    },
+    "cat54": {
+     "tourn": {
+      "mean": 0.5142239582259163,
+      "delta_vs_lgb52": -0.010117734874643737,
+      "se_delta": 0.0005223793077254314,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5423123821723189,
+      "delta_vs_lgb52": -0.007674576067139208,
+      "se_delta": 0.0005907349049356375,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5529236043437746,
+      "delta_vs_lgb52": -0.0022144427849599027,
+      "se_delta": 0.0007754846927835327,
+      "n_eval_games": 10000
+     }
+    }
+   },
+   "lgb_es_leaves": 11,
+   "lgb_es_trees": 391,
+   "cat_trees": 315
+  },
+  {
+   "n_games": 20000,
+   "seed": 1,
+   "leaves": 50,
+   "trees": 50,
+   "scores": {
+    "lgb52": {
+     "tourn": {
+      "mean": 0.522445129509111,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5481290952458406,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5505654404069978,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10000
+     }
+    },
+    "lgb54": {
+     "tourn": {
+      "mean": 0.5211590763821932,
+      "delta_vs_lgb52": -0.0012860531269179162,
+      "se_delta": 0.00040964906632740374,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5463605816503425,
+      "delta_vs_lgb52": -0.0017685135954981803,
+      "se_delta": 0.00041708654750192953,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5505065678251292,
+      "delta_vs_lgb52": -5.887258186860317e-05,
+      "se_delta": 0.0003288521760441829,
+      "n_eval_games": 10000
+     }
+    },
+    "lgb54es": {
+     "tourn": {
+      "mean": 0.5128211831942534,
+      "delta_vs_lgb52": -0.00962394631485771,
+      "se_delta": 0.00054057127715877,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.540237931242893,
+      "delta_vs_lgb52": -0.00789116400294776,
+      "se_delta": 0.0005651359495125296,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.541806247620635,
+      "delta_vs_lgb52": -0.008759192786362894,
+      "se_delta": 0.0004539726279516128,
+      "n_eval_games": 10000
+     }
+    },
+    "cat54": {
+     "tourn": {
+      "mean": 0.5115350366747332,
+      "delta_vs_lgb52": -0.010910092834377773,
+      "se_delta": 0.0005461418372879163,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5394159133034327,
+      "delta_vs_lgb52": -0.008713181942407923,
+      "se_delta": 0.0005967272259284314,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5428496516526744,
+      "delta_vs_lgb52": -0.007715788754323489,
+      "se_delta": 0.0006378722623830956,
+      "n_eval_games": 10000
+     }
+    }
+   },
+   "lgb_es_leaves": 15,
+   "lgb_es_trees": 326,
+   "cat_trees": 320
+  },
+  {
+   "n_games": 40000,
+   "seed": 1,
+   "leaves": 75,
+   "trees": 75,
+   "scores": {
+    "lgb52": {
+     "tourn": {
+      "mean": 0.5148126904432653,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5423015731772713,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5415695680512226,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10000
+     }
+    },
+    "lgb54": {
+     "tourn": {
+      "mean": 0.5138474548439904,
+      "delta_vs_lgb52": -0.000965235599274842,
+      "se_delta": 0.000416258061371222,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5406291151739526,
+      "delta_vs_lgb52": -0.0016724580033187749,
+      "se_delta": 0.0004309311747139384,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5397060241778509,
+      "delta_vs_lgb52": -0.001863543873371718,
+      "se_delta": 0.00036162601854401245,
+      "n_eval_games": 10000
+     }
+    },
+    "lgb54es": {
+     "tourn": {
+      "mean": 0.5115464974193283,
+      "delta_vs_lgb52": -0.003266193023936929,
+      "se_delta": 0.00045245288750474537,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5389670093784548,
+      "delta_vs_lgb52": -0.0033345637988165394,
+      "se_delta": 0.0004859099194947386,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5381961772432252,
+      "delta_vs_lgb52": -0.003373390807997394,
+      "se_delta": 0.00046457100702140976,
+      "n_eval_games": 10000
+     }
+    },
+    "cat54": {
+     "tourn": {
+      "mean": 0.5105674542674147,
+      "delta_vs_lgb52": -0.004245236175850668,
+      "se_delta": 0.0004469250734222888,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5384220083943569,
+      "delta_vs_lgb52": -0.0038795647829143478,
+      "se_delta": 0.0004910369375486998,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5387681033472073,
+      "delta_vs_lgb52": -0.002801464704015494,
+      "se_delta": 0.0006319612904515119,
+      "n_eval_games": 10000
+     }
+    }
+   },
+   "lgb_es_leaves": 21,
+   "lgb_es_trees": 471,
+   "cat_trees": 445
+  },
+  {
+   "n_games": 80000,
+   "seed": 1,
+   "leaves": 100,
+   "trees": 100,
+   "scores": {
+    "lgb52": {
+     "tourn": {
+      "mean": 0.5115722854892065,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5400067677226317,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5377718903910041,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10000
+     }
+    },
+    "lgb54": {
+     "tourn": {
+      "mean": 0.5105187178830587,
+      "delta_vs_lgb52": -0.0010535676061478004,
+      "se_delta": 0.0004136884915989953,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5383800715002106,
+      "delta_vs_lgb52": -0.0016266962224210444,
+      "se_delta": 0.00042530810950306227,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5363752604183042,
+      "delta_vs_lgb52": -0.0013966299726998028,
+      "se_delta": 0.0003974615681179783,
+      "n_eval_games": 10000
+     }
+    },
+    "lgb54es": {
+     "tourn": {
+      "mean": 0.5098423723553644,
+      "delta_vs_lgb52": -0.0017299131338420438,
+      "se_delta": 0.0004198242406620094,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5373946291470838,
+      "delta_vs_lgb52": -0.002612138575547783,
+      "se_delta": 0.00043498130203120704,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5350536750671417,
+      "delta_vs_lgb52": -0.002718215323862417,
+      "se_delta": 0.0003746805364458034,
+      "n_eval_games": 10000
+     }
+    },
+    "cat54": {
+     "tourn": {
+      "mean": 0.508574438486501,
+      "delta_vs_lgb52": -0.002997847002705579,
+      "se_delta": 0.0004054661270491714,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5367164114753529,
+      "delta_vs_lgb52": -0.0032903562472787764,
+      "se_delta": 0.00043443112019212545,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5347113187583665,
+      "delta_vs_lgb52": -0.0030605716326375714,
+      "se_delta": 0.00046440237328353764,
+      "n_eval_games": 10000
+     }
+    }
+   },
+   "lgb_es_leaves": 29,
+   "lgb_es_trees": 424,
+   "cat_trees": 584
+  },
+  {
+   "n_games": 182250,
+   "seed": 1,
+   "leaves": 100,
+   "trees": 100,
+   "scores": {
+    "lgb52": {
+     "tourn": {
+      "mean": 0.5109460051150123,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5391261063117808,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5373018140341357,
+      "delta_vs_lgb52": 0.0,
+      "se_delta": 0.0,
+      "n_eval_games": 10000
+     }
+    },
+    "lgb54": {
+     "tourn": {
+      "mean": 0.5098718329673371,
+      "delta_vs_lgb52": -0.0010741721476753069,
+      "se_delta": 0.00040752236844757747,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5373912518491041,
+      "delta_vs_lgb52": -0.001734854462676835,
+      "se_delta": 0.0004270365145263828,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5353137296750037,
+      "delta_vs_lgb52": -0.0019880843591320715,
+      "se_delta": 0.0003369966010935579,
+      "n_eval_games": 10000
+     }
+    },
+    "lgb54es": {
+     "tourn": {
+      "mean": 0.5086407631925456,
+      "delta_vs_lgb52": -0.0023052419224667293,
+      "se_delta": 0.00041801813348110104,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5363692818568103,
+      "delta_vs_lgb52": -0.0027568244549705653,
+      "se_delta": 0.0004464038617690155,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5352497658444471,
+      "delta_vs_lgb52": -0.002052048189688742,
+      "se_delta": 0.0003596043984286335,
+      "n_eval_games": 10000
+     }
+    },
+    "cat54": {
+     "tourn": {
+      "mean": 0.5075662617971759,
+      "delta_vs_lgb52": -0.003379743317836392,
+      "se_delta": 0.00041493311987734593,
+      "n_eval_games": 10168
+     },
+     "competitive": {
+      "mean": 0.5359714305747233,
+      "delta_vs_lgb52": -0.003154675737057518,
+      "se_delta": 0.00045693330335912045,
+      "n_eval_games": 10000
+     },
+     "casual": {
+      "mean": 0.5346461611903263,
+      "delta_vs_lgb52": -0.0026556528438094864,
+      "se_delta": 0.0005378568414084711,
+      "n_eval_games": 10000
+     }
+    }
+   },
+   "lgb_es_leaves": 43,
+   "lgb_es_trees": 600,
+   "cat_trees": 920
+  }
+ ],
+ "elapsed_seconds": 860.1384160518646
+}
