@@ -40,6 +40,30 @@ class WinModel:
         return self.model.predict(X, raw_score=raw_score, **kwargs)
 
 
+CV_FOLDS = 5
+CV_DIR = Path(__file__).resolve().parent / 'models/catboost_berryfix_cv'
+
+
+def cv_fold(game_id) -> int:
+    """Fold whose CV model never saw this game (it was trained without game_id % CV_FOLDS == fold)."""
+    return int(game_id) % CV_FOLDS
+
+
+def load_cv_win_models(directory: str | Path = CV_DIR) -> list['WinModel']:
+    """The 5 held-out variants of the preferred CatBoost-54 model (model_experiments/berry_fix/build_cv_folds.py)."""
+    return [load_win_model(Path(directory) / f'fold{k}' / 'model.cbm') for k in range(CV_FOLDS)]
+
+
+def predict_held_out(models: list['WinModel'], X, game_ids, **kwargs) -> np.ndarray:
+    """P(gold wins) for each row from the fold model that held out that row's game."""
+    folds = np.asarray(game_ids, dtype=np.int64) % CV_FOLDS
+    out = np.empty(len(folds), dtype=np.float64)
+    for k in np.unique(folds):
+        rows = folds == k
+        out[rows] = models[k].predict(X[rows], **kwargs)
+    return out
+
+
 def load_win_model(path: str | Path) -> WinModel:
     """Load CatBoost .cbm or legacy LightGBM; resolve symlinks before detection."""
     path = Path(path).resolve(strict=True)
