@@ -1,0 +1,30 @@
+{
+  "engine": "xgboost",
+  "iterations_best": 598,
+  "train_seconds": 65.13539290428162,
+  "train_fraction": 0.9,
+  "seed": 0,
+  "results": {
+    "tourn": {
+      "loss": 0.5082145098197346,
+      "delta_vs_preferred": -0.0028920746400562945,
+      "se": 0.00043652145277981905,
+      "delta_vs_berry_seed0": -0.0015124030662228595,
+      "n": 10168
+    },
+    "competitive": {
+      "loss": 0.5363010163649892,
+      "delta_vs_preferred": -0.002763909988682544,
+      "se": 0.00047104027104929324,
+      "delta_vs_berry_seed0": -0.0010483673469356691,
+      "n": 10000
+    },
+    "casual": {
+      "loss": 0.5365176646840187,
+      "delta_vs_preferred": -0.0017261454322462847,
+      "se": 0.0004570180604582092,
+      "delta_vs_berry_seed0": 0.00014205968891618288,
+      "n": 10000
+    }
+  }
+}

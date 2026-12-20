@@ -1,0 +1,94 @@
+{
+ "n_games": 199822,
+ "n_train_states": 6781134,
+ "tourn_old": {
+  "previous model, fixed features": {
+   "standard": {
+    "log_loss": 0.5680384395628014,
+    "brier_score": 0.19500238954322704,
+    "auc_roc": 0.7679803742969199,
+    "accuracy": 0.6893947383113217
+   },
+   "ece": 0.011432778407196156,
+   "kq": {
+    "egg_inversion_rate": 0.0104,
+    "egg_inversion_n": 5000,
+    "symmetry_deviation": 0.017035029267428205
+   }
+  },
+  "rebuilt model": {
+   "standard": {
+    "log_loss": 0.5656901871693047,
+    "brier_score": 0.19399519795238465,
+    "auc_roc": 0.7702817645591064,
+    "accuracy": 0.6913208811250411
+   },
+   "ece": 0.008434813675647046,
+   "kq": {
+    "egg_inversion_rate": 0.0086,
+    "egg_inversion_n": 5000,
+    "symmetry_deviation": 0.012730739681873797
+   }
+  }
+ },
+ "tourn2026": {
+  "previous model, fixed features": {
+   "standard": {
+    "log_loss": 0.5832612825368255,
+    "brier_score": 0.20153368379634687,
+    "auc_roc": 0.7503988529045973,
+    "accuracy": 0.6711845525436316
+   },
+   "ece": 0.022454503156115625,
+   "kq": {
+    "egg_inversion_rate": 0.0122,
+    "egg_inversion_n": 5000,
+    "symmetry_deviation": 0.017746306792337196
+   }
+  },
+  "rebuilt model": {
+   "standard": {
+    "log_loss": 0.5805353085625148,
+    "brier_score": 0.2001093409604901,
+    "auc_roc": 0.7543168350116901,
+    "accuracy": 0.6753029740404416
+   },
+   "ece": 0.01705073638824718,
+   "kq": {
+    "egg_inversion_rate": 0.0124,
+    "egg_inversion_n": 5000,
+    "symmetry_deviation": 0.012636612228160114
+   }
+  }
+ },
+ "wide2026": {
+  "previous model, fixed features": {
+   "standard": {
+    "log_loss": 0.5618665091586055,
+    "brier_score": 0.19255526612995857,
+    "auc_roc": 0.773592470714866,
+    "accuracy": 0.6932016670864172
+   },
+   "ece": 0.008342587696291223,
+   "kq": {
+    "egg_inversion_rate": 0.014,
+    "egg_inversion_n": 5000,
+    "symmetry_deviation": 0.01679161951008265
+   }
+  },
+  "rebuilt model": {
+   "standard": {
+    "log_loss": 0.5610056043581834,
+    "brier_score": 0.19218655865144083,
+    "auc_roc": 0.7745292819983796,
+    "accuracy": 0.6935733493650935
+   },
+   "ece": 0.007398287125591276,
+   "kq": {
+    "egg_inversion_rate": 0.0116,
+    "egg_inversion_n": 5000,
+    "symmetry_deviation": 0.013158020831327511
+   }
+  }
+ }
+}

@@ -1,0 +1,19 @@
+{
+  "threads": 8,
+  "train_rows_augmented": 5418498,
+  "validation_rows_augmented": 604060,
+  "runs": {
+    "berry_lgb_100": {
+      "fit_seconds": 11.240128424949944
+    },
+    "xgboost_600": {
+      "fit_seconds": 64.5826783371158,
+      "best_iteration": 598
+    },
+    "catboost_1190": {
+      "fit_seconds": 217.5156788539607,
+      "best_iteration": 1171,
+      "elapsed_at_600_iterations": 110.8501327240374
+    }
+  }
+}

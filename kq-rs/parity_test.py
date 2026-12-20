@@ -18,7 +18,22 @@ os.chdir(REPO)  # map_structure.MapStructureInfos opens a relative path
 
 KQ = os.path.join(REPO, 'kq-rs', 'target', 'release', 'kq')
 BENCH = 'tests/benchmark_events_*.csv.gz'
-MODEL = 'current_preferred_model.mdl'
+LGB_MODEL = 'model_experiments/combined_li_qf/qf_200k_symaug_100l_100t_berryfix.mdl'
+CB_MODEL = 'models/catboost_berryfix/model.cbm'  # Rust reads it through model.kq.json (catboost_to_kq.py)
+MODELS = [pytest.param(LGB_MODEL, id='lightgbm'), pytest.param(CB_MODEL, id='catboost')]
+
+
+def py_model(path: str):
+    from win_model import load_win_model
+    return load_win_model(path)
+
+
+def py_features(model, path: str):
+    """Features exactly as the model was trained on (54 columns with its own berry weights for CatBoost)."""
+    from event_codec import fast_materialize_from_codec
+    if not model.berry_difficulty:
+        return fast_materialize_from_codec(path)
+    return fast_materialize_from_codec(path, berry_difficulty=True, berry_weights=model.berry_weights)
 
 
 @pytest.fixture(scope='session', autouse=True)
@@ -136,12 +151,16 @@ def test_quality_features(tmp_path) -> None:
     assert np.array_equal(df[FEATURE_COLUMNS].values, np.load(tmp_path / 'rs_quality_features.npy'))
 
 
-def test_predict(tmp_path, bench_bin: str) -> None:
-    import lightgbm as lgb
-    from event_codec import fast_materialize_from_codec
-    kq('predict', '--model', MODEL, '--bin', bench_bin, '--out', str(tmp_path / 'rs'))
-    X, _, _, _ = fast_materialize_from_codec(bench_bin)
-    assert np.array_equal(lgb.Booster(model_file=MODEL).predict(X), np.load(tmp_path / 'rs_pred.npy'))
+@pytest.mark.parametrize('model_path', MODELS)
+def test_predict(tmp_path, bench_bin: str, model_path: str) -> None:
+    kq('predict', '--model', model_path, '--bin', bench_bin, '--out', str(tmp_path / 'rs'))
+    m = py_model(model_path)
+    X, _, _, _ = py_features(m, bench_bin)
+    expected, got = m.predict(X), np.load(tmp_path / 'rs_pred.npy')
+    if model_path == LGB_MODEL:
+        assert np.array_equal(expected, got)
+    else:  # CatBoost sums 599 trees in f64 on both sides; only the sigmoid's last bit can differ
+        assert np.abs(expected - got).max() < 1e-12
 
 
 def test_train_identical_model(tmp_path, bench_bin: str) -> None:
@@ -160,14 +179,13 @@ def test_train_identical_model(tmp_path, bench_bin: str) -> None:
     assert trees(py.model_to_string()) == trees(rs.model_to_string())
 
 
-def test_eval_metrics(tmp_path, bench_bin: str) -> None:
-    import lightgbm as lgb
-    from event_codec import fast_materialize_from_codec
+@pytest.mark.parametrize('model_path', MODELS)
+def test_eval_metrics(tmp_path, bench_bin: str, model_path: str) -> None:
     from eval_metrics import compute_standard_metrics, compute_calibration_metrics, compute_kq_metrics
-    kq('eval', '--model', MODEL, '--bin', bench_bin, '--json', str(tmp_path / 'm.json'))
+    kq('eval', '--model', model_path, '--bin', bench_bin, '--json', str(tmp_path / 'm.json'))
     rs = json.load(open(tmp_path / 'm.json'))
-    m = lgb.Booster(model_file=MODEL)
-    X, y, _, _ = fast_materialize_from_codec(bench_bin)
+    m = py_model(model_path)
+    X, y, _, _ = py_features(m, bench_bin)
     p, yf = m.predict(X), y.astype(np.float64)
     for k, v in compute_standard_metrics(p, yf).items():
         assert rs['standard'][k] == pytest.approx(v, abs=1e-12)
@@ -179,17 +197,87 @@ def test_eval_metrics(tmp_path, bench_bin: str) -> None:
     assert rs['kq']['symmetry_deviation'] == pytest.approx(kqm['symmetry_deviation'], abs=1e-12)
 
 
-def test_export_counterfactuals(tmp_path) -> None:
+@pytest.mark.parametrize('model_path', MODELS)
+def test_export_counterfactuals(tmp_path, model_path: str) -> None:
     parts = tmp_path / 'parts'
     parts.mkdir()
     for i in range(16):
         os.symlink(os.path.join(REPO, f'tests/benchmark_events_{i:03d}.csv.gz'), parts / f'gameevents_{i:03d}.csv.gz')
     ids = ['1230684', '1231139', '1232007', '1233251', '1234400']
-    subprocess.run([sys.executable, 'export_predictions.py', '--model', MODEL, '--data-dir', str(parts),
+    subprocess.run([sys.executable, 'export_predictions.py', '--model', model_path, '--data-dir', str(parts),
                     '--counterfactuals', '--game-ids', *ids, '-o', str(tmp_path / 'py.json')],
                    check=True, capture_output=True)
-    kq('export', '--model', MODEL, '--csv', str(parts / 'gameevents_*.csv.gz'), '--counterfactuals',
+    kq('export', '--model', model_path, '--csv', str(parts / 'gameevents_*.csv.gz'), '--counterfactuals',
        '--game-ids', *ids, '-o', str(tmp_path / 'rs.json'))
     py, rs = json.load(open(tmp_path / 'py.json')), json.load(open(tmp_path / 'rs.json'))
     py.pop('exported_at'), rs.pop('exported_at')
     assert len(py['games']) > 0 and py == rs
+
+
+VERSION_VARIANTS = ['17.26', '"17.28 (BETA)"', '19.1', '20.11', '21.0.4', '21.0.9', '', 'VERSION UNKNOWN']
+
+
+@pytest.fixture(scope='module')
+def versioned_csv(tmp_path_factory: pytest.TempPathFactory) -> str:
+    """Benchmark games re-labelled with every game version (new game ids: id * 10 + variant)."""
+    import csv
+    import gzip
+    import re
+    d = tmp_path_factory.mktemp('versioned')
+    keep: dict[str, list[list[str]]] = {}
+    with gzip.open('tests/benchmark_events_000.csv.gz', 'rt') as f:
+        reader = csv.reader(f)
+        header = next(reader)
+        for row in reader:
+            keep.setdefault(row[4], []).append(row)
+    dusk = [g for g, rows in keep.items() if any(r[2] == 'mapstart' and 'map_dusk' in r[3] for r in rows)]
+    other = [g for g in keep if g not in dusk]
+    with gzip.open(d / 'gameevents_000.csv.gz', 'wt', newline='') as f:
+        w = csv.writer(f)
+        w.writerow(header)
+        for gid in dusk[:6] + other[:6]:
+            for k, v in enumerate(VERSION_VARIANTS):
+                for r in keep[gid]:
+                    vals = r[3]
+                    if r[2] in ('gamestart', 'mapstart'):
+                        vals = re.sub(r',[^,]*\}$', ',' + v + '}', vals)
+                    w.writerow([r[0], r[1], r[2], vals, int(gid) * 10 + k])
+    return str(d / 'gameevents_*.csv.gz')
+
+
+def test_versioned_encode_matches_python(tmp_path, versioned_csv: str) -> None:
+    from event_codec import encode_csv_to_packed
+    import packed_games as pg
+    import game_version as gv
+    encode_csv_to_packed(versioned_csv, str(tmp_path / 'py.kqg'))
+    kq('encode', '--csv', versioned_csv, '--out', str(tmp_path / 'rs.kqg'))
+    a = pg.load_games(str(tmp_path / 'py.kqg'), backend='numpy')
+    b = pg.load_games(str(tmp_path / 'rs.kqg'), backend='numpy')
+    assert np.array_equal(a.game_ids, b.game_ids) and np.array_equal(a.offsets, b.offsets)
+    assert np.array_equal(a.buf, b.buf)
+    # every variant got the version id the table says
+    got = {int(g) % 10: gv.unpack_header(int(h))[2] for g, h in zip(a.game_ids, a.headers)}
+    assert got == {k: gv.version_id(v) for k, v in enumerate(VERSION_VARIANTS)}
+
+
+@pytest.mark.parametrize('bd', [False, True])
+def test_versioned_csv_and_codec_paths(tmp_path, versioned_csv: str, bd: bool) -> None:
+    from event_codec import encode_csv_to_packed, fast_materialize_from_codec
+    from fast_materialize import fast_materialize
+    flag = ['--berry-difficulty'] if bd else []
+    kq('materialize', '--csv', versioned_csv, *flag, '--out', str(tmp_path / 'csv'))
+    py = fast_materialize(versioned_csv, 0.0, berry_difficulty=bd)
+    assert_same(py, load(str(tmp_path / 'csv')))
+    encode_csv_to_packed(versioned_csv, str(tmp_path / 'py.kqg'))
+    kq('materialize', '--bin', str(tmp_path / 'py.kqg'), '--seed', '42', *flag, '--out', str(tmp_path / 'bin'))
+    assert_same(fast_materialize_from_codec(str(tmp_path / 'py.kqg'), 0.0, seed=42, berry_difficulty=bd),
+                load(str(tmp_path / 'bin')))
+    # Dusk games on 20.11+ start with 60 berries instead of 66; other maps are unchanged
+    X, ids = py[0], py[2]
+    k_old, k_new = VERSION_VARIANTS.index('17.26'), VERSION_VARIANTS.index('20.11')
+    lower = 0
+    for base in set(int(i) // 10 for i in ids):
+        a, b = X[ids == base * 10 + k_old][:, 51], X[ids == base * 10 + k_new][:, 51]
+        assert (b <= a).all()
+        lower += int((b < a).any())
+    assert lower >= 1

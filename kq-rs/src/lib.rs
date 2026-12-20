@@ -1,9 +1,11 @@
 //! KQuity core in Rust: event loading, binary codec, 52-feature materialization,
 //! game-quality features, and LightGBM training/inference.
 
+pub mod catboost;
 pub mod codec;
 pub mod events;
 pub mod export;
+pub mod game_version;
 pub mod lgb;
 pub mod maps;
 pub mod metrics;
@@ -13,6 +15,7 @@ pub mod pyrand;
 pub mod quality;
 pub mod state;
 pub mod ts;
+pub mod winmodel;
 
 /// (features [N x nf] row-major, labels (1 = blue won), game_ids, seconds since gamestart).
 /// nf is 52, or 54 with the opt-in berry difficulty columns.

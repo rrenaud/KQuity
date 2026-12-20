@@ -177,20 +177,21 @@ pub fn read_csv_games_filtered(
     Ok(GroupedGames { order, games })
 }
 
-/// Gamestart timestamp and (map, gold_on_left) from the first gamestart/mapstart,
+/// Gamestart timestamp and (map, gold_on_left, game version id) from the first gamestart/mapstart,
 /// after sorting. Shared prelude of _process_game, encode_game, _vectorize_game.
-pub fn game_header(events: &[&RawEvent]) -> Option<(i64, String, bool)> {
+pub fn game_header(events: &[&RawEvent]) -> Option<(i64, String, bool, u8)> {
     let mut gs = None;
-    let mut map: Option<(String, bool)> = None;
+    let mut map: Option<(String, bool, u8)> = None;
     for e in events {
         if e.etype == EType::GameStart && gs.is_none() {
             gs = Some(e.ts_us);
         }
         if e.etype == EType::MapStart && map.is_none() {
             let v = split_vals(&e.values);
-            map = Some((v[0].to_string(), v.get(1).map(|s| *s == "True").unwrap_or(false)));
+            let vid = v.get(4).map(|s| crate::game_version::version_id(s)).unwrap_or(0);
+            map = Some((v[0].to_string(), v.get(1).map(|s| *s == "True").unwrap_or(false), vid));
         }
     }
-    let (m, gol) = map?;
-    Some((gs?, m, gol))
+    let (m, gol, vid) = map?;
+    Some((gs?, m, gol, vid))
 }

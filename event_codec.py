@@ -6,8 +6,10 @@ Provides walk_game_states() to decode and apply mutations directly to GameState.
 Binary format:
   [header: 1 byte] [event...]
 
-Header byte: (map_idx << 1) | gold_on_left
+Header byte: (version_id << 3) | (map_idx << 1) | gold_on_left
   map_idx: 0=day, 1=night, 2=dusk, 3=twilight
+  version_id: game version from mapstart, index into game_versions.json (0 = unknown/legacy);
+    see game_version.py -- never mask the header yourself.
 
 Each event:
   [ts_delta: 1-2 bytes] [opcode+payload: 1-3 bytes]
@@ -43,6 +45,7 @@ from fast_materialize import (
     _parse_ts, COL_TS, COL_TYPE, COL_VALUES, COL_GAME_ID,
     _vectorize_state, NUM_FEATURES, NUM_BERRY_DIFFICULTY_FEATURES, berry_difficulty_counts,
 )
+import game_version
 import map_structure
 from _types import MaterializeResult
 
@@ -144,6 +147,7 @@ def encode_game(raw_events: list[tuple['datetime.datetime', str, str]]) -> bytes
     gamestart_dt = None
     map_name: str | None = None
     gold_on_left: bool | None = None
+    vid = 0
 
     for dt, event_type, values_str in raw_events:
         if event_type == 'gamestart' and gamestart_dt is None:
@@ -152,6 +156,7 @@ def encode_game(raw_events: list[tuple['datetime.datetime', str, str]]) -> bytes
             vals = values_str[1:-1].split(',')
             map_name = vals[0]
             gold_on_left = (vals[1] == 'True')
+            vid = game_version.version_id(vals[4]) if len(vals) > 4 else 0
 
     if gamestart_dt is None or map_name is None:
         return None
@@ -167,7 +172,7 @@ def encode_game(raw_events: list[tuple['datetime.datetime', str, str]]) -> bytes
 
     try:
         return _encode_events(raw_events, gamestart_dt, map_idx, gold_on_left,
-                              berry_lookup, maiden_lookup)
+                              berry_lookup, maiden_lookup, vid)
     except KeyError:
         return None
 
@@ -177,9 +182,10 @@ def _encode_events(raw_events: list[tuple[datetime.datetime, str, str]],
                    map_idx: int,
                    gold_on_left: bool,
                    berry_lookup: dict[tuple[int, int], int],
-                   maiden_lookup: dict[tuple[int, int], tuple[str, int]]) -> bytes | None:
+                   maiden_lookup: dict[tuple[int, int], tuple[str, int]],
+                   vid: int = 0) -> bytes | None:
     """Inner encoding loop. Raises KeyError on unmapped positions."""
-    buf = bytearray([(map_idx << 1) | int(gold_on_left)])
+    buf = bytearray([game_version.pack_header(map_idx, gold_on_left, vid)])
     last_cs = 0
 
     for dt, event_type, values_str in raw_events:
@@ -333,13 +339,12 @@ def walk_game_events(
     pos = 0
 
     header = data[pos]; pos += 1
-    map_idx = (header >> 1) & 0x3
-    gold_on_left = bool(header & 1)
+    map_idx, gold_on_left, vid = game_version.unpack_header(header)
     map_name = MAP_NAMES[map_idx]
 
     map_infos = _get_map_structure_infos()
     map_info = map_infos.get_map_info(Map[map_name], gold_on_left)
-    game_state = GameState(map_info)
+    game_state = GameState(map_info, vid)
     maiden_types = _MAIDEN_TYPES[map_name]
 
     current_cs = 0
@@ -372,7 +377,8 @@ def walk_game_events(
             b2 = data[pos]; pos += 1
             payload = ((b0 & 0xF) << 16) | (b1 << 8) | b2
 
-        # Yield event + state BEFORE mutation
+        # Yield event + state BEFORE mutation (berries respawn 90 s after a famine starts)
+        game_state.respawn_berries_if_due(rel_ts)
         yield (rel_ts, opcode, payload, game_state)
 
         # Apply mutation
@@ -396,7 +402,7 @@ def walk_game_events(
             widx = (pid - 3) // 2
             game_state.teams[team].workers[widx].has_food = False
             game_state.teams[team].food_deposited[bi] = True
-            game_state.berries_available -= 1
+            game_state.consume_berry(rel_ts)
 
         elif opcode == OP_BERRY_KICK_IN:
             bi = payload >> 5
@@ -406,7 +412,7 @@ def walk_game_events(
             if not own:
                 team = 1 - team
             game_state.teams[team].food_deposited[bi] = True
-            game_state.berries_available -= 1
+            game_state.consume_berry(rel_ts)
 
         elif opcode == OP_BLESS_MAIDEN:
             midx = payload >> 1
@@ -426,6 +432,7 @@ def walk_game_events(
             else:
                 worker.has_wings = True
             worker.has_food = False
+            game_state.consume_berry(rel_ts)  # the carried berry is spent at the gate
 
         elif opcode == OP_GET_ON_SNAIL:
             snail_x = payload >> 4
@@ -628,7 +635,8 @@ def _game_state_to_vectorize_args(game_state: GameState) -> tuple[
 def materialize_entries(entries: collections.abc.Iterable[tuple[int, bytes]],
                         drop_state_probability: float = 0.0,
                         seed: int = 42,
-                        berry_difficulty: bool = False) -> MaterializeResult:
+                        berry_difficulty: bool = False,
+                        berry_weights: list[list[float]] | None = None) -> MaterializeResult:
     """Materialize features from an iterable of (game_id, encoded_bytes).
 
     This is the shared materialization core used by both
@@ -640,6 +648,8 @@ def materialize_entries(entries: collections.abc.Iterable[tuple[int, bytes]],
         drop_state_probability: Probability of dropping each eligible state.
         seed: RNG seed for state dropping (default: 42).
         berry_difficulty: Append the 2 difficulty-adjusted berry counts (54 columns).
+        berry_weights: Optional per-map hole weights; required for models trained
+            with weights other than the generic default.
 
     Returns:
         (states, labels, game_ids, timestamps): numpy arrays.
@@ -693,7 +703,7 @@ def materialize_entries(entries: collections.abc.Iterable[tuple[int, bytes]],
                                      rel_ts, berries_avail, gold_sym, None,
                                      berry_difficulty_counts(
                                          [game_state.teams[0].food_deposited,
-                                          game_state.teams[1].food_deposited], map_idx)
+                                          game_state.teams[1].food_deposited], map_idx, berry_weights)
                                      if berry_difficulty else None)
                     timestamp_buf[write_idx] = rel_ts
                     write_idx += 1
@@ -726,7 +736,8 @@ def fast_materialize_from_codec(bin_path: str,
                                 max_games: int | None = None,
                                 exclude_game_ids: set[int] | None = None,
                                 seed: int = 42,
-                                berry_difficulty: bool = False) -> MaterializeResult:
+                                berry_difficulty: bool = False,
+                                berry_weights: list[list[float]] | None = None) -> MaterializeResult:
     """Materialize features from a packed games file (v2 .kqg or legacy v1 .bin).
 
     Args:
@@ -737,6 +748,8 @@ def fast_materialize_from_codec(bin_path: str,
         exclude_game_ids: Set of game IDs to skip entirely.
         seed: RNG seed for state dropping (default: 42).
         berry_difficulty: Append the 2 difficulty-adjusted berry counts (54 columns).
+        berry_weights: Optional per-map hole weights; required for models trained
+            with weights other than the generic default.
 
     Returns:
         (states, labels, game_ids, timestamps): numpy arrays matching
@@ -753,4 +766,4 @@ def fast_materialize_from_codec(bin_path: str,
             yield game_id, encoded
 
     return materialize_entries(_iter_entries(), drop_state_probability,
-                              seed=seed, berry_difficulty=berry_difficulty)
+                              seed=seed, berry_difficulty=berry_difficulty, berry_weights=berry_weights)

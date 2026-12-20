@@ -6,7 +6,7 @@ KQuity powers live win-probability predictions in [Hivemind](http://kqhivemind.c
 
 ### Win-probability model
 
-A LightGBM classifier that predicts P(gold wins) from 52 in-game state features (berry counts, snail position, kills, warrior upgrades, etc.) extracted at each game event. A typical game produces 100–300 events, giving a real-time probability curve from start to finish. Trained on quality-filtered game data with symmetry augmentation.
+A CatBoost classifier that predicts P(blue wins) from 54 in-game state features (including berry counts and hole difficulty, snail position, kills, and warrior upgrades) extracted at each game event. A typical game produces 100–300 events, giving a real-time probability curve from start to finish. Trained on quality-filtered game data with symmetry augmentation.
 
 ### Game quality classifier
 
@@ -35,3 +35,5 @@ Ideas that were tested end to end and didn't pan out, kept so they aren't retrie
 - [Combined Scaling Experiment](model_experiments/combined_li_qf/combined_scaling_report.md) — Scaling behavior across data sources
 - [Symmetry Augmentation](model_experiments/symmetry_augmentation/report.md) — Gold/blue swap augmentation results
 - [Data: Logged-In Games](logged_in_games/README.md) | [Data: Quality Filtered](quality_filtered/README.md) — Dataset documentation
+
+The preferred model is `current_preferred_model.mdl`, which points to `models/catboost_berryfix/model.cbm` and uses the exact berry weights stored next to it. Load it using `win_model.load_win_model` and supply the model's `berry_weights` and `berry_difficulty` to packed-game materialization. The exporter supports berry what-if ranges across currently open holes; `cr` contains the minimum and maximum change in P(blue wins), not a confidence interval.

@@ -121,9 +121,9 @@ class TestDownstreamIdentical(unittest.TestCase):
         model_path = os.path.join(REPO, 'current_preferred_model.mdl')
         if not os.path.exists(model_path):
             self.skipTest('no current_preferred_model.mdl')
-        import lightgbm as lgb
+        from win_model import load_win_model
         from combat_value.kd_by_winprob import compute
-        model = lgb.Booster(model_file=model_path)
+        model = load_win_model(model_path)
         name, v1, v2 = PAIRS[1] if len(PAIRS) > 1 else PAIRS[0]
         ra = compute(v1, model, nb=20, max_games=100, progress=False)
         rb = compute(v2, model, nb=20, max_games=100, progress=False)

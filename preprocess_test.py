@@ -269,15 +269,21 @@ class UseMaidenEventTest(GameEventTest):
         event = parse_event_helper('47809649,2023-02-26 02:59:43.587+00,useMaiden,"{170,740,maiden_speed,6}",644919')
         assert event is not None
         gs.get_team(Team.BLUE).workers[1].has_food = True
+        before = gs.berries_available
         event.modify_game_state(gs)
         self.assertTrue(gs.get_team(Team.BLUE).workers[1].has_speed)
+        # The carried berry is spent at the gate, so it is no longer on the map.
+        self.assertFalse(gs.get_team(Team.BLUE).workers[1].has_food)
+        self.assertEqual(gs.berries_available, before - 1)
 
         gs = GameState(self._map_structure_infos.get_map_info(Map.map_night, True))
         event = parse_event_helper('47809647,2023-02-26 02:59:43.305+00,useMaiden,"{1220,260,maiden_wings,7}",644919')
         assert event is not None
         gs.get_team(Team.GOLD).workers[2].has_food = True
+        before = gs.berries_available
         event.modify_game_state(gs)
         self.assertTrue(gs.get_team(Team.GOLD).workers[2].has_wings)
+        self.assertEqual(gs.berries_available, before - 1)
 
 
 class VictoryEventTest(GameEventTest):

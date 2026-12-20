@@ -1,0 +1,119 @@
+{
+ "n_games": 199822,
+ "n_states": 3390567,
+ "seeds": {
+  "0": {
+   "iterations_best": 599,
+   "train_seconds": 102.9885139465332,
+   "holdouts": {
+    "tourn_old": {
+     "game_loss": 0.5179391445564181,
+     "delta_vs_shipped": -0.0007496577511373192,
+     "se": 0.0009153264616136908,
+     "famine_states": 3035,
+     "famine_loss": 0.4673652598073554,
+     "famine_loss_shipped": 0.4758140840824472,
+     "new_version_loss": null,
+     "new_version_loss_shipped": null
+    },
+    "tourn2026": {
+     "game_loss": 0.5368561589671786,
+     "delta_vs_shipped": -0.005130657699435651,
+     "se": 0.00199825146700895,
+     "famine_states": 527,
+     "famine_loss": 0.4522336561954451,
+     "famine_loss_shipped": 0.4945818901956554,
+     "new_version_loss": 0.5681948588049572,
+     "new_version_loss_shipped": 0.5731308174162931
+    },
+    "wide2026": {
+     "game_loss": 0.5180256807513973,
+     "delta_vs_shipped": 0.00032075687212583607,
+     "se": 0.0006211788107441479,
+     "famine_states": 3525,
+     "famine_loss": 0.5850918754453467,
+     "famine_loss_shipped": 0.5703591849729229,
+     "new_version_loss": 0.5451314804258803,
+     "new_version_loss_shipped": 0.5446593471973159
+    }
+   }
+  },
+  "1": {
+   "iterations_best": 599,
+   "train_seconds": 103.77950310707092,
+   "holdouts": {
+    "tourn_old": {
+     "game_loss": 0.5179656562577699,
+     "delta_vs_shipped": -0.0007231460497855367,
+     "se": 0.0009320066711158245,
+     "famine_states": 3035,
+     "famine_loss": 0.4646155654127875,
+     "famine_loss_shipped": 0.4758140840824472,
+     "new_version_loss": null,
+     "new_version_loss_shipped": null
+    },
+    "tourn2026": {
+     "game_loss": 0.5369115123724604,
+     "delta_vs_shipped": -0.005075304294153947,
+     "se": 0.0021150810951949687,
+     "famine_states": 527,
+     "famine_loss": 0.44093290636216054,
+     "famine_loss_shipped": 0.4945818901956554,
+     "new_version_loss": 0.5691889662674354,
+     "new_version_loss_shipped": 0.5731308174162931
+    },
+    "wide2026": {
+     "game_loss": 0.5184168933484908,
+     "delta_vs_shipped": 0.0007119694692193184,
+     "se": 0.0006469909271390948,
+     "famine_states": 3525,
+     "famine_loss": 0.5808714276101365,
+     "famine_loss_shipped": 0.5703591849729229,
+     "new_version_loss": 0.5452938293877027,
+     "new_version_loss_shipped": 0.5446593471973159
+    }
+   }
+  },
+  "2": {
+   "iterations_best": 599,
+   "train_seconds": 102.58905339241028,
+   "holdouts": {
+    "tourn_old": {
+     "game_loss": 0.5176589316224206,
+     "delta_vs_shipped": -0.0010298706851348753,
+     "se": 0.000877619009109501,
+     "famine_states": 3035,
+     "famine_loss": 0.47645719402703907,
+     "famine_loss_shipped": 0.4758140840824472,
+     "new_version_loss": null,
+     "new_version_loss_shipped": null
+    },
+    "tourn2026": {
+     "game_loss": 0.5378139006657262,
+     "delta_vs_shipped": -0.004172916000888027,
+     "se": 0.0019215383472243734,
+     "famine_states": 527,
+     "famine_loss": 0.44729486195805734,
+     "famine_loss_shipped": 0.4945818901956554,
+     "new_version_loss": 0.5702409181431872,
+     "new_version_loss_shipped": 0.5731308174162931
+    },
+    "wide2026": {
+     "game_loss": 0.5183280017617287,
+     "delta_vs_shipped": 0.0006230778824572824,
+     "se": 0.0006235072483884263,
+     "famine_states": 3525,
+     "famine_loss": 0.586019544012453,
+     "famine_loss_shipped": 0.5703591849729229,
+     "new_version_loss": 0.5449466767297535,
+     "new_version_loss_shipped": 0.5446593471973159
+    }
+   }
+  }
+ },
+ "shipped": {
+  "tourn_old": 0.5186888023075554,
+  "tourn2026": 0.5419868166666143,
+  "wide2026": 0.5177049238792715
+ }
+}

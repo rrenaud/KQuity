@@ -347,10 +347,10 @@ def main() -> None:
     ap.add_argument('--open', action='store_true')
     args = ap.parse_args()
 
-    import lightgbm as lgb
     from event_codec import read_packed_games, materialize_entries
     print(f"Loading model {args.model}")
-    model = lgb.Booster(model_file=args.model)
+    from win_model import load_win_model
+    model = load_win_model(args.model)
 
     # Streaming accumulators (never hold all states at once).
     wins, cnt = new_winrate_accum()
@@ -366,7 +366,8 @@ def main() -> None:
         nonlocal n_states
         if not entries:
             return
-        X, y, gids, ts = materialize_entries(entries)
+        X, y, gids, ts = materialize_entries(entries, berry_difficulty=getattr(model, "berry_difficulty", False),
+                                            berry_weights=getattr(model, "berry_weights", None))
         n_states += len(X)
         accumulate_winrate(X, y, wins, cnt)
         for key, (atk, dfn) in model_matchups.items():

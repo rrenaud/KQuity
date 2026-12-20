@@ -25,22 +25,40 @@ pub fn num_features(berry_difficulty: bool) -> usize {
     if berry_difficulty { NUM_FEATURES_WITH_BERRY_DIFFICULTY } else { NUM_FEATURES }
 }
 
-/// Per-map (MAP_NAMES order) per-hole difficulty weights, embedded at build time.
-pub fn berry_difficulty_weights() -> &'static [[f64; 12]; 4] {
-    static W: OnceLock<[[f64; 12]; 4]> = OnceLock::new();
-    W.get_or_init(|| {
-        let v: serde_json::Value = serde_json::from_str(include_str!("../../berry_difficulty_weights.json"))
-            .expect("berry_difficulty_weights.json");
-        let mut out = [[0f64; 12]; 4];
-        for (m, name) in crate::maps::MAP_NAMES.iter().enumerate() {
-            let a = v[*name].as_array().expect("12 weights per map");
-            assert_eq!(a.len(), 12, "{name}: need 12 weights");
-            for (s, x) in a.iter().enumerate() {
-                out[m][s] = x.as_f64().expect("weight");
-            }
+static WEIGHTS_OVERRIDE: OnceLock<[[f64; 12]; 4]> = OnceLock::new();
+
+/// Use these weights instead of the embedded generic ones (a model carries the weights its 54
+/// features were trained with).  Process-wide, set once; a second, different set is an error.
+pub fn set_berry_difficulty_weights(w: [[f64; 12]; 4]) {
+    if let Err(w2) = WEIGHTS_OVERRIDE.set(w) {
+        assert!(w2 == *WEIGHTS_OVERRIDE.get().unwrap(), "conflicting berry difficulty weights in one process");
+    }
+}
+
+/// Parse {map_name: [12 weights]} (the format of berry_difficulty_weights.json).
+pub fn parse_berry_weights(text: &str) -> Result<[[f64; 12]; 4]> {
+    let v: serde_json::Value = serde_json::from_str(text)?;
+    let mut out = [[0f64; 12]; 4];
+    for (m, name) in crate::maps::MAP_NAMES.iter().enumerate() {
+        let a = v[*name].as_array().ok_or_else(|| anyhow!("{name}: need 12 weights"))?;
+        if a.len() != 12 {
+            return Err(anyhow!("{name}: need 12 weights"));
         }
-        out
-    })
+        for (s, x) in a.iter().enumerate() {
+            out[m][s] = x.as_f64().ok_or_else(|| anyhow!("{name}: weight {s} is not a number"))?;
+        }
+    }
+    Ok(out)
+}
+
+/// Per-map (MAP_NAMES order) per-hole difficulty weights: the override if one was set, else the
+/// generic ones embedded at build time.
+pub fn berry_difficulty_weights() -> &'static [[f64; 12]; 4] {
+    if let Some(w) = WEIGHTS_OVERRIDE.get() {
+        return w;
+    }
+    static W: OnceLock<[[f64; 12]; 4]> = OnceLock::new();
+    W.get_or_init(|| parse_berry_weights(include_str!("../../berry_difficulty_weights.json")).expect("berry_difficulty_weights.json"))
 }
 
 /// Difficulty-adjusted berry counts [blue, gold]; same subtraction order as Python (f64).
@@ -109,11 +127,19 @@ pub struct State {
     /// 0 neutral, 1 blue, -1 gold
     pub maidens: [i64; 5],
     pub berries_avail: i64,
+    /// Berries on the map at game start (what a respawn resets `berries_avail` to).
+    pub total_berries: i64,
+    /// Game time the map ran out of berries; they respawn `famine_respawn_seconds` later.
+    pub famine_t: Option<f64>,
     pub snail_x: f64,
     pub snail_vel: f64,
     pub snail_last_ts: f64,
+    /// pid riding the snail, 0 if none (export only; not a feature)
+    pub snail_rider: i64,
     pub map_idx: usize,
     pub gold_on_left: bool,
+    /// Game version id (game_version.rs), 0 = unknown. Not a model feature (yet).
+    pub version_id: u8,
 }
 
 impl State {
@@ -125,11 +151,15 @@ impl State {
             food_count: [0, 0],
             maidens: [0; 5],
             berries_avail: total_berries,
+            total_berries,
+            famine_t: None,
             snail_x: SCREEN_WIDTH / 2.0,
             snail_vel: 0.0,
             snail_last_ts: 0.0,
+            snail_rider: 0,
             map_idx,
             gold_on_left,
+            version_id: 0,
         }
     }
 
@@ -140,14 +170,34 @@ impl State {
 
     /// Mark berry `bi` deposited for `team` (index checked like a Python list of 12).
     #[inline]
-    pub fn deposit(&mut self, team: usize, bi: i64) -> Result<()> {
+    pub fn deposit(&mut self, team: usize, bi: i64, ts: f64) -> Result<()> {
         let bi = py_index(bi, 12)?;
         if !self.food_dep[team][bi] {
             self.food_dep[team][bi] = true;
             self.food_count[team] += 1;
         }
-        self.berries_avail -= 1;
+        self.consume_berry(ts);
         Ok(())
+    }
+
+    /// A berry left the map (deposit, kick-in or gate use) at game time `ts`.
+    #[inline]
+    pub fn consume_berry(&mut self, ts: f64) {
+        self.berries_avail -= 1;
+        if self.berries_avail <= 0 && self.famine_t.is_none() {
+            self.famine_t = Some(ts);
+        }
+    }
+
+    /// Call before processing the event at game time `ts`: berries respawn after a famine.
+    #[inline]
+    pub fn respawn_berries_if_due(&mut self, ts: f64) {
+        if let Some(t0) = self.famine_t {
+            if ts >= t0 + crate::game_version::famine_respawn_seconds() {
+                self.berries_avail = self.total_berries;
+                self.famine_t = None;
+            }
+        }
     }
 
     #[inline]
@@ -157,6 +207,7 @@ impl State {
         self.snail_x = sx as f64;
         self.snail_last_ts = rel_ts;
         self.snail_vel = base * snail_mult(self.gold_on_left, team);
+        self.snail_rider = rider_pid;
         Ok(())
     }
 
@@ -165,6 +216,7 @@ impl State {
         self.snail_x = sx as f64;
         self.snail_last_ts = rel_ts;
         self.snail_vel = 0.0;
+        self.snail_rider = 0;
     }
 
     #[inline]

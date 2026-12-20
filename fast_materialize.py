@@ -16,6 +16,7 @@ import random
 import numpy as np
 import numpy.typing as npt
 
+import game_version
 from _types import MaterializeResult
 
 # --- Constants (inlined from constants.py) ---
@@ -133,13 +134,14 @@ def _load_berry_difficulty(json_path: str | None = None) -> list[list[float]]:
 BERRY_DIFFICULTY_WEIGHTS = _load_berry_difficulty()
 
 
-def berry_difficulty_counts(food_dep: list[list[bool]], map_idx: int) -> list[float]:
+def berry_difficulty_counts(food_dep: list[list[bool]], map_idx: int,
+                            weights: list[list[float]] | None = None) -> list[float]:
     """Difficulty-adjusted berry counts [blue, gold]: 12 - sum of weights of empty holes.
 
     Equals the raw berry count when every hole weighs 1. Subtraction runs in hole
     order in float64; kq-rs state::berry_difficulty matches it bit for bit.
     """
-    wts = BERRY_DIFFICULTY_WEIGHTS[map_idx]
+    wts = (weights if weights is not None else BERRY_DIFFICULTY_WEIGHTS)[map_idx]
     out = []
     for team in (0, 1):
         adj = 12.0
@@ -298,6 +300,7 @@ def _process_game(raw_events: list[tuple[datetime.datetime, str, str]],
     gamestart_dt: datetime.datetime | None = None
     map_name: str | None = None
     gold_on_left: bool | None = None
+    vid = 0
 
     for dt, event_type, values_str in raw_events:
         if event_type == 'gamestart' and gamestart_dt is None:
@@ -306,6 +309,7 @@ def _process_game(raw_events: list[tuple[datetime.datetime, str, str]],
             vals = values_str[1:-1].split(',')
             map_name = vals[0]
             gold_on_left = (vals[1] == 'True')
+            vid = game_version.version_id(vals[4]) if len(vals) > 4 else 0
 
     if gamestart_dt is None or map_name is None or gold_on_left is None:
         return write_idx
@@ -326,7 +330,8 @@ def _process_game(raw_events: list[tuple[datetime.datetime, str, str]],
     berry_lookup: dict[tuple[int, int], int] = map_lookup['berry_lookup']  # type: ignore[assignment]
     maiden_lookup: dict[tuple[int, int], tuple[str, int]] = map_lookup['maiden_lookup']  # type: ignore[assignment]
     map_idx: int = map_lookup['map_index']  # type: ignore[assignment]
-    total_berries: int = map_lookup['total_berries']  # type: ignore[assignment]
+    total_berries: int = game_version.total_berries(
+        map_name, vid, map_lookup['total_berries'])  # type: ignore[arg-type]
 
     # Initialize game state as local variables
     # w[team][worker_idx] = [is_bot, has_food, has_speed, has_wings]
@@ -336,6 +341,7 @@ def _process_game(raw_events: list[tuple[datetime.datetime, str, str]],
     food_count = [0, 0]
     maiden_states = [0, 0, 0, 0, 0]  # 0=neutral, 1=blue, -1=gold
     berries_avail = total_berries
+    famine_t: float | None = None  # when the map ran out of berries; they respawn FAMINE_RESPAWN_S later
     snail_x = float(SCREEN_WIDTH) / 2.0
     snail_vel = 0.0
     snail_last_ts = 0.0
@@ -348,6 +354,9 @@ def _process_game(raw_events: list[tuple[datetime.datetime, str, str]],
     # Event replay loop
     for dt, event_type, values_str in raw_events:
         rel_ts = (dt - gamestart_dt).total_seconds()
+        if famine_t is not None and rel_ts >= famine_t + game_version.FAMINE_RESPAWN_S:
+            berries_avail = total_berries  # famine over: the berries respawned
+            famine_t = None
 
         # Pre-split values once per event
         ev_vals: list[str] = values_str[1:-1].split(',') if event_type not in _NO_VALS_EVENTS else []
@@ -388,6 +397,8 @@ def _process_game(raw_events: list[tuple[datetime.datetime, str, str]],
                 food_dep[team][bi] = True
                 food_count[team] += 1
             berries_avail -= 1
+            if berries_avail <= 0 and famine_t is None:
+                famine_t = rel_ts
 
         elif event_type == 'berryKickIn':
             hole_x, hole_y = int(ev_vals[0]), int(ev_vals[1])
@@ -401,6 +412,8 @@ def _process_game(raw_events: list[tuple[datetime.datetime, str, str]],
                 food_dep[team][bi] = True
                 food_count[team] += 1
             berries_avail -= 1
+            if berries_avail <= 0 and famine_t is None:
+                famine_t = rel_ts
 
         elif event_type == 'blessMaiden':
             mx, my = int(ev_vals[0]), int(ev_vals[1])
@@ -418,6 +431,9 @@ def _process_game(raw_events: list[tuple[datetime.datetime, str, str]],
             else:
                 w[team][widx][3] = True
             w[team][widx][1] = False
+            berries_avail -= 1  # the carried berry is spent at the gate
+            if berries_avail <= 0 and famine_t is None:
+                famine_t = rel_ts
 
         elif event_type == 'playerKill':
             killed_pid = int(ev_vals[3])
