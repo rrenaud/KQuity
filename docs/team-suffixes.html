@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team-specific win probability · KQuity</title>
+<style>
+:root{color-scheme:dark;--bg:#101521;--panel:#192233;--ink:#f0f4fb;--muted:#b7c5d8;--blue:#83c8ff;--gold:#ffd47b;--line:#40516a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+main,header>div{width:min(100% - 2.5rem,980px);margin:auto}
+header{background:linear-gradient(130deg,#263950,#151a2a 75%);padding:2rem 0 2.6rem;border-bottom:1px solid var(--line)}
+h1{font-size:clamp(2.2rem,6vw,4.2rem);letter-spacing:-.05em;line-height:1.02;margin:.8rem 0 1rem;max-width:15ch}
+h2{font-size:1.5rem;line-height:1.2;margin-top:0}h3{margin-bottom:.2rem}
+header p,section p{max-width:78ch}a{color:var(--blue)}nav{display:flex;gap:1rem;flex-wrap:wrap}
+section{margin:3rem 0}small,.muted{color:var(--muted)}
+.flow{display:grid;grid-template-columns:repeat(3,1fr);gap:.75rem}
+.card,.plot{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1rem}
+.gold{color:var(--gold)}.blue{color:var(--blue)}
+code{font-size:.96em;overflow-wrap:anywhere}.formula{padding:1rem;border-left:3px solid var(--gold);background:var(--panel)}
+label{display:block}select{font:inherit;padding:.35rem .7rem;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:.4rem;margin:.3rem 0 .8rem}
+.axis,.track{position:relative;margin:0 1rem}.axis{height:2rem;color:var(--muted);font-size:.8em}.tick{position:absolute;transform:translateX(-50%)}
+.track{height:28px;background:linear-gradient(90deg,#1d3345 50%,#3b302c 50%);border-radius:5px}
+.interval{position:absolute;top:13px;height:2px;background:var(--ink)}.dot{position:absolute;top:8px;width:12px;height:12px;border-radius:50%;background:var(--gold);transform:translateX(-50%)}
+.measure{margin:.8rem 0 .3rem;color:var(--muted)}.value{color:var(--ink);font-variant-numeric:tabular-nums}
+.coverage{height:14px;display:flex;border-radius:7px;overflow:hidden;margin:.75rem 0 .25rem}.coverage span:nth-child(1){background:#526984}.coverage span:nth-child(2){background:var(--blue)}.coverage span:nth-child(3){background:var(--gold)}
+@media(max-width:580px){.flow{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div>
+<a href="../">KQuity</a>
+<h1>Team-specific win probability</h1>
+<p>Keep one CatBoost-60 model and fit small team-specific corrections to its win odds. Measure whether the corrections generalize to later tournaments.</p>
+<nav aria-label="On this page"><a href="#architecture">Architecture</a><a href="#pilot">Pilot results</a><a href="#validation">Evaluation</a><a href="#release">Release criteria</a></nav>
+</div></header>
+<main>
+<section id="architecture">
+<h2>One base, up to two suffixes per prediction</h2>
+<div class="flow">
+<div class="card"><strong>Shared base</strong><br>Compute a raw Blue-win margin from the 60 existing features.</div>
+<div class="card"><strong class="blue">Blue suffix</strong><br>Look up Blue’s team ID and add its correction in Blue’s perspective.</div>
+<div class="card"><strong class="gold">Gold suffix</strong><br>Swap the feature vector, look up Gold’s team ID, and subtract its correction.</div>
+</div>
+<p class="formula"><code>P(Blue wins) = sigmoid(base(x) + suffix[Blue](x) − suffix[Gold](swap(x)))</code></p>
+<p>The experiment antisymmetrizes the base by averaging its margin with the negated margin from the swapped state, so the experiment evaluates two base passes per state. Feature width stays at 60. With <var>T</var> base trees, <var>N</var> teams and at most <var>k</var> trees in each suffix, model storage is O(<var>T</var> + <var>Nk</var>). A single-view base needs at most <var>T</var> + 2<var>k</var> tree evaluations per prediction. Missing suffixes contribute zero.</p>
+<p>Fit a ridge-regularized intercept for every eligible team first. Then fit shallow regression trees to signed Newton updates under the joint logistic loss. Both sides train against the same matchup margin, so the trees account for what the opposing suffix already predicts. Each game has total training weight one by default, divided across sampled states. The prototype accepts game-level weight overrides via a CSV. A future team-specific game picker would apply separate training weights to each team’s update, with explicit handling for games selected by both teams.</p>
+</section>
+<section id="pilot">
+<h2>Quick tournament pilot</h2>
+<p>The pilot evaluated 1,473 games in two forward windows. The trees did not improve on the intercept in the pooled result. Only 268 games had a fitted team on either side.</p>
+<div class="plot">
+<label for="coverage">Games by fitted-team coverage</label>
+<select id="coverage"><option value="all">All evaluation games</option><option value="0">Neither team</option><option value="1">One team</option><option value="2">Both teams</option></select>
+<div id="summary" aria-live="polite"></div>
+<p class="muted">Difference in log loss (milli-nats per game). Negative favors the first model. Lines show 95% tournament-cluster bootstrap intervals.</p>
+<div id="chart" aria-live="polite"></div>
+<div class="axis" id="axis" aria-hidden="true"></div>
+<div class="coverage" aria-hidden="true"><span style="width:81.81%"></span><span style="width:6.79%"></span><span style="width:11.40%"></span></div>
+<small>Coverage across all games · 1,205 neither · 100 one · 168 both</small>
+</div>
+<noscript><p>Across all games, change from the base was −0.11 milli-nats for intercepts and +1.81 for trees. Trees were +1.92 versus intercepts (95% interval −1.90 to +5.72).</p></noscript>
+</section>
+<section id="validation">
+<h2>Forward evaluation</h2>
+<ol>
+<li>Join packed games to tournament metadata. Normalize name strings for the pilot. A team name can combine different rosters or miss a rename, so verified roster IDs are needed before rollout.</li>
+<li>Split by tournament cluster in time order. Train suffixes only on complete tournaments that ended before the evaluation window. Score the same states for all variants and average losses within each game before aggregating.</li>
+<li>Freeze CatBoost-60 and score evaluation games using the released model, whose training recipe excluded the packed tournament holdouts. For the larger sweep, use the matching game-ID fold for additional training games from the quality-filtered and logged-in pools. Those fold models can still have seen other games from the same series or from later dates. The sweep measures suffix adaptation with a frozen retrospective base. A prospective confirmation should freeze the base before the evaluation period.</li>
+<li>Compare the shared base, joint intercepts, and joint intercepts plus suffixes. Report pooled results and coverage for zero, one, and two fitted teams. The larger sweep expands to four forward windows and seven presets spanning depth, tree count, shrinkage and minimum game support.</li>
+</ol>
+</section>
+<section id="release">
+<h2>Release criteria</h2>
+<p>Use the sweep to choose one preset, then test it once on a new tournament window. Compare paired log loss against intercepts on covered games and check calibration by predicted-probability band. Report tournament-cluster intervals and game coverage. Default to the intercept if tree improvements do not replicate.</p>
+<p>Version each suffix against the exact base artifact, feature order, berry weights and team-ID mapping. Save the selected games, training weights and cutoff with each fit. A suffix trained against an earlier base needs refitting when the base changes.</p>
+</section>
+</main>
+<script type="application/json" id="pilot-data">{"games":1473,"events":47,"delta_mn":{"intercept_vs_base":{"mean":-0.11438182654474224,"event_bootstrap_95":[-5.121236575649737,4.254000506517196]},"suffix_vs_base":{"mean":1.8104686220756046,"event_bootstrap_95":[-5.156507914511151,7.876183663283525]},"suffix_vs_intercept":{"mean":1.9248504486203466,"event_bootstrap_95":[-1.898301109311479,5.7173079891959695]}},"by_coverage":{"0":{"games":1205,"events":42,"coverage":[1205,0,0],"loss":{"base":0.5153975737933679,"intercept":0.5153975737933679,"suffix":0.5153975737933679},"delta_mn":{"intercept_vs_base":{"mean":0.0,"event_bootstrap_95":[0.0,0.0]},"suffix_vs_base":{"mean":0.0,"event_bootstrap_95":[0.0,0.0]},"suffix_vs_intercept":{"mean":0.0,"event_bootstrap_95":[0.0,0.0]}}},"1":{"games":100,"events":11,"coverage":[0,100,0],"loss":{"base":0.5633553577905764,"intercept":0.5689817677326368,"suffix":0.5899736223197042},"delta_mn":{"intercept_vs_base":{"mean":5.626409942060304,"event_bootstrap_95":[-20.68726736787222,36.410436359635376]},"suffix_vs_base":{"mean":26.618264529127796,"event_bootstrap_95":[-20.913327485836565,80.20110679947527]},"suffix_vs_intercept":{"mean":20.9918545870675,"event_bootstrap_95":[-10.236993287265351,52.47595686048155]}}},"2":{"games":168,"events":8,"coverage":[0,0,168],"loss":{"base":0.4863966462629042,"intercept":0.4820447092110803,"suffix":0.48642637142602674},"delta_mn":{"intercept_vs_base":{"mean":-4.351937051824019,"event_bootstrap_95":[-34.96901520318451,31.687231244777823]},"suffix_vs_base":{"mean":0.029725163122528948,"event_bootstrap_95":[-39.79145105916411,45.47159577824173]},"suffix_vs_intercept":{"mean":4.381662214946555,"event_bootstrap_95":[-17.437480173740216,19.774707306119392]}}}}}</script>
+<script>
+const data = JSON.parse(document.querySelector('#pilot-data').textContent);
+const select = document.querySelector('#coverage');
+const chart = document.querySelector('#chart');
+const axis = document.querySelector('#axis');
+const comparisons = [
+  ['intercept_vs_base', 'Intercept vs. shared base'],
+  ['suffix_vs_base', 'Trees vs. shared base'],
+  ['suffix_vs_intercept', 'Trees vs. intercept']
+];
+function format(value) {
+  return (Math.abs(value) < .005 ? 0 : value).toFixed(2);
+}
+function draw() {
+  const group = select.value === 'all' ? data : data.by_coverage[select.value];
+  document.querySelector('#summary').textContent = group.games.toLocaleString() + ' games across ' + group.events + ' tournament clusters';
+  chart.replaceChildren();
+  axis.replaceChildren();
+  const bounds = comparisons.flatMap(([key]) => {
+    const item = group.delta_mn[key];
+    return item.event_bootstrap_95 || [item.mean];
+  });
+  const magnitude = Math.max(5, Math.ceil(Math.max(...bounds.map(Math.abs)) / 5) * 5);
+  const position = value => (50 + 50 * value / magnitude) + '%';
+  for (const [key, label] of comparisons) {
+    const {mean, event_bootstrap_95: interval} = group.delta_mn[key];
+    const heading = document.createElement('div');
+    heading.className = 'measure';
+    heading.textContent = label + ' · ';
+    const value = document.createElement('strong');
+    value.className = 'value';
+    value.textContent = format(mean) + (interval ? ' [' + interval.map(format).join(', ') + ']' : '');
+    heading.append(value);
+    const track = document.createElement('div');
+    track.className = 'track';
+    track.setAttribute('aria-hidden', 'true');
+    if (interval) {
+      const line = document.createElement('span');
+      line.className = 'interval';
+      line.style.left = position(interval[0]);
+      line.style.width = (50 * (interval[1] - interval[0]) / magnitude) + '%';
+      track.append(line);
+    }
+    const dot = document.createElement('span');
+    dot.className = 'dot';
+    dot.style.left = position(mean);
+    track.append(dot);
+    chart.append(heading, track);
+  }
+  for (const value of [-magnitude, 0, magnitude]) {
+    const tick = document.createElement('span');
+    tick.className = 'tick';
+    tick.style.left = position(value);
+    tick.textContent = value;
+    axis.append(tick);
+  }
+}
+select.addEventListener('change', draw);
+draw();
+</script>
+</body>
+</html>
