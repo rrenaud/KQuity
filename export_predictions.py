@@ -44,6 +44,7 @@ import numpy.typing as npt
 import game_version
 from ebm_model import load_win_model
 from win_model import preferred_berry_counts
+from history_features import HistoryTracker
 from fast_materialize import (
     NUM_FEATURES, SKIP_EVENTS, _NO_VALS_EVENTS,
     COL_TS, COL_TYPE, COL_VALUES, COL_GAME_ID,
@@ -380,6 +381,7 @@ def _vectorize_game(
     raw_events: list[tuple[datetime.datetime, str, str]],
     counterfactuals: bool = False,
     berry_difficulty: bool = False,
+    history: bool = False,
 ) -> dict[str, Any] | None:
     """Replay one game's events and produce all feature vectors.
 
@@ -430,6 +432,8 @@ def _vectorize_game(
     # Per state: (snail pixel x now, velocity px/s, rider pid), for the viewer's snail marker
     snail_info: list[tuple[float, float, int]] = []
     gold_sym = 1.0 if gold_on_left else -1.0
+    # Game-history columns (60-feature model); what-if rows keep the actual history
+    tracker = HistoryTracker() if history else None
 
     # Collect feature vectors and timestamps
     states: list[list[float] | None] = []
@@ -460,7 +464,8 @@ def _vectorize_game(
             _vectorize_state(buf, 0, w, eggs, food_count, maiden_states,
                              map_idx, snail_x, snail_vel, snail_last_ts,
                              rel_ts, berries_avail, gold_sym)
-            adjusted = preferred_berry_counts(food_dep, map_idx) if berry_difficulty else None
+            hist = tracker.row() if tracker is not None else []
+            adjusted = preferred_berry_counts(food_dep, map_idx) + hist if berry_difficulty else None
             if adjusted is not None:
                 assert buf[0] is not None
                 buf[0].extend(adjusted)
@@ -500,7 +505,7 @@ def _vectorize_game(
                                                       max(0, berries_avail - 1), gold_sym)
                         assert v is not None
                         if berry_difficulty:
-                            v.extend(preferred_berry_counts(hypothetical_food, map_idx))
+                            v.extend(preferred_berry_counts(hypothetical_food, map_idx) + hist)
                         successors.append(v)
                     br_entries.append((event_idx, name, successors, None))
                 eg_vecs = _compute_egg_grid(
@@ -534,6 +539,16 @@ def _vectorize_game(
                     for _, _, _, vec in pg_vecs:
                         if vec is not None: vec.extend(adjusted)
                 pg_entries.append((event_idx, pg_codes, pg_vecs))
+
+        if tracker is not None and rel_ts > 5.0:
+            if event_type == 'playerKill':
+                kp = int(vals[3])
+                if vals[4] == 'Queen':
+                    tracker.kill(rel_ts, int(vals[2]) % 2, True, False, False)
+                else:
+                    victim = w[kp % 2][(kp - 3) // 2]
+                    tracker.kill(rel_ts, int(vals[2]) % 2, False, victim[3], victim[2])
+            tracker.advance(rel_ts)
 
         # Apply state mutation (copied from fast_materialize._process_game)
         if event_type == 'spawn':
@@ -970,7 +985,8 @@ def main() -> None:
     print(f"Found {len(games)} games")
 
     # Phase 1: Vectorize all games in parallel (CPU-bound Python)
-    work_items = [(game_id, events, args.counterfactuals, getattr(model, 'berry_difficulty', False))
+    work_items = [(game_id, events, args.counterfactuals, getattr(model, 'berry_difficulty', False),
+                   getattr(model, 'history', False))
                   for game_id, events in sorted(games.items())]
     n_workers = min(len(work_items), multiprocessing.cpu_count() or 1)
     print(f"Vectorizing {len(work_items)} games with {n_workers} workers...")

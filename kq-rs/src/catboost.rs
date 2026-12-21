@@ -78,8 +78,8 @@ impl CatBoost {
             }
             m.berry_weights = Some(out);
         }
-        if nf == crate::state::NUM_FEATURES_WITH_BERRY_DIFFICULTY && m.berry_weights.is_none() {
-            bail!("{path}: 54-feature model without berry_weights");
+        if nf >= crate::state::NUM_FEATURES_WITH_BERRY_DIFFICULTY && m.berry_weights.is_none() {
+            bail!("{path}: {nf}-feature model without berry_weights");
         }
         Ok(m)
     }

@@ -1,0 +1,33 @@
+hist_cb54_n200000: catboost on the CatBoost-54 inputs (fixed berries + difficulty) plus history features, early-stopped on held-out train games. Rounds: L0 1183, L1 949, L2 741, L3 744.
+teacher = the cache's size-matched LightGBM-52 (pre-fix features); cb54-shipped = models/catboost_berryfix (val is probably in its training set); 2b-gru = ne_n200000_step2/2b-ne (GRU on the teacher, pre-fix features).
+tourn2026: 27 games with one extra cache row use the neighbouring codec row; 1 game the codec drops keeps pre-fix features.
+
+== tourn2026: 1231 games, 244726 states (log loss in milli-nats per state; delta = arm - ref, negative = arm better)
+arm                    seeds  logloss seedSD    acc    ECE    0-30s   30-90s  90-infs   d vs teacher            95% CI        d vs L0            95% CI        d vs L1            95% CI
+L0                         1   558.09   0.00 69.64%  1.53%   657.65   544.29   524.93                                                                              +0.03 [  -0.87,   +1.09] 
+L1                         1   558.06   0.00 69.57%  1.59%   657.49   544.67   524.62                                            -0.03 [  -1.09,   +0.87]                                   
+L2                         1   558.58   0.00 69.52%  1.65%   656.32   544.75   526.27                                            +0.49 [  -2.32,   +3.12]           +0.52 [  -2.21,   +3.14] 
+L3                         1   559.48   0.00 69.50%  1.76%   655.88   544.75   528.55                                            +1.39 [  -1.46,   +4.09]           +1.42 [  -1.38,   +4.03] 
+cb54-shipped               1   558.52   0.00 69.64%  1.59%   657.91   545.21   525.02                                            +0.43 [  -0.63,   +1.47]           +0.46 [  -0.79,   +1.80] 
+2b-gru                     3   557.48   0.64 69.64%  1.63%   655.09   545.72   523.45                                            -0.61 [  -5.11,   +3.74]           -0.58 [  -5.04,   +3.68] 
+teacher                    1   560.25   0.00 69.39%  1.67%   660.05   549.19   524.63                                            +2.16 [  -0.47,   +4.90]           +2.19 [  -0.62,   +4.97] 
+
+== tourn_old: 693 games, 161203 states (log loss in milli-nats per state; delta = arm - ref, negative = arm better)
+arm                    seeds  logloss seedSD    acc    ECE    0-30s   30-90s  90-infs   d vs teacher            95% CI        d vs L0            95% CI        d vs L1            95% CI
+L0                         1   565.29   0.00 69.12%  3.49%   658.44   574.00   528.43                                                                              +0.36 [  -1.26,   +2.15] 
+L1                         1   564.93   0.00 69.19%  3.45%   658.48   574.44   527.42                                            -0.36 [  -2.15,   +1.26]                                   
+L2                         1   565.08   0.00 69.25%  3.59%   657.84   573.93   528.25                                            -0.22 [  -5.08,   +3.81]           +0.14 [  -3.71,   +3.63] 
+L3                         1   565.02   0.00 69.34%  3.56%   656.23   573.82   528.75                                            -0.27 [  -5.13,   +3.61]           +0.09 [  -3.69,   +3.46] 
+cb54-shipped               1   565.05   0.00 69.18%  3.55%   658.44   575.02   527.28                                            -0.25 [  -1.80,   +1.18]           +0.11 [  -1.63,   +1.86] 
+2b-gru                     3   569.59   0.80 69.06%  3.49%   659.58   578.27   533.80                                            +4.30 [  -2.15,  +10.25]           +4.66 [  -1.83,  +10.57] 
+teacher                    1   566.67   0.00 69.09%  3.57%   659.57   576.44   529.21                                            +1.38 [  -1.85,   +4.68]           +1.74 [  -1.69,   +5.06] 
+
+== val: 10000 games, 1304097 states (log loss in milli-nats per state; delta = arm - ref, negative = arm better)
+arm                    seeds  logloss seedSD    acc    ECE    0-30s   30-90s  90-infs   d vs teacher            95% CI        d vs L0            95% CI        d vs L1            95% CI
+L0                         1   560.83   0.00 70.01%  0.78%   624.32   528.16   539.87                                                                              +0.11 [  -0.12,   +0.34] 
+L1                         1   560.72   0.00 70.04%  0.77%   624.14   528.21   539.47                                            -0.11 [  -0.34,   +0.12]                                   
+L2                         1   559.92   0.00 70.10%  0.93%   624.32   526.87   538.43                                            -0.91 [  -1.85,   +0.00]           -0.81 [  -1.70,   +0.05] 
+L3                         1   559.59   0.00 70.12%  0.87%   623.72   526.48   538.69                                            -1.24 [  -2.18,   -0.33]*          -1.13 [  -2.03,   -0.26]*
+cb54-shipped               1   561.34   0.00 70.01%  0.97%   625.25   528.65   539.73                                            +0.51 [  +0.15,   +0.89]*          +0.62 [  +0.29,   +0.94]*
+2b-gru                     3   558.18   0.38 70.30%  0.53%   619.58   526.01   539.32                                            -2.65 [  -4.32,   -0.94]*          -2.55 [  -4.21,   -0.86]*
+teacher                    1   563.14   0.00 69.89%  0.86%   626.15   531.01   541.58                                            +2.31 [  +1.37,   +3.22]*          +2.42 [  +1.49,   +3.32]*

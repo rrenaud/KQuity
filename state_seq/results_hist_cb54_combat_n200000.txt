@@ -1,0 +1,33 @@
+hist_cb54_combat_n200000: catboost on the CatBoost-54 inputs (fixed berries + difficulty) plus history features, early-stopped on held-out train games, seeds 0,1,2. Rounds: L1_s0 949, L1_s1 761, L1_s2 763, K_s0 1362, K_s1 1174, K_s2 1162, L3_s0 744, L3_s1 780, L3_s2 807, L3K_s0 1230, L3K_s1 892, L3K_s2 955.
+teacher = the cache's size-matched LightGBM-52 (pre-fix features); cb54-shipped = models/catboost_berryfix (val is probably in its training set); 2b-gru = ne_n200000_step2/2b-ne (GRU on the teacher, pre-fix features).
+tourn2026: 27 games with one extra cache row use the neighbouring codec row; 1 game the codec drops keeps pre-fix features.
+
+== tourn2026: 1231 games, 244726 states (log loss in milli-nats per state; delta = arm - ref, negative = arm better)
+arm                    seeds  logloss seedSD    acc    ECE    0-30s   30-90s  90-infs        d vs L1            95% CI
+L1                         3   558.15   0.08 69.57%  1.56%   657.57   544.52   524.91                                  
+K                          3   557.88   0.05 69.51%  1.60%   656.47   544.40   524.90          -0.26 [  -1.33,   +0.84] 
+L3                         3   559.06   0.38 69.55%  1.70%   655.57   544.49   527.94          +0.91 [  -1.61,   +3.24] 
+L3K                        3   558.71   0.05 69.53%  1.65%   655.13   544.24   527.55          +0.56 [  -2.26,   +3.11] 
+cb54-shipped               1   558.52   0.00 69.64%  1.59%   657.91   545.21   525.02          +0.37 [  -0.63,   +1.45] 
+2b-gru                     3   557.48   0.64 69.64%  1.63%   655.09   545.72   523.45          -0.67 [  -5.02,   +3.52] 
+teacher                    1   560.25   0.00 69.39%  1.67%   660.05   549.19   524.63          +2.10 [  -0.59,   +4.74] 
+
+== tourn_old: 693 games, 161203 states (log loss in milli-nats per state; delta = arm - ref, negative = arm better)
+arm                    seeds  logloss seedSD    acc    ECE    0-30s   30-90s  90-infs        d vs L1            95% CI
+L1                         3   564.72   0.25 69.21%  3.47%   658.30   574.29   527.16                                  
+K                          3   564.63   0.57 69.18%  3.48%   658.13   574.08   527.16          -0.09 [  -1.70,   +1.39] 
+L3                         3   564.30   0.74 69.37%  3.56%   656.35   573.77   527.30          -0.42 [  -4.81,   +3.24] 
+L3K                        3   564.65   0.20 69.34%  3.55%   656.57   573.55   528.08          -0.07 [  -4.53,   +3.81] 
+cb54-shipped               1   565.05   0.00 69.18%  3.55%   658.44   575.02   527.28          +0.33 [  -1.18,   +1.84] 
+2b-gru                     3   569.59   0.80 69.06%  3.49%   659.58   578.27   533.80          +4.87 [  -1.49,  +10.65] 
+teacher                    1   566.67   0.00 69.09%  3.57%   659.57   576.44   529.21          +1.95 [  -1.20,   +5.16] 
+
+== val: 10000 games, 1304097 states (log loss in milli-nats per state; delta = arm - ref, negative = arm better)
+arm                    seeds  logloss seedSD    acc    ECE    0-30s   30-90s  90-infs        d vs L1            95% CI
+L1                         3   560.85   0.11 70.03%  0.80%   624.31   528.28   539.68                                  
+K                          3   560.09   0.13 70.11%  0.82%   623.37   527.60   538.99          -0.76 [  -1.07,   -0.46]*
+L3                         3   559.54   0.08 70.12%  0.87%   623.62   526.43   538.74          -1.31 [  -2.18,   -0.44]*
+L3K                        3   559.27   0.14 70.14%  0.82%   623.06   526.30   538.56          -1.58 [  -2.50,   -0.68]*
+cb54-shipped               1   561.34   0.00 70.01%  0.97%   625.25   528.65   539.73          +0.49 [  +0.20,   +0.79]*
+2b-gru                     3   558.18   0.38 70.30%  0.53%   619.58   526.01   539.32          -2.67 [  -4.35,   -0.97]*
+teacher                    1   563.14   0.00 69.89%  0.86%   626.15   531.01   541.58          +2.29 [  +1.35,   +3.21]*

@@ -173,7 +173,8 @@ def compute_cache(data_path, model, matchups, batch_games=4000, max_games=None,
         if not entries:
             return
         X, y, gids, ts = materialize_entries(entries, berry_difficulty=getattr(model, "berry_difficulty", False),
-                                            berry_weights=getattr(model, "berry_weights", None))
+                                            berry_weights=getattr(model, "berry_weights", None),
+                                            history=getattr(model, "history", False))
         n_states += len(X)
         # Share predictions across matchups: the unique (piece, team) kills are
         # predicted once and reused, ~10x fewer model queries than evaluating

@@ -367,7 +367,8 @@ def main() -> None:
         if not entries:
             return
         X, y, gids, ts = materialize_entries(entries, berry_difficulty=getattr(model, "berry_difficulty", False),
-                                            berry_weights=getattr(model, "berry_weights", None))
+                                            berry_weights=getattr(model, "berry_weights", None),
+                                            history=getattr(model, "history", False))
         n_states += len(X)
         accumulate_winrate(X, y, wins, cnt)
         for key, (atk, dfn) in model_matchups.items():

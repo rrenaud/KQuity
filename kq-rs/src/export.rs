@@ -1,7 +1,8 @@
 //! Prediction export with counterfactuals. Port of export_predictions.py
 //! (_vectorize_game, _compute_counterfactuals, egg/berry/snail grids, _predict_and_assemble).
 
-use crate::events::RawEvent;
+use crate::events::{py_int, split_vals, EType, RawEvent};
+use crate::history::History;
 use crate::winmodel::WinModel;
 use crate::materialize_csv::{apply_csv_event, prepare_game};
 use crate::state::*;
@@ -58,9 +59,9 @@ fn snail_px_to_index(px: f64) -> i64 {
 struct Snap<'a> {
     st: &'a State,
     rel_ts: f64,
-    /// the two difficulty-adjusted berry counts of the *current* state, appended to every vector
-    /// when the model takes 54 features
-    extra: Option<[f32; 2]>,
+    /// appended to every vector: nothing (52 features), the two difficulty-adjusted berry counts of
+    /// the *current* state (54), then the 6 game-history columns (60; what-ifs keep the actual history)
+    extra: &'a [f32],
 }
 
 impl Snap<'_> {
@@ -69,9 +70,7 @@ impl Snap<'_> {
         let mut row = [0f32; NUM_FEATURES];
         vectorize_parts(w, eggs, fc, ms, self.st.map_idx, sx, vel, last, self.rel_ts, ba, self.st.gold_sym(), &mut row);
         out.extend_from_slice(&row);
-        if let Some(e) = self.extra {
-            out.extend_from_slice(&e);
-        }
+        out.extend_from_slice(self.extra);
     }
     /// Counterfactual with the common snail/berries arguments.
     fn vz(&self, w: &[[[bool; 4]; 4]; 2], eggs: &[i64; 2], fc: &[i64; 2], ms: &[i64; 5], sx: f64, out: &mut Vec<f32>) {
@@ -173,6 +172,8 @@ pub fn export_game(raw: &[RawEvent], model: &WinModel, with_cf: bool) -> Result<
     let mut st = g.new_state();
     let nf = model.num_features()?;
     let berry = model.berry_difficulty()?;
+    let with_hist = model.history()?;
+    let mut hist = History::default();
     let mut x: Vec<f32> = Vec::new();
     let mut pts: Vec<Point> = Vec::new();
     for e in &g.events {
@@ -182,6 +183,10 @@ pub fn export_game(raw: &[RawEvent], model: &WinModel, with_cf: bool) -> Result<
             let base = x.len() / nf;
             let mut row = vec![0f32; nf];
             st.vectorize(rel_ts, &mut row);
+            let h = hist.row();
+            if with_hist {
+                row[NUM_FEATURES_WITH_BERRY_DIFFICULTY..].copy_from_slice(&h);
+            }
             x.extend_from_slice(&row);
             let inferred = st.snail_x + (rel_ts - st.snail_last_ts) * st.snail_vel;
             let mut p = Point {
@@ -191,7 +196,15 @@ pub fn export_game(raw: &[RawEvent], model: &WinModel, with_cf: bool) -> Result<
             };
             if with_cf {
                 let adjusted = berry_difficulty(&st.food_dep, st.map_idx);
-                let sn = Snap { st: &st, rel_ts, extra: berry.then(|| [adjusted[0] as f32, adjusted[1] as f32]) };
+                let tail = |b: [f64; 2]| -> Vec<f32> {
+                    let mut v = if berry { vec![b[0] as f32, b[1] as f32] } else { vec![] };
+                    if with_hist {
+                        v.extend_from_slice(&h);
+                    }
+                    v
+                };
+                let ex = tail(adjusted);
+                let sn = Snap { st: &st, rel_ts, extra: &ex };
                 let start = x.len() / nf;
                 let names = counterfactuals(sn, &mut x);
                 p.cf = names.into_iter().enumerate().map(|(i, n)| (n, start + i)).collect();
@@ -217,7 +230,8 @@ pub fn export_game(raw: &[RawEvent], model: &WinModel, with_cf: bool) -> Result<
                                 let mut hyp = st.food_dep;
                                 hyp[team][slot] = true;
                                 let hb = berry_difficulty(&hyp, st.map_idx);
-                                let hs = Snap { extra: berry.then(|| [hb[0] as f32, hb[1] as f32]), ..sn };
+                                let hex = tail(hb);
+                                let hs = Snap { extra: &hex, ..sn };
                                 hs.vec(&st.w, &st.eggs, &cfc, &st.maidens, st.snail_x, st.snail_vel, st.snail_last_ts, (st.berries_avail - 1).max(0), &mut x);
                             }
                             p.cr.push((name, Cr::Rows(start, slots.len())));
@@ -277,6 +291,20 @@ pub fn export_game(raw: &[RawEvent], model: &WinModel, with_cf: bool) -> Result<
                 }
             }
             pts.push(p);
+            if with_hist {
+                if e.etype == EType::PlayerKill {
+                    let v = split_vals(&e.values);
+                    let field = |i: usize| -> Result<i64> { py_int(v.get(i).copied().unwrap_or("")) };
+                    let (killer, killed) = (field(2)?.rem_euclid(2) as usize, field(3)?);
+                    if v.get(4).copied() == Some("Queen") {
+                        hist.kill(rel_ts, killer, true, false, false);
+                    } else {
+                        let w = st.w[killed.rem_euclid(2) as usize][((killed - 3).div_euclid(2)).clamp(0, 3) as usize];
+                        hist.kill(rel_ts, killer, false, w[HAS_WINGS], w[HAS_SPEED]);
+                    }
+                }
+                hist.advance(rel_ts);
+            }
         }
         apply_csv_event(&mut st, g.info, e, rel_ts)?;
     }

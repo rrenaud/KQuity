@@ -160,7 +160,7 @@ fn process_game(
 /// fast_materialize(csv_glob, drop_state_probability, max_games, berry_difficulty) -> (X, y, game_ids, ts).
 pub fn fast_materialize(pattern: &str, drop_prob: f64, max_games: Option<usize>, berry_difficulty: bool) -> Result<Materialized> {
     let grouped = read_csv_games(pattern, max_games)?;
-    let mut m = Materialized { nf: num_features(berry_difficulty), ..Materialized::default() };
+    let mut m = Materialized { nf: num_features(berry_difficulty, false), ..Materialized::default() };
     let mut rng = PyRandom::new(42);
     for gid in &grouped.order {
         let raw = &grouped.games[gid];

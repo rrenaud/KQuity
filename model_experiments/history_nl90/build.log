@@ -1,0 +1,109 @@
+  holdout tourn_old: 693 games, 161,203 states
+  holdout tourn2026: 141 games, 29,623 states
+  holdout wide2026: 1238 games, 246,178 states
+[1/9] materializing 200,000 games
+[2/9] materialized 3,390,567 states
+0:	learn: 0.6850703	test: 0.6852073	best: 0.6852073 (0)	total: 246ms	remaining: 16m 24s
+200:	learn: 0.5691163	test: 0.5718124	best: 0.5718124 (200)	total: 35.4s	remaining: 11m 8s
+400:	learn: 0.5656972	test: 0.5691355	best: 0.5691355 (400)	total: 1m 10s	remaining: 10m 30s
+600:	learn: 0.5641536	test: 0.5683571	best: 0.5683571 (600)	total: 1m 45s	remaining: 9m 56s
+800:	learn: 0.5630788	test: 0.5680476	best: 0.5680476 (800)	total: 2m 21s	remaining: 9m 23s
+1000:	learn: 0.5621899	test: 0.5678756	best: 0.5678690 (996)	total: 2m 57s	remaining: 8m 52s
+1200:	learn: 0.5613947	test: 0.5678104	best: 0.5678104 (1200)	total: 3m 32s	remaining: 8m 15s
+Stopped by overfitting detector  (40 iterations wait)
+
+bestTest = 0.5678004503
+bestIteration = 1240
+
+Shrink model to first 1241 iterations.
+full: 1241 trees; tourn_old 0.51785 (-0.00009 +- 0.00123), tourn2026 0.53311 (-0.00375 +- 0.00273), wide2026 0.51593 (-0.00210 +- 0.00087)
+[3/9] full model, 1241 trees
+0:	learn: 0.6848561	test: 0.6850515	best: 0.6850515 (0)	total: 186ms	remaining: 12m 21s
+200:	learn: 0.5693293	test: 0.5719335	best: 0.5719335 (200)	total: 33.8s	remaining: 10m 38s
+400:	learn: 0.5666222	test: 0.5697015	best: 0.5697015 (400)	total: 1m 7s	remaining: 10m 8s
+600:	learn: 0.5654497	test: 0.5690819	best: 0.5690819 (600)	total: 1m 42s	remaining: 9m 37s
+800:	learn: 0.5645721	test: 0.5687902	best: 0.5687881 (794)	total: 2m 17s	remaining: 9m 8s
+1000:	learn: 0.5638457	test: 0.5686526	best: 0.5686525 (999)	total: 2m 50s	remaining: 8m 31s
+Stopped by overfitting detector  (40 iterations wait)
+
+bestTest = 0.5686144584
+bestIteration = 1037
+
+Shrink model to first 1038 iterations.
+control_cb54_4k: 1038 trees; tourn_old 0.51689 (-0.00105 +- 0.00032), tourn2026 0.53691 (+0.00006 +- 0.00086), wide2026 0.51749 (-0.00053 +- 0.00024)
+[4/9] 54-feature control, 1038 trees
+0:	learn: 0.6850353	test: 0.6850544	best: 0.6850544 (0)	total: 159ms	remaining: 10m 37s
+200:	learn: 0.5689987	test: 0.5709885	best: 0.5709885 (200)	total: 27.5s	remaining: 8m 40s
+400:	learn: 0.5653915	test: 0.5682822	best: 0.5682822 (400)	total: 54.9s	remaining: 8m 12s
+600:	learn: 0.5636937	test: 0.5677214	best: 0.5677214 (600)	total: 1m 22s	remaining: 7m 45s
+800:	learn: 0.5624502	test: 0.5675729	best: 0.5675623 (793)	total: 1m 49s	remaining: 7m 17s
+Stopped by overfitting detector  (40 iterations wait)
+
+bestTest = 0.5675622848
+bestIteration = 793
+
+Shrink model to first 794 iterations.
+fold0: 794 trees; tourn_old 0.51832 (+0.00038 +- 0.00118), tourn2026 0.53402 (-0.00284 +- 0.00277), wide2026 0.51698 (-0.00105 +- 0.00084)
+  fold 0 pool held-out vs catboost_berryfix_cv fold0: -0.00114 +- 0.00016
+[5/9] fold 0 done, 794 trees
+0:	learn: 0.6850638	test: 0.6849929	best: 0.6849929 (0)	total: 160ms	remaining: 10m 40s
+200:	learn: 0.5695384	test: 0.5692618	best: 0.5692618 (200)	total: 27.8s	remaining: 8m 45s
+400:	learn: 0.5659111	test: 0.5663426	best: 0.5663426 (400)	total: 55.1s	remaining: 8m 14s
+600:	learn: 0.5641970	test: 0.5655273	best: 0.5655273 (600)	total: 1m 22s	remaining: 7m 47s
+800:	learn: 0.5629429	test: 0.5651796	best: 0.5651796 (800)	total: 1m 50s	remaining: 7m 19s
+1000:	learn: 0.5618900	test: 0.5650846	best: 0.5650789 (992)	total: 2m 17s	remaining: 6m 52s
+Stopped by overfitting detector  (40 iterations wait)
+
+bestTest = 0.565040603
+bestIteration = 1142
+
+Shrink model to first 1143 iterations.
+fold1: 1143 trees; tourn_old 0.51826 (+0.00032 +- 0.00125), tourn2026 0.53444 (-0.00242 +- 0.00268), wide2026 0.51677 (-0.00126 +- 0.00089)
+  fold 1 pool held-out vs catboost_berryfix_cv fold1: -0.00170 +- 0.00017
+[6/9] fold 1 done, 1143 trees
+0:	learn: 0.6849463	test: 0.6850836	best: 0.6850836 (0)	total: 158ms	remaining: 10m 32s
+200:	learn: 0.5691005	test: 0.5708926	best: 0.5708926 (200)	total: 27.4s	remaining: 8m 38s
+400:	learn: 0.5654920	test: 0.5680012	best: 0.5680012 (400)	total: 54.6s	remaining: 8m 9s
+600:	learn: 0.5637771	test: 0.5673229	best: 0.5673229 (600)	total: 1m 21s	remaining: 7m 42s
+800:	learn: 0.5625078	test: 0.5671041	best: 0.5671025 (799)	total: 1m 49s	remaining: 7m 16s
+1000:	learn: 0.5614463	test: 0.5670132	best: 0.5670132 (1000)	total: 2m 16s	remaining: 6m 48s
+Stopped by overfitting detector  (40 iterations wait)
+
+bestTest = 0.5669936695
+bestIteration = 1041
+
+Shrink model to first 1042 iterations.
+fold2: 1042 trees; tourn_old 0.51863 (+0.00069 +- 0.00118), tourn2026 0.53342 (-0.00343 +- 0.00248), wide2026 0.51627 (-0.00175 +- 0.00085)
+  fold 2 pool held-out vs catboost_berryfix_cv fold2: -0.00186 +- 0.00017
+[7/9] fold 2 done, 1042 trees
+0:	learn: 0.6849961	test: 0.6849050	best: 0.6849050 (0)	total: 160ms	remaining: 10m 38s
+200:	learn: 0.5698615	test: 0.5640861	best: 0.5640861 (200)	total: 27.5s	remaining: 8m 39s
+400:	learn: 0.5662982	test: 0.5610423	best: 0.5610423 (400)	total: 55s	remaining: 8m 13s
+600:	learn: 0.5645523	test: 0.5603596	best: 0.5603596 (600)	total: 1m 22s	remaining: 7m 47s
+800:	learn: 0.5632912	test: 0.5600874	best: 0.5600874 (800)	total: 1m 50s	remaining: 7m 20s
+1000:	learn: 0.5622206	test: 0.5600057	best: 0.5599987 (985)	total: 2m 17s	remaining: 6m 52s
+Stopped by overfitting detector  (40 iterations wait)
+
+bestTest = 0.5599802869
+bestIteration = 1055
+
+Shrink model to first 1056 iterations.
+fold3: 1056 trees; tourn_old 0.51828 (+0.00034 +- 0.00119), tourn2026 0.53265 (-0.00421 +- 0.00262), wide2026 0.51613 (-0.00189 +- 0.00085)
+  fold 3 pool held-out vs catboost_berryfix_cv fold3: -0.00162 +- 0.00017
+[8/9] fold 3 done, 1056 trees
+0:	learn: 0.6848673	test: 0.6848349	best: 0.6848349 (0)	total: 162ms	remaining: 10m 46s
+200:	learn: 0.5695433	test: 0.5673366	best: 0.5673366 (200)	total: 27.6s	remaining: 8m 42s
+400:	learn: 0.5660044	test: 0.5644805	best: 0.5644805 (400)	total: 54.9s	remaining: 8m 12s
+600:	learn: 0.5643154	test: 0.5636422	best: 0.5636422 (600)	total: 1m 22s	remaining: 7m 45s
+800:	learn: 0.5630939	test: 0.5633077	best: 0.5633077 (800)	total: 1m 49s	remaining: 7m 18s
+1000:	learn: 0.5620392	test: 0.5631652	best: 0.5631646 (997)	total: 2m 17s	remaining: 6m 51s
+1200:	learn: 0.5610633	test: 0.5630941	best: 0.5630927 (1167)	total: 2m 44s	remaining: 6m 23s
+Stopped by overfitting detector  (40 iterations wait)
+
+bestTest = 0.5630926563
+bestIteration = 1167
+
+Shrink model to first 1168 iterations.
+fold4: 1168 trees; tourn_old 0.51783 (-0.00011 +- 0.00121), tourn2026 0.53434 (-0.00252 +- 0.00262), wide2026 0.51681 (-0.00122 +- 0.00087)
+  fold 4 pool held-out vs catboost_berryfix_cv fold4: -0.00190 +- 0.00017
+[9/9] fold 4 done, 1168 trees

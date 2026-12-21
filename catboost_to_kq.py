@@ -6,7 +6,7 @@ Usage: python catboost_to_kq.py models/catboost_berryfix/model.cbm   (writes mod
 Only oblivious-tree, float-feature, binary Logloss models are supported (what the preferred model is).
 The JSON carries the trees (per tree: split feature/border per level, 2^depth leaf values), the
 scale/bias, the feature count, the SHA-256 of the source .cbm, and the berry-difficulty weights that
-the model's 54 features need (from berry_weights.json next to the .cbm), so model and weights travel
+the model's 54 (or 60, with game history) features need (from berry_weights.json next to the .cbm), so model and weights travel
 together.  `evaluate_kq_json` is the Python reference of what Rust does; tests/test_catboost_kq.py
 checks it against CatBoost.
 """
@@ -39,7 +39,7 @@ def convert(cbm: Path) -> Path:
     out = {'format': 'kq-catboost-1', 'source_sha256': hashlib.sha256(cbm.read_bytes()).hexdigest(),
            'num_features': nf, 'scale': scale, 'bias': bias[0], 'trees': trees}
     w = cbm.parent / 'berry_weights.json'
-    if nf == 54:
+    if nf in (54, 60):
         out['berry_weights'] = json.loads(w.read_text())
     path = cbm.with_suffix('.kq.json')
     path.write_text(json.dumps(out, separators=(',', ':')) + '\n')

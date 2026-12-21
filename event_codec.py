@@ -47,6 +47,7 @@ from fast_materialize import (
 )
 import game_version
 import map_structure
+from history_features import HistoryTracker, NUM_HISTORY_FEATURES
 from _types import MaterializeResult
 
 # --- Opcodes ---
@@ -636,7 +637,8 @@ def materialize_entries(entries: collections.abc.Iterable[tuple[int, bytes]],
                         drop_state_probability: float = 0.0,
                         seed: int = 42,
                         berry_difficulty: bool = False,
-                        berry_weights: list[list[float]] | None = None) -> MaterializeResult:
+                        berry_weights: list[list[float]] | None = None,
+                        history: bool = False) -> MaterializeResult:
     """Materialize features from an iterable of (game_id, encoded_bytes).
 
     This is the shared materialization core used by both
@@ -650,11 +652,16 @@ def materialize_entries(entries: collections.abc.Iterable[tuple[int, bytes]],
         berry_difficulty: Append the 2 difficulty-adjusted berry counts (54 columns).
         berry_weights: Optional per-map hole weights; required for models trained
             with weights other than the generic default.
+        history: Append the 6 game-history columns of history_features.py
+            (requires berry_difficulty: columns 54-59 of the 60-feature model).
 
     Returns:
         (states, labels, game_ids, timestamps): numpy arrays.
     """
-    nf = NUM_FEATURES + (NUM_BERRY_DIFFICULTY_FEATURES if berry_difficulty else 0)
+    if history and not berry_difficulty:
+        raise ValueError('history features follow the 54 berry-difficulty columns')
+    nb = NUM_FEATURES + (NUM_BERRY_DIFFICULTY_FEATURES if berry_difficulty else 0)
+    nf = nb + (NUM_HISTORY_FEATURES if history else 0)
     capacity = 100_000
     output_buf = np.empty((capacity, nf), dtype=np.float32)
     label_buf = np.empty(capacity, dtype=np.int8)
@@ -688,16 +695,19 @@ def materialize_entries(entries: collections.abc.Iterable[tuple[int, bytes]],
         start_idx = write_idx
         game_state: GameState | None = None
 
+        tracker = HistoryTracker() if history else None
         try:
-            for rel_ts, game_state in walk_game_states(encoded):
-                if rel_ts > 5.0 and (no_drop or rng.random() > drop_state_probability):
+            for rel_ts, opcode, payload, game_state in walk_game_events(encoded):
+                if rel_ts <= 5.0:
+                    continue
+                if no_drop or rng.random() > drop_state_probability:
                     if write_idx >= capacity:
                         _grow_buffers(write_idx + 1)
                     args = _game_state_to_vectorize_args(game_state)
                     (w, eggs, food_count, maiden_states, map_idx,
                      snail_x, snail_vel, snail_last_ts,
                      berries_avail, gold_sym) = args
-                    _vectorize_state(output_buf, write_idx, w, eggs, food_count,
+                    _vectorize_state(output_buf[:, :nb] if history else output_buf, write_idx, w, eggs, food_count,
                                      maiden_states, map_idx, snail_x,
                                      snail_vel, snail_last_ts,
                                      rel_ts, berries_avail, gold_sym, None,
@@ -705,8 +715,12 @@ def materialize_entries(entries: collections.abc.Iterable[tuple[int, bytes]],
                                          [game_state.teams[0].food_deposited,
                                           game_state.teams[1].food_deposited], map_idx, berry_weights)
                                      if berry_difficulty else None)
+                    if history:
+                        output_buf[write_idx, nb:] = tracker.row()
                     timestamp_buf[write_idx] = rel_ts
                     write_idx += 1
+                if history:
+                    tracker.update(rel_ts, opcode, payload, game_state)
         except Exception as e:
             print(f"  Warning: game {game_id} failed: {type(e).__name__}: {e}",
                   file=sys.stderr)
@@ -737,7 +751,8 @@ def fast_materialize_from_codec(bin_path: str,
                                 exclude_game_ids: set[int] | None = None,
                                 seed: int = 42,
                                 berry_difficulty: bool = False,
-                                berry_weights: list[list[float]] | None = None) -> MaterializeResult:
+                                berry_weights: list[list[float]] | None = None,
+                                history: bool = False) -> MaterializeResult:
     """Materialize features from a packed games file (v2 .kqg or legacy v1 .bin).
 
     Args:
@@ -750,6 +765,7 @@ def fast_materialize_from_codec(bin_path: str,
         berry_difficulty: Append the 2 difficulty-adjusted berry counts (54 columns).
         berry_weights: Optional per-map hole weights; required for models trained
             with weights other than the generic default.
+        history: Append the 6 game-history columns (see materialize_entries).
 
     Returns:
         (states, labels, game_ids, timestamps): numpy arrays matching
@@ -766,4 +782,5 @@ def fast_materialize_from_codec(bin_path: str,
             yield game_id, encoded
 
     return materialize_entries(_iter_entries(), drop_state_probability,
-                              seed=seed, berry_difficulty=berry_difficulty, berry_weights=berry_weights)
+                              seed=seed, berry_difficulty=berry_difficulty, berry_weights=berry_weights,
+                              history=history)

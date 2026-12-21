@@ -19,10 +19,16 @@ use std::sync::OnceLock;
 pub const NUM_FEATURES: usize = 52;
 pub const NUM_BERRY_DIFFICULTY_FEATURES: usize = 2;
 pub const NUM_FEATURES_WITH_BERRY_DIFFICULTY: usize = NUM_FEATURES + NUM_BERRY_DIFFICULTY_FEATURES;
+/// 54 + the 6 game-history columns of `history.rs` (the preferred CatBoost-60 model).
+pub const NUM_FEATURES_WITH_HISTORY: usize = NUM_FEATURES_WITH_BERRY_DIFFICULTY + crate::history::NUM_HISTORY_FEATURES;
 
-/// Feature width for a materialization with or without the berry difficulty columns.
-pub fn num_features(berry_difficulty: bool) -> usize {
-    if berry_difficulty { NUM_FEATURES_WITH_BERRY_DIFFICULTY } else { NUM_FEATURES }
+/// Feature width for a materialization with or without the berry difficulty (and history) columns.
+pub fn num_features(berry_difficulty: bool, history: bool) -> usize {
+    match (berry_difficulty, history) {
+        (_, true) => NUM_FEATURES_WITH_HISTORY,
+        (true, false) => NUM_FEATURES_WITH_BERRY_DIFFICULTY,
+        (false, false) => NUM_FEATURES,
+    }
 }
 
 static WEIGHTS_OVERRIDE: OnceLock<[[f64; 12]; 4]> = OnceLock::new();
@@ -228,7 +234,7 @@ impl State {
     }
 
     /// Vectorize at `event_ts` (seconds since gamestart) into `out`: len 52, or 54
-    /// with the berry difficulty columns appended.
+    /// with the berry difficulty columns appended (a longer `out` keeps its tail untouched).
     #[inline]
     pub fn vectorize(&self, event_ts: f64, out: &mut [f32]) {
         vectorize_parts(
@@ -236,7 +242,7 @@ impl State {
             self.snail_x, self.snail_vel, self.snail_last_ts, event_ts,
             self.berries_avail, self.gold_sym(), &mut out[..NUM_FEATURES],
         );
-        if out.len() == NUM_FEATURES_WITH_BERRY_DIFFICULTY {
+        if out.len() >= NUM_FEATURES_WITH_BERRY_DIFFICULTY {
             let bd = berry_difficulty(&self.food_dep, self.map_idx);
             out[NUM_FEATURES] = bd[0] as f32;
             out[NUM_FEATURES + 1] = bd[1] as f32;
@@ -303,10 +309,15 @@ pub fn vectorize_parts(
     out[51] = (berries_avail as f64 / 70.0) as f32;
 }
 
-/// Blue/Gold perspective swap (symmetry.swap_teams) for 52- or 54-feature rows, in place.
+/// Blue/Gold perspective swap (symmetry.swap_teams) for 52-, 54- or 60-feature rows, in place.
 pub fn swap_teams_row(row: &mut [f32]) {
-    if row.len() == NUM_FEATURES_WITH_BERRY_DIFFICULTY {
+    if row.len() >= NUM_FEATURES_WITH_BERRY_DIFFICULTY {
         row.swap(NUM_FEATURES, NUM_FEATURES + 1);
+    }
+    if row.len() == NUM_FEATURES_WITH_HISTORY {
+        for k in (NUM_FEATURES_WITH_BERRY_DIFFICULTY..NUM_FEATURES_WITH_HISTORY).step_by(2) {
+            row.swap(k, k + 1);
+        }
     }
     for i in 0..20 {
         row.swap(i, i + 20);

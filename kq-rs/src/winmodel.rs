@@ -49,7 +49,12 @@ impl WinModel {
 
     /// Does this model take the two berry-difficulty columns?
     pub fn berry_difficulty(&self) -> Result<bool> {
-        Ok(self.num_features()? == crate::state::NUM_FEATURES_WITH_BERRY_DIFFICULTY)
+        Ok(self.num_features()? >= crate::state::NUM_FEATURES_WITH_BERRY_DIFFICULTY)
+    }
+
+    /// Does this model take the 6 game-history columns (60 features)?
+    pub fn history(&self) -> Result<bool> {
+        Ok(self.num_features()? == crate::state::NUM_FEATURES_WITH_HISTORY)
     }
 
     pub fn predict(&self, x: &[f32], ncol: usize) -> Result<Vec<f64>> {

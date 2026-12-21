@@ -85,3 +85,18 @@ def test_last_berry_uses_terminal_outcome():
            'sg_entries': [], 'fg_entries': [], 'pg_entries': []}
     points, _ = _predict_and_assemble(vec, ConstantModel())
     assert points[0]['cr'] == {'bb': [.6, .6], 'gb': [-.4, -.4]}
+
+
+def test_preferred_model_is_the_60_feature_history_model():
+    pytest.importorskip('catboost')
+    from win_model import load_cv_win_models
+    model = load_win_model(ROOT / 'current_preferred_model.mdl')
+    assert model.history and model.berry_difficulty and model.n_features == 60
+    packed = encode_game(events())
+    X, *_ = materialize_entries([(42, packed)], berry_difficulty=True, berry_weights=model.berry_weights,
+                                history=model.history)
+    p = model.predict(X)
+    assert p.shape == (len(X),) and np.all((p > 0) & (p < 1))
+    with pytest.raises(ValueError, match='60 features'):
+        model.predict(X[:, :54])
+    assert all(m.n_features == 60 for m in load_cv_win_models())

@@ -20,7 +20,10 @@ KQ = os.path.join(REPO, 'kq-rs', 'target', 'release', 'kq')
 BENCH = 'tests/benchmark_events_*.csv.gz'
 LGB_MODEL = 'model_experiments/combined_li_qf/qf_200k_symaug_100l_100t_berryfix.mdl'
 CB_MODEL = 'models/catboost_berryfix/model.cbm'  # Rust reads it through model.kq.json (catboost_to_kq.py)
-MODELS = [pytest.param(LGB_MODEL, id='lightgbm'), pytest.param(CB_MODEL, id='catboost')]
+HIST_MODEL = 'models/catboost_nl90/model.cbm'  # 60 features: the 54 + 6 game-history columns
+MODELS = [pytest.param(LGB_MODEL, id='lightgbm'), pytest.param(CB_MODEL, id='catboost'),
+          pytest.param(HIST_MODEL, id='catboost_history',
+                       marks=pytest.mark.skipif(not os.path.exists(HIST_MODEL), reason='no history model'))]
 
 
 def py_model(path: str):
@@ -29,11 +32,13 @@ def py_model(path: str):
 
 
 def py_features(model, path: str):
-    """Features exactly as the model was trained on (54 columns with its own berry weights for CatBoost)."""
+    """Features exactly as the model was trained on (54 columns with its own berry weights for CatBoost,
+    60 with the game-history columns)."""
     from event_codec import fast_materialize_from_codec
     if not model.berry_difficulty:
         return fast_materialize_from_codec(path)
-    return fast_materialize_from_codec(path, berry_difficulty=True, berry_weights=model.berry_weights)
+    return fast_materialize_from_codec(path, berry_difficulty=True, berry_weights=model.berry_weights,
+                                       history=model.history)
 
 
 @pytest.fixture(scope='session', autouse=True)

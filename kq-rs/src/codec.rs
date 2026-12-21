@@ -333,9 +333,12 @@ fn scan(data: &[u8]) -> Scan {
 }
 
 /// Parallel, bit-exact equivalent of `materialize_entries(entries, drop_prob, seed)`.
-/// `berry_difficulty` appends the 2 difficulty-adjusted berry counts (54 columns).
-pub fn materialize_entries(entries: &[(u32, &[u8])], drop_prob: f64, seed: u64, berry_difficulty: bool) -> Materialized {
-    let nf = num_features(berry_difficulty);
+/// `berry_difficulty` appends the 2 difficulty-adjusted berry counts (54 columns); `history` (needs
+/// `berry_difficulty`) appends the 6 game-history columns (60, `materialize_entries(history=True)`).
+pub fn materialize_entries(entries: &[(u32, &[u8])], drop_prob: f64, seed: u64, berry_difficulty: bool, history: bool) -> Materialized {
+    assert!(!history || berry_difficulty, "history columns follow the 54 berry-difficulty columns");
+    let nf = num_features(berry_difficulty, history);
+    let nb = num_features(berry_difficulty, false);
     let scans: Vec<Scan> = entries.par_iter().map(|(_, d)| scan(d)).collect();
 
     // Sequential RNG pass: Python draws once per eligible state, in game order,
@@ -387,12 +390,20 @@ pub fn materialize_entries(entries: &[(u32, &[u8])], drop_prob: f64, seed: u64, 
         let mask = keep[i].as_deref();
         let mut k = 0usize; // eligible index
         let mut w = 0usize; // write index
-        let end = walk(data, |ts, _, _, st| {
+        let mut hist = crate::history::History::default();
+        let end = walk(data, |ts, op, payload, st| {
             if ts > 5.0 {
                 if mask.map(|mk| mk[k]).unwrap_or(true) {
-                    st.vectorize(ts, &mut f[w * nf..(w + 1) * nf]);
+                    let row = &mut f[w * nf..(w + 1) * nf];
+                    st.vectorize(ts, &mut row[..nb]);
+                    if history {
+                        row[nb..].copy_from_slice(&hist.row());
+                    }
                     t[w] = ts as f32;
                     w += 1;
+                }
+                if history {
+                    hist.update(ts, op, payload, st);
                 }
                 k += 1;
             }

@@ -38,6 +38,12 @@ SWAP_SIGN[49:51] = -1.0  # Snail pos & vel: flip perspective
 SWAP_PERM_54: list[int] = SWAP_PERM + [53, 52]
 SWAP_SIGN_54: npt.NDArray[np.float32] = np.concatenate([SWAP_SIGN, np.ones(2, dtype=np.float32)])
 
+# --- 60 features: the 54 above + 6 game-history columns (history_features.py), pairs [54,55] [56,57] [58,59] ---
+
+SWAP_PERM_60: list[int] = SWAP_PERM_54 + [55, 54, 57, 56, 59, 58]
+SWAP_SIGN_60: npt.NDArray[np.float32] = np.ones(60, dtype=np.float32)
+SWAP_SIGN_60[:54] = SWAP_SIGN_54
+
 # --- Feature vector swap constants (62 features, with ratings) ---
 
 # Feature layout (62 features):
@@ -61,7 +67,7 @@ def swap_teams(X: npt.NDArray[np.float32],
     """Swap Blue/Gold perspective on materialized feature matrices.
 
     Args:
-        X: numpy array of shape (N, 52), (N, 54) or (N, 62), feature vectors
+        X: numpy array of shape (N, 52), (N, 54), (N, 60) or (N, 62), feature vectors
         y: numpy array of shape (N,), labels (1=Blue wins, 0=Gold wins)
 
     Returns:
@@ -69,6 +75,8 @@ def swap_teams(X: npt.NDArray[np.float32],
     """
     if X.shape[1] == 62:
         return X[:, SWAP_PERM_62] * SWAP_SIGN_62, 1 - y
+    if X.shape[1] == 60:
+        return X[:, SWAP_PERM_60] * SWAP_SIGN_60, 1 - y
     if X.shape[1] == 54:
         return X[:, SWAP_PERM_54] * SWAP_SIGN_54, 1 - y
     if X.shape[1] != 52:

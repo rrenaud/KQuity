@@ -342,7 +342,8 @@ def main() -> None:
         from event_codec import fast_materialize_from_codec
         X, y, gids, ts = fast_materialize_from_codec(args.data, max_games=args.max_games,
                                               berry_difficulty=model.berry_difficulty,
-                                              berry_weights=model.berry_weights)
+                                              berry_weights=model.berry_weights,
+                                              history=getattr(model, "history", False))
         print(f"  {len(X):,} states")
         def get(atk, dfn):
             return compute_matchup(X, model.predict, atk, dfn, gids, ts)

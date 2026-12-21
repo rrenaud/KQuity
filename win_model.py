@@ -23,14 +23,20 @@ def preferred_berry_counts(food_dep, map_idx):
 
 
 class WinModel:
-    def __init__(self, model, berry_difficulty: bool, berry_weights=None):
+    """n_features: 52 (LightGBM), 54 (CatBoost, + berry difficulty) or 60 (CatBoost, + the 6 game-history
+    columns of history_features.py). Materialize with berry_difficulty=model.berry_difficulty,
+    berry_weights=model.berry_weights, history=model.history."""
+
+    def __init__(self, model, berry_difficulty: bool, berry_weights=None, history: bool = False):
         self.model = model
         self.berry_difficulty = berry_difficulty
+        self.history = history
+        self.n_features = 60 if history else 54 if berry_difficulty else 52
         self.berry_weights = ([_PREFERRED_WEIGHTS[n] for n in _MAP_NAMES]
                               if berry_difficulty else None)
 
     def predict(self, X, raw_score: bool = False, **kwargs):
-        expected = 54 if self.berry_difficulty else 52
+        expected = self.n_features
         if X.ndim != 2 or X.shape[1] != expected:
             raise ValueError(f'model requires {expected} features, got {X.shape}')
         if self.berry_difficulty:
@@ -41,7 +47,7 @@ class WinModel:
 
 
 CV_FOLDS = 5
-CV_DIR = Path(__file__).resolve().parent / 'models/catboost_berryfix_cv'
+CV_DIR = Path(__file__).resolve().parent / 'models/catboost_nl90_cv'
 
 
 def cv_fold(game_id) -> int:
@@ -50,7 +56,8 @@ def cv_fold(game_id) -> int:
 
 
 def load_cv_win_models(directory: str | Path = CV_DIR) -> list['WinModel']:
-    """The 5 held-out variants of the preferred CatBoost-54 model (model_experiments/berry_fix/build_cv_folds.py)."""
+    """The 5 held-out variants of the preferred model (default: CatBoost-60, model_experiments/history_nl90/build_nl90.py;
+    models/catboost_berryfix_cv holds those of the previous CatBoost-54)."""
     return [load_win_model(Path(directory) / f'fold{k}' / 'model.cbm') for k in range(CV_FOLDS)]
 
 
@@ -74,10 +81,11 @@ def load_win_model(path: str | Path) -> WinModel:
             raise ValueError(f'CatBoost model {path} must be accompanied by matching berry_weights.json')
         from catboost import CatBoostClassifier
         model = CatBoostClassifier().load_model(str(path))
-        if len(model.feature_names_) != 54:
+        if len(model.feature_names_) not in (54, 60):
             raise ValueError(f'unsupported CatBoost feature count: {len(model.feature_names_)}')
         weights_by_map = json.loads(weights.read_text())
-        return WinModel(model, berry_difficulty=True, berry_weights=weights_by_map)
+        return WinModel(model, berry_difficulty=True, berry_weights=weights_by_map,
+                        history=len(model.feature_names_) == 60)
     import lightgbm as lgb
     model = lgb.Booster(model_file=str(path))
     if model.num_feature() != 52:

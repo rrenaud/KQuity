@@ -1,0 +1,273 @@
+{
+ "n_pool_games": 199822,
+ "n_pool_states": 3390567,
+ "max_iterations": 4000,
+ "reference": "models/catboost_berryfix/model.cbm",
+ "full": {
+  "train_games": 199822,
+  "trees": 1241,
+  "train_seconds": 228.53445887565613,
+  "holdouts": {
+   "tourn_old": {
+    "games": 693,
+    "states": 161203,
+    "game_loss": 0.5178538523037993,
+    "ref_game_loss": 0.5179391445564181,
+    "delta_vs_ref": -8.529225261879537e-05,
+    "se": 0.0012307708591358434
+   },
+   "tourn2026": {
+    "games": 141,
+    "states": 29623,
+    "game_loss": 0.533110847285246,
+    "ref_game_loss": 0.5368561589671786,
+    "delta_vs_ref": -0.0037453116819324943,
+    "se": 0.002725892198037791
+   },
+   "wide2026": {
+    "games": 1238,
+    "states": 246178,
+    "game_loss": 0.5159303707313031,
+    "ref_game_loss": 0.5180256807513973,
+    "delta_vs_ref": -0.002095310020094224,
+    "se": 0.0008701089550394508
+   }
+  }
+ },
+ "control_cb54_4k": {
+  "train_games": 199822,
+  "trees": 1038,
+  "train_seconds": 185.48139333724976,
+  "holdouts": {
+   "tourn_old": {
+    "games": 693,
+    "states": 161203,
+    "game_loss": 0.5168904837687732,
+    "ref_game_loss": 0.5179391445564181,
+    "delta_vs_ref": -0.0010486607876448114,
+    "se": 0.00031634520606685243
+   },
+   "tourn2026": {
+    "games": 141,
+    "states": 29623,
+    "game_loss": 0.5369140998977764,
+    "ref_game_loss": 0.5368561589671786,
+    "delta_vs_ref": 5.7940930597842896e-05,
+    "se": 0.000860794262340453
+   },
+   "wide2026": {
+    "games": 1238,
+    "states": 246178,
+    "game_loss": 0.5174935819751507,
+    "ref_game_loss": 0.5180256807513973,
+    "delta_vs_ref": -0.0005320987762465979,
+    "se": 0.00023568508045030754
+   }
+  }
+ },
+ "fold0": {
+  "train_games": 159596,
+  "trees": 794,
+  "train_seconds": 115.9031331539154,
+  "holdouts": {
+   "tourn_old": {
+    "games": 693,
+    "states": 161203,
+    "game_loss": 0.518319668662807,
+    "ref_game_loss": 0.5179391445564181,
+    "delta_vs_ref": 0.0003805241063889383,
+    "se": 0.0011837451568802331
+   },
+   "tourn2026": {
+    "games": 141,
+    "states": 29623,
+    "game_loss": 0.5340160808252439,
+    "ref_game_loss": 0.5368561589671786,
+    "delta_vs_ref": -0.0028400781419347268,
+    "se": 0.0027660138071781996
+   },
+   "wide2026": {
+    "games": 1238,
+    "states": 246178,
+    "game_loss": 0.5169798009535804,
+    "ref_game_loss": 0.5180256807513973,
+    "delta_vs_ref": -0.0010458797978168555,
+    "se": 0.0008384860414513087
+   }
+  },
+  "held_out": "game_id % 5 == 0",
+  "pool_held_out": {
+   "games": 40226,
+   "states": 682142,
+   "game_loss": 0.5299789551364071,
+   "ref_game_loss": 0.5311203160038682,
+   "delta_vs_ref": -0.0011413608674612453,
+   "se": 0.0001572085758410594
+  },
+  "pool_held_out_ref": "models/catboost_berryfix_cv/fold0/model.cbm"
+ },
+ "fold1": {
+  "train_games": 160119,
+  "trees": 1143,
+  "train_seconds": 164.41043877601624,
+  "holdouts": {
+   "tourn_old": {
+    "games": 693,
+    "states": 161203,
+    "game_loss": 0.5182610757609465,
+    "ref_game_loss": 0.5179391445564181,
+    "delta_vs_ref": 0.0003219312045283384,
+    "se": 0.0012528923950740325
+   },
+   "tourn2026": {
+    "games": 141,
+    "states": 29623,
+    "game_loss": 0.534436457429878,
+    "ref_game_loss": 0.5368561589671786,
+    "delta_vs_ref": -0.0024197015373006703,
+    "se": 0.002678472280502122
+   },
+   "wide2026": {
+    "games": 1238,
+    "states": 246178,
+    "game_loss": 0.5167669421103271,
+    "ref_game_loss": 0.5180256807513973,
+    "delta_vs_ref": -0.0012587386410701012,
+    "se": 0.000886912555871325
+   }
+  },
+  "held_out": "game_id % 5 == 1",
+  "pool_held_out": {
+   "games": 39703,
+   "states": 675208,
+   "game_loss": 0.5296884480207763,
+   "ref_game_loss": 0.5313862387606635,
+   "delta_vs_ref": -0.0016977907398872118,
+   "se": 0.00017394456085594197
+  },
+  "pool_held_out_ref": "models/catboost_berryfix_cv/fold1/model.cbm"
+ },
+ "fold2": {
+  "train_games": 159894,
+  "trees": 1042,
+  "train_seconds": 149.200031042099,
+  "holdouts": {
+   "tourn_old": {
+    "games": 693,
+    "states": 161203,
+    "game_loss": 0.5186318638228437,
+    "ref_game_loss": 0.5179391445564181,
+    "delta_vs_ref": 0.000692719266425604,
+    "se": 0.001178481513012436
+   },
+   "tourn2026": {
+    "games": 141,
+    "states": 29623,
+    "game_loss": 0.5334230973405331,
+    "ref_game_loss": 0.5368561589671786,
+    "delta_vs_ref": -0.0034330616266455075,
+    "se": 0.002479984119429841
+   },
+   "wide2026": {
+    "games": 1238,
+    "states": 246178,
+    "game_loss": 0.516272571348088,
+    "ref_game_loss": 0.5180256807513973,
+    "delta_vs_ref": -0.0017531094033092212,
+    "se": 0.0008494190888036252
+   }
+  },
+  "held_out": "game_id % 5 == 2",
+  "pool_held_out": {
+   "games": 39928,
+   "states": 676616,
+   "game_loss": 0.5295668305871379,
+   "ref_game_loss": 0.5314267645743306,
+   "delta_vs_ref": -0.0018599339871924986,
+   "se": 0.0001658599235148745
+  },
+  "pool_held_out_ref": "models/catboost_berryfix_cv/fold2/model.cbm"
+ },
+ "fold3": {
+  "train_games": 159895,
+  "trees": 1056,
+  "train_seconds": 152.51565837860107,
+  "holdouts": {
+   "tourn_old": {
+    "games": 693,
+    "states": 161203,
+    "game_loss": 0.5182811257065824,
+    "ref_game_loss": 0.5179391445564181,
+    "delta_vs_ref": 0.0003419811501641546,
+    "se": 0.0011881824683515592
+   },
+   "tourn2026": {
+    "games": 141,
+    "states": 29623,
+    "game_loss": 0.5326474682388281,
+    "ref_game_loss": 0.5368561589671786,
+    "delta_vs_ref": -0.004208690728350384,
+    "se": 0.002622738015473464
+   },
+   "wide2026": {
+    "games": 1238,
+    "states": 246178,
+    "game_loss": 0.5161337536079585,
+    "ref_game_loss": 0.5180256807513973,
+    "delta_vs_ref": -0.001891927143438745,
+    "se": 0.0008539299849336781
+   }
+  },
+  "held_out": "game_id % 5 == 3",
+  "pool_held_out": {
+   "games": 39927,
+   "states": 678201,
+   "game_loss": 0.529770290691334,
+   "ref_game_loss": 0.5313940838329843,
+   "delta_vs_ref": -0.0016237931416502908,
+   "se": 0.0001698573888601033
+  },
+  "pool_held_out_ref": "models/catboost_berryfix_cv/fold3/model.cbm"
+ },
+ "fold4": {
+  "train_games": 159784,
+  "trees": 1168,
+  "train_seconds": 167.33798909187317,
+  "holdouts": {
+   "tourn_old": {
+    "games": 693,
+    "states": 161203,
+    "game_loss": 0.5178281603857137,
+    "ref_game_loss": 0.5179391445564181,
+    "delta_vs_ref": -0.00011098417070433932,
+    "se": 0.0012057913262799522
+   },
+   "tourn2026": {
+    "games": 141,
+    "states": 29623,
+    "game_loss": 0.5343409148901436,
+    "ref_game_loss": 0.5368561589671786,
+    "delta_vs_ref": -0.0025152440770350552,
+    "se": 0.00262224101555095
+   },
+   "wide2026": {
+    "games": 1238,
+    "states": 246178,
+    "game_loss": 0.5168105473531144,
+    "ref_game_loss": 0.5180256807513973,
+    "delta_vs_ref": -0.0012151333982829899,
+    "se": 0.0008717838352906862
+   }
+  },
+  "held_out": "game_id % 5 == 4",
+  "pool_held_out": {
+   "games": 40038,
+   "states": 678400,
+   "game_loss": 0.5291780035173969,
+   "ref_game_loss": 0.5310737456440588,
+   "delta_vs_ref": -0.0018957421266620116,
+   "se": 0.0001722846304393616
+  },
+  "pool_held_out_ref": "models/catboost_berryfix_cv/fold4/model.cbm"
+ }
+}

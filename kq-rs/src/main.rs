@@ -41,11 +41,15 @@ struct Source {
     /// generic berry_difficulty_weights.json.  A CatBoost --model brings its own weights.
     #[arg(long)]
     berry_weights: Option<String>,
+    /// append the 6 game-history columns (60 features); set from the model, not a flag
+    #[arg(skip)]
+    history: bool,
 }
 
-/// Make the source match a model's feature layout (CatBoost models take 54 features).
+/// Make the source match a model's feature layout (CatBoost models take 54 or 60 features).
 fn prepare_source(src: &mut Source, model: Option<&WinModel>) -> Result<()> {
     if let Some(m) = model {
+        src.history = m.history()?;
         let wants = m.berry_difficulty()?;
         if wants && !src.berry_difficulty {
             src.berry_difficulty = true;
@@ -202,6 +206,9 @@ fn materialize(src: &Source, exclude: &HashSet<i64>) -> Result<Materialized> {
         if !exclude.is_empty() {
             bail!("--holdout exclusion is only supported with --bin");
         }
+        if src.history {
+            bail!("this model takes the game-history columns, which only the --bin (codec) path computes");
+        }
         materialize_csv::fast_materialize(csv, src.drop, src.max_games, src.berry_difficulty)?
     } else {
         if src.bin.is_empty() {
@@ -213,7 +220,7 @@ fn materialize(src: &Source, exclude: &HashSet<i64>) -> Result<Materialized> {
             all.truncate(mg);
         }
         let refs: Vec<(u32, &[u8])> = all.iter().map(|(g, d)| (*g, d.as_slice())).collect();
-        codec::materialize_entries(&refs, src.drop, src.seed, src.berry_difficulty)
+        codec::materialize_entries(&refs, src.drop, src.seed, src.berry_difficulty, src.history)
     };
     if src.symmetry_augment {
         m.symmetry_augment();
@@ -289,7 +296,7 @@ fn main() -> Result<()> {
                 Some(h) => {
                     let e = codec::read_packed(h)?;
                     let refs: Vec<(u32, &[u8])> = e.iter().map(|(g, d)| (*g, d.as_slice())).collect();
-                    let mut m = codec::materialize_entries(&refs, 0.0, 42, src.berry_difficulty);
+                    let mut m = codec::materialize_entries(&refs, 0.0, 42, src.berry_difficulty, src.history);
                     m.symmetry_augment();
                     eprintln!("holdout: {} states (symmetry-augmented) from {} games", m.len(), n_games(&m.game_ids));
                     Some(m)
