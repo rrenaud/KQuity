@@ -56,7 +56,6 @@ nav:
     - Report: game_quality_classifier/quality_classifier_report.md
     - Rating-Based Quality: model_experiments/rating_based_quality_experiments.md
   - Win Prob Model Experiments:
-    - Team-specific Win Probability: docs/team-suffixes.html
     - Data Quality: model_experiments/data_quality_report.md
     - Ratings Features: ratings_experiments.md
     - Symmetry Augmentation: model_experiments/symmetry_augmentation/report.md
@@ -70,6 +69,7 @@ nav:
     - Write-up: berry_slot_analysis/README.md
   - Scene Ablation: scene_ablation/writeup.html
   - Failed Experiments:
+    - Team and Scene Win Probability: docs/team-suffixes.html
     - Leaf-Occupancy Game Rep: leaf_game_rep/writeup.md
     - Leaf-Occupancy Report (interactive): leaf_game_rep/report.html
     - Bump Assists: bump_assists/writeup.md

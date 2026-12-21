@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Team-specific win probability · KQuity</title>
+<title>Failed experiment: Team and scene win probability · KQuity</title>
 <style>
 :root{color-scheme:dark;--bg:#101521;--panel:#192233;--ink:#f0f4fb;--muted:#b7c5d8;--blue:#83c8ff;--gold:#ffd47b;--line:#40516a}
 *{box-sizing:border-box}
@@ -30,11 +30,22 @@ label{display:block}select{font:inherit;padding:.35rem .7rem;background:var(--bg
 <body>
 <header><div>
 <a href="../">KQuity</a>
-<h1>Team-specific win probability</h1>
-<p>Keep one CatBoost-60 model and fit small team-specific corrections to its win odds. Measure whether the corrections generalize to later tournaments.</p>
-<nav aria-label="On this page"><a href="#architecture">Architecture</a><a href="#pilot">Pilot results</a><a href="#scene-transfer">Scene transfer</a><a href="#validation">Evaluation</a><a href="#release">Release criteria</a></nav>
+<h1>Team and scene win probability</h1>
+<p><strong>Closed as a failed experiment.</strong> A shared suffix improved the frozen model in this evaluation. Routing games to team or scene suffixes produced no repeatable improvement over the relevant shared or intercept control.</p>
+<nav aria-label="On this page"><a href="#outcome">Outcome</a><a href="#architecture">Architecture</a><a href="#pilot">Pilot results</a><a href="#scene-transfer">Scene transfer</a><a href="#validation">Evaluation</a><a href="#limitations">Limitations</a></nav>
 </div></header>
 <main>
+<section id="outcome">
+<h2>Why we closed the experiment</h2>
+<p>Our deployment criterion was lower held-out log loss than the simplest comparable correction. The team trees missed it in the pilot. Scene weighting was sensitive to training sample size, and selecting a scene model from the actual players in a game was effectively tied with the shared suffix. All changes below are in milli-nats of log loss per game. Positive means the experimental variant scored worse.</p>
+<ul>
+<li><strong>Team trees.</strong> Across 1,473 later games, trees raised loss by 1.92 versus team intercepts (95% tournament-bootstrap interval −1.90 to +5.72). Only 268 games had at least one fitted team.</li>
+<li><strong>Learned scene affinity at scale.</strong> Against uniform borrowing, learned weights raised loss by 0.25 and 0.12 in two roughly 24,000-game samples, then lowered it by 0.08 and 0.04 in roughly 96,000-game samples. At 220,723 usable training games the difference was +0.001 with 240 games per donor fit and +0.027 with 960. All runs used the same 692 evaluation games.</li>
+<li><strong>Visiting tournament fields.</strong> Routing to the visiting scene raised loss by 0.18 versus a shared suffix across 154 games at four tournaments where a modeled visiting scene accounted for at least 10 players and at least 20% of identifiable attendees.</li>
+<li><strong>Actual game lineups.</strong> We used a scene suffix only when at least three logged players in the game came from that scene and it had the most identified players. We used the shared suffix in every other game. The gate switched 615 of 1,238 games and raised pooled loss by 0.003. On the 36 away games it switched, the change was +0.067. Allowing corroborated roster fills raised away coverage to 55 games and the change to +0.199. The intervals for the away comparisons spanned zero.</li>
+</ul>
+<p>The shared suffix reduced loss by about 1 milli-nat per game versus frozen CatBoost-60 at full corpus size in the five-scene tournament evaluation. These results establish a stronger shared control for future experiments.</p>
+</section>
 <section id="architecture">
 <h2>One base, up to two suffixes per prediction</h2>
 <div class="flow">
@@ -88,13 +99,13 @@ label{display:block}select{font:inherit;padding:.35rem .7rem;background:var(--bg
 <li>Join packed games to tournament metadata. Normalize name strings for the pilot. A team name can combine different rosters or miss a rename, so verified roster IDs are needed before rollout.</li>
 <li>Split by tournament cluster in time order. Train suffixes only on complete tournaments that ended before the evaluation window. Score the same states for all variants and average losses within each game before aggregating.</li>
 <li>Freeze CatBoost-60 and score evaluation games using the released model, whose training recipe excluded the packed tournament holdouts. For the larger sweep, use the matching game-ID fold for additional training games from the quality-filtered and logged-in pools. Those fold models can still have seen other games from the same series or from later dates. The sweep measures suffix adaptation with a frozen retrospective base. A prospective confirmation should freeze the base before the evaluation period.</li>
-<li>Compare the shared base, joint intercepts, and joint intercepts plus suffixes. Report pooled results and coverage for zero, one, and two fitted teams. The larger sweep expands to four forward windows and seven presets spanning depth, tree count, shrinkage and minimum game support.</li>
+<li>Compare the shared base, joint intercepts, and joint intercepts plus suffixes. Report pooled results and coverage for zero, one, and two fitted teams. We stopped the separate team hyperparameter sweep when closing this experiment. Its results are omitted from the evaluation.</li>
 </ol>
 </section>
-<section id="release">
-<h2>Release criteria</h2>
-<p>Use the sweep to choose one preset, then test it once on a new tournament window. Compare paired log loss against intercepts on covered games and check calibration by predicted-probability band. Report tournament-cluster intervals and game coverage. Default to the intercept if tree improvements do not replicate.</p>
-<p>Version each suffix against the exact base artifact, feature order, berry weights and team-ID mapping. Save the selected games, training weights and cutoff with each fit. A suffix trained against an earlier base needs refitting when the base changes.</p>
+<section id="limitations">
+<h2>Limitations</h2>
+<p>Team names served as roster proxies. Scene labels came from historical casual play, and many tournament seats lacked an identified player and home scene. Raising the lineup gate to five same-scene players left zero directly logged away games and ten with corroborated roster fills. The available sample therefore gives limited information about player-specific transfer at away events.</p>
+<p>The CatBoost fold models can include other games from the same series and from later dates. A prospective test would freeze the base and the player-scene mapping before the tournament.</p>
 </section>
 </main>
 <script type="application/json" id="pilot-data">{"games":1473,"events":47,"delta_mn":{"intercept_vs_base":{"mean":-0.11438182654474224,"event_bootstrap_95":[-5.121236575649737,4.254000506517196]},"suffix_vs_base":{"mean":1.8104686220756046,"event_bootstrap_95":[-5.156507914511151,7.876183663283525]},"suffix_vs_intercept":{"mean":1.9248504486203466,"event_bootstrap_95":[-1.898301109311479,5.7173079891959695]}},"by_coverage":{"0":{"games":1205,"events":42,"coverage":[1205,0,0],"loss":{"base":0.5153975737933679,"intercept":0.5153975737933679,"suffix":0.5153975737933679},"delta_mn":{"intercept_vs_base":{"mean":0.0,"event_bootstrap_95":[0.0,0.0]},"suffix_vs_base":{"mean":0.0,"event_bootstrap_95":[0.0,0.0]},"suffix_vs_intercept":{"mean":0.0,"event_bootstrap_95":[0.0,0.0]}}},"1":{"games":100,"events":11,"coverage":[0,100,0],"loss":{"base":0.5633553577905764,"intercept":0.5689817677326368,"suffix":0.5899736223197042},"delta_mn":{"intercept_vs_base":{"mean":5.626409942060304,"event_bootstrap_95":[-20.68726736787222,36.410436359635376]},"suffix_vs_base":{"mean":26.618264529127796,"event_bootstrap_95":[-20.913327485836565,80.20110679947527]},"suffix_vs_intercept":{"mean":20.9918545870675,"event_bootstrap_95":[-10.236993287265351,52.47595686048155]}}},"2":{"games":168,"events":8,"coverage":[0,0,168],"loss":{"base":0.4863966462629042,"intercept":0.4820447092110803,"suffix":0.48642637142602674},"delta_mn":{"intercept_vs_base":{"mean":-4.351937051824019,"event_bootstrap_95":[-34.96901520318451,31.687231244777823]},"suffix_vs_base":{"mean":0.029725163122528948,"event_bootstrap_95":[-39.79145105916411,45.47159577824173]},"suffix_vs_intercept":{"mean":4.381662214946555,"event_bootstrap_95":[-17.437480173740216,19.774707306119392]}}}}}</script>
