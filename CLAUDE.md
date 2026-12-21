@@ -17,7 +17,7 @@ Prefer the packed games files (`.kqg`) over raw `.csv.gz`. Read and write them o
 - `quality_filtered/encoded/all_games.kqg` — Best dataset for experiments. Games passing the quality classifier (score >= 0.4557, 5-bag ensemble, rebuilt 2026-12-09), sorted by quality score descending.
 - `logged_in_games/encoded/all_games.kqg` — Games with at least one logged-in player, sorted by login count.
 - `late_tournament_games/encoded/all_games.kqg` — Holdout tournament games for evaluation.
-- `unfiltered_partitioned/` — Full unfiltered CSV dataset (all games, including anonymous). Use only when you specifically need the complete population or raw CSV access.
+- `unfiltered_partitioned/` — Full unfiltered CSV dataset (all games, including anonymous). Use only when you specifically need the complete population or raw CSV access. Its `game.csv` `player_count` is **not** the number of people playing: about 55% of games with `player_count` 0–6 have 10 active players. For lobby size, use `active_player_count` from the quality features (see `mixture_quality/README.md`).
 - `tests/` — Benchmark game events for unit tests.
 
 To re-encode from CSV: `python encode_datasets.py`
