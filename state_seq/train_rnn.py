@@ -24,6 +24,7 @@ usage:
   python state_seq/train_rnn.py --arms 2c --trunk state_seq/runs/phase1_ple-t/1c_lam0.3_s{seed}.pt
 """
 import argparse
+import copy
 import json
 import math
 import os
@@ -191,7 +192,12 @@ def load_trunk(path, data, a):
     return m, aux, info
 
 
-def train_one(arm, seed, data_games, val_games, encoder, a, aux=None, trunk_path=None):
+def train_one(arm, seed, data_games, val_games, encoder, a, aux=None, trunk_path=None, init_state=None, init_opt=None):
+    """init_state: a saved state_dict (same arm, heads and size) to continue from; the loaded model is evaluated
+    first, as the best so far. init_opt: the checkpoint's 'optimizer' (AdamW moments at that model, see checkpoint());
+    with it the new schedule (lr a.lr, cosine over a.max_epochs) starts from warm moments and skips a.warmup,
+    without it the optimiser starts fresh with a.warmup steps of linear warmup (0 if unset).
+    The returned model carries .opt_state: the AdamW state at the returned (best) weights."""
     torch.manual_seed(seed); np.random.seed(seed)
     dev = device()
     trunk, lam = None, a.aux_lambda
@@ -204,14 +210,31 @@ def train_one(arm, seed, data_games, val_games, encoder, a, aux=None, trunk_path
         encoder = trunk.encoder
     model = SeqModel(arm, encoder, a.hidden, a.layers, aux.dim if (aux and arm == '2a') else 0, trunk,
                      getattr(a, 'dropout', 0.0)).to(dev)
+    if init_state is not None:
+        model.load_state_dict(init_state)
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=a.wd)
+    if init_opt is not None:
+        opt.load_state_dict(init_opt)
+        for g in opt.param_groups:  # the new run's lr and wd, not the saved run's (decayed) ones
+            g.update(lr=a.lr, initial_lr=a.lr, weight_decay=a.wd)
     steps_per_epoch = math.ceil(data_games.size / a.batch_games)
     total = steps_per_epoch * a.max_epochs
     # small N overfits within a few epochs: evaluate several times per epoch (as train_mlp)
     eval_steps = min(a.eval_steps, max(5, math.ceil(steps_per_epoch / getattr(a, 'evals_per_epoch', 4))))
-    sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: 0.5 * (1 + math.cos(math.pi * min(s, total) / total)))
+    warm = 0 if init_opt is not None else getattr(a, 'warmup', 0)
+    sched = torch.optim.lr_scheduler.LambdaLR(
+        opt, lambda s: min(1.0, (s + 1) / warm if warm else 1.0) * 0.5 * (1 + math.cos(math.pi * min(s, total) / total)))
     yv = np.asarray(val_games.states.d['labels'], np.float32)
     best, best_state, bad, step, t0, history, truncated = float('inf'), None, 0, 0, time.time(), [], 0
+    best_opt = None
+    if init_state is not None:
+        pv = predict_games(model, val_games)
+        best = float(F.binary_cross_entropy_with_logits(torch.as_tensor(pv, dtype=torch.float64),
+                                                        torch.as_tensor(yv, dtype=torch.float64)) * 1000)
+        best_state = {k: t.detach().clone() for k, t in model.state_dict().items()}
+        best_opt = copy.deepcopy(init_opt)
+        history.append((0, best))
+        print(f'  {arm} seed={seed} continuing from a snapshot: val {best:.2f}', flush=True)
     done = False
     for epoch in range(a.max_epochs):
         order = epoch_order(data_games.size, seed, epoch)
@@ -235,6 +258,7 @@ def train_one(arm, seed, data_games, val_games, encoder, a, aux=None, trunk_path
                 if v < best - 1e-4:
                     best, bad = v, 0
                     best_state = {k: t.detach().clone() for k, t in model.state_dict().items()}
+                    best_opt = copy.deepcopy(opt.state_dict())
                 else:
                     bad += 1
                 print(f'  {arm} seed={seed} step {step}/{total} ep {epoch} val {v:.2f} (best {best:.2f}) '
@@ -244,10 +268,17 @@ def train_one(arm, seed, data_games, val_games, encoder, a, aux=None, trunk_path
         if done:
             break
     model.load_state_dict(best_state)
+    model.opt_state = best_opt
     return model, dict(arm=arm, seed=seed, input=a.input, hidden=a.hidden, layers=a.layers, aux=a.aux,
                        lr=a.lr, wd=a.wd, dropout=getattr(a, 'dropout', 0.0), total_steps=total, eval_steps=eval_steps,
                        aux_lambda=lam, val_logloss=best, steps=step, seconds=time.time() - t0,
                        truncated_games=truncated, max_len=a.max_len, history=history)
+
+
+def checkpoint(model, info):
+    """The .pt payload of a trained run: weights, info, and the AdamW state at those weights (None if unknown),
+    so train_one(init_state=..., init_opt=...) can continue it."""
+    return {'state_dict': model.state_dict(), 'info': info, 'optimizer': getattr(model, 'opt_state', None)}
 
 
 def parse_args(argv=None):
@@ -301,7 +332,7 @@ def main(argv=None):
             d = run_dir(tag)
             np.savez(os.path.join(d, name + '.npz'), val=predict_games(model, va),
                      **{s: predict_games(model, g) for s, g in evs.items()})
-            torch.save({'state_dict': model.state_dict(), 'info': info}, os.path.join(d, name + '.pt'))
+            torch.save(checkpoint(model, info), os.path.join(d, name + '.pt'))
             json.dump(info, open(os.path.join(d, name + '.json'), 'w'), indent=1)
             runs.append(name)
         summary[arm] = dict(runs=runs, lam=a.aux_lambda)
