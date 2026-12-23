@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Per-player intent targets</title>
+<meta name="claude:search" content="Design notes and results for per-player intent, game-end, rate, snail and map-heat targets as auxiliary losses on a Killer Queen win-probability sequence model. Shows how the game event stream is collapsed into each player's next action, the gameplay choices behind the 21 actions, how the targets plug into GRU training, and how they compare with next-event prediction. A technical report with a pipeline diagram, result bars, a screen heat grid and a file map.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c0f1d);--ink:light-dark(#141726,#e9ebf5);--mute:light-dark(#545a70,#a4a9c0);--line:light-dark(#dfe2ec,#272c45);--panel:light-dark(#f4f5fa,#151a30);--blue:light-dark(#1d4ed8,#6b93ff);--gold:light-dark(#b07b00,#f5c542);--band:#101a4a;--bandink:#eef1ff;--acc:#f5c542}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Chakra Petch",Barlow,sans-serif;line-height:1.08;margin:0 0 .5em}
+h1{font-size:clamp(32px,5vw,50px)}
+h2{font-size:clamp(24px,3vw,32px);margin-top:.2em}
+h3{font-size:19px;margin-top:1.2em}
+p{max-width:70ch;margin:0 0 1em}
+a{color:var(--blue)}
+code{font:14px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere;background:var(--panel);padding:1px 5px;border-radius:4px}
+.band{padding-block:clamp(28px,4vw,60px);padding-inline:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.hero{background:var(--band);color:var(--bandink)}
+.hero p{color:#c9cfee;font-size:18px}
+.hero .lede{font-size:20px;color:var(--bandink);max-width:62ch}
+.hero code{background:#1d2a6b;color:var(--bandink)}
+.fig{margin-top:24px;background:#0a1136;border-radius:14px;padding:clamp(10px,2vw,22px);overflow-x:auto}
+.fig svg{display:block;width:100%;min-width:620px;height:auto}
+nav.scroll{display:flex;gap:18px;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);white-space:nowrap;font-size:15px}
+nav.scroll a{flex:none;text-decoration:none;color:var(--mute)}
+nav.scroll a:hover{color:var(--ink)}
+.alt{background:var(--panel)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px 48px}
+.choice{border-top:2px solid var(--line);padding-top:12px}
+.choice h3{margin-top:0}
+.choice p{font-size:16px;color:var(--ink)}
+.why{color:var(--mute)}
+.bars{display:grid;gap:5px;margin-top:8px}
+.bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3.4em;gap:10px;align-items:center;font-size:15px}
+.bar .t{height:14px;border-radius:3px;background:var(--blue)}
+.bar.q .t{background:var(--gold)}
+.bar .v{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
+.steps{display:grid;gap:0;counter-reset:s}
+.step{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:8px 24px;padding:16px 0;border-top:1px solid var(--line)}
+.step b{font-family:"Chakra Petch",sans-serif;font-size:17px}
+.step p{margin:0;font-size:16px}
+@media(max-width:640px){.step{grid-template-columns:minmax(0,1fr)}}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600}
+.scroll{overflow-x:auto}
+.key{font-family:"Chakra Petch",sans-serif;font-size:clamp(28px,4vw,40px);color:var(--blue)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:20px;margin:18px 0 6px}
+.stats div span{display:block;color:var(--mute);font-size:15px}
+.res{display:grid;gap:6px;margin:10px 0 4px}
+.rr{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) minmax(0,1fr);gap:4px 14px;align-items:center;font-size:15px}
+.rr.h{color:var(--mute);font-size:14px}
+.dv{position:relative;height:18px;background:linear-gradient(var(--line),var(--line)) 50% 0/1px 100% no-repeat}
+.dv i{position:absolute;top:2px;height:14px;border-radius:3px;background:var(--blue)}
+.dv i.w{background:#c2410c}
+.dv i.ns{opacity:.4}
+.dv b{position:absolute;top:0;font-size:13px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pb{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 3.4em;gap:4px 12px;align-items:center;font-size:15px}
+.pb .t{position:relative;height:16px;background:var(--line);border-radius:3px}
+.pb .t i{position:absolute;inset:0 auto 0 0;border-radius:3px;background:var(--blue)}
+.pb .t s{position:absolute;inset:0 auto 0 0;border-radius:3px;background:var(--gold);opacity:.85;height:6px;top:5px}
+.pb .v{text-align:right;font-variant-numeric:tabular-nums}
+.heat{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;max-width:560px}
+.heat div{aspect-ratio:1.6;border-radius:3px;display:grid;place-items:center;font-size:12px;color:#fff;font-variant-numeric:tabular-nums}
+.hl{display:flex;justify-content:space-between;max-width:560px;font-size:14px;color:var(--mute);margin-top:4px}
+.ll{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin:6px 0}
+.ll span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.note{border-left:4px solid var(--acc);padding:6px 0 6px 14px;margin:18px 0;max-width:75ch}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band hero"><div class="in">
+<h1>Per-player intents: one goal per player, not one next event</h1>
+<p class="lede">Next-event prediction spends most of its capacity on noise: which of two workers grabs a berry first, and exactly when. These targets keep only each player's own next move, such as "blue worker 2 heads for the opponent-side speed gate", and drop both the order across players and the clock. They train as an auxiliary loss on the win-probability GRU, so we can test whether they give it better representations.</p>
+<p class="lede"><b>Result:</b> they do. In both arms the best intent setting matched or beat raw next-event prediction. Two settings cut win-probability loss by about 4 mn on tourn2026 against their own control: intent next for 2a and intent + game end for 2b. A first look (seed 0) says next event and intent losses combine with no visible cost, about 1 mn better again for 2b.</p>
+<div class="fig" aria-label="Diagram: an interleaved event timeline is collapsed into one next action per player">
+<svg viewBox="0 0 960 360" role="img">
+ <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f5c542"/></marker></defs>
+ <text x="20" y="30" fill="#c9cfee" font-size="17" font-family="Barlow">Event stream from state t on (all players interleaved)</text>
+ <text x="660" y="30" fill="#c9cfee" font-size="17" font-family="Barlow">Intent target at t</text>
+ <line x1="150" y1="320" x2="590" y2="320" stroke="#3a4685" stroke-width="2"/>
+ <text x="150" y="346" fill="#8e97c9" font-size="14" font-family="Barlow">t</text>
+ <text x="560" y="346" fill="#8e97c9" font-size="14" font-family="Barlow">later →</text>
+ <line x1="150" y1="50" x2="150" y2="320" stroke="#f5c542" stroke-dasharray="4 5"/>
+ <g font-family="Barlow" font-size="16"></g>
+ <g id="rows"></g>
+</svg>
+</div>
+<p style="margin-top:14px">The first mark in each row (outlined) is that player's target. Everything after it, and every other player's timing, is ignored. Sample sequence, drawn for illustration.</p>
+</div></header>
+
+<nav class="scroll" aria-label="Sections">
+<a href="#results">Results</a><a href="#followup">Combining + new targets</a><a href="#predict">How predictable</a><a href="#choices">Gameplay choices</a><a href="#actions">Action mix</a><a href="#code">Code</a><a href="#experiment">Experiment</a><a href="#caveats">Caveats</a>
+</nav>
+
+<section class="band" id="results"><div class="in">
+<h2>Intents beat next-event prediction; the 4-second window hurts</h2>
+<div class="grid2" style="margin-bottom:22px">
+<div class="choice"><h3>2a: GRU on its own</h3><p>A GRU (3 layers, 512 wide) reads the game state by state and a linear layer turns its state into the win-probability logit. It learns win probability from scratch, with nothing to lean on.</p></div>
+<div class="choice"><h3>2b: GRU correcting the LightGBM model</h3><p>The logit is the LightGBM win-probability model's logit (the 52-feature <code>qf_200k_symaug</code> model state_seq is pinned to) plus a correction from a GRU (2 layers, 256 wide). The correction starts at zero, so 2b begins exactly at LightGBM and only learns what game history adds.</p></div>
+</div>
+<p>Both read the same inputs: the 52 features at each state plus the previous event's clock. Their sizes and optimizers come from separate searches for each arm.</p>
+<p>Change in win-probability log loss against the same arm with no auxiliary loss, in milli-nats per state, mean of 3 seeds. Bars to the right are improvements. Solid bars have a 95% game-bootstrap interval that excludes zero; faded bars don't. Val is 10K games, tourn2026 is 1,231 tournament games. Lambda was picked on val, so tourn2026 is the cleaner test.</p>
+<div class="ll"><span style="--c:var(--blue)">better than control</span><span style="--c:#c2410c">worse</span></div>
+<div class="res" id="sweep"></div>
+<div class="grid2" style="margin-top:18px">
+<div class="choice"><h3>Intent + game end is the most consistent</h3><p>Significant on val and tourn2026 in both arms. Its frozen 2b representation also reads out win probability best with a linear probe: 572 vs 595 mn for the control.</p></div>
+<div class="choice"><h3>The intent window collapses 2b</h3><p>Trained on the 4-second action sets, 2b's correction stays at zero, so its output stays at LightGBM's, and its probes degrade (win-probability probe 675 mn). The loss swamps training at these weights. Drop it, or rescale it before tuning.</p></div>
+<div class="choice"><h3>tourn_old confirms nothing</h3><p>No setting is significant on the 693 older tournament games; the 2b control's seed SD there is 4.7 mn. That is a non-replication, not evidence against.</p></div>
+<div class="choice"><h3>Each loss puts its own target in the state</h3><p>Probes on frozen GRUs: next-event training gives the best next-event readout (4034 vs 4683 mn for the control), intent training the best intent readout (1837 vs 1979). Intent-trained states beat the raw state on intents (1837 vs 1918), so history helps anticipate plans.</p></div>
+</div>
+</div></section>
+
+<section class="band alt" id="followup"><div class="in">
+<h2>Combining next event with intents helps 2b; snail and heat losses hurt</h2>
+<p class="note">Preliminary: seed 0 only, and rates / snail / heat at a single weight (1). The 3-seed sweep with weights 0.3, 1 and 3 is running and should finish around 9:30–10 PM PST on Dec 21. Values are absolute val log loss (lower is better), because this report's seed-0 control happens to be 2b's best seed. Single-aux rows are 3-seed means.</p>
+<div class="grid2">
+<div><h3>2b, val log loss (mn)</h3><div class="bars" id="c2b"></div></div>
+<div><h3>2a, val log loss (mn)</h3><div class="bars" id="c2a"></div></div>
+</div>
+<div class="grid2" style="margin-top:18px">
+<div class="choice"><h3>Composition: no visible cost</h3><p>2b next event + intent next reaches 561.0, about 1.2 below its best single loss, and 558.9 on tourn2026 (best single 559.9). For 2a the gain is about 0.5 on val and none on tourn2026. Probes show the combined state keeps both skills: next-event readout 4150 (next event alone 4188) and intent readout 1867 (intent alone 1906). Each extra loss is one linear head, so compute cost is negligible.</p></div>
+<div class="choice"><h3>New targets as auxiliary losses</h3><p>Next-minute player rates help 2b about as much as the best intent loss (562.2) and give the best tourn_old score of any setting (567.3), but do nothing for 2a. The snail loss costs 2–4 mn on val. Heat makes the state far better at heat (probe 47% vs 30% explained) but costs about 3 mn of win probability in both arms.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="predict"><div class="in">
+<h2>How predictable are next-minute rates and next-10-second heat?</h2>
+<p>Linear probes on frozen states, scored as the share of the deviance a constant-rate guess leaves (snail: share of squared error). Blue: best trained GRU state. Gold: raw state at t. Val, 2,000 games, seed 0 runs.</p>
+<div class="ll"><span style="--c:var(--blue)">best GRU state</span><span style="--c:var(--gold)">raw state alone</span></div>
+<div class="grid2">
+<div><h3>Per player, next minute of play</h3><div class="res" id="prates"></div>
+<p class="why" style="margin-top:10px">Mostly base rates. A minute holds many fights, so only berry banking, which follows a worker's carrying state and the berry race, is much better than average. Queens almost never bank berries, so that row is left out.</p></div>
+<div><h3>Snail and screen heat</h3><div class="res" id="pheat"></div>
+<p class="why" style="margin-top:10px">Heat is moderately predictable, combat less so than all activity, which follows the berry race and gates. WP-only GRUs read these out worse than the raw state (heat, all events: 29.8% vs 32.0%): training on the winner alone throws this information away, and auxiliary losses bring it back.</p></div>
+</div>
+<h3>Where combat happens: kills and glances per second per screen cell (val)</h3>
+<div class="heat" id="hgrid"></div>
+<div class="hl"><span>gold hive side</span><span>blue hive side</span></div>
+<p class="why" style="margin-top:8px">8 × 4 grid over the 1920 × 1080 screen, gold on the left in every game (x mirrored when gold is on the right). Top row is the top of the screen. Combat peaks in the upper centre and is spread along the floor, where the snail track runs.</p>
+</div></section>
+
+<section class="band" id="choices"><div class="in">
+<h2>Gameplay choices: what counts as an intent</h2>
+<p>Each of the 10 players gets one of 21 actions, read from the packed event stream (<code>event_codec.walk_game_events</code>). The choices below decide what the model is asked to anticipate.</p>
+<div class="grid2" id="choiceList"></div>
+</div></section>
+
+<section class="band alt" id="actions"><div class="in">
+<h2>What players actually do next: kills, deaths and berries dominate</h2>
+<p>The next-action distribution on the 10K-game val split (25K cache). Each gate class is only 1.5–4% of worker targets, but they are the high-leverage decisions: a speed or warrior upgrade changes the berry race or the fight.</p>
+<div class="grid2">
+<div><h3>Workers (8 slots)</h3><div class="bars" id="wbars"></div></div>
+<div><h3>Queens (2 slots)</h3><div class="bars" id="qbars"></div>
+<div class="note">Fixed bug: the first version labelled gate sides from the per-game gold_on_left flag, but the codec already stores gate indices in a gold-on-left frame (it mirrors screen x when gold is on the right). In the ~97% of games with gold on the right, own and opponent were swapped, so the opponent-side speed gate looked more popular. Raw CSV events confirm the corrected picture: workers take their own-side speed gate about 2.3× as often.</div>
+<h3>How games end (val)</h3><div class="bars" id="ebars"></div></div>
+</div>
+</div></section>
+
+<section class="band" id="code"><div class="in">
+<h2>Code: one sidecar builder, one extra head, the existing Step 2 harness</h2>
+<p>Everything sits on the next-event setup (<code>NEXT_EVENT_PLAN.md</code>): same caches, the same leak-free inputs, the same seeds and reports. Only the target and its head are new.</p>
+<div class="steps" id="steps"></div>
+<h3>Files</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>File</th><th>Status</th><th>What</th></tr></thead><tbody id="files"></tbody></table></div>
+</div></section>
+
+<section class="band alt" id="experiment"><div class="in">
+<h2>The test: does an intent loss beat a next-event loss for win probability?</h2>
+<p>25K training games, GRUs whose architecture and optimizer come from the earlier WP search. All auxiliary heads read the same GRU state, and lambda = 0 is the control.</p>
+<div class="stats">
+<div><b class="key">5</b><span>auxiliary settings: none, next event, intent next, intent window, intent next + game end</span></div>
+<div><b class="key">2</b><span>GRU arms: 2a (a GRU predicting win probability on its own) and 2b (a GRU adding a correction to the LightGBM model's logit)</span></div>
+<div><b class="key">30</b><span>new runs: 3 lambdas then 3 seeds, per intent kind and arm</span></div>
+<div><b class="key">~7 h</b><span>GPU time; controls and next-event runs are reused. Done Dec 21, 8:30 AM PST.</span></div>
+</div>
+<div class="scroll"><table class="stack"><thead><tr><th>Measure</th><th>Question it answers</th><th>Where</th></tr></thead><tbody id="measures"></tbody></table></div>
+<p style="margin-top:16px">Follow-up job (aux2_n25000): next event + intent next and next event + intent + game end at each part's best weight, plus three new targets as their own losses. <b>rates</b>: Poisson counts per player of berries banked, queen, warrior and drone kills and deaths over the next minute of play, with exposure cut at game end. <b>snail</b>: the snail's displacement over that minute. <b>heat</b>: event counts per screen cell over the next 10 s, from raw CSVs because the packed codec drops kill and glance positions. Raw kill times match the cache in all 35K games.</p>
+<p>Prior to beat: at 25K the next-event loss improved val WP by about 1.8 to 3 mn, and only 2b improved on tourn2026 (−2.4 mn, CI [−4.4, −0.4]). At 200K it was −1.1 mn on val, with no significant change on either tournament set. A cleaner, less noisy target should do better than that on the tournament sets if the idea holds.</p>
+</div></section>
+
+<section class="band" id="caveats"><div class="in">
+<h2>Caveats</h2>
+<div class="grid2" id="cav"></div>
+</div></section>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// figure rows: [label, team, events [x, text, isTarget]]
+const rows=[
+ ['Blue queen','b',[[300,'kill worker',1],[470,'die',0]]],
+ ['Blue worker 2','b',[[190,'speed gate (opp side)',1],[420,'pickup',0]]],
+ ['Blue worker 3','b',[[250,'pickup',1],[350,'deposit',0],[520,'pickup',0]]],
+ ['Gold worker 1','g',[[210,'pickup',1],[330,'die',0]]],
+ ['Gold worker 4','g',[[380,'snail on',1]]],
+ ['Gold queen','g',[[]]]
+];
+const svg=document.querySelector('.fig svg #rows');
+let h='';
+rows.forEach(([lab,t,evs],i)=>{
+ const y=70+i*42, col=t==='b'?'#6b93ff':'#f5c542';
+ h+=`<text x="20" y="${y+5}" fill="${col}" font-size="16" font-family="Barlow" font-weight="600">${esc(lab)}</text>`;
+ h+=`<line x1="150" y1="${y}" x2="590" y2="${y}" stroke="#222c63"/>`;
+ let target='none (game ends)';
+ evs.forEach(e=>{
+  if(!e.length)return;
+  const [x,txt,tg]=e;
+  if(tg)target=txt;
+  h+=tg?`<circle cx="${x}" cy="${y}" r="8" fill="none" stroke="${col}" stroke-width="3"/>`:`<circle cx="${x}" cy="${y}" r="5" fill="${col}" opacity=".45"/>`;
+  h+=`<text x="${x+12}" y="${y-8}" fill="${tg?'#eef1ff':'#7d86b8'}" font-size="14" font-family="Barlow">${esc(txt)}</text>`;
+ });
+ h+=`<line x1="600" y1="${y}" x2="650" y2="${y}" stroke="#f5c542" stroke-width="2" marker-end="url(#ar)"/>`;
+ h+=`<rect x="660" y="${y-15}" width="280" height="30" rx="6" fill="${t==='b'?'#1b2f7a':'#4a3a0c'}"/>`;
+ h+=`<text x="672" y="${y+5}" fill="#eef1ff" font-size="16" font-family="Barlow">${esc(target)}</text>`;
+});
+h+=`<text x="20" y="${70+6*42+8}" fill="#8e97c9" font-size="14" font-family="Barlow">… and the other 4 players</text>`;
+svg.innerHTML=h;
+
+const choices=[
+ ['Order across players and timing are dropped','int_next is the first action at or after event t that involves that player, however far off. Who moves first and when is exactly what makes next-event prediction noisy, and it carries little information about the game plan.','A second variant, int_win, keeps a light notion of "short term": the set of the player\'s actions within 4 s of the previous event. It is unordered, and anchored at t−1 so the target window never depends on the time of event t.'],
+ ['Gates are own / middle / opponent side, not screen left / right','The speed gate a worker takes is labelled by its side relative to that player\'s own hive. The codec\'s gate index is already in a gold-on-left frame, so in map_structure_info.json coordinates gold\'s side is always x < 960. Warrior gates get own, middle (x = 960) and opponent.','The 52 features are team-relative, and the training swap (blue ↔ gold) doesn\'t mirror the map. With screen sides, the same play would get a different label after the swap.'],
+ ['Speed and warrior gates are separate','The gate type comes from the map: maidens 0–1 are speed, 2–4 are warrior on every map.','Speed wins the berry race and warrior wins fights, so they mean opposite plans.'],
+ ['Kills are split by victim','kill_queen, kill_soldier and kill_worker. Soldier vs worker is whether the victim has wings at that moment (the state before the event).','Queen kills drive the military win. Killing soldiers or killing workers is a different job (defending vs hunting the economy).'],
+ ['Deaths are an action','die covers combat deaths and being eaten by the snail. It is not an intention, but whether a worker is about to die is central to every plan, so leaving it out would hide the most common outcome.','About 22% of worker targets and 25% of queen targets. A version without it is an easy follow-up if it dominates.'],
+ ['Berries: pickup, deposit, kick in','pickup (carry_food), deposit into own hive, and kicks into the kicker\'s own or the opponent\'s hive.','A carrier\'s next action separates "going home to deposit" from "about to die carrying" from "heading to a gate".'],
+ ['Snail: getting on and eating','snail_on and snail_eat (as the rider). Getting off and escaping are left out: they are mostly forced (the rider is knocked off, or the victim escapes), not chosen.','The eaten player gets die.'],
+ ['Queens tag gates, read from the gate colour','Blessing a gate records the gate and colour but no player. Only a queen can tag a gate, though, so the colour names the player: the blue queen for a blue tag, the gold queen for gold. Queens get five tag classes: speed gate own / opp side, warrior gate own / middle / opp side.','Tags are 67% of queens\' next actions (the middle warrior gate alone is 19.6%). Without them a queen\'s targets were almost only kills and deaths, which hid most of what queens do.'],
+ ['Victory is a separate game-end head, not a player action','No single player "does" a victory, so it can\'t be one of the 21 actions. The intent_end variant adds a 6-way head for how the game ends (winner × military, economic or snail) at every state, next to each player\'s next action. It says more than win probability: an economic or snail win needs a different plan from a military one.','Because it contains the winner, it overlaps the main WP loss. The intent_next and intent_win variants have no victory term, so comparing them with intent_end shows how much of any gain comes from the end condition. Military wins 77.7% of val games, economic 16.8%, snail 5.5%.'],
+ ['Slots follow cabinet positions','Slot 0 is the blue queen, 1–4 the blue workers in the features\' worker order (worker index (pid − 3) // 2; even pids are blue), then gold. A swapped state rolls the slots by 5 and keeps the actions.','So the head\'s 10 × 21 outputs line up with the per-worker feature blocks.']
+];
+document.getElementById('choiceList').innerHTML=choices.map(([t,a,b])=>`<div class="choice"><h3>${esc(t)}</h3><p>${esc(a)}</p><p class="why">${esc(b)}</p></div>`).join('');
+
+const W=[['pickup',22.5],['die',21.7],['kill worker',13.2],['none',7.1],['snail on',6.3],['kill soldier',5.4],['deposit',5.2],['warrior gate, own',4.1],['speed gate, own',3.5],['warrior gate, opp',3.1],['warrior gate, mid',3.0],['kill queen',2.3],['speed gate, opp',1.5],['snail eat',0.8],['kick, own hive',0.1],['kick, opp hive',0.1]];
+const Q=[['tag warrior, mid',19.6],['tag warrior, own',16.6],['tag warrior, opp',15.9],['kill worker',9.6],['kill soldier',8.6],['die',7.9],['tag speed, opp',7.3],['tag speed, own',7.1],['kill queen',4.3],['none',2.7],['kick, own hive',0.2],['kick, opp hive',0.1]];
+const bars=(d,q)=>d.map(([k,v])=>`<div class="bar${q?' q':''}"><span>${esc(k)}</span><div class="t" style="width:${(v/30*100).toFixed(1)}%"></div><span class="v">${v.toFixed(1)}%</span></div>`).join('');
+document.getElementById('wbars').innerHTML=bars(W,0);
+document.getElementById('qbars').innerHTML=bars(Q,1);
+const E=[['military',77.7],['economic',16.8],['snail',5.5]];
+document.getElementById('ebars').innerHTML=bars(E,0);
+document.querySelectorAll('#ebars .t').forEach((t,i)=>t.style.width=E[i][1]+'%');
+
+const steps=[
+ ['1. Build the targets','build_intents.py re-walks each split\'s games from the .kqg file with the same rel_ts > 5 s filter as the caches, maps each event to [(slot, action)] (actions_of), then fills int_next by one backward scan and int_win with a two-pointer window. Every game is checked against the cache\'s state count and timestamps; a split with any mismatch gets no sidecar. 25K cache: about 1 minute.'],
+ ['2. Load and swap','train_rnn.Games loads <split>/intents/*.npy next to the next-event sidecars. In batch(), rows of a swapped game (index ≥ n) get their slots rolled with SLOT_SWAP.'],
+ ['3. One linear head','train_one adds model.intent = Linear(hidden, 10 × 21) on the GRU state, like the next-event heads. intent_loss: intent_next is cross-entropy averaged over the 10 players; intent_win is BCE summed over the 20 non-none actions, averaged over players. intent_end adds CE from a separate 6-way game-end head (model.end).'],
+ ['4. Same leak-free inputs','Every arm runs with --extras lagged: the clock inputs come from event t−1, and the snail position is extrapolated to t−1 (snail_lag). Otherwise the state would carry the time of event t.'],
+ ['5. Sweep, seeds, report','next_event.py step2 --aux-kinds next_event,intent_next,intent_win,intent_end: the shared lambda = 0 control, then per kind a lambda sweep on val WP log loss with seed 0 and the best lambda with 3 seeds. Intents sweep 0.1/0.3/1.0, next-event 0.03/0.1/0.3, because the losses differ in scale. The report has paired game-bootstrap CIs against the teacher and the control.'],
+ ['7. Rates, snail, heat','build_rates.py counts each player\'s stats over events in (t−1, t−1 + 60 s] from the codec walk and takes the snail move from feature 49; build_heat.py bins raw-CSV positions into the grid. train_rnn takes compositions as --aux next_event:0.1+intent_end:1; next_event.py step2 resolves next_event+intent_end to each part\'s swept weight (--compose-from).'],
+ ['6. Probe the representations','probe_reps.py freezes each trained GRU and fits linear readouts for intent next, intent window, game end, next event and WP on 6K train games, scored on 3K val games. A "state" row reads the GRU\'s input at t alone, so state minus GRU is what game history adds for each target.']
+];
+document.getElementById('steps').innerHTML=steps.map(([a,b])=>`<div class="step"><b>${esc(a)}</b><p>${esc(b)}</p></div>`).join('');
+
+const files=[
+ ['state_seq/build_intents.py','new','Action table, slot and gate mapping, sidecar builder, frequency summary'],
+ ['state_seq/train_rnn.py','changed','Games loads intents; intent and game-end heads, intent_loss; --aux intent_next / intent_win / intent_end'],
+ ['state_seq/next_event.py','changed','step2 --aux-kinds and --intent-lambdas; run names -in / -iw'],
+ ['state_seq/probe_reps.py','new','Frozen-GRU linear probes, constant-rate baseline, per-stat breakdown'],
+ ['state_seq/tests/test_intents.py','new','Slot swap, gate frame, game-end swap, int_next / int_win against a brute-force recomputation'],
+ ['state_seq/scripts/step2_intent_n25000.sh','new','2K smoke run, then the 25K comparison (gpuq)'],
+ ['state_seq/build_rates.py','new','Next-minute per-player counts, exposure and snail displacement'],
+ ['state_seq/build_heat.py','new','Next-10 s screen-cell counts from raw CSVs, with a kill-time alignment check'],
+ ['state_seq/tests/test_rates_heat.py','new','Window counts against brute force, swap behaviour, composed aux specs'],
+ ['state_seq/scripts/aux2_n25000.sh','new','Compositions + rates / snail / heat: seed-0 quick stage, then the full sweep']
+];
+document.getElementById('files').innerHTML=files.map(r=>`<tr>${r.map((c,i)=>`<td>${i===0?'<code>'+esc(c)+'</code>':esc(c)}</td>`).join('')}</tr>`).join('');
+
+const measures=[
+ ['WP log loss vs control (-lag)','Does the auxiliary loss make win probability better? Val, tourn2026, tourn_old, 3 seeds','results_intent_n25000_step2.txt'],
+ ['WP: intent vs next event','Is the per-player target a better auxiliary than the raw event stream?','same report, -in / -iw vs -ne rows'],
+ ['Probe: intent loss from each GRU','Did training with intents actually put plans in the state, and does a next-event-trained GRU already hold them?','results_probe_intent_n25000_step2.txt'],
+ ['Probe: GRU vs state alone','Does history help anticipate intents, the way it helped next events?','same, "state" row']
+];
+document.getElementById('measures').innerHTML=measures.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('');
+
+const cav=[
+ ['Only one lambda sweep, on val','The best lambda is chosen on val with seed 0, as in the next-event experiment, so val gains are slightly optimistic. The tournament sets are the honest test.'],
+ ['tourn_old has intents, tourn2026 doesn\'t','tourn2026\'s cache comes from a CSV that disagrees with the codec on 28 games, so it gets no sidecars. WP is still scored there, because WP needs no intent labels.'],
+ ['Next action can be far off','A worker who idles for 20 s still has a "next action". int_win is the short-horizon version. Comparing the two tells us whether the horizon matters.'],
+ ['Fixed vocabulary','No positions beyond gates, so "heading to the snail" or "guarding the hive" exist only through their outcomes (snail_on, kills). Finer intents would need position events the codec doesn\'t store.'],
+ ['Status','First sweep and probes done (results_intent_n25000_step2.txt, results_probe_intent_n25000_step2.txt). Follow-up run-20261221T183708Z-d5f31721b2 started 2:05 PM PST Dec 21; its seed-0 stage is shown above and the full sweep should finish around 9:30–10 PM PST. Code is in the t3/player-intent-seq-representations worktree, not committed yet.'],
+ ['Linear probes only','The predictability numbers read frozen states with a linear layer. A dedicated model would do somewhat better; the heat-trained rows are the closest thing to that here.']
+];
+// sweep: [setting, val delta, sig, tourn2026 delta, sig]
+const SW=[['2a next event',-2.90,1,-2.15,0],['2a intent next',-4.05,1,-4.31,1],['2a intent window',-0.04,0,1.77,0],['2a intent + game end',-3.45,1,-2.89,1],
+ ['2b next event',-1.78,1,-2.41,1],['2b intent next',-0.26,0,-2.04,1],['2b intent window',1.27,1,-0.20,0],['2b intent + game end',-2.44,1,-4.17,1]];
+const M=6;
+const dv=(d,sg)=>{const w=Math.min(Math.abs(d),M)/M*50,b=d<0;return `<div class="dv"><i class="${b?'':'w'} ${sg?'':'ns'}" style="${b?'left:50%':'right:50%'};width:${w}%"></i><b style="${b?'left:calc(50% + '+(w+1)+'%)':'right:calc(50% + '+(w+1)+'%)'}">${d>0?'+':'−'}${Math.abs(d).toFixed(1)}${sg?'*':''}</b></div>`};
+document.getElementById('sweep').innerHTML='<div class="rr h"><span></span><span>val</span><span>tourn2026</span></div>'+SW.map(([k,a,sa,b,sb])=>`<div class="rr"><span>${esc(k)}</span>${dv(a,sa)}${dv(b,sb)}</div>`).join('');
+
+// composition, val absolute log loss; bars show the gap below 567
+const C2B=[['next event + intent next',561.00],['next event + game end',561.94],['rates',562.17],['best single (intent + end)',562.22],['next event alone',562.87],['control, 3-seed mean',564.65],['snail',564.84],['heat',565.75]];
+const C2A=[['next event + intent next',561.23],['best single (intent next)',561.79],['next event + game end',561.92],['next event alone',562.94],['rates',563.89],['control, 3-seed mean',565.84],['heat',565.85],['snail',566.83]];
+const cb=d=>d.map(([k,v])=>`<div class="bar"><span>${esc(k)}</span><div class="t" style="width:${Math.max(2,(567-v)/6.5*100).toFixed(1)}%;${/control/.test(k)?'background:var(--mute)':''}"></div><span class="v">${v.toFixed(1)}</span></div>`).join('');
+document.getElementById('c2b').innerHTML=cb(C2B);
+document.getElementById('c2a').innerHTML=cb(C2A);
+document.querySelectorAll('#c2b .bar,#c2a .bar').forEach(b=>b.style.gridTemplateColumns='12em minmax(0,1fr) 3.4em');
+
+// predictability: [label, best GRU %, raw state %]
+const PR=[['Worker berries banked',22.6,15.1],['Queen drone kills',11.3,7.9],['Worker drone kills',8.5,7.4],['Queen warrior kills',7.9,7.6],['Worker queen kills',7.4,6.9],['Worker deaths',6.6,4.4],['Queen deaths',5.0,4.2],['Worker warrior kills',4.3,3.6],['Queen queen kills',0.9,0.7]];
+const PH=[['Heat, all events (10 s)',47.4,32.0],['Heat, combat (10 s)',24.5,15.7],['Snail move (1 min)',20.0,11.7]];
+const pb=d=>d.map(([k,g,st])=>`<div class="pb"><span>${esc(k)}</span><div class="t"><i style="width:${g/50*100}%"></i><s style="width:${st/50*100}%"></s></div><span class="v">${g.toFixed(1)}%</span></div>`).join('');
+document.getElementById('prates').innerHTML=pb(PR);
+document.getElementById('pheat').innerHTML=pb(PH);
+
+const HG=[[0.005,0.007,0.012,0.010,0.010,0.012,0.007,0.005],[0.006,0.013,0.017,0.034,0.034,0.017,0.013,0.006],[0.009,0.021,0.030,0.024,0.025,0.030,0.022,0.008],[0.011,0.023,0.026,0.025,0.025,0.026,0.022,0.011]];
+document.getElementById('hgrid').innerHTML=HG.flat().map(v=>{const a=v/0.034;return `<div style="background:rgba(194,65,12,${(0.12+0.88*a).toFixed(2)});color:${a>0.45?'#fff':'var(--ink)'}">${v.toFixed(3)}</div>`}).join('');
+
+document.getElementById('cav').innerHTML=cav.map(([t,b])=>`<div class="choice"><h3>${esc(t)}</h3><p>${esc(b)}</p></div>`).join('');
+}
+</script>
+</body>
+</html>

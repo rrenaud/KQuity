@@ -14,6 +14,8 @@ config is rerun with --seeds, predictions saved, and the usual paired-bootstrap 
 
 usage: python state_seq/seq_search.py --cache state_seq/cache_scale/n2000 --tag scale_n2000_std_gru \\
            [--arms 2b,2a,2a:1b] [--trials 12] [--seeds 0,1,2]
+       python state_seq/seq_search.py --objective next_event --cache ... --tag ne_... --arms E1,E3
+           (next_event.py search: next-event val log loss as the objective; extra flags pass through)
 """
 import argparse
 import json
@@ -43,6 +45,13 @@ def seq_epochs_for(n_games, batch_games=256, target_steps=2000, lo=4, hi=64):
     return int(min(hi, max(lo, math.ceil(target_steps / steps))))
 
 
+def make_sampler(seed, n_init, trials):
+    from optuna.samplers import GPSampler, QMCSampler
+    return GPSampler(seed=seed, n_startup_trials=min(n_init, trials), deterministic_objective=False,
+                     independent_sampler=QMCSampler(qmc_type='sobol', scramble=True, seed=seed),
+                     warn_independent_sampling=False)
+
+
 def suggest(trial, arm):
     hp = dict(lr=trial.suggest_float('lr', *LR, log=True), wd=trial.suggest_float('wd', *WD, log=True),
               dropout=trial.suggest_float('dropout', 0.0, 0.4),
@@ -56,7 +65,6 @@ def suggest(trial, arm):
 def main(argv=None):
     import optuna
     import torch
-    from optuna.samplers import GPSampler, QMCSampler
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--cache', required=True)
     ap.add_argument('--tag', required=True)
@@ -67,7 +75,18 @@ def main(argv=None):
     ap.add_argument('--sampler-seed', type=int, default=0)
     ap.add_argument('--max-len', type=int, default=0)
     ap.add_argument('--base-epochs', type=int, help='default: seq_epochs_for(train games)')
-    t = ap.parse_args(argv)
+    ap.add_argument('--objective', default='wp', choices=['wp', 'next_event'],
+                    help='next_event: run next_event.py search (arms E0..E4) with the next-event val joint loss')
+    t, rest = ap.parse_known_args(argv)
+    if t.objective == 'next_event':
+        import next_event
+        arms = t.arms if t.arms != '2b,2a,2a:1b' else 'E1,E3'
+        return next_event.main(['search', '--cache', t.cache, '--tag', t.tag, '--arms', arms, '--seeds', t.seeds,
+                                '--trials', str(t.trials), '--n-init', str(t.n_init),
+                                '--sampler-seed', str(t.sampler_seed)] +
+                               (['--max-epochs', str(t.base_epochs)] if t.base_epochs else []) + rest)
+    if rest:
+        ap.error(f'unrecognized arguments: {rest}')
     seeds = [int(s) for s in t.seeds.split(',')]
     optuna.logging.set_verbosity(optuna.logging.WARNING)
     meta = json.load(open(os.path.join(t.cache, 'meta.json')))
@@ -104,10 +123,7 @@ def main(argv=None):
             b.aux_lambda = lam
             return RN.train_one(arm, seed, tr, va, encoder, b, aux)
 
-        sampler = GPSampler(seed=t.sampler_seed, n_startup_trials=min(t.n_init, t.trials), deterministic_objective=False,
-                            independent_sampler=QMCSampler(qmc_type='sobol', scramble=True, seed=t.sampler_seed),
-                            warn_independent_sampling=False)
-        study = optuna.create_study(direction='minimize', sampler=sampler)
+        study = optuna.create_study(direction='minimize', sampler=make_sampler(t.sampler_seed, t.n_init, t.trials))
         trials, t0 = [], time.time()
 
         def objective(trial):
@@ -134,6 +150,7 @@ def main(argv=None):
             np.savez(os.path.join(d, name + '.npz'), val=RN.predict_games(model, va),
                      **{sp: RN.predict_games(model, g) for sp, g in evs.items()})
             json.dump(info, open(os.path.join(d, name + '.json'), 'w'), indent=1)
+            torch.save(RN.checkpoint(model, info), os.path.join(d, name + '.pt'))  # E4 init
             runs.append(name)
         log[arm_spec].update(runs=runs, done=True)
         json.dump(log, open(out_path, 'w'), indent=1)

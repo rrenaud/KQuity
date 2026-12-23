@@ -175,9 +175,10 @@ def build_encoder(kind, data, max_bins=32):
 class TrainStates:
     """The train split with virtual symmetry augmentation: index i in [n, 2n) is the swap of state i - n."""
 
-    def __init__(self, cache=CACHE, swap=True):
+    def __init__(self, cache=CACHE, swap=True, split='train', rows=None):
         self.cache = cache
-        self.d = load_split('train', out=cache)
+        self.d = load_split(split, out=cache)
+        self.rows = rows  # sample_features draws from these states only (a CV fold's training games)
         self.n = len(self.d['labels'])
         self.swap = swap
         self.size = 2 * self.n if swap else self.n
@@ -210,6 +211,10 @@ class TrainStates:
         return out
 
     def sample_features(self, k, seed=0):
+        if self.rows is not None:
+            pool = np.r_[self.rows, self.rows + self.n] if self.swap else np.asarray(self.rows)
+            idx = np.sort(np.random.default_rng(seed).choice(pool, size=min(k, len(pool)), replace=False))
+            return self.features(idx)
         idx = np.sort(np.random.default_rng(seed).choice(self.size, size=min(k, self.size), replace=False))
         return self.features(idx)
 

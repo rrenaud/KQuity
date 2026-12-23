@@ -1,0 +1,19 @@
+quick_mlp_q25k: windowed MLP (4 lags, 3x512), residual on teacher, 1 seed, 2 epochs; lambda next_event 0.1, intents 0.3. WP log loss in milli-nats per state; delta vs none with a paired game-bootstrap 95% CI (2000 resamples).
+
+== val: 1500 games, 195038 states
+arm           logloss  d vs none               95% CI
+none           580.12
+next_event     579.60      -0.51   [  -1.92,   +0.90]
+intent_next    579.09      -1.02   [  -2.53,   +0.45]
+intent_win     579.52      -0.59   [  -2.79,   +1.67]
+intent_end     578.70      -1.42   [  -3.31,   +0.39]
+teacher        580.45      +0.33   [  -1.77,   +2.52]
+
+== tourn_old: 693 games, 161203 states
+arm           logloss  d vs none               95% CI
+none           571.23
+next_event     569.82      -1.41   [  -3.74,   +0.85]
+intent_next    569.33      -1.90   [  -3.95,   +0.24]
+intent_win     572.80      +1.57   [  -3.34,   +7.80]
+intent_end     567.57      -3.67   [  -7.51,   -0.14]*
+teacher        569.26      -1.98   [  -5.59,   +1.55]

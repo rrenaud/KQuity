@@ -46,6 +46,10 @@ To re-encode from CSV: `python encode_datasets.py`
 
 Writeups (`.md` analysis documents) should include a linkable table of contents near the top. Use GitHub-flavored markdown anchor links: `[Section Name](#section-name)` with `·` separators.
 
+## Times
+
+Always give times in US Pacific time (`America/Los_Angeles`, PST/PDT), in messages, writeups and logs meant for people: job starts, ETAs, file timestamps. Convert UTC sources (e.g. `gpuq show`'s `started_at`, `date -u`) before reporting them, e.g. `TZ=America/Los_Angeles date -d 2026-12-21T22:05:16Z`.
+
 ## Plot preferences
 
 Use `fill_between` for variance shading (mean +/- std band) on scaling plots, not just error bars. The translucent background bands make it easier to see overlap and separation between curves.

@@ -1,0 +1,26 @@
+intent_smoke: Step 2, auxiliary losses (intent_next,intent_win,intent_end) on WP GRUs (inputs without ts_t in every arm). 2b-lag lambda=0; 2b-in lambda=0.3; 2b-iw lambda=0.3; 2b-ie lambda=0.3
+tourn2026 lagged inputs come from cache timestamps (approximate at each game's first row).
+
+== tourn2026: 1231 games, 244726 states (log loss in milli-nats per state; delta = arm - ref, negative = arm better)
+arm                    seeds  logloss seedSD    acc    ECE    0-30s   30-90s  90-infs   d vs teacher            95% CI    d vs 2b-lag            95% CI
+2b-lag                     1   571.32   0.00 68.51%  1.89%   665.55   558.77   539.51          +0.35 [  -1.08,   +1.80]                                   
+2b-in                      1   570.96   0.00 68.47%  1.84%   665.65   559.44   538.04          -0.02 [  -0.18,   +0.15]           -0.36 [  -1.74,   +0.95] 
+2b-iw                      1   570.88   0.00 68.52%  1.75%   665.54   559.42   537.93          -0.10 [  -0.59,   +0.39]           -0.44 [  -1.71,   +0.81] 
+2b-ie                      1   569.36   0.00 68.63%  1.86%   664.00   555.56   538.42          -1.62 [  -3.60,   +0.46]           -1.96 [  -3.44,   -0.42]*
+teacher                    1   570.97   0.00 68.44%  1.86%   665.63   559.52   538.02                                            -0.35 [  -1.80,   +1.08] 
+
+== tourn_old: 693 games, 161203 states (log loss in milli-nats per state; delta = arm - ref, negative = arm better)
+arm                    seeds  logloss seedSD    acc    ECE    0-30s   30-90s  90-infs   d vs teacher            95% CI    d vs 2b-lag            95% CI
+2b-lag                     1   570.89   0.00 68.86%  3.30%   660.84   580.52   534.50          -1.42 [  -3.46,   +0.65]                                   
+2b-in                      1   572.14   0.00 68.74%  3.77%   662.76   581.15   535.93          -0.16 [  -0.38,   +0.05]           +1.25 [  -0.62,   +3.15] 
+2b-iw                      1   571.72   0.00 68.76%  3.56%   662.40   580.81   535.44          -0.58 [  -1.24,   +0.05]           +0.83 [  -0.88,   +2.57] 
+2b-ie                      1   571.97   0.00 68.73%  3.32%   660.95   580.36   536.72          -0.33 [  -2.87,   +2.39]           +1.08 [  -0.80,   +2.92] 
+teacher                    1   572.30   0.00 68.72%  3.87%   662.97   581.36   536.05                                            +1.42 [  -0.65,   +3.46] 
+
+== val: 10000 games, 1304097 states (log loss in milli-nats per state; delta = arm - ref, negative = arm better)
+arm                    seeds  logloss seedSD    acc    ECE    0-30s   30-90s  90-infs   d vs teacher            95% CI    d vs 2b-lag            95% CI
+2b-lag                     1   569.29   0.00 69.36%  0.53%   629.28   537.69   551.30          -0.90 [  -1.40,   -0.38]*                                  
+2b-in                      1   570.09   0.00 69.31%  1.08%   630.84   538.64   550.50          -0.10 [  -0.15,   -0.05]*          +0.80 [  +0.32,   +1.28]*
+2b-iw                      1   570.11   0.00 69.31%  1.08%   630.87   538.66   550.47          -0.08 [  -0.23,   +0.05]           +0.82 [  +0.32,   +1.31]*
+2b-ie                      1   569.05   0.00 69.39%  0.46%   628.71   537.38   551.75          -1.15 [  -1.87,   -0.43]*          -0.24 [  -0.81,   +0.33] 
+teacher                    1   570.19   0.00 69.30%  1.15%   630.99   538.75   550.49                                            +0.90 [  +0.38,   +1.40]*
