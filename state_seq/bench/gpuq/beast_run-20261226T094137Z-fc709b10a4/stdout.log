@@ -1,0 +1,169 @@
+train 4251092 states; p99 game length 492 states; device cuda
+  2b seed=0 step 49/2156 ep 0 val 566.25 (best 566.25) 16s
+  2b seed=0 step 98/2156 ep 0 val 566.39 (best 566.25) 32s
+  2b seed=0 step 147/2156 ep 0 val 565.99 (best 565.99) 48s
+  2b seed=0 step 196/2156 ep 0 val 566.01 (best 565.99) 65s
+  2b seed=0 step 245/2156 ep 1 val 566.01 (best 565.99) 81s
+  2b seed=0 step 294/2156 ep 1 val 566.22 (best 565.99) 98s
+  2b seed=0 step 343/2156 ep 1 val 566.02 (best 565.99) 113s
+  2b seed=0 step 392/2156 ep 1 val 565.96 (best 565.96) 129s
+  2b seed=0 step 441/2156 ep 2 val 565.95 (best 565.95) 146s
+  2b seed=0 step 490/2156 ep 2 val 565.97 (best 565.95) 162s
+  2b seed=0 step 539/2156 ep 2 val 566.26 (best 565.95) 178s
+  2b seed=0 step 588/2156 ep 2 val 566.14 (best 565.95) 194s
+  2b seed=0 step 637/2156 ep 3 val 565.90 (best 565.90) 210s
+  2b seed=0 step 686/2156 ep 3 val 565.83 (best 565.83) 226s
+  2b seed=0 step 735/2156 ep 3 val 566.11 (best 565.83) 242s
+  2b seed=0 step 784/2156 ep 3 val 565.76 (best 565.76) 258s
+  2b seed=0 step 833/2156 ep 4 val 565.88 (best 565.76) 275s
+  2b seed=0 step 882/2156 ep 4 val 565.74 (best 565.74) 291s
+  2b seed=0 step 931/2156 ep 4 val 565.74 (best 565.74) 307s
+  2b seed=0 step 980/2156 ep 4 val 565.72 (best 565.72) 323s
+  2b seed=0 step 1029/2156 ep 5 val 565.21 (best 565.21) 339s
+  2b seed=0 step 1078/2156 ep 5 val 565.43 (best 565.21) 355s
+  2b seed=0 step 1127/2156 ep 5 val 564.66 (best 564.66) 371s
+  2b seed=0 step 1176/2156 ep 5 val 565.07 (best 564.66) 387s
+  2b seed=0 step 1225/2156 ep 6 val 564.32 (best 564.32) 403s
+  2b seed=0 step 1274/2156 ep 6 val 564.10 (best 564.10) 419s
+  2b seed=0 step 1323/2156 ep 6 val 564.18 (best 564.10) 435s
+  2b seed=0 step 1372/2156 ep 6 val 563.57 (best 563.57) 451s
+  2b seed=0 step 1421/2156 ep 7 val 563.60 (best 563.57) 468s
+  2b seed=0 step 1470/2156 ep 7 val 564.75 (best 563.57) 483s
+  2b seed=0 step 1519/2156 ep 7 val 563.23 (best 563.23) 500s
+  2b seed=0 step 1568/2156 ep 7 val 563.78 (best 563.23) 516s
+  2b seed=0 step 1617/2156 ep 8 val 564.34 (best 563.23) 532s
+  2b seed=0 step 1666/2156 ep 8 val 563.51 (best 563.23) 548s
+  2b seed=0 step 1715/2156 ep 8 val 562.92 (best 562.92) 564s
+  2b seed=0 step 1764/2156 ep 8 val 562.79 (best 562.79) 580s
+  2b seed=0 step 1813/2156 ep 9 val 563.43 (best 562.79) 597s
+  2b seed=0 step 1862/2156 ep 9 val 563.35 (best 562.79) 613s
+  2b seed=0 step 1911/2156 ep 9 val 563.34 (best 562.79) 629s
+  2b seed=0 step 1960/2156 ep 9 val 563.38 (best 562.79) 645s
+  2b seed=0 step 2009/2156 ep 10 val 563.46 (best 562.79) 678s
+gruopt_base_n25000
+Phase 2 gate (tourn2026 CI vs teacher entirely below 0): no arm passes -> history adds nothing measurable; stop before Phase 3
+
+== tourn2026: 1231 games, 244726 states (log loss in milli-nats per state; delta = arm - ref, negative = arm better)
+arm                    seeds  logloss seedSD    acc    ECE    0-30s   30-90s  90-infs   d vs teacher            95% CI
+2b                         1   564.03   0.00 69.11%  2.17%   658.43   551.12   532.44          +0.01 [  -4.61,   +4.68] 
+teacher                    1   564.02   0.00 69.08%  1.79%   660.70   552.26   530.40                                  
+
+== tourn_old: 693 games, 161203 states (log loss in milli-nats per state; delta = arm - ref, negative = arm better)
+arm                    seeds  logloss seedSD    acc    ECE    0-30s   30-90s  90-infs   d vs teacher            95% CI
+2b                         1   574.77   0.00 68.35%  4.01%   660.42   580.30   542.48          +5.52 [  -0.67,  +11.62] 
+teacher                    1   569.26   0.00 68.81%  3.81%   660.04   577.76   533.32                                  
+
+== val: 10000 games, 1304097 states (log loss in milli-nats per state; delta = arm - ref, negative = arm better)
+arm                    seeds  logloss seedSD    acc    ECE    0-30s   30-90s  90-infs   d vs teacher            95% CI
+2b                         1   562.79   0.00 69.87%  0.60%   623.29   530.88   544.77          -3.19 [  -4.88,   -1.52]*
+teacher                    1   565.99   0.00 69.62%  0.83%   628.50   533.96   544.99                                  
+train 4251092 states; p99 game length 492 states; device cuda
+  2b seed=0 step 49/2156 ep 0 val 565.32 (best 565.32) 8s
+  2b seed=0 step 98/2156 ep 0 val 577.04 (best 565.32) 14s
+  2b seed=0 step 147/2156 ep 0 val 577.45 (best 565.32) 19s
+  2b seed=0 step 196/2156 ep 0 val 565.72 (best 565.32) 26s
+  2b seed=0 step 245/2156 ep 1 val 578.51 (best 565.32) 33s
+  2b seed=0 step 294/2156 ep 1 val 565.85 (best 565.32) 40s
+  2b seed=1 step 49/2156 ep 0 val 565.64 (best 565.64) 7s
+  2b seed=1 step 98/2156 ep 0 val 566.73 (best 565.64) 16s
+  2b seed=1 step 147/2156 ep 0 val 565.85 (best 565.64) 24s
+  2b seed=1 step 196/2156 ep 0 val 565.81 (best 565.64) 33s
+  2b seed=1 step 245/2156 ep 1 val 565.54 (best 565.54) 40s
+  2b seed=1 step 294/2156 ep 1 val 572.42 (best 565.54) 49s
+  2b seed=1 step 343/2156 ep 1 val 565.83 (best 565.54) 56s
+  2b seed=1 step 392/2156 ep 1 val 565.52 (best 565.52) 64s
+  2b seed=1 step 441/2156 ep 2 val 572.00 (best 565.52) 73s
+  2b seed=1 step 490/2156 ep 2 val 565.79 (best 565.52) 82s
+  2b seed=1 step 539/2156 ep 2 val 567.48 (best 565.52) 91s
+  2b seed=1 step 588/2156 ep 2 val 565.39 (best 565.39) 98s
+  2b seed=1 step 637/2156 ep 3 val 565.56 (best 565.39) 105s
+  2b seed=1 step 686/2156 ep 3 val 565.11 (best 565.11) 113s
+  2b seed=1 step 735/2156 ep 3 val 565.43 (best 565.11) 122s
+  2b seed=1 step 784/2156 ep 3 val 564.61 (best 564.61) 133s
+  2b seed=1 step 833/2156 ep 4 val 563.90 (best 563.90) 142s
+  2b seed=1 step 882/2156 ep 4 val 565.47 (best 563.90) 149s
+  2b seed=1 step 931/2156 ep 4 val 565.45 (best 563.90) 156s
+  2b seed=1 step 980/2156 ep 4 val 564.19 (best 563.90) 164s
+  2b seed=1 step 1029/2156 ep 5 val 563.49 (best 563.49) 177s
+  2b seed=1 step 1078/2156 ep 5 val 566.66 (best 563.49) 183s
+  2b seed=1 step 1127/2156 ep 5 val 566.93 (best 563.49) 188s
+  2b seed=1 step 1176/2156 ep 5 val 564.74 (best 563.49) 192s
+  2b seed=1 step 1225/2156 ep 6 val 567.45 (best 563.49) 197s
+  2b seed=1 step 1274/2156 ep 6 val 571.13 (best 563.49) 201s
+  2b seed=2 step 49/2156 ep 0 val 566.60 (best 566.60) 4s
+  2b seed=2 step 98/2156 ep 0 val 565.76 (best 565.76) 8s
+  2b seed=2 step 147/2156 ep 0 val 565.45 (best 565.45) 12s
+  2b seed=2 step 196/2156 ep 0 val 565.83 (best 565.45) 18s
+  2b seed=2 step 245/2156 ep 1 val 565.83 (best 565.45) 21s
+  2b seed=2 step 294/2156 ep 1 val 566.09 (best 565.45) 26s
+  2b seed=2 step 343/2156 ep 1 val 565.36 (best 565.36) 31s
+  2b seed=2 step 392/2156 ep 1 val 565.29 (best 565.29) 35s
+  2b seed=2 step 441/2156 ep 2 val 565.65 (best 565.29) 39s
+  2b seed=2 step 490/2156 ep 2 val 565.71 (best 565.29) 44s
+  2b seed=2 step 539/2156 ep 2 val 565.49 (best 565.29) 49s
+  2b seed=2 step 588/2156 ep 2 val 566.83 (best 565.29) 53s
+  2b seed=2 step 637/2156 ep 3 val 569.80 (best 565.29) 57s
+gruopt_fast_n25000
+Phase 2 gate (tourn2026 CI vs teacher entirely below 0): no arm passes -> history adds nothing measurable; stop before Phase 3
+
+== tourn2026: 1231 games, 244726 states (log loss in milli-nats per state; delta = arm - ref, negative = arm better)
+arm                    seeds  logloss seedSD    acc    ECE    0-30s   30-90s  90-infs   d vs teacher            95% CI
+2b                         3   565.23   0.91 69.15%  2.29%   661.36   551.60   533.50          +1.22 [  -1.12,   +3.65] 
+teacher                    1   564.02   0.00 69.08%  1.79%   660.70   552.26   530.40                                  
+
+== tourn_old: 693 games, 161203 states (log loss in milli-nats per state; delta = arm - ref, negative = arm better)
+arm                    seeds  logloss seedSD    acc    ECE    0-30s   30-90s  90-infs   d vs teacher            95% CI
+2b                         3   570.57   3.08 68.99%  3.82%   660.02   579.58   534.75          +1.32 [  -1.92,   +4.68] 
+teacher                    1   569.26   0.00 68.81%  3.81%   660.04   577.76   533.32                                  
+
+== val: 10000 games, 1304097 states (log loss in milli-nats per state; delta = arm - ref, negative = arm better)
+arm                    seeds  logloss seedSD    acc    ECE    0-30s   30-90s  90-infs   d vs teacher            95% CI
+2b                         3   564.70   1.05 69.79%  0.94%   625.30   532.95   546.12          -1.29 [  -2.18,   -0.39]*
+teacher                    1   565.99   0.00 69.62%  0.83%   628.50   533.96   544.99                                  
+train 4251092 states; p99 game length 492 states; device cuda
+  2b seed=0 step 49/2156 ep 0 val 565.32 (best 565.32) 7s
+  2b seed=0 step 98/2156 ep 0 val 576.97 (best 565.32) 13s
+  2b seed=0 step 147/2156 ep 0 val 577.70 (best 565.32) 18s
+  2b seed=0 step 196/2156 ep 0 val 565.70 (best 565.32) 28s
+  2b seed=0 step 245/2156 ep 1 val 577.55 (best 565.32) 34s
+  2b seed=0 step 294/2156 ep 1 val 566.52 (best 565.32) 40s
+  2b seed=1 step 49/2156 ep 0 val 565.64 (best 565.64) 7s
+  2b seed=1 step 98/2156 ep 0 val 566.68 (best 565.64) 13s
+  2b seed=1 step 147/2156 ep 0 val 565.87 (best 565.64) 20s
+  2b seed=1 step 196/2156 ep 0 val 565.91 (best 565.64) 27s
+  2b seed=1 step 245/2156 ep 1 val 565.54 (best 565.54) 35s
+  2b seed=1 step 294/2156 ep 1 val 574.05 (best 565.54) 42s
+  2b seed=1 step 343/2156 ep 1 val 565.95 (best 565.54) 47s
+  2b seed=1 step 392/2156 ep 1 val 565.58 (best 565.54) 54s
+  2b seed=1 step 441/2156 ep 2 val 572.42 (best 565.54) 59s
+  2b seed=1 step 490/2156 ep 2 val 565.70 (best 565.54) 67s
+  2b seed=2 step 49/2156 ep 0 val 566.57 (best 566.57) 6s
+  2b seed=2 step 98/2156 ep 0 val 565.76 (best 565.76) 12s
+  2b seed=2 step 147/2156 ep 0 val 565.44 (best 565.44) 18s
+  2b seed=2 step 196/2156 ep 0 val 565.83 (best 565.44) 27s
+  2b seed=2 step 245/2156 ep 1 val 565.97 (best 565.44) 32s
+  2b seed=2 step 294/2156 ep 1 val 566.30 (best 565.44) 40s
+  2b seed=2 step 343/2156 ep 1 val 565.46 (best 565.44) 47s
+  2b seed=2 step 392/2156 ep 1 val 565.40 (best 565.40) 54s
+  2b seed=2 step 441/2156 ep 2 val 565.75 (best 565.40) 60s
+  2b seed=2 step 490/2156 ep 2 val 565.76 (best 565.40) 67s
+  2b seed=2 step 539/2156 ep 2 val 565.70 (best 565.40) 75s
+  2b seed=2 step 588/2156 ep 2 val 567.38 (best 565.40) 81s
+  2b seed=2 step 637/2156 ep 3 val 569.82 (best 565.40) 87s
+gruopt_b64fp32_n25000
+Phase 2 gate (tourn2026 CI vs teacher entirely below 0): no arm passes -> history adds nothing measurable; stop before Phase 3
+
+== tourn2026: 1231 games, 244726 states (log loss in milli-nats per state; delta = arm - ref, negative = arm better)
+arm                    seeds  logloss seedSD    acc    ECE    0-30s   30-90s  90-infs   d vs teacher            95% CI
+2b                         3   564.50   0.82 69.16%  1.95%   660.88   551.91   531.75          +0.49 [  -0.97,   +1.93] 
+teacher                    1   564.02   0.00 69.08%  1.79%   660.70   552.26   530.40                                  
+
+== tourn_old: 693 games, 161203 states (log loss in milli-nats per state; delta = arm - ref, negative = arm better)
+arm                    seeds  logloss seedSD    acc    ECE    0-30s   30-90s  90-infs   d vs teacher            95% CI
+2b                         3   568.69   1.32 69.07%  3.56%   658.87   578.02   532.41          -0.57 [  -2.44,   +1.40] 
+teacher                    1   569.26   0.00 68.81%  3.81%   660.04   577.76   533.32                                  
+
+== val: 10000 games, 1304097 states (log loss in milli-nats per state; delta = arm - ref, negative = arm better)
+arm                    seeds  logloss seedSD    acc    ECE    0-30s   30-90s  90-infs   d vs teacher            95% CI
+2b                         3   565.42   0.12 69.66%  0.67%   626.62   533.60   546.04          -0.57 [  -1.07,   -0.06]*
+teacher                    1   565.99   0.00 69.62%  0.83%   628.50   533.96   544.99                                  

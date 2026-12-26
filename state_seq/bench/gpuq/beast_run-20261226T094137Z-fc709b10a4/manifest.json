@@ -1,0 +1,66 @@
+{
+  "archive_path": null,
+  "cancel_requested": 0,
+  "command": [
+    "/bin/bash",
+    "state_seq/scripts/gruopt_quality_n25000.sh"
+  ],
+  "cwd": "/home/rrenaud/KQuity-gru-rocm",
+  "description": "quality: base s0 vs fast(padded fp16 b64) vs b64 fp32, n25000 2b, 3 seeds",
+  "ended_at": "2026-12-26T11:20:41+00:00",
+  "events": [
+    {
+      "details_json": "{}",
+      "event": "submitted",
+      "id": 5500,
+      "run_id": "run-20261226T094137Z-fc709b10a4",
+      "timestamp": "2026-12-26T09:41:37+00:00"
+    },
+    {
+      "details_json": "{}",
+      "event": "started",
+      "id": 5502,
+      "run_id": "run-20261226T094137Z-fc709b10a4",
+      "timestamp": "2026-12-26T11:00:44+00:00"
+    },
+    {
+      "details_json": "{\"exit_code\": 0, \"service_result\": \"success\"}",
+      "event": "completed",
+      "id": 5504,
+      "run_id": "run-20261226T094137Z-fc709b10a4",
+      "timestamp": "2026-12-26T11:20:41+00:00"
+    }
+  ],
+  "exit_code": 0,
+  "expected_end": "2026-12-26T11:40:44+00:00",
+  "expected_seconds": 2400.0,
+  "experiment_id": "gru-rocm",
+  "heartbeat_at": "2026-12-26T11:20:41+00:00",
+  "host": "beast",
+  "parent_run_id": null,
+  "pinned": 0,
+  "preempt_grace_seconds": 900.0,
+  "preempt_requested": 0,
+  "preempt_signal": "SIGUSR1",
+  "priority": "normal",
+  "provenance": {
+    "git_revision_at_start": "69688bcc7e03149aa107f3e1c1459f5c8a7856dc",
+    "kernel": "7.3.0-rc2-knlp-dmabuf-74-nfs-asyncrel3+",
+    "resource_environment": {
+      "HIP_VISIBLE_DEVICES": "0"
+    },
+    "worker_python": "3.14.7 (main, Sep 13 2026, 08:30:29) [GCC 16.2.0]"
+  },
+  "requeues": 0,
+  "resource": "gpu",
+  "run_dir": "/home/rrenaud/gpuq-runs/gru-rocm/run-20261226T094137Z-fc709b10a4",
+  "run_id": "run-20261226T094137Z-fc709b10a4",
+  "seq": 1679,
+  "service_result": "success",
+  "started_at": "2026-12-26T11:00:44+00:00",
+  "state": "completed",
+  "submitted_at": "2026-12-26T09:41:37+00:00",
+  "uid": 1001,
+  "unit": "gpuq-run-20261226T094137Z-fc709b10a4.service",
+  "username": "rrenaud"
+}

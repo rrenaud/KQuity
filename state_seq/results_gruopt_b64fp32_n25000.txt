@@ -1,0 +1,17 @@
+gruopt_b64fp32_n25000
+Phase 2 gate (tourn2026 CI vs teacher entirely below 0): no arm passes -> history adds nothing measurable; stop before Phase 3
+
+== tourn2026: 1231 games, 244726 states (log loss in milli-nats per state; delta = arm - ref, negative = arm better)
+arm                    seeds  logloss seedSD    acc    ECE    0-30s   30-90s  90-infs   d vs teacher            95% CI
+2b                         3   564.50   0.82 69.16%  1.95%   660.88   551.91   531.75          +0.49 [  -0.97,   +1.93] 
+teacher                    1   564.02   0.00 69.08%  1.79%   660.70   552.26   530.40                                  
+
+== tourn_old: 693 games, 161203 states (log loss in milli-nats per state; delta = arm - ref, negative = arm better)
+arm                    seeds  logloss seedSD    acc    ECE    0-30s   30-90s  90-infs   d vs teacher            95% CI
+2b                         3   568.69   1.32 69.07%  3.56%   658.87   578.02   532.41          -0.57 [  -2.44,   +1.40] 
+teacher                    1   569.26   0.00 68.81%  3.81%   660.04   577.76   533.32                                  
+
+== val: 10000 games, 1304097 states (log loss in milli-nats per state; delta = arm - ref, negative = arm better)
+arm                    seeds  logloss seedSD    acc    ECE    0-30s   30-90s  90-infs   d vs teacher            95% CI
+2b                         3   565.42   0.12 69.66%  0.67%   626.62   533.60   546.04          -0.57 [  -1.07,   -0.06]*
+teacher                    1   565.99   0.00 69.62%  0.83%   628.50   533.96   544.99                                  

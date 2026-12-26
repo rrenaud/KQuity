@@ -1,0 +1,77 @@
+{
+  "archive_path": null,
+  "cancel_requested": 0,
+  "command": [
+    "/home/rrenaud/envs/train-rocm/bin/python",
+    "-u",
+    "state_seq/bench_gru.py",
+    "--cache",
+    "state_seq/cache_scale/n25000",
+    "--arm",
+    "2b",
+    "--steps",
+    "30",
+    "--out",
+    "state_seq/bench/sweep1_n25000.json",
+    "--configs",
+    "cpu:orig:none:0,gpu:orig:none:0,gpu:packed:none:0,gpu:padded:none:0,gpu:packed:fp16:0,gpu:padded:fp16:0,gpu:padded:bf16:0,gpu:packed:none:16,gpu:padded:none:16,gpu:padded:fp16:16"
+  ],
+  "cwd": "/home/rrenaud/KQuity-gru-rocm",
+  "description": "bench sweep n25000 2b: data path, packed/padded, amp, bucketing",
+  "ended_at": "2026-12-26T09:34:15+00:00",
+  "events": [
+    {
+      "details_json": "{}",
+      "event": "submitted",
+      "id": 5492,
+      "run_id": "run-20261226T092209Z-387e3b240d",
+      "timestamp": "2026-12-26T09:22:09+00:00"
+    },
+    {
+      "details_json": "{}",
+      "event": "started",
+      "id": 5493,
+      "run_id": "run-20261226T092209Z-387e3b240d",
+      "timestamp": "2026-12-26T09:30:50+00:00"
+    },
+    {
+      "details_json": "{\"exit_code\": 0, \"service_result\": \"success\"}",
+      "event": "completed",
+      "id": 5494,
+      "run_id": "run-20261226T092209Z-387e3b240d",
+      "timestamp": "2026-12-26T09:34:15+00:00"
+    }
+  ],
+  "exit_code": 0,
+  "expected_end": "2026-12-26T09:45:50+00:00",
+  "expected_seconds": 900.0,
+  "experiment_id": "gru-rocm",
+  "heartbeat_at": "2026-12-26T09:34:13+00:00",
+  "host": "beast",
+  "parent_run_id": null,
+  "pinned": 0,
+  "preempt_grace_seconds": 900.0,
+  "preempt_requested": 0,
+  "preempt_signal": "SIGUSR1",
+  "priority": "normal",
+  "provenance": {
+    "git_revision_at_start": "69688bcc7e03149aa107f3e1c1459f5c8a7856dc",
+    "kernel": "7.3.0-rc2-knlp-dmabuf-74-nfs-asyncrel3+",
+    "resource_environment": {
+      "HIP_VISIBLE_DEVICES": "0"
+    },
+    "worker_python": "3.14.7 (main, Sep 13 2026, 08:30:29) [GCC 16.2.0]"
+  },
+  "requeues": 0,
+  "resource": "gpu",
+  "run_dir": "/home/rrenaud/gpuq-runs/gru-rocm/run-20261226T092209Z-387e3b240d",
+  "run_id": "run-20261226T092209Z-387e3b240d",
+  "seq": 1676,
+  "service_result": "success",
+  "started_at": "2026-12-26T09:30:50+00:00",
+  "state": "completed",
+  "submitted_at": "2026-12-26T09:22:09+00:00",
+  "uid": 1001,
+  "unit": "gpuq-run-20261226T092209Z-387e3b240d.service",
+  "username": "rrenaud"
+}

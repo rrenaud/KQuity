@@ -43,6 +43,7 @@ from torch.nn.utils.rnn import PackedSequence, pack_padded_sequence, pad_packed_
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE)); sys.path.insert(0, HERE)
 from build_data import CACHE, EVAL_SPLITS, load_split  # noqa: E402
+import gru_fast as GF  # noqa: E402
 from train_mlp import (MLP, AuxTarget, TrainStates, base_arm, build_encoder, device, train_loss,  # noqa: E402
                        epoch_order, run_dir)
 
@@ -259,14 +260,44 @@ def predict_games(model, games, batch_games=256):
     """Per-state logits of every game, in cache (state) order. Full games, no truncation."""
     model.eval()
     dev = next(model.parameters()).device
+    fast = getattr(model, 'fast', None) or fast_cfg(None)
+    src = on_gpu(games, dev) if fast['data'] else games
     out = np.full(games.n, np.nan, np.float32)  # states outside the view (games subset) stay NaN
     order = np.argsort(games.lengths)  # similar lengths per batch -> less padding
     for s in range(0, len(order), batch_games):
-        b = games.batch(order[s:s + batch_games])
-        logit, _, _ = model(b['x'].to(dev), b['extra'].to(dev), b['lens'],
-                            b['base'].to(dev) if needs_base(model.arm) else None)
-        out[b['idx']] = logit.cpu().numpy()
+        b = src.batch(order[s:s + batch_games])
+        with GF.amp_ctx(fast['amp']):
+            logit, _, _ = run_model(model, b, dev, fast)
+        out[b['idx']] = logit.float().cpu().numpy()
     return out
+
+
+def fast_cfg(a):
+    """Speed options (gru_fast.py, bench_gru.py), all off by default = the original path:
+    data    1: keep the split's arrays on the GPU (gru_fast.GpuGames; not with intent/rates/heat sidecars)
+    mode    orig: SeqModel.forward; packed / padded: gru_fast.seq_forward (padded runs the GRU without packing)
+    amp     none | fp16 | bf16 autocast, train and predict (fp16 with a GradScaler)
+    bucket  k > 0: batches cut from length-sorted chunks of k batches, batch order shuffled
+    Vendor-neutral (CUDA and ROCm)."""
+    return dict(data=getattr(a, 'fast_data', 0), mode=getattr(a, 'rnn_mode', 'orig'),
+                amp=getattr(a, 'amp', 'none'), bucket=getattr(a, 'bucket', 0))
+
+
+def on_gpu(games, dev):
+    """GpuGames view of a Games, built once and cached on it."""
+    if getattr(games, '_gpu', None) is None:
+        games._gpu = GF.GpuGames(games, dev)
+    return games._gpu
+
+
+def run_model(model, b, dev, fast):
+    """Forward on a Games or GpuGames batch b; returns (logit, aux, h) like SeqModel.forward."""
+    base = b['base'].to(dev) if needs_base(model.arm) else None
+    if fast['mode'] == 'orig':
+        return model(b['x'].to(dev), b['extra'].to(dev), b['lens'], base)
+    if 'gi' not in b:
+        b = GF.to_device_batch(b, dev)
+    return GF.seq_forward(model, b, fast['mode'], base)
 
 
 def needs_base(arm):
@@ -346,6 +377,10 @@ def train_one(arm, seed, data_games, val_games, encoder, a, aux=None, trunk_path
         model.heat = nn.Linear(a.hidden, CH * ROWS * COLS).to(dev)
     if init_state is not None:
         model.load_state_dict(init_state)
+    fast = fast_cfg(a)
+    model.fast = fast
+    src = on_gpu(data_games, dev) if fast['data'] else data_games
+    scaler = torch.amp.GradScaler('cuda', enabled=(fast['amp'] == 'fp16'))
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=a.wd)
     if init_opt is not None:
         opt.load_state_dict(init_opt)
@@ -372,32 +407,34 @@ def train_one(arm, seed, data_games, val_games, encoder, a, aux=None, trunk_path
     done = False
     for epoch in range(a.max_epochs):
         order = epoch_order(data_games.size, seed, epoch)
-        for s in range(0, data_games.size, a.batch_games):
-            games = order[s:s + a.batch_games]
+        for games in GF.bucketed_order(order, lambda g: data_games.lengths[g % data_games.G], a.batch_games,
+                                       fast['bucket'], seed * 1_000_003 + epoch):
             if a.max_len:
                 truncated += int((data_games.lengths[games % data_games.G] > a.max_len).sum())
-            b = data_games.batch(games, a.max_len)
+            b = src.batch(games, a.max_len)
             model.train()
-            logit, pa, h = model(b['x'].to(dev), b['extra'].to(dev), b['lens'],
-                                 b['base'].to(dev) if needs_base(arm) else None)
-            loss = train_loss(logit, b['y'].to(dev), aux, pa, b['idx'], lam, dev, a.kd_temp)
-            if ne_lam:  # next-event auxiliary: lam * (CE(event class) + CE(dt bucket)) from the GRU state
-                hd = model.drop(h)
-                loss = loss + ne_lam * (F.cross_entropy(model.ne[0](hd), b['ev'].to(dev)) +
-                                        F.cross_entropy(model.ne[1](hd), b['dtb'].to(dev)))
-            if in_lam:
-                loss = loss + in_lam * intent_loss(model, h, b, in_kind)
-            if end_lam:  # how the game ends (winner x condition), its own lambda
-                loss = loss + end_lam * F.cross_entropy(model.end(model.drop(h)), b['int_end'].to(dev))
-            if rate_lam:
-                loss = loss + rate_lam * rates_loss(model, h, b).mean()
-            if snail_lam:
-                loss = loss + snail_lam * snail_loss(model, h, b).mean()
-            if heat_lam:
-                loss = loss + heat_lam * heat_loss(model, h, b).mean()
-            opt.zero_grad(); loss.backward()
+            with GF.amp_ctx(fast['amp']):  # loss terms in autocast; backward outside
+                logit, pa, h = run_model(model, b, dev, fast)
+                logit = logit.float()
+                loss = train_loss(logit, b['y'].to(dev), aux, pa, b['idx'], lam, dev, a.kd_temp)
+                if ne_lam:  # next-event auxiliary: lam * (CE(event class) + CE(dt bucket)) from the GRU state
+                    hd = model.drop(h)
+                    loss = loss + ne_lam * (F.cross_entropy(model.ne[0](hd), b['ev'].to(dev)) +
+                                            F.cross_entropy(model.ne[1](hd), b['dtb'].to(dev)))
+                if in_lam:
+                    loss = loss + in_lam * intent_loss(model, h, b, in_kind)
+                if end_lam:  # how the game ends (winner x condition), its own lambda
+                    loss = loss + end_lam * F.cross_entropy(model.end(model.drop(h)), b['int_end'].to(dev))
+                if rate_lam:
+                    loss = loss + rate_lam * rates_loss(model, h, b).mean()
+                if snail_lam:
+                    loss = loss + snail_lam * snail_loss(model, h, b).mean()
+                if heat_lam:
+                    loss = loss + heat_lam * heat_loss(model, h, b).mean()
+            opt.zero_grad(); scaler.scale(loss).backward()
+            scaler.unscale_(opt)
             nn.utils.clip_grad_norm_(model.parameters(), 1.0)
-            opt.step(); sched.step(); step += 1
+            scaler.step(opt); scaler.update(); sched.step(); step += 1
             if step % eval_steps == 0 or step == total:
                 pv = predict_games(model, val_games)[val_games.rows]
                 v = float(F.binary_cross_entropy_with_logits(torch.as_tensor(pv, dtype=torch.float64),
@@ -420,7 +457,7 @@ def train_one(arm, seed, data_games, val_games, encoder, a, aux=None, trunk_path
     return model, dict(arm=arm, seed=seed, input=a.input, hidden=a.hidden, layers=a.layers, aux=a.aux,
                        lr=a.lr, wd=a.wd, dropout=getattr(a, 'dropout', 0.0), total_steps=total, eval_steps=eval_steps,
                        aux_lambda=lam, val_logloss=best, steps=step, seconds=time.time() - t0,
-                       truncated_games=truncated, max_len=a.max_len, history=history)
+                       truncated_games=truncated, max_len=a.max_len, fast=fast, history=history)
 
 
 def checkpoint(model, info):
@@ -533,6 +570,10 @@ def parse_args(argv=None):
     ap.add_argument('--max-epochs', type=int, default=10)
     ap.add_argument('--eval-steps', type=int, default=500)
     ap.add_argument('--patience', type=int, default=5)
+    ap.add_argument('--fast-data', type=int, default=0, help='1: keep the splits on the GPU (fast_cfg)')
+    ap.add_argument('--rnn-mode', default='orig', choices=['orig', 'packed', 'padded'], help='GRU forward (fast_cfg)')
+    ap.add_argument('--amp', default='none', choices=['none', 'fp16', 'bf16'], help='autocast, train and predict')
+    ap.add_argument('--bucket', type=int, default=0, help='length bucketing, chunks of k batches (fast_cfg)')
     ap.add_argument('--tag', help='default phase2_<input>_h<hidden>')
     ap.add_argument('--cache', default=CACHE)
     ap.add_argument('--threads', type=int, default=min(os.cpu_count() or 1, 16))
