@@ -1,0 +1,87 @@
+{
+ "cfg": "qw+ctx+time+head+seat+wd24",
+ "fold": 0,
+ "es_best": 1626.1719970703125,
+ "steps": 1736,
+ "total": 1736,
+ "history": [
+  [
+   0,
+   1948.548828125
+  ],
+  [
+   217,
+   1703.9139404296875
+  ],
+  [
+   434,
+   1673.5146484375
+  ],
+  [
+   651,
+   1658.3226318359375
+  ],
+  [
+   868,
+   1646.5667724609375
+  ],
+  [
+   1085,
+   1638.76416015625
+  ],
+  [
+   1302,
+   1631.56396484375
+  ],
+  [
+   1519,
+   1627.2265625
+  ],
+  [
+   1736,
+   1626.1719970703125
+  ]
+ ],
+ "seconds": 1305.094675540924,
+ "intents": "intents_skdbg",
+ "actions": [
+  "none",
+  "pickup",
+  "deposit",
+  "kick_own",
+  "kick_opp",
+  "speed_own",
+  "speed_opp",
+  "war_own",
+  "war_mid",
+  "war_opp",
+  "snail_on",
+  "snail_eat",
+  "kill_queen",
+  "kill_soldier",
+  "kill_worker",
+  "die_by_soldier",
+  "tag_speed_own",
+  "tag_speed_opp",
+  "tag_war_own",
+  "tag_war_mid",
+  "tag_war_opp",
+  "kill_speed_soldier",
+  "kill_speed_worker",
+  "die_by_queen",
+  "die_by_speed_soldier",
+  "die_by_snail",
+  "bump_assist",
+  "snail_resist",
+  "gate_delay"
+ ],
+ "n_queens": 264,
+ "n_workers": 531,
+ "init_queen": "state_seq/runs/queens_v7_skdbg/ids+ctx+time_f{k}.pt",
+ "frozen": false,
+ "emb_dim": 16,
+ "emb_dim_w": 24,
+ "min_games_w": 50,
+ "forms": false,
+ "w_dims": null
+}

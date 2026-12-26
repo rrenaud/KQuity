@@ -1,3 +1,4 @@
 unfiltered_partitioned/usergame.csv filter=lfs diff=lfs merge=lfs -text
 unfiltered_partitioned/game.csv filter=lfs diff=lfs merge=lfs -text
 logged_in_games/*.csv.gz filter=lfs diff=lfs merge=lfs -text
+state_seq/run_evals/**/*.npz filter=lfs diff=lfs merge=lfs -text

@@ -1,0 +1,38 @@
+{
+ "alignment": {
+  "games": 5000,
+  "rows": 748073,
+  "blue": {
+   "match_row_t": 1.0,
+   "match_row_t1": 0.7198268083462442
+  },
+  "gold": {
+   "match_row_t": 1.0,
+   "match_row_t1": 0.7214202357256578
+  }
+ },
+ "class": {
+  "workers_known": 0.9825782179832458,
+  "workers_all": 0.9840846061706543
+ },
+ "class+flags": {
+  "workers_known": 0.6877695322036743,
+  "workers_all": 0.6914958953857422
+ },
+ "q+ctx+time": {
+  "workers_known": 0.7643422484397888,
+  "workers_all": 0.7612199783325195
+ },
+ "q+ctx+time+head": {
+  "workers_known": 0.5679525136947632,
+  "workers_all": 0.5645560622215271
+ },
+ "qw+ctx+time+head": {
+  "workers_known": 0.5612694621086121,
+  "workers_all": 0.562126636505127
+ },
+ "qw+ctx+time+head+seat": {
+  "workers_known": 0.5429708957672119,
+  "workers_all": 0.5391000509262085
+ }
+}

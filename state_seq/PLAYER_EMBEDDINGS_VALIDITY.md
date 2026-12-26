@@ -112,3 +112,5 @@ The vectors enter through a linear layer, so any rotation (and some rescaling) o
 | Average aligned fits | `avg_embeddings.py` | `runs/<run>/emb_<cfg>_avg5.npz` (with `w_disp`) |
 | Map with axis, R², scene and cluster checks | `worker_map.py` | `results_<emb>_workermap.{txt,json}`, `pages/worker_map` |
 | Methods write-up | `pages/worker_stability` | the Worker map stability artifact |
+| Per-form leak, lookup, NCE, content, cross-form and stability checks | `form_validity.py --part ...` | `results_form_validity_<part>.{txt,json}` |
+| Check in a run's evaluation (per-game x slot loss sums, per-form and per-worker sums, new-action calibration, run JSONs, embeddings) | `export_run_evals.py` after each run | `run_evals/<run>/` (npz in Git LFS) |

@@ -1,0 +1,45 @@
+{
+ "cfg": "ids+ctx",
+ "fold": 0,
+ "es_best": 2013.6051025390625,
+ "steps": 1,
+ "total": 1,
+ "history": [
+  [
+   0,
+   2015.0263671875
+  ],
+  [
+   1,
+   2013.6051025390625
+  ]
+ ],
+ "seconds": 3.983931541442871,
+ "init": "next_event:0.3+intent_next:1+game_end:0.3",
+ "intents": "intents_sk",
+ "actions": [
+  "none",
+  "pickup",
+  "deposit",
+  "kick_own",
+  "kick_opp",
+  "speed_own",
+  "speed_opp",
+  "war_own",
+  "war_mid",
+  "war_opp",
+  "snail_on",
+  "snail_eat",
+  "kill_queen",
+  "kill_soldier",
+  "kill_worker",
+  "die",
+  "tag_speed_own",
+  "tag_speed_opp",
+  "tag_war_own",
+  "tag_war_mid",
+  "tag_war_opp",
+  "kill_speed_soldier",
+  "kill_speed_worker"
+ ]
+}

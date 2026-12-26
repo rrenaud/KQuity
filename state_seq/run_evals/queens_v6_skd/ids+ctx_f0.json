@@ -1,0 +1,76 @@
+{
+ "cfg": "ids+ctx",
+ "fold": 0,
+ "es_best": 1801.994384765625,
+ "steps": 1736,
+ "total": 1736,
+ "history": [
+  [
+   0,
+   2176.2021484375
+  ],
+  [
+   217,
+   1915.3599853515625
+  ],
+  [
+   434,
+   1897.910888671875
+  ],
+  [
+   651,
+   1870.445068359375
+  ],
+  [
+   868,
+   1848.4190673828125
+  ],
+  [
+   1085,
+   1825.997802734375
+  ],
+  [
+   1302,
+   1817.5845947265625
+  ],
+  [
+   1519,
+   1801.994384765625
+  ],
+  [
+   1736,
+   1802.0693359375
+  ]
+ ],
+ "seconds": 1188.8635683059692,
+ "init": "next_event:0.3+intent_next:1+game_end:0.3",
+ "intents": "intents_skd",
+ "actions": [
+  "none",
+  "pickup",
+  "deposit",
+  "kick_own",
+  "kick_opp",
+  "speed_own",
+  "speed_opp",
+  "war_own",
+  "war_mid",
+  "war_opp",
+  "snail_on",
+  "snail_eat",
+  "kill_queen",
+  "kill_soldier",
+  "kill_worker",
+  "die_by_soldier",
+  "tag_speed_own",
+  "tag_speed_opp",
+  "tag_war_own",
+  "tag_war_mid",
+  "tag_war_opp",
+  "kill_speed_soldier",
+  "kill_speed_worker",
+  "die_by_queen",
+  "die_by_speed_soldier",
+  "die_by_snail"
+ ]
+}
