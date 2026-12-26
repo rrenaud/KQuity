@@ -29,6 +29,7 @@ header p{color:#dfe6ff;font-size:17px;margin-top:14px}
 .seg button[aria-pressed=true]{background:var(--coi);color:var(--bg);border-color:var(--coi)}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--hl);outline-offset:2px}
 .ctl{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;margin-bottom:14px}
+.qw{position:relative}#sug{position:absolute;left:0;top:100%;min-width:100%;width:max-content;max-width:20em;margin:4px 0 0;padding:4px;list-style:none;background:var(--bg);border:1px solid var(--rule);border-radius:8px;z-index:5;box-shadow:0 6px 18px rgb(0 0 0/.15)}#sug li{padding:6px 10px;border-radius:6px;cursor:pointer;color:var(--ink)}#sug li[aria-selected=true]{background:var(--zone)}
 .ctl label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
 input[type=checkbox]{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--coi)}
 .chk span{display:flex;gap:8px;align-items:center;min-height:44px;font-size:16px;color:var(--ink)}
@@ -83,8 +84,7 @@ ul{padding-left:20px;margin:0}li{max-width:72ch;margin-bottom:6px}
 <label class="chk" for="trv"><span><input id="trv" type="checkbox" checked> Travel players only</span></label>
 <div><div class="note" style="margin-bottom:4px">Players</div><div class="seg" id="dt"></div></div>
 <div><div class="note" style="margin-bottom:4px">Count each stat</div><div class="seg" id="nz"></div></div>
-<label for="q">Find a worker<input id="q" type="search" placeholder="Name" autocomplete="off" list="names"></label>
-<datalist id="names"></datalist>
+<div class="qw"><label for="q">Find a worker<input id="q" type="search" placeholder="Name" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sug"></label><ul id="sug" role="listbox" hidden></ul></div>
 </div>
 <h2>Bump assists as a drone against snail resists</h2>
 <p id="pairlede"></p>
@@ -172,7 +172,6 @@ $('figs').innerHTML=[[S.bump_assist_drone_per_10_drone_min.reliability.toFixed(2
  [Math.round(D.totals.snail_death_per_ride*100)+'%','of snail rides end with the rider dying'],
  [Math.round(D.totals.speed_share_of_snail_time*100)+'%','of snail riding time is by riders with speed']]
  .map(([b,s])=>`<div class="fig"><b>${b}</b><span>${s}</span></div>`).join('');
-$('names').innerHTML=W.map(w=>`<option value="${esc(w.name)}">`).join('');
 $('nz').innerHTML=NZ.map((l,i)=>`<button type="button" data-n="${i}">${l}</button>`).join('');
 $('mp').innerHTML=MAPS.map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
 const panel=j=>`<div class="panel"><h3>${P[j][0]}</h3><div class="st" id="st${j}"></div>
@@ -253,12 +252,20 @@ $('trv').addEventListener('change',e=>{travel=e.target.checked;all()});
 $('dt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;topHalf=b.dataset.t==='1';all()});
 $('nz').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;nz=+b.dataset.n;all()});
 const pick=id=>{const i=hl.indexOf(id);if(i>=0)hl.splice(i,1);else hl.push(id);all()};
-const qpick=(el,exact)=>{const t=el.value.trim().toLowerCase();if(!t)return;
- const w=W.find(w=>w.name.toLowerCase()===t)||(exact?null:W.find(w=>w.name.toLowerCase().startsWith(t))||W.find(w=>w.name.toLowerCase().includes(t)));
- if(!w)return;if(!hl.includes(w.id))hl.push(w.id);else{hl.splice(hl.indexOf(w.id),1);hl.push(w.id)}el.value='';all()};
-$('q').addEventListener('input',e=>{if(!e.inputType||e.inputType==='insertReplacementText')qpick(e.target,true)});
-$('q').addEventListener('change',e=>qpick(e.target,false));
-$('q').addEventListener('keydown',e=>{if(e.key==='Enter')qpick(e.target,false)});
+let SG=[],SI=-1;
+const matches=t=>{t=t.toLowerCase();const n=w=>w.name.toLowerCase();return W.filter(w=>n(w).startsWith(t)).concat(W.filter(w=>!n(w).startsWith(t)&&n(w).includes(t))).slice(0,5)};
+function renderSug(){const u=$('sug');u.hidden=!SG.length;$('q').setAttribute('aria-expanded',SG.length?'true':'false');
+ u.innerHTML=SG.map((w,i)=>`<li role="option" data-i="${i}" aria-selected="${i===SI}">${esc(w.name)}${w.scene?` <span class="note">${esc(w.scene)}</span>`:''}</li>`).join('')}
+function showSug(){const t=$('q').value.trim();SG=t?matches(t):[];SI=SG.length?0:-1;renderSug()}
+function choose(w){if(!w)return;const i=hl.indexOf(w.id);if(i>=0)hl.splice(i,1);hl.push(w.id);$('q').value='';SG=[];renderSug();all()}
+$('q').addEventListener('input',showSug);
+$('q').addEventListener('keydown',e=>{const n=SG.length;
+ if(e.key==='ArrowDown'&&n){SI=(SI+1)%n;renderSug();e.preventDefault()}
+ else if(e.key==='ArrowUp'&&n){SI=(SI-1+n)%n;renderSug();e.preventDefault()}
+ else if(e.key==='Enter'){if(n)choose(SG[SI]);e.preventDefault()}
+ else if(e.key==='Escape'){SG=[];renderSug()}});
+$('sug').addEventListener('mousedown',e=>{const li=e.target.closest('li');if(!li)return;e.preventDefault();choose(SG[+li.dataset.i])});
+$('q').addEventListener('blur',()=>{SG=[];renderSug()});
 $('side').addEventListener('click',e=>{const b=e.target.closest('button.chip');if(!b)return;if(b.dataset.id==='all'){hl=[];all()}else pick(+b.dataset.id)});
 function hover(id){if(id===hov)return;hov=id;for(const sid in plots){const g=$(sid).querySelector('g.hv');if(!g)continue;const p=id==null?null:plots[sid].pts.find(p=>p.w.id===id);g.innerHTML=p?plots[sid].hv(p):''}}
 document.querySelectorAll('svg.sc').forEach(svg=>{
