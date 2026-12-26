@@ -44,7 +44,23 @@ Each team has 5 players: 1 queen + 4 workers.
 - 4/6/8/10 = Blue workers (Stripes/Abs/Skull/Checkers)
 - Team = `pid % 2` (0 = blue, 1 = gold). Worker index = `(pid - 3) // 2`.
 
-**Queen:** Combat only. Cannot use maiden gates but tags them by contact (`blessMaiden` event). Has 3 lives (eggs). Kills drones/warriors in one hit. Queen-vs-queen or warrior-vs-warrior combat resolves by Y-coordinate: higher unit wins. On ties, queen beats warrior; same-class ties cause knockback (no kill). Queens can dive (fast downward) and are the only unit that can tag (re-bless) gates.
+**Seats mirror across teams (inside ↔ outside), so a team swap must mirror worker seats.** Each worker position has its own habits, and the two teams' cabinets are mirror images: blue Stripes plays like gold Checkers, not gold Stripes. Share of game states (one per event) with each upgrade, 154k games (`state_seq/build_seat_state.py`, 2026-12-23):
+
+| Worker index | Blue seat (pid) | wings | speed | Gold seat (pid) | wings | speed |
+|---|---|---|---|---|---|---|
+| 0 | Stripes (4) | 0.18 | 0.16 | Stripes (3) | 0.31 | 0.20 |
+| 1 | Abs (6) | 0.44 | 0.36 | Abs (5) | 0.46 | 0.38 |
+| 2 | Skull (8) | 0.47 | 0.39 | Skull (7) | 0.45 | 0.37 |
+| 3 | Checkers (10) | 0.31 | 0.20 | Checkers (9) | 0.18 | 0.16 |
+
+The inner seats (Abs, Skull) play warrior most. Of the two outer seats, blue Stripes / gold Checkers is the most drone-like (berries, snail).
+
+- **The correct team swap for seat-level data** maps blue worker index `w` to gold worker index `3 - w`. In pids: 4 ↔ 9, 6 ↔ 7, 8 ↔ 5, 10 ↔ 3.
+- **The anti-symmetry bug:** swapping by the same seat name (4 ↔ 3, 6 ↔ 5, …, i.e. same worker index) sends an outer, drone-like seat to an outer, warrior-leaning one. The swapped "game" has realistic team play but the wrong seat habits.
+- **Where the bug matters:** anything per seat combined with team-swap augmentation. `state_seq/build_intents.SLOT_SWAP` rolls slots by 5 (same worker index), so per-seat intent heads trained with `swap=True` see Stripes data mixed from both kinds of outer seat. `state_seq/player_style.py` gives its new parts a mirrored seat class (`W_CLASS`) that moves with the player, but the pretrained heads keep the roll.
+- **Unaffected:** the win-probability features. They sort each team's workers by power, with no seat order, so `symmetry.swap_teams` is correct for them.
+
+**Queen:** Combat only. Cannot use maiden gates but tags them by contact (`blessMaiden` event). Has 3 lives (eggs). Kills drones/warriors in one hit. Queen-vs-queen or warrior-vs-warrior combat resolves by Y-coordinate: higher unit wins. On ties, queen beats warrior; same-class ties cause knockback (no kill). Queens can dive (fast downward) and are the only unit that can tag gates.
 
 **Workers** start as drones (unarmed, slow). Each worker has 4 boolean state flags:
 
@@ -66,11 +82,12 @@ Warriors cannot ride the snail. Workers die in one hit from queens or warriors. 
 
 ## Maiden Gates
 
-5 gates per map, each with a fixed type (speed or wings) and a current blessing color (blue/gold/neutral).
+5 gates per map, each with a fixed type (speed or wings) and a current color (blue/gold/neutral).
 
-- Workers use a gate to receive its upgrade type (must be blessed to their team color)
-- Queens tag (re-bless) gates by physical contact — this is how gate color changes
-- Gate blessing persists until re-tagged by the other team's queen
+- Workers use a gate to receive its upgrade type (must be tagged to their team color)
+- Queens tag gates by physical contact — this is how gate color changes
+- A gate keeps its color until the other team's queen tags it
+- **Terminology:** players say a queen *tags* a gate. Call it tagging ("tags", "gate tags") in all prose, labels, charts and pages. "Bless" appears only in data identifiers inherited from HiveMind (`blessMaiden`, `OP_BLESS_MAIDEN`, `bless_maiden`); keep those names in code, but never use "bless" or "blessing" when describing play.
 - `maiden_states[0..4]`: +1 = blue, -1 = gold, 0 = neutral
 
 Gate positions and types vary by map. The model tracks all 5 gate states as features. Gate control is strategically important — controlling gates denies enemy upgrades.

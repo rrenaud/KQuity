@@ -50,6 +50,17 @@ Writeups (`.md` analysis documents) should include a linkable table of contents 
 
 Always give times in US Pacific time (`America/Los_Angeles`, PST/PDT), in messages, writeups and logs meant for people: job starts, ETAs, file timestamps. Convert UTC sources (e.g. `gpuq show`'s `started_at`, `date -u`) before reporting them, e.g. `TZ=America/Los_Angeles date -d 2026-12-21T22:05:16Z`.
 
+## Keep data from GPU runs
+
+GPU time is expensive and disk is cheap. Save about 1 MB of metadata, logs and evaluation data for each hour of GPU time, so later analyses (intervals, splits by map or player, new metrics) can run without a rerun. Go up to tens of MB when that's what makes the analysis possible. Keep it at a reasonably coarse level: per game, per replicate or per player sums, not every state. Save:
+
+- the exact command, config, seeds, git commit and Pacific start and end times;
+- the training and evaluation curves, not only the best value;
+- per-unit evaluation sums (per game, fold, map or player) as well as the totals, so results can be resampled and re-split;
+- learned artifacts that are cheap to keep, such as embeddings for each bootstrap replicate.
+
+Write results incrementally (after each replicate or epoch), so a cancelled or partial run is still usable. Name smoke-test outputs differently from full runs (for example `_limit<N>`), so a smoke test never overwrites real results.
+
 ## Plot preferences
 
 Use `fill_between` for variance shading (mean +/- std band) on scaling plots, not just error bars. The translucent background bands make it easier to see overlap and separation between curves.
