@@ -1,6 +1,6 @@
 # Keeping the player-style work honest
 
-How we check that a per-player model result is real, and that a style map means something, before we believe it or show it to anyone. Distilled from the queen and worker embedding work (December 2026, `player_style.py`, `queen_style.py`, `worker_map.py`, `worker_stability.py`). Each rule names the check that enforces it and the time it caught something.
+How we check that a per-player model result is real, and that a style map means something, before we believe it or show it to anyone. Distilled from the queen and worker embedding work (December 2026, `player_style.py`, `worker_map.py`, `worker_stability.py`; the queen-only model `queen_style.py` was removed on 2026-12-26 and is in git history). Each rule names the check that enforces it and the time it caught something.
 
 [The short version](#the-short-version) · [1. Measure the right thing](#1-measure-the-right-thing) · [2. Rule out leaks before celebrating](#2-rule-out-leaks-before-celebrating) · [3. Credit identity only on top of the strongest non-identity model](#3-credit-identity-only-on-top-of-the-strongest-non-identity-model) · [4. Treat embeddings as unidentified until shown otherwise](#4-treat-embeddings-as-unidentified-until-shown-otherwise) · [5. Name what an axis or group really is](#5-name-what-an-axis-or-group-really-is) · [6. Show only what survives](#6-show-only-what-survives) · [7. Run hygiene](#7-run-hygiene) · [Applying this to per-role embeddings](#applying-this-to-per-role-embeddings) · [Red flags](#red-flags) · [Tools](#tools)
 
@@ -17,7 +17,7 @@ A result counts when all of these hold:
 ## 1. Measure the right thing
 
 - **Metric: normalized cross-entropy (NCE)** = held-out CE / entropy of that role's base-rate action mix. 1.0 means no better than base rates. Report queens and workers separately, and for workers both "known" (has an embedding) and "all" slots. Pooled numbers hide which role a change helps.
-- **Folds by `game_id % 5`.** Everything that touches a fold's games (the pretrained GRU `ne+in+end_f{k}`, the queen model used to initialise, the vocabulary) must come from the same fold's training games.
+- **Folds by `game_id % 5`.** Everything that touches a fold's games (the pretrained GRU `ne+in+end_f{k}`, the vocabulary) must come from the same fold's training games.
 - **Differences as paired game-bootstrap 95% intervals**, in points of NCE (× 100). A difference whose interval crosses zero is not a result, however consistent the sign looks.
 - **Check fold-to-fold spread before trusting one fold.** The OOF run (players_v2, folds 0–4) put known-worker NCE at 0.5420–0.5437 and queens at 0.7456–0.7485: fold 0 was representative, so single-fold comparisons are fine for loss, but not for anything read off embeddings (section 4).
 - **Know the size of the effect you are chasing.** Worker identity is worth −0.44 points on known workers; the worker head is worth −19.6 and seat state −1.8 to −3.0. A capacity change worth 0.03 points is noise for practical purposes even when its interval excludes zero (the embedding-size sweep 4–64 and the ladder were all within ±0.06: stop tuning).
@@ -28,7 +28,7 @@ A large gain from a new input is a leak until proven otherwise.
 
 - **Alignment.** For every per-state input, check that row t describes the state *before* event t, because the target `int_next` includes event t. `seat_leak_check.py` does this for the seat flags: sorted by power they match feature row t 100% and row t+1 only 72%, so they are pre-event. Write the same check for any new per-state input (forms, positions, timers).
 - **Lookup baselines.** Predict the target from the new input alone with a count table (seat class only: NCE .983; class + flags: .688). If the model's gain is no larger than what the table gets, the model learned the input, not the player.
-- **Exact-zero sanity differences.** Two configs that should be identical on some slice must differ by exactly 0.000 there (q vs qonly on queens; adding a worker embedding must not change queen loss beyond noise). A non-zero value means a wiring or data bug.
+- **Exact-zero sanity differences.** Two configs that should be identical on some slice must differ by exactly 0.000 there (adding a worker embedding must not change queen loss beyond noise). A non-zero value means a wiring or data bug.
 - **Symmetry and mirroring.** Team-swap augmentation must mirror worker seats inside ↔ outside, not roll them (see the killer-queen skill, "Seats mirror across teams"). Any per-seat or per-form quantity must move with the player under the swap.
 - **Known past leaks:** the snail feature leaking the event timestamp (next-event work); the seat mirror bug. Assume there is another one.
 
@@ -106,8 +106,8 @@ The vectors enter through a linear layer, so any rotation (and some rescaling) o
 |---|---|---|
 | NCE by role, bootstrap differences | `player_style.py --report-only --tag <run>` | `results_<run>.{txt,json}` |
 | Seat-state alignment and lookup baselines | `seat_leak_check.py` | `runs/players_v2/seat_leak_check_f0.json` |
-| Train on a subset of game parts | `split_fit.py --parts 0,1 {queen_style,player_style} ...` | as the wrapped script |
-| Disjoint and half-overlap fits | `scripts/players_halves.sh` | `runs/players_half{01,23,12}` |
+| Train on a subset of game parts | `split_fit.py --parts 0,1 player_style ...` | as the wrapped script |
+| Disjoint and half-overlap fits | `scripts/players_halves.sh` (removed with the queen-only model; in git history) | `runs/players_half{01,23,12}` |
 | Stability across fits | `worker_stability.py` (`--run/--folds` or `--embs a=x.npz,b=y.npz`) | `results_<name>_worker_stability.{txt,json}` |
 | Average aligned fits | `avg_embeddings.py` | `runs/<run>/emb_<cfg>_avg5.npz` (with `w_disp`) |
 | Map with axis, R², scene and cluster checks | `worker_map.py` | `results_<emb>_workermap.{txt,json}`, `pages/worker_map` |

@@ -3,8 +3,8 @@
 axes, with what each worker actually does, for the interactive page pages/worker_map.
 
 For workers with >= --min-games seat-games in the fit:
-  profile  per-game counts of each worker action in the cache, counted where the worker's next action changes (as
-           queen_clusters.action_profiles), as shares of the worker's actions; plus the share of the worker's
+  profile  per-game counts of each worker action in the cache, counted where the worker's next action changes (so
+           repeats in a row count once), as shares of the worker's actions; plus the share of the worker's
            game moments spent with wings (warrior), with speed, and on an inner seat (seat class 2-3: the seats
            that play warrior most, see the killer-queen skill).
   axes     PCA of the centred embeddings; each axis's Spearman with the drone rating (KQTrueSkill), warrior time and

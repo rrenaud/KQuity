@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Per-game evaluation sums of queen_style.py / player_style.py runs, small enough to check into git.
+"""Per-game evaluation sums of player_style.py runs (and of the older queen-only runs, queens_*, still in state_seq/runs), small enough to check into git.
 
 The run directories (state_seq/runs, outside git) keep a per-row test file per config and fold, <cfg>_f<k>.npz
 (millions of rows: per-slot CE, actions, known flags; ~100 MB each). This writes, for each one,

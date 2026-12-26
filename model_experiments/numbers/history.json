@@ -1,0 +1,377 @@
+[
+ {
+  "group": "Who is playing",
+  "change": "Pregame TrueSkill logit, LightGBM, rated 2025 games",
+  "d": -25.7,
+  "lo": -29.4,
+  "hi": -21.9,
+  "yard": "14,761 rated 2025 games, per state",
+  "src": "ratings_experiments.md, exp. 7"
+ },
+ {
+  "group": "Who is playing",
+  "change": "Pregame TrueSkill logit, CatBoost, all fresh tournament games",
+  "d": -26.2,
+  "se": 1.7,
+  "yard": "fresh tournament, per game",
+  "src": "model_experiments/skill_catboost"
+ },
+ {
+  "group": "Who is playing",
+  "change": "Pregame TrueSkill logit, CatBoost, the 55% of fresh tournament games with ratings",
+  "d": -48.0,
+  "yard": "fresh tournament, per game",
+  "src": "model_experiments/skill_catboost"
+ },
+ {
+  "group": "Who is playing",
+  "change": "Homemade online Elo in place of TrueSkill, vs no rating",
+  "d": -17.7,
+  "lo": -19.6,
+  "hi": -15.5,
+  "yard": "44,005 rated 2023–25 games, per state",
+  "src": "ratings_experiments.md, exp. 8b"
+ },
+ {
+  "group": "Who is playing",
+  "change": "Elo or TrueSkill logit, all logged-in games (mostly 1–4 logins)",
+  "d": -8.9,
+  "lo": -9.7,
+  "hi": -8.2,
+  "yard": "168,128 logged-in games, per state",
+  "src": "ratings_experiments.md, exp. 8c"
+ },
+ {
+  "group": "Who is playing",
+  "change": "TrueSkill on 2025-and-earlier late-bracket games",
+  "d": 1.5,
+  "lo": -14.9,
+  "hi": 20.1,
+  "yard": "525 late-tournament games, per state",
+  "src": "ratings_experiments.md, exp. 7"
+ },
+ {
+  "group": "Who is playing",
+  "change": "First attempt: 10 raw per-player ratings, 200 leaves × 200 trees",
+  "d": 20.4,
+  "yard": "~4.7K logged-in games, per state",
+  "src": "ratings_experiments.md, exp. 1"
+ },
+ {
+  "group": "Who is playing",
+  "change": "GRU memory of the last 16 games on the cabinet, no logins",
+  "d": -10.28,
+  "lo": -10.98,
+  "hi": -9.6,
+  "yard": "5-fold CV, 211,896 games, per state",
+  "src": "state_seq/SESSION_MEMORY.md"
+ },
+ {
+  "group": "Who is playing",
+  "change": "Past winners on the cabinet, added to CatBoost-60's logit",
+  "d": -6.7,
+  "lo": -7.2,
+  "hi": -6.2,
+  "yard": "5-fold CV, per state",
+  "src": "state_seq/SESSION_MEMORY.md"
+ },
+ {
+  "group": "Features",
+  "change": "Berry difficulty, LightGBM 52 → 54",
+  "d": -1.08,
+  "se": 0.41,
+  "yard": "fresh tournament, per game",
+  "src": "model_experiments/learning_curves"
+ },
+ {
+  "group": "Features",
+  "change": "Berry difficulty, states with a team at 9+ berries",
+  "d": -10.1,
+  "se": 1.5,
+  "yard": "693 late-tournament games, per state",
+  "src": "berry_slot_analysis"
+ },
+ {
+  "group": "Features",
+  "change": "24 raw hole-filled bits, not berry difficulty",
+  "d": -0.91,
+  "se": 0.4,
+  "yard": "693 late-tournament games, per state",
+  "src": "berry_slot_analysis"
+ },
+ {
+  "group": "Features",
+  "change": "Replace the raw berry count with preference weights",
+  "d": 4.62,
+  "se": 0.41,
+  "yard": "693 late-tournament games, per state",
+  "src": "berry_slot_analysis"
+ },
+ {
+  "group": "Features",
+  "change": "6 game-history columns, CatBoost 54 → 60",
+  "d": -1.4,
+  "lo": -1.59,
+  "hi": -1.2,
+  "yard": "5-fold CV, 200K games, per state",
+  "src": "model_experiments/history_nl90"
+ },
+ {
+  "group": "Features",
+  "change": "6 game-history columns, CatBoost 54 → 60, newest tournaments",
+  "d": -1.56,
+  "se": 0.86,
+  "yard": "wide2026, 1,238 games, per game",
+  "src": "model_experiments/history_nl90"
+ },
+ {
+  "group": "Features",
+  "change": "Worker-formation value table",
+  "d": -0.01,
+  "lo": -0.18,
+  "hi": 0.15,
+  "yard": "fresh tournament, per game",
+  "src": "model_experiments/team_features"
+ },
+ {
+  "group": "Features",
+  "change": "is_tournament flag",
+  "d": 0.14,
+  "lo": -0.15,
+  "hi": 0.44,
+  "yard": "fresh tournament, per game",
+  "src": "temporal_quality"
+ },
+ {
+  "group": "Features",
+  "change": "Game version id",
+  "d": -0.1,
+  "yard": "tournament holdouts, per state",
+  "src": "model_experiments/berry_fix"
+ },
+ {
+  "group": "Features",
+  "change": "Fixing three bugs in berries_avail",
+  "d": -0.5,
+  "lo": -2.0,
+  "hi": 0.8,
+  "yard": "693 late-tournament games, per state",
+  "src": "model_experiments/berry_fix"
+ },
+ {
+  "group": "Data",
+  "change": "Quality filter vs unfiltered, 200K games, augmented",
+  "d": -1.9,
+  "yard": "693 late-tournament games, per state",
+  "src": "model_experiments/combined_li_qf"
+ },
+ {
+  "group": "Data",
+  "change": "Quality filter vs unfiltered, 2K games",
+  "d": -7.0,
+  "yard": "693 late-tournament games, per state",
+  "src": "model_experiments/combined_li_qf"
+ },
+ {
+  "group": "Data",
+  "change": "Top 180K vs top 60K games by quality",
+  "d": -1.57,
+  "yard": "fresh tournament, per game",
+  "src": "temporal_quality"
+ },
+ {
+  "group": "Data",
+  "change": "Symmetry augmentation, 100K training rows",
+  "d": -7.3,
+  "yard": "older holdout, per state",
+  "src": "model_experiments/symmetry_augmentation"
+ },
+ {
+  "group": "Data",
+  "change": "Symmetry augmentation, 200K games",
+  "d": -1.2,
+  "yard": "693 late-tournament games, per state",
+  "src": "model_experiments/combined_li_qf"
+ },
+ {
+  "group": "Data",
+  "change": "Drop all 27K fpkql games",
+  "d": -0.44,
+  "yard": "693 late-tournament games, per state",
+  "src": "scene_ablation"
+ },
+ {
+  "group": "Data",
+  "change": "Drop the sf scene",
+  "d": 0.7,
+  "yard": "693 late-tournament games, per state",
+  "src": "scene_ablation"
+ },
+ {
+  "group": "Data",
+  "change": "Session context in game selection",
+  "d": 0.03,
+  "lo": -0.16,
+  "hi": 0.21,
+  "yard": "fresh tournament, per game",
+  "src": "temporal_quality"
+ },
+ {
+  "group": "Data",
+  "change": "Mixture-model posterior as sample weights",
+  "d": 0.11,
+  "lo": -0.11,
+  "hi": 0.35,
+  "yard": "fresh tournament, per game",
+  "src": "mixture_quality"
+ },
+ {
+  "group": "Data",
+  "change": "Leaf-occupancy features in the quality classifier",
+  "d": 0.04,
+  "yard": "fresh tournament, per game",
+  "src": "leaf_game_rep"
+ },
+ {
+  "group": "Model and training",
+  "change": "Tuned LightGBM vs fixed schedule, 2.5K games",
+  "d": -38.4,
+  "yard": "fresh tournament, per game",
+  "src": "model_experiments/learning_curves"
+ },
+ {
+  "group": "Model and training",
+  "change": "Tuned LightGBM vs 100 leaves × 100 trees, 182K games",
+  "d": -1.24,
+  "yard": "fresh tournament, per game",
+  "src": "model_experiments/learning_curves"
+ },
+ {
+  "group": "Model and training",
+  "change": "CatBoost vs tuned LightGBM, 54 features",
+  "d": -0.97,
+  "yard": "fresh tournament, per game",
+  "src": "model_experiments/learning_curves"
+ },
+ {
+  "group": "Model and training",
+  "change": "CatBoost cap 600 → 4,000 trees",
+  "d": -0.53,
+  "se": 0.24,
+  "yard": "wide2026, 1,238 games, per game",
+  "src": "model_experiments/history_nl90"
+ },
+ {
+  "group": "Model and training",
+  "change": "EBM (3 hours to fit) vs LightGBM-52",
+  "d": 1.42,
+  "yard": "693 late-tournament games, per state",
+  "src": "model_experiments/ebm"
+ },
+ {
+  "group": "Model and training",
+  "change": "512×5 MLP vs val-tuned LightGBM, 200K games",
+  "d": -1.34,
+  "lo": -2.52,
+  "hi": -0.14,
+  "yard": "tourn2026, 1,231 games, per state",
+  "src": "state_seq"
+ },
+ {
+  "group": "Model and training",
+  "change": "GRU over the game vs CatBoost-60, no auxiliary losses",
+  "d": 2.17,
+  "lo": 1.83,
+  "hi": 2.53,
+  "yard": "5-fold CV, 211,896 games, per state",
+  "src": "state_seq/results_cv_n200000.txt"
+ },
+ {
+  "group": "Model and training",
+  "change": "Next-event, intent and ending auxiliary losses on the GRU",
+  "d": -2.14,
+  "lo": -2.33,
+  "hi": -1.95,
+  "yard": "5-fold CV, 211,896 games, per state",
+  "src": "state_seq/results_cv_n200000.txt"
+ },
+ {
+  "group": "Model and training",
+  "change": "Distill the tree model into an MLP, 2K games",
+  "d": -14.55,
+  "lo": -16.83,
+  "hi": -12.31,
+  "yard": "validation games, per state",
+  "src": "state_seq/HANDOFF.md"
+ },
+ {
+  "group": "Model and training",
+  "change": "Distill the tree model into an MLP, 200K games",
+  "d": -0.39,
+  "lo": -0.94,
+  "hi": 0.14,
+  "yard": "validation games, per state",
+  "src": "state_seq"
+ },
+ {
+  "group": "Model and training",
+  "change": "TD(λ) targets, 5K games",
+  "d": -2.0,
+  "se": 0.6,
+  "yard": "time + tournament holdouts, per game",
+  "src": "KQuity-td: td_targets"
+ },
+ {
+  "group": "Model and training",
+  "change": "TD(λ) targets, 160K games",
+  "d": 0.5,
+  "se": 0.3,
+  "yard": "time + tournament holdouts, per game",
+  "src": "KQuity-td: td_targets"
+ },
+ {
+  "group": "Model and training",
+  "change": "Shared player and team encoder, 25K games",
+  "d": -3.71,
+  "lo": -6.5,
+  "hi": -1.0,
+  "yard": "tourn2026, 1,231 games, per state",
+  "src": "state_seq/PLAYER_ENCODER.md"
+ },
+ {
+  "group": "Model and training",
+  "change": "Shared encoder with built-in colour swap, 200K games",
+  "d": -0.44,
+  "lo": -1.5,
+  "hi": 0.6,
+  "yard": "tourn2026, 1,231 games, per state",
+  "src": "state_seq/PLAYER_ENCODER.md"
+ },
+ {
+  "group": "Model and training",
+  "change": "GRU with auxiliary losses vs CatBoost-60, on its own",
+  "d": 0.02,
+  "lo": -0.33,
+  "hi": 0.38,
+  "yard": "5-fold CV, 211,896 games, per state",
+  "src": "model_experiments/numbers/gru_blend.json"
+ },
+ {
+  "group": "Model and training",
+  "change": "GRU averaged into CatBoost-60",
+  "d": -1.49,
+  "lo": -1.68,
+  "hi": -1.33,
+  "yard": "5-fold CV, 211,896 games, per state",
+  "src": "model_experiments/numbers/gru_blend.json"
+ },
+ {
+  "group": "Model and training",
+  "change": "GRU averaged into CatBoost-60, 2026 tournaments",
+  "d": -1.61,
+  "lo": -3.68,
+  "hi": 0.84,
+  "yard": "1,203 tournament games, per state",
+  "src": "model_experiments/numbers/gru_blend.json"
+ }
+]

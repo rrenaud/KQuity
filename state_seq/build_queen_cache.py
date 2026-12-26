@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A state_seq cache of every game with a known queen, for per-queen style models (queen_style.py).
+"""A state_seq cache of every game with a known queen, for per-player style models (player_style.py).
 
 Queens. Per game and side, the queen's HiveMind user id, from:
   login   a HiveMind login on the queen seat (unfiltered_partitioned/usergame.csv, position 1 gold, 2 blue)
