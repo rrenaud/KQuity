@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One-change-at-a-time benchmark behind "Numbers every Killer Queen modeller should know".
+"""One-change-at-a-time benchmark behind the "Modelling decision ablations" page.
 
 Reference: LightGBM on all 60 features, 182K pre-2026 quality-filtered games, 10% of states, Blue/Gold
 symmetry augmentation, lr 0.05, leaves = 8*(n/5000)^0.47, early stopping (40) on 10% of the games.
@@ -55,7 +55,8 @@ def game_loss(p, y, inv, cnt):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--threads', type=int, default=14); ap.add_argument('--limit', type=int)
     ap.add_argument('--out', default='runs'); ap.add_argument('--only', default='.'); ap.add_argument('--seeds', default='0,1,2')
-    ap.add_argument('--rounds', type=int, default=4000); ar = ap.parse_args()
+    ap.add_argument('--rounds', type=int, default=4000)
+    ap.add_argument('--evals', default=','.join(EV)); ap.add_argument('--stride', type=int, default=1, help='score every k-th test state'); ap.add_argument('--lean', action='store_true', help='per-game losses only: no TTA, no saved predictions'); ar = ap.parse_args()
     out = HERE / ar.out; out.mkdir(exist_ok=True)
     commit = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     rt = pd.read_parquet(RATINGS).set_index('game_id')
@@ -63,8 +64,9 @@ def main():
     rt = rt[['skill_logit_blue', 'known']].astype(np.float32)
     D = {s: [np.load(C / f'{s}_{k}.npy', mmap_mode='r' if k == 'X' else None) for k in 'Xyg'] for s in ('qf', 'unf')}
     E = {}
-    for k in EV:
-        X, y, g, t = [np.load(C / f'eval_{k}_{c}.npy') for c in 'Xygt']
+    for k in ar.evals.split(','):
+        X, y, g, t = [np.load(C / f'eval_{k}_{c}.npy', mmap_mode='r' if c == 'X' else None) for c in 'Xygt']
+        if ar.stride > 1: X, y, g, t = (np.ascontiguousarray(v[::ar.stride]) for v in (X, y, g, t))
         ids, inv, cnt = np.unique(g, return_inverse=True, return_counts=True)
         E[k] = dict(X=X, y=y, inv=inv, cnt=cnt, ids=ids, b=np.digitize(t, BUCKETS) - 1, S=rt.reindex(g).to_numpy(np.float32))
         if not (C / f'eval_{k}_games.npz').exists():
@@ -109,11 +111,11 @@ def main():
                                            trees=trees, fit_seconds=round(fit_s, 1), start_pacific=start, commit=commit, threads=ar.threads, eval={})
         z = {}
         for k, e in E.items():
-            f = lambda x, S: np.hstack([x[:, cols], S]) if sk else x[:, cols]
+            f = lambda x, S: np.hstack([x[:, cols], S]) if sk else x if cols is ALL else x[:, cols]
             p = pred(f(e['X'], e['S'])); vs = {'': p}
-            if a in ('ref', 'nosym'):                      # symmetrized inference
+            if a in ('ref', 'nosym') and not ar.lean:                      # symmetrized inference
                 vs['_tta'] = .5 * (p + 1 - pred(f(e['X'][:, SWAP_PERM_60] * SWAP_SIGN_60, None)))
-            if a in ('ref', 'catboost'): np.save(C / f'pred_{ar.out}_{a}_s{s}_{k}.npy', p.astype(np.float32))
+            if a in ('ref', 'catboost', 'skill') and not ar.lean: np.save(C / f'pred_{ar.out}_{a}_s{s}_{k}.npy', p.astype(np.float32))
             if sk: vs['_hidden'] = pred(f(e['X'], np.full_like(e['S'], np.nan)))
             for suf, pp in vs.items():
                 ll, gl = game_loss(pp, e['y'], e['inv'], e['cnt']); z[k + suf] = gl.astype(np.float32)

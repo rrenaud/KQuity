@@ -3,11 +3,11 @@ search:
   exclude: true
 ---
 
-# Numbers every Killer Queen modeller should know
+# Modelling decision ablations
 
-How much each modelling choice is worth to the win-probability model, measured on one common setup. Charts and the log of older experiments are on [the interactive sheet](index.html).
+How much each modelling choice is worth to the Killer Queen win-probability model, measured on one common setup. Charts and the log of older experiments are on [the interactive sheet](index.html).
 
-[The unit](#the-unit) · [The short version](#the-short-version) · [The sheet](#the-sheet) · [Who is playing](#who-is-playing) · [Feature ablations](#feature-ablations) · [Berries by map](#berries-by-map) · [Doublings and symmetry](#doublings-and-symmetry) · [How many games you need](#how-many-games-you-need) · [Setup](#setup) · [Caveats](#caveats) · [Files](#files) · [Reproduce](#reproduce)
+[The unit](#the-unit) · [The short version](#the-short-version) · [The sheet](#the-sheet) · [Who is playing](#who-is-playing) · [Feature ablations](#feature-ablations) · [Doublings and symmetry](#doublings-and-symmetry) · [What depends on the map](#what-depends-on-the-map) · [How many games you need](#how-many-games-you-need) · [Setup](#setup) · [Caveats](#caveats) · [Files](#files) · [Reproduce](#reproduce)
 
 ## The unit
 
@@ -22,7 +22,7 @@ Everything is in milli-nats (mn): 0.001 nat of log loss, averaged within a game 
 - **Reading the board is most of it.** It takes a coin flip down by 186 mn.
 - **Who is playing is the biggest thing the board leaves out.** TrueSkill is worth 61 mn when all ten players are known.
 - **More games now buy little.** The last doubling, 91K to 182K games, was worth 1.1 mn.
-- **Symmetry augmentation matters most when data is scarce.** It is worth 13 mn at 1,425 games and 0.8 at 182,447.
+- **Symmetry augmentation matters most when data is scarce.** It is worth 9.5 mn at 1,425 games and 0.8 at 182,447.
 - **Feature and model tweaks are worth 1 to 3 mn each.** You need thousands of shared test games to see most of them.
 
 ## The sheet
@@ -31,26 +31,27 @@ Gain on 10,168 fresh 2026 tournament games, ± 95% interval. The two GRU rows ar
 
 | Change | mn |
 |---|---|
-| Everything on the board (693 → 507) | 186 |
-| TrueSkill, all ten players known (3,275 games) | 61 ± 12 |
-| TrueSkill, any rated game (5,594) | 45 ± 7 |
-| TrueSkill, averaged over every game | 25 ± 5 |
-| 128× the games (1,425 → 182,447) | 20 ± 4 |
-| Symmetry augmentation at 1,425 games | 13 ± 7 |
-| Memory of recent games on the cabinet, no logins (GRU, 5-fold CV, per state) | 10.3 ± 0.7 |
-| Averaging a GRU into CatBoost (5-fold CV) | 2.6 ± 0.2 |
-| Early-stopped LightGBM, not 100 leaves × 100 trees | 2.6 ± 0.4 |
-| Berry difficulty + game history (52 → 60 features) | 2.4 ± 1.1 |
-| Quality filter, same number of games | 1.5 ± 1.9 |
-| Game history alone (54 → 60) | 1.5 ± 0.6 |
-| Last doubling of games (91,223 → 182,447) | 1.1 ± 0.3 |
+| Everything on the board: coin flip → full model (ln 2 = 693 mn down to 507) | 186 |
+| TrueSkill, all ten players known (3,275 tournament games) | 61 ± 12 |
+| TrueSkill, any rated tournament game (5,594 games, 5+ known seats or an inferred lineup) | 45 ± 7.3 |
+| TrueSkill, averaged over every tournament game (a little under half have no rating) | 25 ± 5.2 |
+| 128× the games: 1,425 → 182,447 (seven doublings) | 22 ± 2.8 |
+| Memory of the last few games on the cabinet, no logins (from the log: GRU, 5-fold CV, per state) | 10 ± 0.7 |
+| Symmetry augmentation at 1,425 games | 9.5 ± 1.2 |
+| Doubling the games at 5,701 | 3.6 ± 0.5 |
+| Averaging a GRU into CatBoost (5-fold CV on 211,896 mostly non-tournament games) | 2.6 ± 0.1 |
+| Early-stopped LightGBM, not 100 leaves × 100 trees (learning rate 0.05, 43 leaves) | 2.6 ± 0.4 |
+| Berry difficulty + game history, 52 → 60 features | 2.4 ± 1.1 |
+| Quality filter, same number of games (tournament play only; it costs on casual games) | 1.5 ± 1.9 |
+| Game history alone, 54 → 60 features | 1.5 ± 0.6 |
+| Doubling the games at 91,223 (the last doubling we have) | 1.1 ± 0.2 |
 | CatBoost instead of LightGBM | 1.0 ± 0.5 |
-| Berry difficulty alone (52 → 54) | 0.9 ± 0.9 |
+| Berry difficulty alone, 52 → 54 features | 0.9 ± 0.9 |
 | Symmetry augmentation at 182,447 games | 0.8 ± 0.4 |
-| States per game, 5% → 10% | 0.4 ± 0.2 |
-| Averaging 3 LightGBM seeds | 0.3 ± 0.1 |
-| States per game, 10% → 20% | 0.2 ± 0.5 |
-| Averaging over the colour-swapped state at inference | 0.1 ± 0.05 |
+| Doubling states per game, 5% → 10% (half the rows, same games) | 0.4 ± 0.2 |
+| Averaging 3 LightGBM seeds | 0.33 ± 0.08 |
+| Doubling states per game, 10% → 20% | 0.2 ± 0.5 |
+| Averaging P over the colour-swapped state at inference (model already trained with augmentation) | 0.11 ± 0.05 |
 
 The quality filter's tournament gain is not clearly real, and on casual games the filter hurts: training on unfiltered data is 21 ± 2 mn better there.
 
@@ -61,62 +62,141 @@ The rating enters as one number per game: the pregame blue-minus-gold skill logi
 | 2026 games | Games | Board only | Board + rating | Worth |
 |---|---|---|---|---|
 | Tournament, all 10 known | 3,275 | 500 | 439 | 61 ± 12 |
-| Tournament, 5–9 known | 2,319 | 511 | 489 | 23 ± 8 |
-| Other competitive, all 10 known | 618 | 516 | 458 | 58 ± 24 |
-| Other competitive, 5–9 known | 885 | 528 | 512 | 16 ± 12 |
+| Tournament, 5–9 known | 2,319 | 511 | 489 | 23 ± 8.5 |
+| Other competitive, 5–9 known | 2,387 | 543 | 534 | 9.1 ± 6.6 |
 
-It helps most before the board has said much: 41 mn in the first 30 seconds, 8 mn at 3–5 minutes. When the rating is missing, a model trained this way loses 0.9 mn.
+It helps most before the board has said much. By game clock, over all tournament games, rated or not, in mn per state:
+
+| Game clock | States | Board only | Rating worth |
+|---|---|---|---|
+| 0–30 s | 21% | 646 | 41 ± 8.3 |
+| 30–60 s | 21% | 558 | 26 ± 5.8 |
+| 60–90 s | 18% | 507 | 18 ± 4.6 |
+| 90–120 s | 13% | 493 | 15 ± 4.4 |
+| 2–3 min | 15% | 504 | 12 ± 5.3 |
+| 3–5 min | 9% | 524 | 8.5 ± 9.1 |
+| 5 min + | 3% | 567 | 8.2 ± 23 |
+
+Past 3 minutes there are too few states to tell the gain from zero.
+
+By share of the game still to play, it fades steadily and stays above zero throughout. You only know this share after the game ends, so it describes games and can't be used live.
+
+| Game left | Board only | Rating worth |
+|---|---|---|
+| 100–90% | 696 | 36 ± 8.6 |
+| 90–80% | 690 | 36 ± 8.2 |
+| 80–70% | 675 | 31 ± 7.6 |
+| 70–60% | 644 | 28 ± 6.9 |
+| 60–50% | 602 | 26 ± 6.3 |
+| 50–40% | 557 | 21 ± 5.7 |
+| 40–30% | 504 | 15 ± 4.6 |
+| 30–20% | 444 | 12 ± 4.4 |
+| 20–10% | 377 | 8.4 ± 3.4 |
+| 10–0% | 278 | 4.8 ± 3.0 |
+
+Outside tournaments the rating is worth less: 9.1 ± 6.6 mn with 5–9 players known, against 23 in tournaments. Only 10 of the 42,755 non-tournament games had all ten known.
+
+When the rating is missing, a model trained this way loses 0.9 mn.
 
 Late brackets are unsettled. On 525 late-tournament games from 2025 and earlier, ratings showed no gain, give or take 17 mn. On 1,238 late games from 2026 they gained 17 ± 9.
 
 ## Feature ablations
 
-"Alone" is the gain over a coin flip with only that group (one seed). "Left out" is the loss when a retrained model lacks it.
+"Alone" is the gain over a coin flip with only that group. "Left out" is the loss when a retrained model lacks it.
 
-| Group | Alone | Left out |
-|---|---|---|
-| Berries in the hive | 41 | 35.4 ± 3.4 |
-| Workers (wings, speed, carried berries, bots) | 69 | 19.4 ± 2.1 |
-| Queen lives | 85 | 18.3 ± 2.2 |
-| Military only (wings and speed) | 69 | 11.0 ± 1.4 |
-| Snail position | 23 | 10.5 ± 1.7 |
-| Speed on workers | 59 | 3.0 ± 0.8 |
-| Gate control | 44 | 2.9 ± 0.6 |
-| Wings on workers | 63 | 2.1 ± 0.4 |
-| Recent history | 78 | 1.5 ± 0.6 |
-| Berry difficulty, given the raw count | 40 | 1.0 ± 0.8 |
-| Who carries a berry | 46 | 0.9 ± 0.4 |
-| Which map | 0 | 0.4 ± 0.5 |
-| Raw berry count, given the adjusted count | 39 | 0.2 ± 0.3 |
-| Snail velocity | 6 | 0.0 ± 0.4 |
-| Bot flags | 0 | 0.0 ± 0.4 |
-| Berries left on the map | 0 | −0.1 ± 0.3 |
+| Group | Features | Alone | Left out |
+|---|---|---|---|
+| Berries in the hive | 4 | 40.9 ± 3.4 | 35.4 ± 3.4 |
+| Workers (wings, speed, carried berries, bots) | 36 | 69.3 ± 4.0 | 19.4 ± 2.1 |
+| Queen lives | 2 | 84.8 ± 4.2 | 18.3 ± 2.2 |
+| Military: wings and speed | 20 | 68.9 ± 4.0 | 11.0 ± 1.4 |
+| Snail position | 1 | 22.5 ± 2.6 | 10.5 ± 1.7 |
+| Speed on workers | 10 | 59.3 ± 3.9 | 3.0 ± 0.8 |
+| Gate control | 5 | 44.4 ± 3.1 | 2.9 ± 0.6 |
+| Wings on workers | 12 | 62.9 ± 3.4 | 2.1 ± 0.4 |
+| Recent history | 6 | 78.4 ± 3.2 | 1.5 ± 0.6 |
+| Berry difficulty, given the raw count | 2 | 40.5 ± 3.4 | 1.0 ± 0.8 |
+| Who carries a berry | 8 | 46.3 ± 2.6 | 0.9 ± 0.4 |
+| Which map | 4 | 0.0 ± 0.0 | 0.4 ± 0.5 |
+| Raw berry count, given the adjusted count | 2 | 38.5 ± 3.1 | 0.2 ± 0.3 |
+| Snail velocity | 1 | 5.8 ± 0.7 | 0.0 ± 0.4 |
+| Bot flags | 8 | −0.2 ± 0.7 | 0.0 ± 0.4 |
+| Berries left on the map | 1 | 0.0 ± 0.0 | −0.1 ± 0.3 |
 
 Berry counts are the hardest to replace, because nothing else says a hive is nearly full. Workers, gates and recent history are worth a lot alone and much less on top of the rest, because the other features carry most of the same information.
 
-## Berries by map
-
-Leaving out the berry features hurts four times as much on Twilight as on Day, in line with how often games there end on berries.
-
-| | Day | Night | Dusk | Twilight |
-|---|---|---|---|---|
-| Games that end on berries | 9% | 24% | 20% | 48% |
-| mn lost without berry features | 17 ± 4 | 40 ± 6 | 32 ± 7 | 68 ± 10 |
-
 ## Doublings and symmetry
 
-| Games | Log loss | Next doubling | Symmetry |
-|---|---|---|---|
-| 1,425 | 526.6 | 6.5 ± 3.6 | 13.0 ± 6.6 |
-| 2,850 | 520.1 | 4.1 ± 2.8 | 10.3 ± 5.3 |
-| 5,701 | 516.0 | 3.2 ± 1.5 | 4.3 ± 1.3 |
-| 11,402 | 512.8 | 2.3 ± 1.5 | 3.8 ± 1.2 |
-| 22,805 | 510.5 | 1.6 ± 0.6 | 2.4 ± 0.6 |
-| 45,611 | 509.0 | 1.2 ± 0.2 | 1.6 ± 0.5 |
-| 91,223 | 507.8 | 1.1 ± 0.3 | 1.1 ± 0.5 |
-| 182,447 | 506.7 | – | 0.8 ± 0.4 |
+| Games | Runs | Log loss | Cost of halving the games | Cost of no symmetry | Symmetry ÷ doubling | Same, other competitive |
+|---|---|---|---|---|---|---|
+| 1,425 | 120 | 529.1 | – | 9.5 ± 1.2 | – | – |
+| 2,850 | 120 | 521.8 | 7.4 ± 1.1 | 6.9 ± 0.8 | 0.93 [0.79, 1.11] | 0.95 [0.82, 1.10] |
+| 5,701 | 120 | 517.0 | 4.8 ± 0.6 | 4.9 ± 0.5 | 1.02 [0.89, 1.18] | 1.01 [0.89, 1.14] |
+| 11,402 | 120 | 513.4 | 3.6 ± 0.5 | 3.5 ± 0.5 | 0.98 [0.85, 1.12] | 0.97 [0.87, 1.07] |
+| 22,805 | 120 | 511.0 | 2.4 ± 0.4 | 2.5 ± 0.4 | 1.04 [0.87, 1.24] | 0.96 [0.84, 1.11] |
+| 45,611 | 32 | 509.1 | 1.9 ± 0.4 | 1.7 ± 0.4 | 0.93 [0.71, 1.20] | 0.86 [0.71, 1.04] |
+| 91,223 | 32 | 507.9 | 1.3 ± 0.2 | 1.2 ± 0.4 | 0.96 [0.68, 1.27] | 0.78 [0.57, 1.01] |
+| 182,447 | 23 | 506.8 | 1.1 ± 0.2 | 0.8 ± 0.4 | 0.80 [0.44, 1.21] | 0.62 [0.37, 0.89] |
+
+The ratio columns start from the full recipe at each size and compare two ablations: dropping symmetry augmentation, and dropping half the games.
+
+- **Up to 23K games, symmetry is worth about one doubling.**
+- **With more data it seems to be worth less.** At 182,447 games the ratio is 0.62 [0.37, 0.89] on other competitive games. On tournament games it is 0.80, and every interval includes 1.
+- **More runs won't narrow the full-size interval much.** The number of test games is the limit there.
 
 New games beat more states from the same games. With the same number of rows, all 182K games at 5% of states lose 0.4 mn, and half the games at 10% lose 1.1.
+
+## What depends on the map
+
+Each number is what a decision is worth on that map in tournament games, in mn. ▲ and ▼ mark maps that differ from the four-map average with a 95% interval clear of zero; a few of those will be luck. **Bold** ones passed a stricter search and held up on 42,755 non-tournament games.
+
+| Decision | Average map | Day | Night | Dusk | Twilight |
+|---|---|---|---|---|---|
+| All berry counts | 39.3 | **▼ 17.2** | 39.7 | ▼ 32.3 | **▲ 68.1** |
+| Snail position | 9.8 | 9.3 | **▲ 14.0** | 12.9 | **▼ 3.1** |
+| Queen lives | 17.8 | 19.8 | 17.5 | 20.6 | ▼ 13.1 |
+| Berry difficulty | 1.4 | **▼ 0.0** | ▼ 0.1 | 1.5 | ▲ 4.3 |
+| Workers | 19.2 | 21.1 | 19.7 | 16.9 | 19.1 |
+| Speed on workers | 3.2 | 2.7 | 3.2 | ▼ 1.5 | **▲ 5.2** |
+| Military: wings and speed | 10.9 | 12.1 | 10.8 | 9.9 | 10.8 |
+| Gate control | 2.8 | 3.3 | ▼ 1.9 | ▲ 4.0 | 2.1 |
+| Wings on workers | 2.0 | 1.8 | ▲ 2.8 | 1.9 | 1.5 |
+| Recent history | 1.4 | 2.0 | 1.1 | 1.3 | 1.3 |
+| Who carries a berry | 1.0 | ▼ 0.5 | 1.0 | 1.2 | 1.3 |
+| Raw berry count | 0.2 | 0.0 | −0.1 | ▲ 0.7 | 0.2 |
+| Which map | 0.4 | 0.3 | 0.5 | 0.3 | 0.3 |
+| Snail velocity | 0.0 | 0.0 | 0.0 | 0.1 | 0.0 |
+| TrueSkill | 24.5 | 22.1 | 29.2 | 23.8 | 22.9 |
+| Berry difficulty + history | 2.7 | 1.7 | ▼ 1.1 | 2.5 | ▲ 5.6 |
+| CatBoost, not LightGBM | 1.0 | 1.2 | ▼ 0.3 | **▲ 2.0** | 0.5 |
+| Quality filter | 1.6 | 1.0 | 1.4 | 1.7 | 2.2 |
+| Symmetry augmentation | 0.9 | 0.7 | 0.7 | 1.2 | 0.8 |
+| Last doubling of games | 1.1 | 1.2 | 0.9 | 1.2 | 1.0 |
+| *Games that end on berries* |  | 9% | 24% | 20% | 48% |
+| *Games that end on the snail* |  | 8% | 10% | 6% | 1% |
+
+- **Berries are the big one:** 68 mn on Twilight against 17 on Day, in line with how often games end on berries.
+- **The snail hardly matters on Twilight.** Its position is worth 3.1 mn there and 14 on Night, against 9.8 on the average map.
+- **Speed on workers matters most on Twilight:** 5.2 mn, against 3.2 on the average map. The dip on Dusk didn't hold up.
+- **Berry difficulty does nothing on Day** (0.0 mn). It is the gain on top of the raw berry count. On Twilight it is worth 4.3. That narrowly missed the search, but the other games agree (+2.0 ± 1.0).
+- **CatBoost's edge is largest on Dusk:** 2.0 mn, against 1.0 on the average map.
+
+With 80 combinations, some will look special by luck. So the search used only tournament games (Benjamini-Hochberg, 5% false finds), and the other competitive games were the check. It found 10, and 7 held up:
+
+| Decision | Map | Difference, tournament | Difference, other competitive | Held up |
+|---|---|---|---|---|
+| All berry counts | Twilight | +28.8 ± 7.8 | +25.1 ± 3.2 | yes |
+| All berry counts | Day | −22.1 ± 4.4 | −15.6 ± 2.1 | yes |
+| Snail position | Twilight | −6.7 ± 2.0 | −4.9 ± 1.1 | yes |
+| Snail position | Night | +4.2 ± 2.9 | +3.1 ± 1.6 | yes |
+| Speed on workers | Twilight | +2.1 ± 1.4 | +1.2 ± 0.7 | yes |
+| Berry difficulty | Day | −1.5 ± 1.0 | −1.0 ± 0.5 | yes |
+| CatBoost, not LightGBM | Dusk | +1.0 ± 0.6 | +0.5 ± 0.4 | yes |
+| Speed on workers | Dusk | −1.7 ± 0.9 | −0.2 ± 0.5 | no |
+| Gate control | Dusk | +1.2 ± 0.7 | +0.5 ± 0.5 | no |
+| Gate control | Night | −1.0 ± 0.7 | −0.1 ± 0.4 | no |
+
+No mark isn't proof of no difference. TrueSkill in particular is too noisy to split by map.
 
 ## How many games you need
 
@@ -143,25 +223,27 @@ Sessions matter for TrueSkill too. The same players stay for a whole session, so
 
 ## Setup
 
-- Train: 182,447 quality-filtered games from before 2026-01-16. Test: 10,168 tournament, 10,000 other competitive and 10,000 casual games from after it.
+- Train: 182,447 quality-filtered games from before 2026-01-16. Test, all from after it: 10,168 tournament games, 42,755 other competitive games (every loadable non-tournament game passing the quality filter) and 10,000 casual ones.
 - Reference: LightGBM, 60 features, 10% of states, symmetry augmentation, learning rate 0.05, leaves = 8·(n/5000)^0.47 (43 at full size), early stopping on 10% of games.
-- 258 runs. Arms are paired by seed: 8 seeds for the learning curve and symmetry, 3 for the rest.
+- 302 runs at 3 or more seeds per arm, plus 1,378 for the learning curve and symmetry (23 to 120 per size). Arms are paired by seed.
 - Intervals combine a cabinet-day bootstrap with a t interval over seeds.
 
 ## Caveats
 
 - The 2026 games were used in earlier experiments. Berry difficulty and history were partly chosen on them or on overlapping data, so those gains may be flattering.
+- The full-size runs all train on the same 182,447 games, so their intervals don't cover having drawn a different pool.
 - Effects don't add up: each is one change to the full recipe.
 - Rows in the experiment log (`history.json`) use different holdouts and baselines, and many are per state, so compare them loosely.
 
 ## Files
 
-- `prep.py`: builds `cache/` (6.7 GB, git-ignored).
-- `run.py`: the arms and the run queue. It writes one JSON and one per-game NPZ for each run to `runs/` (34 MB, not in the repo).
+- `prep.py`, `prep_wide.py`: build `cache/` (about 8 GB, git-ignored).
+- `run.py`: the arms and the run queue. It writes one JSON and one per-game NPZ for each run to `runs*/` (not in the repo).
 - `analyze.py`: writes `summary.json`.
+- `interactions.py`: finds and checks the map differences, writes `interactions.json` (`--quick` uses the runs in `runs/`).
 - `gru_blend.py`: writes `gru_blend.json`.
 - `history.json`: the older experiments, with sources.
-- `build_page.py`, `template.html`: write `index.html`.
+- `build_page.py`, `build_doc.py`, `template.html`, `writeup_template.txt`: write `index.html` and this file.
 
 ## Reproduce
 
@@ -172,7 +254,12 @@ From the repo root, with `~/envs/kquity/bin/python`. `run.py`'s docstring has th
 ```
 python model_experiments/numbers/prep.py
 python model_experiments/numbers/run.py
-python model_experiments/numbers/run.py --seeds 3,4,5,6,7 --only '^(ref|nosym|n[1-7](_nosym)?)$'
+python model_experiments/numbers/run.py --out runs_clock --only '^skill$'
+python model_experiments/numbers/prep_wide.py
+python model_experiments/numbers/run.py --out runs_wideskill --evals wide --lean --only '^(ref|skill)$'
+python model_experiments/numbers/run.py --out runs_ratio --evals tourn,wide --lean --stride 3 --only '^(ref|nosym|n[1-7](_nosym)?)$' --seeds $(seq -s, 0 39)
+python model_experiments/numbers/run.py --out runs_maps --evals tourn,wide --lean --stride 3 --only '^(ref|loo_.*|feat52|catboost|unfiltered|skill)$'
 python model_experiments/numbers/analyze.py
+python model_experiments/numbers/interactions.py
 python model_experiments/numbers/build_page.py
 ```

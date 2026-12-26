@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Killer Queen modelling numbers</title>
+<title>Modelling decision ablations</title>
 <meta name="claude:search" content="A reference sheet of effect sizes for Killer Queen win-probability models, in the spirit of latency numbers every programmer should know. Shows in milli-nats what more games, symmetry augmentation, berry difficulty, CatBoost and TrueSkill are worth, with feature ablations, a learning curve and a log of past experiments.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>
@@ -11,19 +11,20 @@
 :root{
   color-scheme:light;
   --page:#f4f6f9; --card:#ffffff; --ink:#171b22; --soft:#5b6470; --rule:#dfe3e9; --grid:#e8ebf0; --base:#bcc3cd;
-  --s1:#257de0; --s2:#f47230; --s3:#00b894; --board:#171b22;
+  /* no gold/orange or blue anywhere: on a Killer Queen page those are the teams */
+  --s1:#6331a0; --s2:#ed5c9e; --s3:#1d7a3c; --more:#ed5c9e; --less:#8a8f98; --board:#171b22;
   --good:#006c10; --bad:#b32b2c;
   --display:"Archivo","Arial Narrow",system-ui,sans-serif; --body:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   color-scheme:dark;
   --page:#0d0f13; --card:#17191e; --ink:#eceef2; --soft:#9ba4b0; --rule:#2b3038; --grid:#262a31; --base:#4a515c;
-  --s1:#338ced; --s2:#e76624; --s3:#00a888; --board:#eceef2; --good:#53c556; --bad:#f08384;
+  --s1:#a97cf0; --s2:#ed5c9e; --s3:#218a45; --more:#c3337a; --less:#7d838d; --board:#eceef2; --good:#53c556; --bad:#f08384;
 }}
 :root[data-theme="dark"]{
   color-scheme:dark;
   --page:#0d0f13; --card:#17191e; --ink:#eceef2; --soft:#9ba4b0; --rule:#2b3038; --grid:#262a31; --base:#4a515c;
-  --s1:#338ced; --s2:#e76624; --s3:#00a888; --board:#eceef2; --good:#53c556; --bad:#f08384;
+  --s1:#a97cf0; --s2:#ed5c9e; --s3:#218a45; --more:#c3337a; --less:#7d838d; --board:#eceef2; --good:#53c556; --bad:#f08384;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--page);color:var(--ink);font:16px/1.55 var(--body)}
@@ -33,7 +34,14 @@ h1{font:800 clamp(30px,5.4vw,46px)/1.05 var(--display);font-stretch:80%;margin:0
 h2{font:750 24px/1.2 var(--display);font-stretch:85%;margin:0 0 8px;text-wrap:balance}
 p{margin:0 0 12px;max-width:66ch}
 .lede{font-size:18px}
-nav{font-size:14px;color:var(--soft)} nav a{color:inherit;white-space:nowrap}
+html{scroll-padding-top:62px}
+.bar{position:sticky;top:0;z-index:5;background:var(--page);box-shadow:0 0 0 100vmax var(--page);clip-path:inset(0 -100vmax);margin:-24px 0 -20px;border-bottom:1px solid var(--rule)}
+.bar div{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.bar a{flex:none;padding:12px 10px 10px;font-size:14px;color:var(--soft);text-decoration:none;border-bottom:3px solid transparent}
+.bar a:first-child{margin-left:-10px}.bar a:hover{color:var(--ink)}
+.bar a[aria-current]{color:var(--ink);font-weight:650;border-color:var(--s1)}
+.bar a:focus-visible{outline-offset:-3px}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 a{color:var(--s1)}
 code{font:13px var(--mono)}
 .card{background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:18px 20px}
@@ -60,19 +68,27 @@ small{display:block;color:var(--soft);font-size:13px;line-height:1.35}
 .head .lab,.head .val,.head .dbl{font:400 13px var(--body);color:var(--soft)}
 .head .trk{height:18px}.head span{position:absolute;transform:translateX(-50%);font-variant-numeric:tabular-nums}
 /* features */
-.fg{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:0 18px;align-items:center;padding:7px 0;border-top:1px solid var(--rule)}
-.fg .lab{font-weight:550;line-height:1.3}.fg .lab small{font-weight:400}
-.bar{display:flex;align-items:center;gap:8px;min-height:24px}
-.bar s{display:block;height:14px;min-width:1px;border-radius:0 4px 4px 0;text-decoration:none}
-.bar em{font:400 14px var(--mono);font-style:normal}
-s.s1{background:var(--s1)}s.s2{background:var(--s2)}
-.fghead{border-top:0;font-size:13px;color:var(--soft)}
+#abl{min-width:720px}
+#abl .zero{stroke:var(--base)}
+.diag{fill:none;stroke:var(--base);stroke-width:1.5;stroke-dasharray:5 5}
+.pt{--c:var(--s1);outline:none}.pt.s2{--c:var(--s2)}.pt.s3{--c:var(--s3)}
+.pt circle{fill:var(--c);stroke:var(--card);stroke-width:2}.pt.unsure circle{fill:var(--card);stroke:var(--c)}
+.pt .wh{stroke:var(--c);stroke-width:1.5;opacity:.4;fill:none}
+.pt text{fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+#abl.on .pt:not(.hot){opacity:.3}
+.pt.hot .wh{opacity:1;stroke-width:2.5}.pt.hot text{font-weight:650}
+details{margin-top:10px}summary{cursor:pointer;color:var(--soft);font-size:14px}
+/* map heatmap */
+.heat{min-width:620px}.heat td,.heat thead th{padding:7px 10px}.heat td:first-child,.heat thead th:first-child{padding-left:0}.heat td:not(:first-child),.heat thead th:not(:first-child){text-align:center;font-variant-numeric:tabular-nums}
+.heat td:not(:first-child){font:14px var(--mono);width:13%}.heat td.av,.heat .ref td{color:var(--soft)}.heat .hc{border:2px solid var(--card)}
+.heat .conf{box-shadow:inset 0 0 0 2px var(--ink);font-weight:600}.legend .ring u{box-shadow:inset 0 0 0 2px var(--ink)}
 /* chart */
 svg{display:block;width:100%;height:auto;min-width:560px}
 svg text{fill:var(--soft);font:13px var(--body);font-variant-numeric:tabular-nums}
 svg text.end{fill:var(--ink);font-weight:600}
 .grid{stroke:var(--grid)}.ln{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .ln.s1{stroke:var(--s1)}.ln.s2{stroke:var(--s2)}.dot{stroke:var(--card);stroke-width:2}.dot.s1,.band.s1{fill:var(--s1)}.dot.s2,.band.s2{fill:var(--s2)}.band{opacity:.16}.hit{fill:transparent}
+.ln.s3{stroke:var(--s3)}.dot.s3,.band.s3{fill:var(--s3)}.grid.one{stroke:var(--soft);stroke-width:1.5}.pmt{fill:var(--soft);font-weight:400}.grid.coin{stroke:var(--base);stroke-dasharray:5 5}
 /* tables */
 table{border-collapse:collapse;width:100%;font-size:15px}
 th,td{text-align:left;padding:7px 14px 7px 0;border-top:1px solid var(--rule);vertical-align:top}
@@ -85,21 +101,22 @@ thead th{border-top:0;color:var(--soft);font-weight:500;font-size:13px;vertical-
 .tag{font-size:13px;white-space:nowrap}.tag::before{content:"○ "}.tag.better{color:var(--good)}.tag.better::before{content:"▲ "}.tag.worse{color:var(--bad)}.tag.worse::before{content:"▼ "}.tag.unclear{color:var(--soft)}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;align-items:start}
 ul{margin:0;padding-left:20px;max-width:68ch;display:grid;gap:7px}
-#tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--page);font-size:13px;padding:6px 9px;border-radius:4px;max-width:280px;display:none}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--page);font-size:13px;padding:6px 9px;border-radius:4px;max-width:min(320px,calc(100vw - 16px));white-space:pre-line;display:none}
+#tip b{display:block;font-size:14px}
 @media (max-width:640px){
   main{padding-top:26px;gap:42px}.card{padding:14px}
   .row{grid-template-columns:minmax(0,1fr) 52px;gap:0 8px}.row .trk{grid-column:1/-1;margin:2px 8px 0}
-  .fg{grid-template-columns:1fr 1fr;gap:2px 12px}.fg .lab{grid-column:1/-1}
 }
 </style>
 </head>
 <body>
 <main>
 <header>
-  <h1>Numbers every Killer Queen modeller should know</h1>
-  <p class="lede">What each modelling choice is worth to a win-probability model, in milli-nats (mn): thousandths of a nat of log loss per game. A coin flip costs exactly 1 bit (log₂ 2), which is 693 mn. The board-only reference model costs {{refbit}} bits ({{ref}} mn) on fresh 2026 tournament games. So reading the board is worth {{boardbit}} bits, or {{board}} mn, and most of our experiments fight over the last 2 mn.</p>
-  <nav><a href="#sheet">The sheet</a> · <a href="#features">Feature ablations</a> · <a href="#doublings">Doublings and symmetry</a> · <a href="#skill">TrueSkill</a> · <a href="#noise">Can you see it?</a> · <a href="#cost">What it costs</a> · <a href="#log">Experiment log</a> · <a href="#method">Method</a></nav>
+  <h1>Modelling decision ablations</h1>
+  <p class="lede">What each modelling choice is worth to a Killer Queen win-probability model, in milli-nats (mn): thousandths of a nat of log loss per game. A coin flip costs exactly 1 bit (log₂ 2), which is 693 mn. The board-only reference model costs {{refbit}} bits ({{ref}} mn) on fresh 2026 tournament games. So reading the board is worth {{boardbit}} bits, or {{board}} mn, and most of our experiments fight over the last 2 mn.</p>
 </header>
+
+<nav class="bar" aria-label="Sections"><div><a href="#sheet">Sheet</a><a href="#features">Features</a><a href="#doublings">Doublings</a><a href="#maps">Maps</a><a href="#skill">TrueSkill</a><a href="#noise">Sample size</a><a href="#cost">Cost</a><a href="#log">Log</a><a href="#method">Method</a></div></nav>
 
 <section id="sheet">
   <h2>The sheet</h2>
@@ -118,13 +135,13 @@ ul{margin:0;padding-left:20px;max-width:68ch;display:grid;gap:7px}
 
 <section id="features">
   <h2>Feature ablations</h2>
-  <p>Two retrains per group: one with only that group, one with everything except it. A big first bar with a small second bar means the other features already carry the same information.</p>
+  <p>Two retrains per group: one with only that group, one with everything except it. Further right means more useful alone. Higher means harder to replace. Low on the right means the other features already carry the same information.</p>
   <div class="card">
-    <div class="fg fghead"><div class="lab">Feature group</div>
-      <div class="legend" style="margin:0"><span class="sq" style="--c:var(--s1)"><u></u>On its own: mn better than a coin flip</span></div>
-      <div class="legend" style="margin:0"><span class="sq" style="--c:var(--s2)"><u></u>Left out: mn lost</span></div></div>
-    {{fg}}
+    <div class="legend">{{fleg}}</div>
+    <div class="scroll"><svg id="abl" viewBox="0 0 {{AW}} {{AH}}" role="group" aria-label="Scatter plot of feature groups: worth on its own against cost to leave out">{{fgs}}</svg></div>
+    <details><summary>Show as a table</summary><div class="scroll"><table class="num"><thead><tr><th>Feature group</th><th>Features</th><th>On its own, mn</th><th>Left out, mn lost</th></tr></thead><tbody>{{fgt}}</tbody></table></div></details>
   </div>
+  <p style="margin-top:14px"><small>Point at or tap a dot for what the group is and its 95% intervals, which the thin crosses also show. Hollow dots could be no loss at all. The vertical axis is stretched near zero.</small></p>
   <ul style="margin-top:14px">
     <li><strong>Berries are the hardest to replace</strong> ({{berryloo}} mn). Nothing else on the board tells you a hive is nearly full.</li>
     <li><strong>“Workers” is more than military.</strong> It covers wings and speed ({{mil}} mn to lose together), who carries a berry ({{carry}}) and bot flags ({{bots}}). Losing all of them costs {{workloo}}.</li>
@@ -132,36 +149,77 @@ ul{margin:0;padding-left:20px;max-width:68ch;display:grid;gap:7px}
     <li><strong>The difficulty-adjusted count can replace the raw count.</strong> Dropping the raw count costs {{rawloo}} mn; dropping the adjusted one costs {{adjloo}}.</li>
     <li><strong>History is mostly a summary of the board.</strong> It is worth {{histalone}} mn alone and {{histloo}} on top of everything else.</li>
   </ul>
-  <h2 style="margin-top:30px;font-size:19px">By map</h2>
-  <p>Berry counts are worth {{btw}} mn on Twilight and {{bday}} on Day, which matches how often each map ends on berries. Table shows mn lost when a group is left out.</p>
-  <div class="card scroll"><table class="num"><thead><tr><th>Left out</th><th>Day</th><th>Night</th><th>Dusk</th><th>Twilight</th></tr></thead><tbody>{{mapt}}</tbody></table></div>
 </section>
 
 <section id="doublings">
   <h2>Doublings and symmetry</h2>
-  <p>Swapping blue and gold gives every state a free twin. That is worth {{sym7}} mn at {{n7}} games and {{sym0}} at {{n0}}, about the same as one more doubling of real games.</p>
+  <p>Swapping blue and gold gives every state a free twin. That is worth {{sym7}} mn at {{n7}} games and {{sym0}} at {{n0}}.</p>
   <div class="card scroll">
     <div class="legend"><span class="g-data"><u></u>With symmetry augmentation</span><span class="g-who"><u></u>Without</span></div>
     <svg viewBox="0 0 {{W}} {{H}}" role="img" aria-label="Log loss against training games, with and without symmetry augmentation. Values are in the table below.">{{chart}}</svg>
   </div>
-  <p style="margin:10px 0"><small>Tournament log loss in mn per game, lower is better; the axis starts at 500. Bands are ±1 SD over 8 seeds, each with its own random subset of games.</small></p>
-  <div class="card scroll"><table class="num"><thead><tr><th>Training games</th><th>Log loss</th><th>Next doubling</th><th>Symmetry</th></tr></thead><tbody>{{lad}}</tbody></table></div>
+  <p style="margin:10px 0"><small>Tournament log loss in mn per game, lower is better; the axis starts at 500. Bands are ±1 SD over {{rmin}} to {{rmax}} runs, each with its own random subset of games.</small></p>
+  <div class="card scroll"><table class="num"><thead><tr><th>Training games</th><th>Runs</th><th>Log loss</th><th>Cost of halving the games</th><th>Cost of no symmetry</th><th>Symmetry ÷ doubling</th><th>Same, other competitive</th></tr></thead><tbody>{{lad}}</tbody></table></div>
+  <h2 style="margin-top:30px;font-size:19px">How many doublings is symmetry worth?</h2>
+  <p>About one, up to 23K games. Start from the full recipe at some number of games, then take away either symmetry augmentation or half the games, and divide the two losses. With more data symmetry seems to be worth less than a doubling: at {{n0}} games the ratio is {{rc0}} {{rc0i}} on other competitive games. On tournament games it is {{r0}} there, and every interval includes 1.</p>
+  <div class="card scroll">
+    <div class="legend"><span class="g-data"><u></u>Tournament</span><span class="g-model"><u></u>Other competitive</span></div>
+    <svg viewBox="0 0 {{RW}} {{RH}}" role="group" aria-label="Loss without symmetry augmentation divided by loss with half the games, against training games">{{rch}}</svg>
+  </div>
+  <p style="margin:10px 0"><small>Above 1×, symmetry augmentation is worth more than a doubling of real games. Bands are 95% intervals. The vertical axis is logarithmic. More runs won't narrow the right-hand side much, because the number of test games is the limit there.</small></p>
   <p style="margin-top:12px">More games beat more states from the same games. At the same number of rows, all {{n0}} games at 5% of states lose {{halfstates}} mn, against {{dbl}} for half the games at 10%. Which half barely matters: the newest half and a random half differ by {{half_new}} mn.</p>
+</section>
+
+<section id="maps">
+  <h2>What depends on the map</h2>
+  <p>Each number is what a decision is worth on that map, in mn. Colour marks maps that differ from the four-map average with a 95% interval clear of zero; a few of those will be luck. Outlined cells passed a stricter search and held up on {{nwide_ix}} non-tournament games.</p>
+  <div class="card">
+    <div class="legend"><span class="sq" style="--c:color-mix(in srgb,var(--more) 65%,var(--card))"><u></u>▲ Matters more on this map</span><span class="sq" style="--c:color-mix(in srgb,var(--less) 65%,var(--card))"><u></u>▼ Matters less</span><span class="sq ring" style="--c:var(--card)"><u></u>Confirmed on other games</span></div>
+    <div class="scroll"><table class="heat"><thead><tr><th>Decision</th><th>Average map</th><th>Day</th><th>Night</th><th>Dusk</th><th>Twilight</th></tr></thead><tbody>{{heatmap}}
+      <tr class="grp"><th colspan="6">For reference</th></tr><tr class="ref"><td>Games that end on berries</td><td></td>{{econ}}</tr><tr class="ref"><td>Games that end on the snail</td><td></td>{{snl}}</tr></tbody></table></div>
+  </div>
+  <ul style="margin-top:14px">
+    <li><strong>Berries are the big one:</strong> {{btw}} mn on Twilight against {{bday}} on Day, in line with how often games end on berries.</li>
+    <li><strong>The snail hardly matters on Twilight.</strong> Its position is worth {{snt}} mn there and {{snn}} on Night, against {{sna}} on the average map.</li>
+    <li><strong>Speed on workers matters most on Twilight:</strong> {{spt}} mn, against {{spa}} on the average map. The dip on Dusk didn't hold up.</li>
+    <li><strong>Berry difficulty does nothing on Day</strong> ({{bdd}} mn). On Twilight it is worth {{bdt}}. That narrowly missed the search, but the other games agree ({{bdw}}).</li>
+    <li><strong>CatBoost's edge is largest on Dusk:</strong> {{cbd}} mn, against {{cba}} on the average map.</li>
+  </ul>
+  <h2 style="margin-top:30px;font-size:19px">Did they hold up?</h2>
+  <p>With {{ncell}} cells, some will look special by luck. So the search used only tournament games, allowing 5% false finds, and the other competitive games were the check. It found {{nfound}} and {{nconf}} held up.</p>
+  <div class="card">
+    <div class="legend"><span class="g-data"><u></u>Tournament (search)</span><span class="g-model"><u></u>Other competitive (check)</span></div>
+    <div class="scroll"><svg viewBox="0 0 {{XW}} {{XH}}" role="group" aria-label="Map differences found in tournament games, with the same difference in other competitive games">{{fch}}</svg></div>
+  </div>
+  <p style="margin:10px 0"><small>Difference from the average map, with 95% intervals. The axis is stretched near zero. Bold rows held up. An uncoloured cell isn't proof of no difference: TrueSkill in particular is too noisy to split by map.</small></p>
 </section>
 
 <section id="skill">
   <h2>TrueSkill</h2>
   <p>One pregame number per game, the blue-minus-gold skill logit, plus how many seats are known. In log loss, mn per game:</p>
   <div class="card scroll"><table class="num"><thead><tr><th>Fresh 2026 games</th><th>Games</th><th>Ratings only, before the game</th><th>Board only</th><th>Board + rating</th><th>Worth</th></tr></thead><tbody>{{skt}}</tbody></table></div>
-  <div class="two" style="margin-top:20px">
-    <div class="card scroll"><table class="num"><thead><tr><th>Game clock</th><th>States</th><th>Board only</th><th>Rating worth</th></tr></thead><tbody>{{clk}}</tbody></table><small style="margin-top:8px">All tournament games, rated or not, mn per state.</small></div>
+  <h2 style="margin-top:30px;font-size:19px">By game clock</h2>
+  <div class="card">
+    <div class="legend"><span class="g-data"><u></u>Board only</span><span class="g-who"><u></u>Board + rating</span></div>
+    <div class="scroll"><svg viewBox="0 0 {{CW}} {{CH}}" role="group" aria-label="Log loss by game clock, with and without the rating">{{cch}}</svg></div>
+    <details><summary>Show as a table</summary><div class="scroll"><table class="num"><thead><tr><th>Game clock</th><th>States</th><th>Board only</th><th>Board + rating</th><th>Rating worth</th></tr></thead><tbody>{{clk}}</tbody></table></div></details>
+  </div>
+  <p style="margin:10px 0 14px"><small>Log loss in mn per state, lower is better; the axis starts at 450. The numbers above the points are what the rating is worth, with 95% intervals. All tournament games, rated or not.</small></p>
+  <h2 style="margin-top:30px;font-size:19px">By share of the game left</h2>
+  <div class="card">
+    <div class="legend"><span class="g-data"><u></u>Board only</span><span class="g-who"><u></u>Board + rating</span></div>
+    <div class="scroll"><svg viewBox="0 0 {{CW}} {{CH}}" role="group" aria-label="Log loss by share of the game left, with and without the rating">{{lch}}</svg></div>
+    <details><summary>Show as a table</summary><div class="scroll"><table class="num"><thead><tr><th>Game left</th><th>Board only</th><th>Board + rating</th><th>Rating worth</th></tr></thead><tbody>{{lwt}}</tbody></table></div></details>
+  </div>
+  <p style="margin:10px 0 14px"><small>Same games and units; the axis starts at {{ly0}}. Each point is about a tenth of the states. You only know this share after the game ends, so it describes games and can't be used live.</small></p>
     <ul>
-      <li><strong>It helps most early,</strong> {{sk0}} mn in the first 30 seconds, and still {{sk5}} at 3–5 minutes.</li>
+      <li><strong>It helps most early,</strong> {{sk0}} mn in the first 30 seconds. Past 3 minutes it averages about {{sk5}}, but there are few states that late and the interval includes zero.</li>
+      <li><strong>As a share of the game, it fades steadily,</strong> from {{l0}} mn in the first tenth to {{l9}} in the last. It stays above zero the whole way.</li>
+      <li><strong>It is worth less outside tournaments.</strong> With 5–9 players known it gains {{sw5}} ± {{sw5h}} mn, against {{st5}} in tournaments. Only {{sw10}} of the {{nwide}} non-tournament games had all ten known.</li>
       <li><strong>It costs {{hidden}} mn when the rating is missing</strong> in this training setup, which never hides ratings. An earlier CatBoost run that hid them on half the training games lost 0.4.</li>
       <li><strong>Late brackets are the open question.</strong> On 525 late-tournament games from 2025 and earlier, ratings showed no gain, give or take 17 mn. On the 1,238 late games of 2026 they gained 17 ± 9.</li>
       <li><strong>The form matters.</strong> Ten raw per-player ratings made an early model 20 mn <em>worse</em>. One combined logit works.</li>
     </ul>
-  </div>
 </section>
 
 <section id="noise">
@@ -197,11 +255,12 @@ ul{margin:0;padding-left:20px;max-width:68ch;display:grid;gap:7px}
 <section id="method">
   <h2>Method</h2>
   <ul>
-    <li><strong>Everything outside the log was re-measured on one setup</strong> on 26 December 2026: {{runs}} training runs that each change one thing. Two rows on the sheet are exceptions, cabinet memory and the GRU average: both come from 5-fold cross-validation on 211,896 pooled games.</li>
+    <li><strong>Everything outside the log was re-measured on one setup</strong> on 26 December 2026: {{runs}} training runs that each change one thing, plus {{reps}} for the learning curve and symmetry. Two rows on the sheet are exceptions, cabinet memory and the GRU average: both come from 5-fold cross-validation on 211,896 pooled games.</li>
     <li><strong>Reference:</strong> LightGBM on 60 features, {{n0}} quality-filtered games from before 16 January 2026, 10% of states, symmetry augmentation, early stopping on 10% of games.</li>
-    <li><strong>Test games:</strong> 10,168 tournament games played after that date. Log loss is averaged within each game, then over games.</li>
-    <li><strong>Intervals</strong> combine a bootstrap over cabinet-days with the spread over seeds: 8 for the learning curve and symmetry, 3 for everything else. The “on its own” bars use one seed.</li>
+    <li><strong>Test games:</strong> 10,168 tournament games played after that date. “Other competitive” is the {{nwide}} non-tournament games since then that pass the quality filter. “Casual” is 10,000 that don’t. Log loss is averaged within each game, then over games.</li>
+    <li><strong>Intervals</strong> combine a bootstrap over cabinet-days with the spread over training runs: {{rmin}} to {{rmax}} per size for the learning curve and symmetry, 3 for everything else.</li>
     <li><strong>Reused test set.</strong> These 2026 games have been looked at in earlier experiments, and berry difficulty and history were partly chosen on them or on overlapping data, so gains for those features may be slightly flattering.</li>
+    <li><strong>One pool of training games.</strong> The full-size runs all train on the same {{n0}} games, so their intervals don't cover having drawn a different pool.</li>
     <li><strong>Effects don't add up.</strong> Each number is for one change to the full recipe.</li>
   </ul>
 </section>
@@ -209,11 +268,27 @@ ul{margin:0;padding-left:20px;max-width:68ch;display:grid;gap:7px}
 <div id="tip" role="status"></div>
 <script>
 const tip=document.getElementById('tip');
-function show(el,x,y){tip.textContent=el.dataset.tip;tip.style.display='block';const w=tip.offsetWidth,h=tip.offsetHeight;
+function show(el,x,y){tip.textContent=el.dataset.tip;if(el.dataset.h){const b=document.createElement('b');b.textContent=el.dataset.h;tip.prepend(b);}
+  tip.style.display='block';const w=tip.offsetWidth,h=tip.offsetHeight;
   tip.style.left=Math.max(8,Math.min(x+12,innerWidth-w-8))+'px';tip.style.top=(y-h-12<8?y+16:y-h-12)+'px';}
-addEventListener('pointermove',e=>{const t=e.target.closest?.('[data-tip]');t?show(t,e.clientX,e.clientY):tip.style.display='none';});
-addEventListener('focusin',e=>{const t=e.target.closest?.('[data-tip]');if(t&&t.matches(':focus-visible')){const r=t.getBoundingClientRect();show(t,r.left+r.width/2,r.top);}});
-addEventListener('focusout',()=>tip.style.display='none');
+// section bar: jump to a section, and mark the one on screen
+const bar=document.querySelector('.bar div'),tabs=[...bar.children],secs=tabs.map(a=>document.querySelector(a.hash));let cur;
+function spy(){const end=innerHeight+scrollY>=document.documentElement.scrollHeight-4;let i=end?secs.length-1:Math.max(0,secs.findLastIndex(s=>s.getBoundingClientRect().top<120));
+  if(i===cur)return;cur=i;tabs.forEach((a,k)=>k===i?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current'));
+  bar.scrollLeft=tabs[i].offsetLeft-bar.clientWidth/2+tabs[i].offsetWidth/2;}
+bar.addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();document.querySelector(a.hash).scrollIntoView();try{history.replaceState(null,'',a.hash)}catch{}});
+addEventListener('scroll',spy,{passive:true});addEventListener('resize',spy);spy();
+const abl=document.getElementById('abl'),pts=[...abl.querySelectorAll('.pt')];
+function hot(p){abl.classList.toggle('on',!!p);pts.forEach(q=>q.classList.toggle('hot',q===p));}
+// scatter: the nearest dot within reach, so crowded dots near zero can all be picked
+function near(e){const m=abl.getScreenCTM(),x=(e.clientX-m.e)/m.a,y=(e.clientY-m.f)/m.d;let b=null,bd=26;
+  for(const p of pts){const d=Math.hypot(p.dataset.x-x,p.dataset.y-y);if(d<bd){bd=d;b=p;}}
+  return b||e.target.closest('.pt');}
+function at(e){const t=abl.contains(e.target)?near(e):e.target.closest?.('[data-tip]');hot(t&&abl.contains(t)?t:null);
+  t?show(t,e.clientX,e.clientY):tip.style.display='none';}
+addEventListener('pointermove',at);addEventListener('pointerdown',at);
+addEventListener('focusin',e=>{const t=e.target.closest?.('[data-tip]');if(t&&t.matches(':focus-visible')){const r=(t.querySelector('circle')||t).getBoundingClientRect();hot(abl.contains(t)?t:null);show(t,r.left+r.width/2,r.top);}});
+addEventListener('focusout',()=>{hot(null);tip.style.display='none';});
 </script>
 </body>
 </html>
