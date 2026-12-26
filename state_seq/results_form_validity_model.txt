@@ -1,0 +1,114 @@
+2./3. Next-action NCE by form, players_skdbg fold 0 test rows (30766 games). NCE = CE / entropy of the role's base-rate mix (workers known 2.6936, all 2.6617), as player_style.py reports.
+Tables: P(action | seat class, form) and P(action | seat class, is_bot, food, speed, wings), counted on the other folds.
+
+  workers known: drone 58.2% of states  warrior 21.1% of states  speed_warrior 20.7% of states
+                                                 all forms           drone         warrior   speed_warrior
+  table: class x form                               0.8137          0.8573          0.7493          0.7566
+  table: class x flags                              0.6995          0.6611          0.7493          0.7566
+  q+ctx+time+head+seat                              0.5613          0.4835          0.6683          0.6712
+  qw+ctx+time+head+seat                             0.5570          0.4782          0.6657          0.6680
+  qw+ctx+time+head+seat+wd24                        0.5570          0.4782          0.6657          0.6680
+  qw+ctx+time+head+seat+forms+wd8                   0.5558          0.4775          0.6633          0.6664
+  qw+ctx+time+head+seat+anonsc                      0.5570          0.4781          0.6657          0.6680
+  qw+ctx+time+head+seat+forms+wd8+anonsc            0.5556          0.4774          0.6631          0.6661
+
+  workers unknown: drone 68.4% of states  warrior 17.3% of states  speed_warrior 14.3% of states
+                                                 all forms           drone         warrior   speed_warrior
+  table: class x form                               0.8316          0.8630          0.7595          0.7683
+  table: class x flags                              0.6994          0.6699          0.7595          0.7683
+  q+ctx+time+head+seat                              0.5460          0.4856          0.6751          0.6795
+  qw+ctx+time+head+seat                             0.5462          0.4859          0.6750          0.6795
+  qw+ctx+time+head+seat+wd24                        0.5462          0.4858          0.6751          0.6796
+  qw+ctx+time+head+seat+forms+wd8                   0.5463          0.4872          0.6723          0.6771
+  qw+ctx+time+head+seat+anonsc                      0.5460          0.4856          0.6751          0.6795
+  qw+ctx+time+head+seat+forms+wd8+anonsc            0.5461          0.4870          0.6720          0.6769
+
+  workers all: drone 64.8% of states  warrior 18.6% of states  speed_warrior 16.6% of states
+                                                 all forms           drone         warrior   speed_warrior
+  table: class x form                               0.8287          0.8644          0.7590          0.7672
+  table: class x flags                              0.7024          0.6696          0.7590          0.7672
+  q+ctx+time+head+seat                              0.5538          0.4867          0.6756          0.6794
+  qw+ctx+time+head+seat                             0.5524          0.4852          0.6745          0.6779
+  qw+ctx+time+head+seat+wd24                        0.5524          0.4852          0.6745          0.6780
+  qw+ctx+time+head+seat+forms+wd8                   0.5520          0.4859          0.6719          0.6759
+  qw+ctx+time+head+seat+anonsc                      0.5522          0.4850          0.6745          0.6780
+  qw+ctx+time+head+seat+forms+wd8+anonsc            0.5518          0.4858          0.6716          0.6757
+
+  Differences, points of NCE (x 100), paired game bootstrap 95%:
+  workers known, qw+ctx+time+head+seat - q+ctx+time+head+seat:
+      all forms -0.427 [-0.442, -0.413];  drone -0.527 [-0.545, -0.510];  warrior -0.256 [-0.293, -0.225];  speed_warrior -0.320 [-0.352, -0.287]
+  workers known, qw+ctx+time+head+seat+wd24 - q+ctx+time+head+seat:
+      all forms -0.428 [-0.442, -0.414];  drone -0.529 [-0.547, -0.510];  warrior -0.257 [-0.291, -0.223];  speed_warrior -0.320 [-0.353, -0.285]
+  workers known, qw+ctx+time+head+seat+forms+wd8 - q+ctx+time+head+seat:
+      all forms -0.552 [-0.570, -0.536];  drone -0.596 [-0.618, -0.575];  warrior -0.502 [-0.541, -0.463];  speed_warrior -0.480 [-0.522, -0.441]
+  workers known, qw+ctx+time+head+seat+forms+wd8 - qw+ctx+time+head+seat:
+      all forms -0.125 [-0.136, -0.113];  drone -0.068 [-0.083, -0.055];  warrior -0.246 [-0.275, -0.216];  speed_warrior -0.160 [-0.187, -0.135]
+  workers known, qw+ctx+time+head+seat+forms+wd8 - qw+ctx+time+head+seat+wd24:
+      all forms -0.124 [-0.136, -0.111];  drone -0.067 [-0.082, -0.052];  warrior -0.245 [-0.275, -0.216];  speed_warrior -0.161 [-0.187, -0.134]
+  workers known, qw+ctx+time+head+seat+wd24 - qw+ctx+time+head+seat:
+      all forms -0.001 [-0.005, +0.003];  drone -0.001 [-0.006, +0.004];  warrior -0.001 [-0.013, +0.009];  speed_warrior +0.000 [-0.009, +0.010]
+  workers known, qw+ctx+time+head+seat+anonsc - qw+ctx+time+head+seat:
+      all forms -0.007 [-0.012, -0.002];  drone -0.011 [-0.017, -0.006];  warrior -0.008 [-0.019, +0.004];  speed_warrior +0.005 [-0.005, +0.015]
+  workers known, qw+ctx+time+head+seat+forms+wd8+anonsc - qw+ctx+time+head+seat+forms+wd8:
+      all forms -0.015 [-0.020, -0.010];  drone -0.011 [-0.017, -0.005];  warrior -0.015 [-0.028, -0.003];  speed_warrior -0.027 [-0.038, -0.015]
+  workers known, qw+ctx+time+head+seat+forms+wd8+anonsc - qw+ctx+time+head+seat:
+      all forms -0.140 [-0.152, -0.129];  drone -0.080 [-0.095, -0.065];  warrior -0.261 [-0.289, -0.232];  speed_warrior -0.187 [-0.213, -0.161]
+  workers known, qw+ctx+time+head+seat+forms+wd8 - table: class x flags:
+      all forms -14.372 [-14.461, -14.274];  drone -18.364 [-18.500, -18.236];  warrior -8.602 [-8.737, -8.455];  speed_warrior -9.028 [-9.156, -8.896]
+  workers unknown, qw+ctx+time+head+seat - q+ctx+time+head+seat:
+      all forms +0.018 [+0.015, +0.021];  drone +0.030 [+0.026, +0.033];  warrior -0.011 [-0.018, -0.003];  speed_warrior -0.003 [-0.010, +0.005]
+  workers unknown, qw+ctx+time+head+seat+wd24 - q+ctx+time+head+seat:
+      all forms +0.014 [+0.010, +0.017];  drone +0.019 [+0.015, +0.023];  warrior +0.002 [-0.007, +0.011];  speed_warrior +0.004 [-0.004, +0.013]
+  workers unknown, qw+ctx+time+head+seat+forms+wd8 - q+ctx+time+head+seat:
+      all forms +0.027 [+0.018, +0.038];  drone +0.160 [+0.146, +0.175];  warrior -0.276 [-0.293, -0.259];  speed_warrior -0.243 [-0.260, -0.227]
+  workers unknown, qw+ctx+time+head+seat+forms+wd8 - qw+ctx+time+head+seat:
+      all forms +0.009 [+0.000, +0.020];  drone +0.131 [+0.118, +0.145];  warrior -0.266 [-0.282, -0.250];  speed_warrior -0.240 [-0.257, -0.224]
+  workers unknown, qw+ctx+time+head+seat+forms+wd8 - qw+ctx+time+head+seat+wd24:
+      all forms +0.013 [+0.003, +0.024];  drone +0.142 [+0.126, +0.155];  warrior -0.278 [-0.295, -0.262];  speed_warrior -0.247 [-0.264, -0.231]
+  workers unknown, qw+ctx+time+head+seat+wd24 - qw+ctx+time+head+seat:
+      all forms -0.004 [-0.007, -0.002];  drone -0.011 [-0.013, -0.008];  warrior +0.012 [+0.007, +0.018];  speed_warrior +0.007 [+0.002, +0.012]
+  workers unknown, qw+ctx+time+head+seat+anonsc - qw+ctx+time+head+seat:
+      all forms -0.019 [-0.023, -0.016];  drone -0.030 [-0.034, -0.026];  warrior +0.006 [-0.002, +0.014];  speed_warrior +0.002 [-0.006, +0.011]
+  workers unknown, qw+ctx+time+head+seat+forms+wd8+anonsc - qw+ctx+time+head+seat+forms+wd8:
+      all forms -0.018 [-0.022, -0.014];  drone -0.014 [-0.017, -0.010];  warrior -0.034 [-0.045, -0.022];  speed_warrior -0.019 [-0.031, -0.009]
+  workers unknown, qw+ctx+time+head+seat+forms+wd8+anonsc - qw+ctx+time+head+seat:
+      all forms -0.009 [-0.019, +0.002];  drone +0.117 [+0.104, +0.131];  warrior -0.300 [-0.319, -0.280];  speed_warrior -0.260 [-0.281, -0.240]
+  workers unknown, qw+ctx+time+head+seat+forms+wd8 - table: class x flags:
+      all forms -15.312 [-15.394, -15.234];  drone -18.271 [-18.376, -18.154];  warrior -8.714 [-8.821, -8.598];  speed_warrior -9.120 [-9.239, -9.014]
+  workers all, qw+ctx+time+head+seat - q+ctx+time+head+seat:
+      all forms -0.141 [-0.147, -0.135];  drone -0.149 [-0.156, -0.143];  warrior -0.110 [-0.124, -0.096];  speed_warrior -0.145 [-0.160, -0.130]
+  workers all, qw+ctx+time+head+seat+wd24 - q+ctx+time+head+seat:
+      all forms -0.144 [-0.150, -0.138];  drone -0.157 [-0.164, -0.150];  warrior -0.103 [-0.119, -0.088];  speed_warrior -0.141 [-0.157, -0.124]
+  workers all, qw+ctx+time+head+seat+forms+wd8 - q+ctx+time+head+seat:
+      all forms -0.180 [-0.189, -0.171];  drone -0.082 [-0.094, -0.069];  warrior -0.369 [-0.388, -0.349];  speed_warrior -0.350 [-0.373, -0.331]
+  workers all, qw+ctx+time+head+seat+forms+wd8 - qw+ctx+time+head+seat:
+      all forms -0.039 [-0.046, -0.030];  drone +0.067 [+0.058, +0.078];  warrior -0.259 [-0.275, -0.244];  speed_warrior -0.206 [-0.221, -0.191]
+  workers all, qw+ctx+time+head+seat+forms+wd8 - qw+ctx+time+head+seat+wd24:
+      all forms -0.036 [-0.044, -0.028];  drone +0.075 [+0.064, +0.086];  warrior -0.266 [-0.282, -0.251];  speed_warrior -0.210 [-0.226, -0.194]
+  workers all, qw+ctx+time+head+seat+wd24 - qw+ctx+time+head+seat:
+      all forms -0.003 [-0.006, -0.001];  drone -0.008 [-0.010, -0.005];  warrior +0.007 [+0.002, +0.013];  speed_warrior +0.004 [-0.002, +0.010]
+  workers all, qw+ctx+time+head+seat+anonsc - qw+ctx+time+head+seat:
+      all forms -0.015 [-0.018, -0.012];  drone -0.024 [-0.028, -0.021];  warrior +0.000 [-0.007, +0.008];  speed_warrior +0.003 [-0.003, +0.010]
+  workers all, qw+ctx+time+head+seat+forms+wd8+anonsc - qw+ctx+time+head+seat+forms+wd8:
+      all forms -0.017 [-0.020, -0.014];  drone -0.013 [-0.017, -0.010];  warrior -0.027 [-0.034, -0.018];  speed_warrior -0.023 [-0.031, -0.015]
+  workers all, qw+ctx+time+head+seat+forms+wd8+anonsc - qw+ctx+time+head+seat:
+      all forms -0.056 [-0.064, -0.047];  drone +0.054 [+0.043, +0.065];  warrior -0.286 [-0.302, -0.269];  speed_warrior -0.229 [-0.245, -0.212]
+  workers all, qw+ctx+time+head+seat+forms+wd8 - table: class x flags:
+      all forms -15.041 [-15.106, -14.978];  drone -18.370 [-18.454, -18.283];  warrior -8.710 [-8.797, -8.622];  speed_warrior -9.127 [-9.217, -9.033]
+
+  Per worker identity gain on their own test states, by form (model - q+ctx+time+head+seat, points of NCE, workers known; a worker counts in a form with >= 200 test states in it):
+    qw+ctx+time+head+seat              drone          531 workers: median -0.48, share helped 86%; fewer train states (<23,740) median -0.60, more -0.39
+    qw+ctx+time+head+seat              warrior        488 workers: median -0.25, share helped 70%; fewer train states (<9,691) median -0.33, more -0.22
+    qw+ctx+time+head+seat              speed_warrior  413 workers: median -0.21, share helped 66%; fewer train states (<9,155) median -0.09, more -0.26
+    qw+ctx+time+head+seat+wd24         drone          531 workers: median -0.47, share helped 87%; fewer train states (<23,740) median -0.63, more -0.40
+    qw+ctx+time+head+seat+wd24         warrior        488 workers: median -0.27, share helped 69%; fewer train states (<9,691) median -0.32, more -0.22
+    qw+ctx+time+head+seat+wd24         speed_warrior  413 workers: median -0.22, share helped 67%; fewer train states (<9,155) median -0.14, more -0.27
+    qw+ctx+time+head+seat+forms+wd8    drone          531 workers: median -0.58, share helped 88%; fewer train states (<23,740) median -0.69, more -0.50
+    qw+ctx+time+head+seat+forms+wd8    warrior        488 workers: median -0.43, share helped 76%; fewer train states (<9,691) median -0.43, more -0.43
+    qw+ctx+time+head+seat+forms+wd8    speed_warrior  413 workers: median -0.39, share helped 73%; fewer train states (<9,155) median -0.29, more -0.42
+    qw+ctx+time+head+seat+anonsc       drone          531 workers: median -0.49, share helped 88%; fewer train states (<23,740) median -0.61, more -0.40
+    qw+ctx+time+head+seat+anonsc       warrior        488 workers: median -0.27, share helped 69%; fewer train states (<9,691) median -0.34, more -0.25
+    qw+ctx+time+head+seat+anonsc       speed_warrior  413 workers: median -0.21, share helped 66%; fewer train states (<9,155) median -0.12, more -0.27
+    qw+ctx+time+head+seat+forms+wd8+anonsc drone          531 workers: median -0.57, share helped 88%; fewer train states (<23,740) median -0.67, more -0.52
+    qw+ctx+time+head+seat+forms+wd8+anonsc warrior        488 workers: median -0.44, share helped 78%; fewer train states (<9,691) median -0.37, more -0.46
+    qw+ctx+time+head+seat+forms+wd8+anonsc speed_warrior  413 workers: median -0.42, share helped 75%; fewer train states (<9,155) median -0.34, more -0.46

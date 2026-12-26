@@ -1,0 +1,9 @@
+7. Cross-form consistency: is a worker's vector in one form related to their vector in another?
+Workers with >= 5,000 training states in both forms; null: rows of one form permuted (200 times).
+
+  drone ~ warrior (raw), n 324: cka 0.134 (null median 0.014, 95th 0.023), rsa 0.125 (null median -0.001, 95th 0.006), reid 0.009 (null median 0.006, 95th 0.015), self_cos 0.305 (null median 0.121, 95th 0.162)
+  drone ~ warrior (resid, rating + warrior time regressed out), n 324: cka 0.064 (null median 0.015, 95th 0.025), rsa 0.055 (null median -0.000, 95th 0.007), reid 0.012 (null median 0.006, 95th 0.015), self_cos 0.255 (null median 0.128, 95th 0.163)
+  drone ~ speed_warrior (raw), n 265: cka 0.145 (null median 0.017, 95th 0.026), rsa 0.121 (null median -0.001, 95th 0.008), reid 0.023 (null median 0.008, 95th 0.019), self_cos 0.327 (null median 0.137, 95th 0.179)
+  drone ~ speed_warrior (resid, rating + warrior time regressed out), n 265: cka 0.082 (null median 0.016, 95th 0.029), rsa 0.065 (null median -0.001, 95th 0.010), reid 0.026 (null median 0.008, 95th 0.015), self_cos 0.273 (null median 0.138, 95th 0.183)
+  warrior ~ speed_warrior (raw), n 241: cka 0.419 (null median 0.017, 95th 0.030), rsa 0.333 (null median -0.001, 95th 0.010), reid 0.050 (null median 0.008, 95th 0.021), self_cos 0.555 (null median 0.144, 95th 0.189)
+  warrior ~ speed_warrior (resid, rating + warrior time regressed out), n 241: cka 0.349 (null median 0.020, 95th 0.030), rsa 0.287 (null median 0.000, 95th 0.011), reid 0.037 (null median 0.008, 95th 0.021), self_cos 0.487 (null median 0.153, 95th 0.195)

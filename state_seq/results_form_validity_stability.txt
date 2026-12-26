@@ -1,0 +1,42 @@
+5. Stability per form across the +forms fits on game parts ['01', '23', '12'] (test part 4), next to the single-embedding fits on the same workers.
+Workers in every fit with >= 5,000 training states in the form in each fit; statistics as worker_stability.py; k-NN k = 8; resid: drone rating, has-rating and warrior time regressed out.
+
+  drone: 371 workers (chance re-id 0.003, chance 8-NN 0.022)
+    form   01-23 disjoint     rsa 0.665 resid 0.437 cka 0.775 reid 0.043 self_cos 0.676 nn 0.112 resid 0.063 pc 0.92,0.84,0.09 ari k2/3/5 0.65/0.56/0.37 (seed ref 1.00/0.99/0.88)
+    form   01-12 half-overlap rsa 0.732 resid 0.510 cka 0.826 reid 0.059 self_cos 0.736 nn 0.135 resid 0.095 pc 0.96,0.88,0.38 ari k2/3/5 0.72/0.63/0.51 (seed ref 1.00/0.99/0.88)
+    form   23-12 half-overlap rsa 0.728 resid 0.511 cka 0.827 reid 0.092 self_cos 0.719 nn 0.133 resid 0.094 pc 0.96,0.91,0.03 ari k2/3/5 0.78/0.59/0.47 (seed ref 1.00/0.92/0.92)
+    single 01-23 disjoint     rsa 0.444 resid 0.280 cka 0.483 reid 0.162 self_cos 0.532 nn 0.136 resid 0.087 pc 0.86,0.07,0.39 ari k2/3/5 0.63/0.37/0.24 (seed ref 0.98/0.89/0.86)
+    single 01-12 half-overlap rsa 0.529 resid 0.379 cka 0.570 reid 0.288 self_cos 0.610 nn 0.155 resid 0.108 pc 0.90,0.66,0.61 ari k2/3/5 0.57/0.47/0.28 (seed ref 0.98/0.89/0.86)
+    single 23-12 half-overlap rsa 0.512 resid 0.359 cka 0.557 reid 0.307 self_cos 0.597 nn 0.168 resid 0.111 pc 0.88,0.04,0.31 ari k2/3/5 0.73/0.40/0.29 (seed ref 1.00/0.85/0.91)
+    disjoint pair 01-23, median self cosine by the worker's fewest drone states in a fit:
+          5,000-10,154    n  93: form +0.58, single +0.46
+         10,154-20,451    n  92: form +0.71, single +0.52
+         20,451-38,202    n  93: form +0.67, single +0.51
+         38,202-285,196   n  93: form +0.72, single +0.65
+
+  warrior: 224 workers (chance re-id 0.004, chance 8-NN 0.036)
+    form   01-23 disjoint     rsa 0.265 resid 0.217 cka 0.352 reid 0.045 self_cos 0.453 nn 0.078 resid 0.077 pc 0.68,0.38,0.10 ari k2/3/5 0.28/0.18/0.09 (seed ref 0.96/0.80/0.83)
+    form   01-12 half-overlap rsa 0.388 resid 0.330 cka 0.480 reid 0.071 self_cos 0.507 nn 0.112 resid 0.095 pc 0.79,0.37,0.10 ari k2/3/5 0.43/0.28/0.15 (seed ref 0.96/0.80/0.83)
+    form   23-12 half-overlap rsa 0.389 resid 0.343 cka 0.482 reid 0.080 self_cos 0.520 nn 0.083 resid 0.076 pc 0.75,0.54,0.07 ari k2/3/5 0.26/0.26/0.15 (seed ref 1.00/0.87/0.67)
+    single 01-23 disjoint     rsa 0.466 resid 0.367 cka 0.526 reid 0.277 self_cos 0.577 nn 0.188 resid 0.151 pc 0.82,0.65,0.71 ari k2/3/5 0.34/0.29/0.18 (seed ref 1.00/0.19/0.60)
+    single 01-12 half-overlap rsa 0.555 resid 0.462 cka 0.606 reid 0.433 self_cos 0.654 nn 0.222 resid 0.184 pc 0.89,0.69,0.49 ari k2/3/5 0.51/0.24/0.24 (seed ref 1.00/0.19/0.60)
+    single 23-12 half-overlap rsa 0.550 resid 0.464 cka 0.599 reid 0.420 self_cos 0.645 nn 0.238 resid 0.191 pc 0.86,0.45,0.45 ari k2/3/5 0.39/0.21/0.32 (seed ref 0.98/0.73/0.43)
+    disjoint pair 01-23, median self cosine by the worker's fewest warrior states in a fit:
+          5,000-7,252     n  56: form +0.34, single +0.55
+          7,252-13,314    n  56: form +0.44, single +0.57
+         13,314-21,587    n  56: form +0.48, single +0.58
+         21,587-105,599   n  56: form +0.55, single +0.61
+
+  speed_warrior: 179 workers (chance re-id 0.006, chance 8-NN 0.045)
+    form   01-23 disjoint     rsa 0.360 resid 0.344 cka 0.486 reid 0.045 self_cos 0.552 nn 0.115 resid 0.108 pc 0.74,0.54,0.27 ari k2/3/5 0.31/0.26/0.11 (seed ref 1.00/1.00/0.58)
+    form   01-12 half-overlap rsa 0.492 resid 0.493 cka 0.614 reid 0.123 self_cos 0.578 nn 0.157 resid 0.149 pc 0.82,0.56,0.24 ari k2/3/5 0.37/0.18/0.18 (seed ref 1.00/1.00/0.58)
+    form   23-12 half-overlap rsa 0.498 resid 0.485 cka 0.612 reid 0.134 self_cos 0.630 nn 0.149 resid 0.127 pc 0.84,0.61,0.21 ari k2/3/5 0.41/0.24/0.16 (seed ref 0.98/0.98/0.89)
+    single 01-23 disjoint     rsa 0.429 resid 0.350 cka 0.479 reid 0.313 self_cos 0.566 nn 0.222 resid 0.170 pc 0.72,0.84,0.05 ari k2/3/5 0.17/0.21/0.17 (seed ref 0.98/0.83/0.50)
+    single 01-12 half-overlap rsa 0.513 resid 0.451 cka 0.572 reid 0.469 self_cos 0.662 nn 0.241 resid 0.194 pc 0.75,0.88,0.17 ari k2/3/5 0.18/0.41/0.20 (seed ref 0.98/0.83/0.50)
+    single 23-12 half-overlap rsa 0.535 resid 0.465 cka 0.586 reid 0.514 self_cos 0.680 nn 0.265 resid 0.211 pc 0.80,0.86,0.12 ari k2/3/5 0.45/0.28/0.15 (seed ref 0.85/0.85/0.35)
+    disjoint pair 01-23, median self cosine by the worker's fewest speed_warrior states in a fit:
+          5,373-8,332     n  44: form +0.48, single +0.56
+          8,332-14,252    n  45: form +0.48, single +0.45
+         14,252-29,117    n  45: form +0.60, single +0.55
+         29,117-151,865   n  45: form +0.70, single +0.66
+

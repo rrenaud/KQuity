@@ -1,0 +1,57 @@
+{
+ "games": 5000,
+ "rows": 748073,
+ "forms": {
+  "drone": {
+   "share": 0.6492245743396701,
+   "differs": 0.013618888853713923,
+   "n_transitions": 52914,
+   "to": {
+    "drone": 0,
+    "warrior": 30107,
+    "speed_warrior": 22807
+   },
+   "targets": {
+    "war_own": 22508,
+    "war_mid": 16059,
+    "war_opp": 14347
+   }
+  },
+  "warrior": {
+   "share": 0.18467048001999806,
+   "differs": 0.02121381571803948,
+   "n_transitions": 23445,
+   "to": {
+    "drone": 23445,
+    "warrior": 0,
+    "speed_warrior": 0
+   },
+   "targets": {
+    "die_by_queen": 10842,
+    "die_by_speed_soldier": 7021,
+    "die_by_soldier": 5582
+   }
+  },
+  "speed_warrior": {
+   "share": 0.1661049456403319,
+   "differs": 0.01693041428713701,
+   "n_transitions": 16830,
+   "to": {
+    "drone": 16830,
+    "warrior": 0,
+    "speed_warrior": 0
+   },
+   "targets": {
+    "die_by_queen": 8309,
+    "die_by_speed_soldier": 4898,
+    "die_by_soldier": 3623
+   }
+  }
+ },
+ "feature_match": {
+  "blue_row_t": 1.0,
+  "blue_row_t1": 0.9367762237107876,
+  "gold_row_t": 1.0,
+  "gold_row_t1": 0.9386517091246442
+ }
+}

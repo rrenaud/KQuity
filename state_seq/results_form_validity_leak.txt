@@ -1,0 +1,10 @@
+1. Form selector leak check (intents_skdbg, 5000 random games, 748,073 rows x 8 worker slots).
+The form used at row t is worker_form(seat_state[t]); seat_state is the state before event t (seat_leak_check.py).
+
+  form at t        share  t+1 differs   targets on the transition rows (slot's next action at t)
+  drone            64.9%       1.362%   war_own 43%, war_mid 30%, war_opp 27%
+  warrior          18.5%       2.121%   die_by_queen 46%, die_by_speed_soldier 30%, die_by_soldier 24%
+  speed_warrior    16.6%       1.693%   die_by_queen 49%, die_by_speed_soldier 29%, die_by_soldier 22%
+
+  per-team multiset of forms from seat_state[t] == forms in the feature worker block of row t / row t+1:
+  blue_row_t 1.0000, blue_row_t1 0.9368, gold_row_t 1.0000, gold_row_t1 0.9387

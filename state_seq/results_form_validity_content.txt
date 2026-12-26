@@ -1,0 +1,8 @@
+6. What each form's embedding encodes (emb_qw_ctx_time_head_seat_forms_wd8_f0.npz; single = emb_qw_ctx_time_head_seat_f0.npz).
+Workers with >= 5,000 training states in the form. Warrior time = share of training states with wings.
+CV R^2 (5-fold ridge); PC Spearman with the drone rating / warrior time; scene = home-scene accuracy (scenes with >= 5 workers).
+
+  single (all workers)   n  531  R^2 rating +0.40  warrior time +0.77  PC1 17% (rating -0.61, wt -0.67)  PC2 11% (rating -0.15, wt +0.41)  PC3 9% (rating +0.10, wt -0.11)  scene 0.25 vs shuffled 0.22 (majority 0.24)
+  drone                  n  520  R^2 rating +0.30  warrior time +0.79  PC1 37% (rating +0.44, wt +0.85)  PC2 23% (rating -0.16, wt +0.07)  PC3 12% (rating +0.22, wt +0.06)  scene 0.23 vs shuffled 0.23 (majority 0.24)
+  warrior                n  326  R^2 rating +0.39  warrior time +0.29  PC1 30% (rating -0.17, wt +0.13)  PC2 27% (rating +0.56, wt +0.40)  PC3 13% (rating -0.04, wt +0.12)  scene 0.25 vs shuffled 0.24 (majority 0.25)
+  speed_warrior          n  265  R^2 rating +0.39  warrior time +0.30  PC1 41% (rating -0.40, wt -0.03)  PC2 23% (rating +0.42, wt +0.24)  PC3 12% (rating -0.10, wt -0.36)  scene 0.26 vs shuffled 0.24 (majority 0.26)

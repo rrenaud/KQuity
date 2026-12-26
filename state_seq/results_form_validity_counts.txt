@@ -1,0 +1,9 @@
+4. Training states per worker per form (/home/rrenaud/.t3/worktrees/KQuity/t3-001cf8da-4a825b0cd9c1b9d0/state_seq/runs/players_skdbg/emb_qw_ctx_time_head_seat_forms_wd8_f0.npz, 531 workers with an embedding, >= 50 games).
+
+  states >=           1,000    2,000    5,000   10,000   20,000   50,000  100,000
+  drone                 531      531      520      421      295      165       71
+  warrior               479      433      326      237      140       47       16
+  speed_warrior         393      342      265      197      121       54       20
+
+  percentiles (10/25/50/75/90) of training states: drone 7,191/11,000/23,740/59,369/133,864; warrior 1,019/2,862/7,871/22,498/47,583; speed_warrior 153/930/4,948/17,928/54,097
+  median training states per seat-game: 170
