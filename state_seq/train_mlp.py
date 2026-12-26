@@ -172,17 +172,26 @@ def build_encoder(kind, data, max_bins=32):
 
 # ---------------------------------------------------------------- data
 
+def swap_of(width):
+    """(permutation, sign) of symmetry.swap_teams for 52, 54 or 60 features."""
+    import symmetry as SY
+    perm, sign = {52: (SWAP_PERM, SWAP_SIGN), 54: (SY.SWAP_PERM_54, SY.SWAP_SIGN_54),
+                  60: (SY.SWAP_PERM_60, SY.SWAP_SIGN_60)}[width]
+    return np.asarray(perm), np.asarray(sign, np.float32)
+
+
 class TrainStates:
     """The train split with virtual symmetry augmentation: index i in [n, 2n) is the swap of state i - n."""
 
-    def __init__(self, cache=CACHE, swap=True, split='train', rows=None):
+    def __init__(self, cache=CACHE, swap=True, split='train', rows=None, features='features'):
         self.cache = cache
         self.d = load_split(split, out=cache)
+        self.fkey = features  # e.g. features60_lag (add_features60.py); the swap follows its width
         self.rows = rows  # sample_features draws from these states only (a CV fold's training games)
         self.n = len(self.d['labels'])
         self.swap = swap
         self.size = 2 * self.n if swap else self.n
-        self.perm = np.asarray(SWAP_PERM); self.sign = np.asarray(SWAP_SIGN, np.float32)
+        self.perm, self.sign = swap_of(self.d[features].shape[1])
 
     def _split(self, idx):
         idx = np.asarray(idx)
@@ -191,7 +200,7 @@ class TrainStates:
 
     def features(self, idx):
         base, s = self._split(idx)
-        X = np.asarray(self.d['features'][base], np.float32)
+        X = np.asarray(self.d[self.fkey][base], np.float32)
         if s.any():
             X[s] = X[s][:, self.perm] * self.sign
         return X

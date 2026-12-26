@@ -91,18 +91,19 @@ class Games:
     """Game-level view of a split. With swap=True, game g in [G, 2G) is the swap of game g - G.
     games: optional subset of the split's game indices (a CV fold); game g of the view is split game games[g]."""
 
-    def __init__(self, split, base_name='teacher_logit', swap=False, cache=CACHE, states=None, extras='wp', games=None):
+    def __init__(self, split, base_name='teacher_logit', swap=False, cache=CACHE, states=None, extras='wp', games=None,
+                 features='features', intents='intents'):
         self.off = np.asarray(load_split(split, ['game_offsets'], out=cache)['game_offsets'])
         self.sel = np.arange(len(self.off) - 1) if games is None else np.asarray(games)
         self.G = len(self.sel)
         self.swap = swap
         self.size = 2 * self.G if swap else self.G
         self.lengths = np.diff(self.off)[self.sel]
-        self.rows = np.concatenate([np.arange(self.off[b], self.off[b + 1]) for b in self.sel])  # states of the view
+        self.rows = np.concatenate([np.arange(self.off[b], self.off[b + 1]) for b in self.sel] or [np.zeros(0, np.int64)])  # states of the view
         if states is not None:  # train: virtual swaps through TrainStates
             self.states = states
         else:
-            self.states = _PlainStates(load_split(split, out=cache))
+            self.states = _PlainStates(load_split(split, out=cache), features)
         self.n = len(self.states.d['labels'])
         self.base_name = base_name
         evd = os.path.join(cache, split, 'events')
@@ -117,7 +118,7 @@ class Games:
                 ev = {k: np.load(os.path.join(evd, k + '.npy')) for k in ('ev_op', 'ev_team', 'ev_sub', 'ev_dt')}
                 self.ev = dict(cls=BE.classes_of(ev['ev_op'], ev['ev_team'], ev['ev_sub'], tab),
                                dtb=BE.dt_bucket(ev['ev_dt']), perm=BE.swap_class_perm(tab), C=len(tab['classes']))
-            ind = os.path.join(cache, split, 'intents')
+            ind = os.path.join(cache, split, intents)  # 'intents_sk': build_speed_kills.py's 23 actions
             self.intents = None
             if os.path.isdir(ind):  # build_intents.py per-player targets
                 self.intents = {k: np.load(os.path.join(ind, k + '.npy'), mmap_mode='r') for k in ('int_next', 'int_win', 'int_end')}
@@ -181,11 +182,12 @@ class Games:
 
 
 class _PlainStates:
-    def __init__(self, d):
+    def __init__(self, d, features='features'):
         self.d = d
+        self.fkey = features
 
     def features(self, idx):
-        return np.asarray(self.d['features'][idx], np.float32)
+        return np.asarray(self.d[self.fkey][idx], np.float32)
 
     def labels(self, idx):
         return np.asarray(self.d['labels'][idx]).astype(np.float32)
