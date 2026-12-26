@@ -1,0 +1,82 @@
+queens_all_skd phase 2: G over 10,661 states (50 games, 55 items), 141s GPU; check {"fd_step_rel_diff_J": 0.033722035586833954, "fd_step_rel_diff_G": 0.0008719374507391636, "unpacked_vs_packed_logits_max_abs": 9.5367431640625e-06, "jvp_error": "NotImplementedError: Trying to use forward AD with _thnn_fused_gru_cell that does not support it because it has not been implemented yet.\nPlease file an issue to PyTorch at https://github.com/pytorch/pytorch/issues/new?template=feature-request.yml so that we can prioritize its implementation or submit a PR adding the implementation to derivatives.yaml", "G_prior_only_over_G_trace": 0.6762510629547597, "check_states": 5620, "method": "fd"}
+
+validation, 1/2 d^T G d vs measured symKL (mean convention), 435 pairs:
+  G_own       Spearman 0.995, log-log r 0.995, slope through origin 0.98, log-log slope 0.99, measured/predicted median 0.98 (5-95% 0.90-1.08)
+  G_mean      Spearman 0.993, log-log r 0.994, slope through origin 1.00, log-log slope 0.99, measured/predicted median 0.99 (5-95% 0.90-1.11)
+  G_endpoints Spearman 0.998, log-log r 0.998, slope through origin 1.00, log-log slope 1.00, measured/predicted median 1.00 (5-95% 0.93-1.05)
+  worst pairs (G_own): Eduardo / Damish 1.6 vs 2.0; ShipWash / MasterJoe 3.7 vs 3.1; Huge Beenis / DeGlom Spplomberbat 2.7 vs 3.2; Asher / Marsh🐌 9.5 vs 11.2; Asher / Damish 10.7 vs 12.6; Asher / Huge Beenis 12.5 vs 14.6
+  G across the 30 base queens: ||G_q - G_mean|| / ||G_mean|| median 0.09 (max 0.14); trace ratio 0.94-1.05; G_own vs G_mean 0.04; G_own halves 0.187
+
+behavioral axes (eig of Sigma^1/2 G Sigma^1/2, 150 mapped queens; symKL of a 1-SD move = eig / 2), milli-nats, with 5-95% over queen bootstrap:
+  1:    5.25 (4.63-6.57)  share 31.0%  embedding-variance share of its direction 15.4%
+  2:    4.54 (3.49-5.13)  share 26.8%  embedding-variance share of its direction 11.3%
+  3:    1.87 (1.63-2.24)  share 11.0%  embedding-variance share of its direction 17.8%
+  4:    1.60 (1.18-1.84)  share  9.4%  embedding-variance share of its direction  9.8%
+  5:    0.99 (0.85-1.15)  share  5.8%  embedding-variance share of its direction  7.9%
+  6:    0.88 (0.68-0.94)  share  5.2%  embedding-variance share of its direction  8.1%
+  7:    0.51 (0.41-0.58)  share  3.0%  embedding-variance share of its direction  5.1%
+  8:    0.42 (0.32-0.46)  share  2.5%  embedding-variance share of its direction  7.5%
+  effective rank: participation 5.07 (boot 4.49-5.35), entropy 7.01; 80/90% at 5/7 axes
+
+PCA of the embeddings (participation 10.03): variance share, behavioral effect v^T G v * var (milli-nats), effect share
+  PC1  var 20.7%  effect    2.80  16.6%
+  PC2  var 12.9%  effect    3.83  22.6%
+  PC3  var  9.6%  effect    1.77  10.5%
+  PC4  var  9.2%  effect    3.66  21.6%
+  PC5  var  7.9%  effect    0.86   5.1%
+  PC6  var  6.0%  effect    1.05   6.2%
+  PC7  var  5.2%  effect    0.60   3.6%
+  PC8  var  5.1%  effect    0.30   1.8%
+  PC9  var  4.1%  effect    0.48   2.8%
+  PC10 var  3.5%  effect    0.36   2.1%
+  PC11 var  3.5%  effect    0.46   2.7%
+  PC12 var  3.2%  effect    0.23   1.4%
+  PC13 var  2.7%  effect    0.18   1.1%
+  PC14 var  2.5%  effect    0.21   1.2%
+  PC15 var  2.0%  effect    0.07   0.4%
+  PC16 var  1.8%  effect    0.06   0.4%
+  raw G eigenvectors (ignoring variance): embedding-variance share of the top 4: 8.8%, 12.1%, 5.2%, 5.6%
+
+largest principal angle, PCA top-k vs behavioral top-k (degrees; queen-bootstrap 5-95%):
+  k=1:  52.4  (28.2-83.7);  all angles 52
+  k=2:  60.5  (32.6-85.1);  all angles 60 18
+  k=3:  86.4  (22.2-84.6);  all angles 86 14 9
+  k=4:  28.4  (20.7-85.4);  all angles 28 19 7 4
+  k=5:  66.5  (39.6-88.1);  all angles 66 22 9 4 4
+  k=6:  86.3  (49.7-88.5);  all angles 86 15 10 6 4 1
+  stability of behavioral top-k, queen bootstrap vs full (median, 95%): 1: 23/67, 2: 20/32, 3: 25/65, 4: 22/42, 5: 33/81, 6: 24/35
+  G halves (state sampling): top1: 8.8, top2: 6.0, top3: 13.3, top4: 17.6, top5: 26.8, top6: 26.2
+
++/- 1 SD moves (percentage points vs each state's own embedding; +SD / -SD), symKL(+SD, -SD):
+  behavioral 1    8.21 mn: kill_soldier -0.77/+0.87, kill_worker -0.67/+0.69, tag_war_own +0.63/-0.66, tag_speed_own +0.58/-0.58, tag_war_opp +0.55/-0.59
+  behavioral 2    6.71 mn: tag_war_mid +1.03/-1.05, tag_speed_opp -0.95/+1.01, tag_speed_own -0.77/+0.80, tag_war_own +0.62/-0.64, tag_war_opp +0.54/-0.57
+  behavioral 3    2.43 mn: tag_war_mid -0.49/+0.46, tag_war_opp -0.30/+0.28, die_by_queen +0.30/-0.27, die_by_speed_soldier +0.23/-0.20, kill_worker -0.17/+0.16
+  behavioral 4    1.68 mn: kill_worker -0.52/+0.54, tag_war_mid -0.50/+0.50, kill_queen +0.21/-0.20, kill_soldier +0.19/-0.19, tag_war_own +0.19/-0.19
+  PC 1            3.76 mn: tag_war_own +0.50/-0.49, kill_soldier -0.45/+0.47, kill_worker -0.45/+0.46, tag_war_opp +0.24/-0.27, kill_queen -0.24/+0.26
+  PC 2            5.86 mn: tag_speed_opp +0.63/-0.61, kill_soldier -0.56/+0.60, tag_speed_own +0.57/-0.56, tag_war_opp +0.41/-0.45, tag_war_own +0.34/-0.37
+  PC 3            1.82 mn: tag_speed_opp -0.47/+0.48, kill_worker +0.43/-0.42, tag_war_mid +0.37/-0.37, tag_speed_own -0.35/+0.35, tag_war_opp -0.22/+0.20
+  PC 4            5.21 mn: tag_war_mid +1.05/-1.06, tag_speed_opp -0.69/+0.71, tag_war_opp +0.64/-0.66, tag_war_own +0.58/-0.60, tag_speed_own -0.57/+0.59
+
+Spearman with covariates (150 mapped queens with a rating; 128 tests, maxT over all):
+  behavioral 1  rating -0.34 (FWER 0.001); share:kill_soldier -0.64 (0.001), share:kill_speed_soldier -0.51 (0.001), share:kill_speed_worker -0.39 (0.001), share:kill_queen -0.39 (0.001), share:tag_war_opp +0.37 (0.001)
+  behavioral 2  rating -0.23 (FWER 0.351); share:tag_speed_opp -0.50 (0.001), share:tag_war_mid +0.48 (0.001), share:tag_speed_own -0.47 (0.001), share:die_by_queen +0.34 (0.004), share:die_by_speed_soldier +0.31 (0.012)
+  behavioral 3  rating -0.54 (FWER 0.001); share:die_by_soldier +0.67 (0.001), share:die_by_queen +0.67 (0.001), share:die_by_speed_soldier +0.63 (0.001), rating -0.54 (0.001), share:none +0.36 (0.001)
+  behavioral 4  rating +0.11 (FWER 1.000); share:tag_war_own +0.43 (0.001), share:kill_worker -0.37 (0.001), share:kill_speed_worker -0.33 (0.004), share:tag_war_opp +0.20 (0.651), share:kill_queen +0.12 (1.000)
+  PC 1          rating -0.75 (FWER 0.001); rating -0.75 (0.001), share:die_by_speed_soldier +0.69 (0.001), share:die_by_queen +0.61 (0.001), share:die_by_soldier +0.55 (0.001), share:kill_soldier -0.46 (0.001)
+  PC 2          rating -0.03 (FWER 1.000); share:kill_queen -0.49 (0.001), share:die_by_queen -0.39 (0.001), share:tag_war_opp +0.39 (0.001), share:kill_speed_soldier -0.39 (0.001), share:kill_soldier -0.38 (0.001)
+  PC 3          rating -0.10 (FWER 1.000); share:tag_war_own -0.52 (0.001), share:kill_worker +0.51 (0.001), share:tag_war_opp -0.44 (0.001), share:kill_speed_worker +0.36 (0.001), share:tag_speed_opp -0.34 (0.002)
+  PC 4          rating -0.06 (FWER 1.000); share:tag_war_mid +0.54 (0.001), share:kill_soldier -0.40 (0.001), share:tag_speed_own -0.30 (0.013), share:kill_speed_soldier -0.30 (0.023), share:tag_speed_opp -0.28 (0.045)
+
+nearest 5 neighbours, centred cosine vs G metric: mean Jaccard 0.25 (under 300 games 0.27, 300+ 0.25); Spearman over all pairs 0.51; most changed (300+ games first):
+  ㊙️ DRay 😪 (337): cosine ShipWash, Guido, JohnnyKooch | G Jess ⚽️🥰, Keith, Jason
+  Sloppy Joe (343): cosine Gino, Bueno, Amanda Lee | G NoBubblegum, HS Bryan, Javan
+  Omaha Paulie E (1098): cosine Beez Nuts, Akira, Todd | G mel b, Javan, tyler13
+  Jason G (477): cosine CaptTightpants, Tressa✌️🙃🖤, Spoom | G Rennbuck, Jose Velasco, 🖤💀 Dark Sky 💀🖤
+  Howl 🛹 (776): cosine Tressa✌️🙃🖤, Spoom, Callon Henick | G QP Mini-Boss James, Jason G, mel b
+  Guido (404): cosine ShipWash, DeGlom Spplomberbat, &i | G Bearon Von Buzzhousen, ✨Alacrity 🎀 ✨, Keith
+  ✨Alacrity 🎀 ✨ (1398): cosine JohnnyKooch, Jess ⚽️🥰, MasterJoe | G Von Ghoul, Bearon Von Buzzhousen, Billy
+  Endork (336): cosine Emily Nickles, Uwuuuilovekittiesss, Imandra 💋🖕 | G QP Mini-Boss James, Kelon, Nick
+  Uwuuuilovekittiesss (401): cosine LucyDIEMOND, Endork, Emily Nickles | G Ben, Alex Hogan, B3n
+  Rennbuck (986): cosine Callon Henick, TJ, Tressa✌️🙃🖤 | G 🖤💀 Dark Sky 💀🖤, Jose Velasco, Jason G
+  ✨Abby 🦋 (3471): cosine 🦨 nickyD 🦨, Charlie, Lev | G HS Bryan, Bearon Von Buzzhousen, Chacko
+  tyler13 (1447): cosine Jacobee 🐝⚔️, Lev, Brian L | G Bueno, Jason, Keith

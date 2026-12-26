@@ -1,0 +1,49 @@
+queens_all_skd ids+ctx+time: queen swap among the top 30 queens by KQTrueSkill rating (>= 200 side-games)
+46328 (game, side) items, 8,448,663 queen states, 687s
+
+mean symmetric KL between two queens' predicted next-action distributions, same states: 11.63 milli-nats (min 1.56, max 45.31)
+per map: day 10.69, night 11.34, dusk 12.06, twilight 13.49
+Spearman of pair KL with embedding cosine distance: +0.42
+own embedding fits own play best (lowest CE) for 30/30 queens; mean rank of own embedding 0.0 (0 = best)
+
+queens (rating, side-games, scene): distinctiveness = mean symmetric KL to the other queens (milli-nats); nearest by KL
+  Imandra 💋🖕                   +0.44  3571 PDX    19.66   JohnnyKooch 8.85, Damish 8.90, MasterJoe 9.55
+  woodie                       +1.47   842 CHI    18.50   Dylan ⭐️ Lee 9.00, Chacko 9.21, Rob Neuhaus 🍑🐌😬 10.45
+  ShipWash                     +0.89   638 SFL    18.12   MasterJoe 3.71, Charlie 7.10, Harambearto 9.16
+  Marsh🐌                       +0.98   911 CHI    17.71   Robe guy 8.02, Elyse 🥚 8.95, Asher 9.52
+  Charlie                      +0.96   469 DFW    15.17   Dylan ⭐️ Lee 4.45, Arde 6.30, Guido 6.95
+  Elyse 🥚                      +0.69   364 SLC    14.08   dr00 1.56, JohnnyKooch 5.94, 🖤💀 Dark Sky 💀🖤 6.21
+  dr00                         +0.77   555 LAX    13.46   Elyse 🥚 1.56, 🖤💀 Dark Sky 💀🖤 5.18, DeGlom Spplomberbat 5.92
+  Asher                        +1.52   278 SF     13.27   Harambearto 6.36, Eduardo 8.82, Marsh🐌 9.52
+  Dylan ⭐️ Lee                 +0.77  6185 PDX    12.26   Arde 4.16, Charlie 4.45, Blue Chris 4.79
+  Robe guy                     +0.58   998 CHI    12.02   Rob Neuhaus 🍑🐌😬 3.43, Johnmark 5.50, 🖤💀 Dark Sky 💀🖤 6.53
+  JohnnyKooch                  +0.58   218 CLT    11.54   Harambearto 5.81, Elyse 🥚 5.94, dr00 6.15
+  Huge Beenis                  +0.53  1469 DFW    11.44   DeGlom Spplomberbat 2.72, maddawg 3.96, 🖤💀 Dark Sky 💀🖤 4.45
+  Johnmark                     +0.44  3305 PDX    11.43   Rob Neuhaus 🍑🐌😬 4.33, Robe guy 5.50, Chacko 5.60
+  Bueno                        +0.38  3090 PDX    10.96   Keith 2.28, maddawg 5.28, Guido 5.30
+  DeGlom Spplomberbat          +0.42  1644 DFW    10.89   Huge Beenis 2.72, maddawg 5.08, 🖤💀 Dark Sky 💀🖤 5.17
+  Eduardo                      +0.85  1418 DFW    10.74   Damish 1.62, MasterJoe 3.46, Harambearto 4.34
+  🦨 nickyD 🦨                   +0.50  2206 CHI    10.52   Blue Chris 2.39, Harambearto 3.94, Keith 4.03
+  MasterJoe                    +0.84  3471 SFL    10.49   Harambearto 3.23, Eduardo 3.46, ShipWash 3.71
+  Damish                       +0.81   405 PDX    10.44   Eduardo 1.62, Sam 3.46, Billy 5.02
+  Arde                         +0.73   279 MPLS   10.38   Chacko 3.06, Dylan ⭐️ Lee 4.16, Billy 4.49
+  maddawg                      +0.52   498 NYC    10.27   Chacko 2.16, Huge Beenis 3.96, Rob Neuhaus 🍑🐌😬 4.64
+  🖤💀 Dark Sky 💀🖤               +0.39  1957 NYC    10.18   Sam 3.06, Billy 4.35, Huge Beenis 4.45
+  Blue Chris                   +0.47   426 SF      9.31   🦨 nickyD 🦨 2.39, Billy 2.81, Keith 3.27
+  Sam                          +1.02   415 NYC     9.21   🖤💀 Dark Sky 💀🖤 3.06, Damish 3.46, Billy 3.57
+  Guido                        +0.53   404 DFW     8.97   Keith 3.65, Chacko 4.22, Rob Neuhaus 🍑🐌😬 4.44
+  Rob Neuhaus 🍑🐌😬              +0.87   637 SF      8.41   Chacko 2.36, Robe guy 3.43, Billy 4.11
+  Chacko                       +0.62   786 PDX     7.70   maddawg 2.16, Billy 2.28, Rob Neuhaus 🍑🐌😬 2.36
+  Keith                        +0.65  2251 CHA     7.60   Billy 2.16, Bueno 2.28, Harambearto 3.05
+  Billy                        +0.50  1152 PHL     7.22   Keith 2.16, Chacko 2.28, Harambearto 2.73
+  Harambearto                  +0.85   819 DFW     7.04   Billy 2.73, Keith 3.05, MasterJoe 3.23
+
+most different pairs:
+  woodie vs Imandra 💋🖕: 45.31   tag_speed_opp 7.2% vs 10.6%, tag_speed_own 7.0% vs 10.2%, kill_soldier 5.9% vs 3.7%
+  Marsh🐌 vs ShipWash: 35.73   kill_worker 7.7% vs 12.1%, tag_war_own 18.0% vs 14.9%, tag_war_opp 18.3% vs 15.6%
+  Marsh🐌 vs Charlie: 33.68   kill_worker 7.7% vs 10.8%, tag_war_own 18.0% vs 15.2%, tag_war_opp 18.3% vs 15.7%
+  ShipWash vs Huge Beenis: 30.70   kill_worker 12.1% vs 7.1%, tag_war_own 14.9% vs 18.4%, tag_war_opp 15.6% vs 16.9%
+  Charlie vs Elyse 🥚: 30.63   kill_worker 10.8% vs 7.5%, tag_war_own 15.2% vs 17.8%, tag_war_opp 15.7% vs 18.1%
+  woodie vs Elyse 🥚: 30.25   tag_speed_opp 7.2% vs 9.7%, tag_speed_own 7.0% vs 9.1%, kill_soldier 5.9% vs 3.8%
+  ShipWash vs dr00: 29.99   kill_worker 12.1% vs 7.4%, tag_war_own 14.9% vs 17.8%, tag_war_mid 18.4% vs 21.2%
+  ShipWash vs DeGlom Spplomberbat: 29.10   kill_worker 12.1% vs 7.3%, tag_war_own 14.9% vs 18.3%, tag_war_opp 15.6% vs 17.8%

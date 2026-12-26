@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Queen style map</title>
+<meta name="claude:search" content="An interactive scatter map of Killer Queen queen players placed by learned play-style embeddings, on their principal axes. Hover or tap a marker to see the player's name, scene, rating and most distinctive actions; marker colour shows the home scene and marker shape the skill tier. A second section shows a heatmap of how differently the model predicts the top 30 tournament queens would play in the same game moments, with each queen's nearest neighbours by behaviour. Clicking a queen lists her nearest neighbours in the embedding, with or without skill. Similar to a PCA or embedding projector plot.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1714);--ink:light-dark(#10201c,#e8f0ec);--mut:light-dark(#56655f,#9fb0a9);--line:light-dark(#dfe6e3,#25332e);--panel:light-dark(#f3f7f5,#15211d);
+--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);--oth:light-dark(#b9c3bf,#4d5a55);--hot:light-dark(#10201c,#ffffff);--coral:#ff6f59;--green:#00463c;--lime:#e6f5c8}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--green);color:#fff}
+h1{font:700 clamp(30px,4.4vw,48px)/1.05 "Inter Tight",Inter,sans-serif;margin:0 0 12px;max-width:22ch}
+header p{margin:0;max-width:70ch;color:var(--lime)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 28px;margin-top:22px;border-top:1px solid #ffffff33;padding-top:16px}
+.figs b{display:block;font:700 30px/1.1 "Inter Tight",Inter,sans-serif;color:#fff}
+.figs span{font-size:14px;color:var(--lime)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:end;margin-bottom:12px}
+label{font-size:14px;color:var(--mut);display:flex;flex-direction:column;gap:4px}
+select,input{font:16px Inter,sans-serif;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+select:focus-visible,input:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.leg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mut);margin-bottom:8px;align-items:center}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.leg svg{vertical-align:-3px;margin-right:4px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:24px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+#sc{display:block;width:100%;touch-action:manipulation}
+#sc text{font:13px Inter,sans-serif}
+.card{background:var(--panel);border-radius:12px;padding:18px}
+.card h2{font:700 24px/1.15 "Inter Tight",Inter,sans-serif;margin:0 0 4px;overflow-wrap:anywhere}
+.meta{color:var(--mut);font-size:14px;margin-bottom:12px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 84px 44px 44px;gap:8px;align-items:center;font-size:14px;padding:3px 0}
+.trk{position:relative;height:10px;background:var(--line);border-radius:5px}
+.trk b{position:absolute;top:0;height:10px;border-radius:5px;background:var(--s1)}
+.trk b.n{background:var(--coral)}
+.trk u{position:absolute;left:50%;top:-3px;width:1px;height:16px;background:var(--mut)}
+#tip,#tip2{position:absolute;z-index:2;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:8px;padding:6px 10px;font-size:14px;line-height:1.35;max-width:260px}#tip b,#tip2 b{display:block}#tip[hidden],#tip2[hidden]{display:none}
+h2.sec{font:700 clamp(26px,3.4vw,38px)/1.1 "Inter Tight",Inter,sans-serif;margin:0 0 12px}.lede{max-width:75ch;margin:0 0 18px}
+.figs2{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px 28px;margin:0 0 22px}.figs2 b{display:block;font:700 26px/1.1 "Inter Tight",Inter,sans-serif}.figs2 span{font-size:14px;color:var(--mut)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:24px;align-items:start}@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+#swap .card{background:var(--bg)}#hm{display:block;width:100%}#hm text{font-family:Inter,sans-serif}
+.v{text-align:right;font-variant-numeric:tabular-nums}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.seg button{font:14px Inter,sans-serif;min-height:44px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}.seg button[aria-pressed=true]{background:var(--green);color:#fff;border-color:var(--green)}
+.nbt tbody tr{cursor:pointer}.nbt tbody tr:hover,.nbt tbody tr:focus-visible{background:var(--line)}
+.note{font-size:14px;color:var(--mut)}
+h3{font:600 15px/1.3 Inter,sans-serif;margin:16px 0 6px}
+details{margin-top:28px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+th button{all:unset;cursor:pointer;font-weight:600}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Queen styles sit on one skill axis plus a soft spread of habits</h1>
+<p>Each marker is a queen, placed by the embedding the sequence model learned for her from every game she played, given her skill tier, scene, the date and the game version. The main axis is still mostly skill; the rest is style, with no sharp clusters.</p>
+<div class="figs" id="figs"></div>
+</div></header>
+
+<main class="band"><div class="wrap">
+<div class="ctl">
+<label for="ax">Across<select id="ax"></select></label>
+<label for="ay">Up<select id="ay"></select></label>
+<label for="sh">Highlight a scene<select id="sh"><option value="">All scenes</option></select></label>
+<label for="q">Find a queen<input id="q" type="search" placeholder="Name" autocomplete="off" list="names"></label>
+<datalist id="names"></datalist>
+</div>
+<div class="leg" id="leg"></div>
+<div class="grid">
+<div id="pw" style="position:relative"><div id="tip" role="tooltip" hidden></div><svg id="sc" role="img" aria-label="Scatter of queens on two embedding axes, coloured by scene, shaped by skill tier"></svg>
+<p class="note">Hover a marker for its name; a click or tap pins it and lists her nearest queens, joined to her by lines. Colour shows the three biggest scenes; pick any other scene above to light it up. Shape is the queen's KQTrueSkill rating tier, using the same cut points the model sees.</p></div>
+<div class="card" id="card" aria-live="polite"></div>
+</div>
+
+<details><summary>All 150 queens as a table</summary>
+<div class="scroll"><table><thead><tr><th><button data-k="0">Queen</button></th><th><button data-k="1">Scene</button></th><th class="n"><button data-k="2">Rating</button></th><th class="n"><button data-k="3">Side-games</button></th><th><button data-k="4">Style group</button></th></tr></thead><tbody id="tb"></tbody></table></div>
+</details>
+<p class="note">Data: the all-games identity + skill + scene + time fit (26 queen actions), queens with at least 200 side-games. Axis 1 is flipped so that higher skill points right. Style groups are k-means with k = 5 (silhouette 0.07 at k = 5): a reading aid, not types. Action shares count a change in the queen's next action, so repeats in a row count once; the side panel compares each share with the average of these 150 queens, in percentage points.</p>
+</div></main>
+<section class="band" id="swap" style="background:var(--panel)"><div class="wrap">
+<h2 class="sec">Swapping queens: who plays alike among the top <span id="sk"></span></h2>
+<p class="lede">The map above compares embeddings. Here we ask the model directly. We took the <span id="sk2"></span> highest-rated queens who have played queen in at least two tournaments, and replayed every one of their games (<span id="sn"></span> games, <span id="ss"></span> million queen moments) once per queen, each time telling the model a different queen was playing. Then we compared what it predicted she would do next. The score is the symmetric KL divergence between two queens' predicted next-action distributions on the same moments, in milli-nats: 0 means the model expects identical play. The skill, scene and date inputs stay those of the real game, so only the queen's identity changes, and every replay follows the real queen's game states.</p>
+<div class="figs2" id="sfigs"></div>
+<div class="ctl"><label for="bm">Map<select id="bm"><option value="all">All maps</option></select></label></div>
+<div class="grid2">
+<div id="hw" style="position:relative"><div id="tip2" role="tooltip" hidden></div><svg id="hm" role="img" aria-label="Heatmap of pairwise behaviour divergence between the top queens"></svg>
+<div class="leg" id="hleg" style="margin-top:10px"></div>
+<p class="note">Rows and columns in the same order on every map, grouped so that queens who play alike over all maps sit together. The colour scale is shared by all maps, so maps can be compared. Darker is more different. Hover a cell to compare two queens; click a row or cell to list that queen's behaviour neighbours.</p></div>
+<div class="card" id="bcard"><label for="bq">Queen<select id="bq"></select></label><div class="meta" id="bmeta" style="margin-top:10px"></div>
+<div class="scroll"><table class="nbt"><thead><tr><th>Nearest by behaviour</th><th class="n">KL</th><th>She does more</th></tr></thead><tbody id="bt"></tbody></table></div>
+<p class="note">"She does more" is the action whose predicted share rises most when the neighbour replaces the selected queen, in percentage points of next actions (repeats count), on the chosen map. Queens with under 300 games may look more distinctive partly from noise. These games were in the model's training data, so this describes styles; it is not a held-out test.</p></div>
+</div>
+</div></section>
+
+
+<script>
+{
+const D=__DATA__;
+const M=D.meta,Q=D.Q;Q.forEach(q=>{q[1]=q[1]||'Unknown'});
+const AL={kick_own:'Kicks berry into own hive',kick_opp:'Kicks berry into their hive',kill_queen:'Kills queen',kill_soldier:'Kills warrior',kill_speed_soldier:'Kills speed warrior',kill_worker:'Kills drone',kill_speed_worker:'Kills speed drone',tag_speed_own:'Tags own-side speed gate',tag_speed_opp:'Tags far speed gate',tag_war_own:'Tags own-side warrior gate',tag_war_mid:'Tags middle warrior gate',tag_war_opp:'Tags far warrior gate',die_by_soldier:'Killed by warrior',die_by_speed_soldier:'Killed by speed warrior',die_by_queen:'Killed by queen'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=i=>document.getElementById(i);
+const TOP=['DFW','PDX','NYC'],COL={DFW:'var(--s1)',PDX:'var(--s2)',NYC:'var(--s3)'};
+const TIERS=[['Lower tier','below −0.01'],['Middle tier','−0.01 to 0.39'],['Top tier','above 0.39']];
+const tier=r=>r<-0.01?0:r<0.39?1:2;
+const shape=(t,x,y,s)=>t===0?`<circle cx="${x}" cy="${y}" r="${s*0.62}"/>`:t===1?`<path d="M${x} ${y-s} L${x+s} ${y} L${x} ${y+s} L${x-s} ${y}Z"/>`:`<path d="M${x-s} ${y+s*0.65} L${x-s} ${y-s*0.45} L${x-s*0.5} ${y-s*0.05} L${x} ${y-s} L${x+s*0.5} ${y-s*0.05} L${x+s} ${y-s*0.45} L${x+s} ${y+s*0.65}Z"/>`;
+const scenes={};Q.forEach(q=>{const s=q[1];scenes[s]=(scenes[s]||0)+1});
+$('figs').innerHTML=[[Q.length,'queens with ≥ 200 side-games'],[M.var[0]+'%','of the spread on axis 1, ρ '+M.rho[0]+' with rating'],['0.53','R² of rating from the embedding'],['39%','home scene guessed, vs 31% by chance']].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('');
+const AX=M.var.map((v,i)=>`Axis ${i+1} (${v}%${i===0?', skill':''})`);
+$('ax').innerHTML=AX.map((t,i)=>`<option value="${i}">${t}</option>`).join('');
+$('ay').innerHTML=AX.map((t,i)=>`<option value="${i}"${i===1?' selected':''}>${t}</option>`).join('');
+$('sh').innerHTML+=Object.entries(scenes).sort((a,b)=>b[1]-a[1]).map(([s,n])=>`<option value="${esc(s)}">${esc(s)} (${n})</option>`).join('');
+$('names').innerHTML=Q.map(q=>`<option value="${esc(q[0])}">`).join('');
+const sw=(t,c)=>`<svg width="16" height="16" viewBox="-8 -8 16 16" fill="${c}">${shape(t,0,0,6.5)}</svg>`;
+$('leg').innerHTML=TOP.map(s=>`<span><i style="background:${COL[s]}"></i>${s}</span>`).join('')+`<span><i style="background:var(--oth)"></i>Other scenes</span>`+TIERS.map((t,i)=>`<span>${sw(i,'var(--mut)')}${t[0]} (${t[1]})</span>`).join('');
+let pin=-1,hov=-1,hl='',nm='nn';
+const svg=$('sc');let pos=[];
+const draw=()=>{const W=svg.clientWidth||640,H=Math.round(Math.max(320,Math.min(620,W*0.78))),p=34;
+svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.style.height=H+'px';
+const ix=+$('ax').value,iy=+$('ay').value,xs=Q.map(q=>q[5+ix]),ys=Q.map(q=>q[5+iy]);
+const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+const X=v=>p+(v-x0)/(x1-x0||1)*(W-2*p),Y=v=>H-p-(v-y0)/(y1-y0||1)*(H-2*p);
+pos=Q.map((q,i)=>[X(xs[i]),Y(ys[i])]);
+const act=i=>i===pin||i===hov;
+const order=Q.map((q,i)=>i).sort((a,b)=>((Q[a][1]===hl)-(Q[b][1]===hl))||(act(a)-act(b))||(TOP.includes(Q[a][1])-TOP.includes(Q[b][1])));
+const ax=ix===0?' → higher skill':'';
+let h=`<line x1="${p}" x2="${W-p}" y1="${H-p+8}" y2="${H-p+8}" stroke="var(--line)"/><line x1="${p-8}" x2="${p-8}" y1="${p}" y2="${H-p}" stroke="var(--line)"/><text x="${W-p}" y="${H-8}" text-anchor="end" fill="var(--mut)">${AX[ix]}${ax}</text><text x="${p}" y="${p-14}" fill="var(--mut)">${AX[iy]}</text>`;
+if(pin>=0)h+=D[nm][pin].map(([j])=>`<line x1="${pos[pin][0].toFixed(1)}" y1="${pos[pin][1].toFixed(1)}" x2="${pos[j][0].toFixed(1)}" y2="${pos[j][1].toFixed(1)}" stroke="var(--hot)" stroke-opacity="0.45" stroke-width="1.5"/>`).join('');
+const nb=new Set(pin>=0?D[nm][pin].map(x=>x[0]):[]);
+h+=order.map(i=>{const q=Q[i],[x,y]=pos[i],dim=hl&&q[1]!==hl,c=COL[q[1]]||(hl&&q[1]===hl?'var(--hot)':'var(--oth)'),s=act(i)?10:7.5;
+return `<g fill="${c}" fill-opacity="${dim?0.18:0.92}" stroke="${act(i)||nb.has(i)?'var(--hot)':'var(--bg)'}" stroke-width="${act(i)?2.5:1.5}">${shape(tier(q[2]),+x.toFixed(1),+y.toFixed(1),s)}</g>`}).join('');
+const lab=pin>=0?[pin]:[];
+h+=lab.map(i=>{const [x,y]=pos[i],r=x>W*0.65;return `<text x="${r?x-14:x+14}" y="${y+4}" text-anchor="${r?'end':'start'}" font-weight="600" fill="var(--ink)" stroke="var(--bg)" stroke-width="4" paint-order="stroke">${esc(Q[i][0])}</text>`}).join('');
+svg.innerHTML=h};
+const AVG=M.acts.map((x,k)=>Q.reduce((s,q)=>s+q[9][k],0)/Q.length),SC=Math.max(...Q.flatMap(q=>q[9].map((s,k)=>Math.abs(s-AVG[k]))));
+const card=i=>{if(i<0){$('card').innerHTML=`<h2>Pick a queen</h2><div class="meta">Click any marker, or search by name.</div>${M.clusters.map((n,k)=>`<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span>${n}</span><span class="v">${M.cl[k].n} queens, mean rating ${M.cl[k].rating>0?'+':''}${M.cl[k].rating}</span></div>`).join('')}<p class="note">Style groups (k-means on the embeddings) and their size. Pick a queen to see her own habits.</p>`;return}
+const q=Q[i],sh=q[9],df=sh.map((s,k)=>s-AVG[k]);const ks=M.acts.map((a,k)=>k).sort((a,b)=>Math.abs(df[b])-Math.abs(df[a])).slice(0,6).sort((a,b)=>df[b]-df[a]);
+$('card').innerHTML=`<h2>${esc(q[0])}</h2><div class="meta">${esc(q[1]||'Unknown scene')} · rating ${q[2]>0?'+':''}${q[2].toFixed(2)} (${TIERS[tier(q[2])][0].toLowerCase()}) · ${q[3].toLocaleString()} side-games · ${M.clusters[q[4]]}</div>
+<h3>Biggest differences in her action mix</h3><div class="row note" style="padding-bottom:6px"><span>Action</span><span>vs average</span><span class="v">hers</span><span class="v">avg</span></div>
+${ks.map(k=>{const v=Math.max(-SC,Math.min(SC,df[k])),w=Math.abs(v)/SC*50;return `<div class="row"><span>${AL[M.acts[k]]}</span><span class="trk"><u></u><b class="${v<0?'n':''}" style="left:${v<0?50-w:50}%;width:${w}%"></b></span><span class="v">${(sh[k]*100).toFixed(1)}%</span><span class="v">${(AVG[k]*100).toFixed(1)}%</span></div>`}).join('')}
+<p class="note">Share of her actions minus the average queen's, in percentage points (right is more, coral is less; the bar spans ±${(SC*100).toFixed(0)} points). Ranked by points, so rare actions such as berry kicks only show up when the difference is large. Shares are raw, before taking skill out.</p>`+(i===pin?nbr(i):'<p class="note"><b>Click</b> to pin her and list her nearest queens.</p>')};
+const nbr=i=>`<h3>Nearest queens</h3><div class="seg" role="group" aria-label="Distance"><button data-m="nn" aria-pressed="${nm==='nn'}">Whole embedding</button><button data-m="nns" aria-pressed="${nm==='nns'}">Skill taken out</button></div><div class="scroll"><table class="nbt"><thead><tr><th>Queen</th><th>Scene</th><th class="n">Rating</th><th class="n">Similarity</th></tr></thead><tbody>${D[nm][i].map(([j,s])=>`<tr data-i="${j}" tabindex="0"><td>${esc(Q[j][0])}</td><td>${esc(Q[j][1])}</td><td class="n">${Q[j][2]>0?'+':''}${Q[j][2].toFixed(2)}</td><td class="n">${s.toFixed(2)}</td></tr>`).join('')}</tbody></table></div><p class="note">Cosine similarity of the 16-number queen embeddings, centred. “Skill taken out” first removes the part of each number that tracks rating, so neighbours share habits, not level. Click a row to jump to that queen.</p>`;
+const nearest=e=>{const r=svg.getBoundingClientRect(),vb=svg.viewBox.baseVal,sx=vb.width/r.width,mx=(e.clientX-r.left)*sx,my=(e.clientY-r.top)*sx;let b=-1,bd=(22*sx)**2;
+pos.forEach(([x,y],i)=>{if(hl&&Q[i][1]!==hl)return;const d=(x-mx)**2+(y-my)**2;if(d<bd){bd=d;b=i}});return b};
+const tip=$('tip');
+svg.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const i=nearest(e);if(i!==hov){hov=i;draw()}
+if(i<0){tip.hidden=true;return}const q=Q[i],r=$('pw').getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+tip.innerHTML=`<b>${esc(q[0])}</b><span>${esc(q[1])} · ${q[2]>0?'+':''}${q[2].toFixed(2)} · ${q[3].toLocaleString()} games</span>`;tip.hidden=false;
+const w=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(r.width-w,x+(x>r.width*0.6?-w-14:14)))+'px';tip.style.top=Math.max(0,y-tip.offsetHeight-12)+'px'});
+svg.addEventListener('pointerleave',()=>{hov=-1;tip.hidden=true;draw()});
+svg.addEventListener('click',e=>{const i=nearest(e);if(i<0&&e.pointerType==='mouse')return;pin=i;tip.hidden=true;draw();card(pin)});
+['ax','ay'].forEach(k=>$(k).addEventListener('change',draw));
+$('card').addEventListener('keydown',e=>{const r=e.target.closest('[data-i]');if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pin=+r.dataset.i;hov=-1;draw();card(pin)}});
+$('card').addEventListener('click',e=>{const b=e.target.closest('[data-m]'),r=e.target.closest('[data-i]');if(b){nm=b.dataset.m}else if(r){pin=+r.dataset.i}else return;hov=-1;draw();card(pin)});
+$('sh').addEventListener('change',e=>{hl=e.target.value;draw()});
+$('q').addEventListener('input',e=>{const t=e.target.value.trim().toLowerCase();if(!t)return;const i=Q.findIndex(q=>q[0].toLowerCase()===t)>=0?Q.findIndex(q=>q[0].toLowerCase()===t):Q.findIndex(q=>q[0].toLowerCase().includes(t));if(i>=0){pin=i;hl='';$('sh').value='';draw();card(i)}});
+let sk=3,sd=-1;
+const tab=()=>{const r=Q.map(q=>[q[0],q[1]||'Unknown',q[2],q[3],M.clusters[q[4]]]).sort((a,b)=>(a[sk]>b[sk]?1:a[sk]<b[sk]?-1:0)*sd);
+$('tb').innerHTML=r.map(x=>`<tr><td>${esc(x[0])}</td><td>${esc(x[1])}</td><td class="n">${x[2]>0?'+':''}${x[2].toFixed(2)}</td><td class="n">${x[3].toLocaleString()}</td><td>${x[4]}</td></tr>`).join('')};
+document.querySelectorAll('th button').forEach(b=>b.addEventListener('click',()=>{const k=+b.dataset.k;sd=k===sk?-sd:(k>=2?-1:1);sk=k;tab()}));
+const ro=new ResizeObserver(draw);ro.observe(svg);
+card(-1);tab();
+const SW=D.swap,KN=SW.q.length,hm=$('hm'),tip2=$('tip2');
+const MAPN={all:'All maps',day:'Day',night:'Night',dusk:'Dusk',twilight:'Twilight'};
+let mk='all';
+const KLof=m=>SW.kl[m],MIXof=m=>SW.mix[m];
+const RAMP=['#cce3fd','#9dc8f7','#6aabf1','#338ced','#2370cd','#1757ac','#0e3d7e'];
+const VMAX=Math.max(...Object.values(SW.kl).flatMap(M=>M.flatMap((r,i)=>r.filter((v,j)=>j!==i))));
+const cbin=v=>Math.min(RAMP.length-1,Math.floor(v/VMAX*RAMP.length));
+const pairsOf=M=>M.flatMap((r,i)=>r.slice(i+1)),avg=a=>a.reduce((s,v)=>s+v,0)/a.length;
+$('sk').textContent=KN;$('sk2').textContent=KN;$('sn').textContent=SW.items.toLocaleString();$('ss').textContent=(SW.states/1e6).toFixed(1);
+const pa=pairsOf(SW.kl.all);
+$('sfigs').innerHTML=[[avg(pa).toFixed(1),'milli-nats, average pair'],[Math.min(...pa).toFixed(1)+' – '+Math.max(...pa).toFixed(1),'closest to furthest pair'],[MAPN[SW.maps.slice().sort((a,b)=>avg(pairsOf(SW.kl[b]))-avg(pairsOf(SW.kl[a])))[0]],'map where queens differ most: '+SW.maps.map(m=>`${MAPN[m]} ${avg(pairsOf(SW.kl[m])).toFixed(1)}`).join(', ')]].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('');
+$('bm').innerHTML+=SW.maps.map(m=>`<option value="${m}">${MAPN[m]} (${(SW.mstates[m]/1e6).toFixed(1)}M moments)</option>`).join('');
+$('hleg').innerHTML='<span>Less different</span>'+RAMP.map(c=>`<i style="background:${c};border-radius:2px;width:22px;margin:0"></i>`).join('')+`<span>more different (up to ${VMAX.toFixed(0)} milli-nats)</span>`;
+$('bq').innerHTML=SW.q.map((q,i)=>`<option value="${i}">${esc(q[0])}</option>`).join('');
+let bsel=0,hc=null,hgeo=null;
+const distOf=M=>M.map(r=>r.reduce((s,v)=>s+v,0)/(KN-1));
+{const d0=distOf(SW.kl.all);bsel=d0.indexOf(Math.max(...d0))}
+const diff=(i,j)=>{const X=MIXof(mk);return SW.acts.map((a,k)=>[a,X[j][k]-X[i][k],X[i][k],X[j][k]]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]))};
+const lbl=a=>AL[a]||'No more actions this game';
+const drawHM=()=>{const M=KLof(mk),W=hm.clientWidth||600,lab=Math.min(170,Math.round(W*0.34)),c=Math.max(7,Math.floor((W-lab-4)/KN)),top=c>=13?110:8,H=top+c*KN+4;
+hm.setAttribute('viewBox',`0 0 ${W} ${H}`);hm.style.height=H+'px';hgeo={lab,c,top};
+const nm=s=>s.length>20?s.slice(0,19)+'…':s,fs=c>=15?13:c>=12?12:11;
+let h='';
+if(top>8)h+=SW.q.map((q,j)=>`<text transform="translate(${lab+j*c+c/2+4},${top-6}) rotate(-60)" font-size="${Math.min(12,fs)}" fill="${j===bsel?'var(--ink)':'var(--mut)'}"${j===bsel?' font-weight="600"':''}>${esc(nm(q[0]))}</text>`).join('');
+h+=SW.q.map((q,i)=>`<text x="${lab-6}" y="${top+i*c+c/2+4}" text-anchor="end" font-size="${fs}" fill="${i===bsel?'var(--ink)':'var(--mut)'}"${i===bsel?' font-weight="600"':''} style="cursor:pointer">${esc(nm(q[0]))}</text>`).join('');
+h+=M.map((r,i)=>r.map((v,j)=>`<rect x="${lab+j*c}" y="${top+i*c}" width="${c-1}" height="${c-1}" rx="1" fill="${i===j?'var(--line)':RAMP[cbin(v)]}"/>`).join('')).join('');
+h+=`<rect x="${lab-0.5}" y="${top+bsel*c-0.5}" width="${c*KN}" height="${c}" fill="none" stroke="var(--coral)" stroke-width="2"/>`;
+if(hc)h+=`<rect x="${lab+hc[1]*c-0.5}" y="${top+hc[0]*c-0.5}" width="${c}" height="${c}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+hm.innerHTML=h};
+const cellAt=e=>{const r=hm.getBoundingClientRect(),vb=hm.viewBox.baseVal,s=vb.width/r.width,x=(e.clientX-r.left)*s,y=(e.clientY-r.top)*s,{lab,c,top}=hgeo;
+const i=Math.floor((y-top)/c),j=Math.floor((x-lab)/c);if(i<0||i>=KN)return null;if(x<lab)return [i,-1];if(j<0||j>=KN)return null;return [i,j]};
+const bt=()=>{const i=bsel,q=SW.q[i],M=KLof(mk),dist=distOf(M),drk=dist.map((v,k)=>k).sort((a,b)=>dist[b]-dist[a]);$('bq').value=i;
+$('bmeta').textContent=`${q[1]} · rating ${q[2]>0?'+':''}${q[2].toFixed(2)} · ${q[3].toLocaleString()} side-games · queen in ${q[4]} tournaments · ${MAPN[mk]}: ${dist[i].toFixed(1)} milli-nats from the average other queen (${drk.indexOf(i)+1} of ${KN} most distinctive)`;
+$('bt').innerHTML=M[i].map((v,j)=>[j,v]).filter(x=>x[0]!==i).sort((a,b)=>a[1]-b[1]).map(([j,v])=>{const d=diff(i,j).find(x=>x[1]>0);return `<tr data-b="${j}" tabindex="0"><td>${esc(SW.q[j][0])} <span class="note">${esc(SW.q[j][1])}</span></td><td class="n">${v.toFixed(1)}</td><td>${d?`${lbl(d[0])} +${(d[1]*100).toFixed(1)}`:''}</td></tr>`}).join('');drawHM()};
+hm.addEventListener('pointermove',e=>{const p=cellAt(e);if(!p||p[1]<0||p[0]===p[1]){if(hc){hc=null;drawHM()}tip2.hidden=true;return}
+if(!hc||hc[0]!==p[0]||hc[1]!==p[1]){hc=p;drawHM()}const [i,j]=p,d=diff(i,j).slice(0,3),r=$('hw').getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+tip2.innerHTML=`<b>${esc(SW.q[i][0])} vs ${esc(SW.q[j][0])}: ${KLof(mk)[i][j].toFixed(1)}</b>`+d.map(([a,v,pi,pj])=>`<span style="display:block">${lbl(a)}: ${(pi*100).toFixed(1)}% vs ${(pj*100).toFixed(1)}%</span>`).join('');
+tip2.hidden=false;const w=tip2.offsetWidth;tip2.style.left=Math.max(0,Math.min(r.width-w,x+(x>r.width*0.55?-w-14:14)))+'px';tip2.style.top=Math.max(0,y-tip2.offsetHeight-12)+'px'});
+hm.addEventListener('pointerleave',()=>{tip2.hidden=true;if(hc){hc=null;drawHM()}});
+hm.addEventListener('click',e=>{const p=cellAt(e);if(p){bsel=p[0];bt()}});
+$('bq').addEventListener('change',e=>{bsel=+e.target.value;bt()});
+$('bm').addEventListener('change',e=>{mk=e.target.value;bt()});
+const bpick=e=>{const r=e.target.closest('[data-b]');if(r){bsel=+r.dataset.b;bt()}};
+$('bt').addEventListener('click',bpick);$('bt').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();bpick(e)}});
+const ro2=new ResizeObserver(drawHM);ro2.observe(hm);bt();
+}
+</script>
+</body>
+</html>

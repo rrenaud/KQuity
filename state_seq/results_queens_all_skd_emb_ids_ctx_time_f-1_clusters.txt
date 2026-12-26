@@ -1,0 +1,29 @@
+state_seq/runs/queens_all_skd/emb_ids_ctx_time_f-1.npz: 150 queens with >= 200 side-games (of 291), 150 with a queen rating
+
+skill: PC1 (21%) rho -0.75, PC2 (13%) rho -0.03, PC3 (10%) rho -0.10, PC4 (9%) rho -0.06, PC5 (8%) rho +0.14, PC6 (6%) rho -0.10
+       CV R^2 of queen rating from the embedding: 0.53
+scene: CV accuracy 0.39 vs shuffled 0.31 (95th pct 0.34); 7 scenes, 112 queens
+k-means silhouette: k=2 0.121, k=3 0.079, k=4 0.087, k=5 0.074, k=6 0.068, k=7 0.061, k=8 0.058
+queen actions per game vs rating: r +0.59
+action shares vs queen rating (r): tag_speed_opp +0.27, kill_soldier +0.25, kill_speed_soldier +0.23, tag_speed_own +0.22, tag_war_opp +0.12, tag_war_own +0.07, kill_speed_worker +0.06, kick_own +0.04, kill_worker -0.00, tag_war_mid -0.03, kill_queen -0.07, kick_opp -0.13, die_by_queen -0.56, die_by_speed_soldier -0.60, die_by_soldier -0.64
+
+cluster 1: 35 queens, 57909 side-games, mean rating +0.50
+   beyond skill, more: kill_speed_worker +0.28, kill_worker +0.25, kick_opp +0.20, tag_war_opp +0.17 | less: die_by_speed_soldier -0.33, kill_speed_soldier -0.25, die_by_queen -0.17
+   raw z, more: kill_speed_worker +0.34, kill_soldier +0.31, tag_war_opp +0.29, kill_worker +0.25
+   e.g. sparrow (18160, MPLS), Hondrakar the Emberhand LMT (7826, DFW), Imandra 💋🖕 (3571, PDX), MasterJoe (3471, SFL), Johnmark (3305, PDX), Chris Delp (2593, DFW), DeGlom Spplomberbat (1644, DFW), Eduardo (1418, DFW)
+cluster 2: 44 queens, 46077 side-games, mean rating +0.02
+   beyond skill, more: kill_soldier +0.44, kick_own +0.40, kill_speed_soldier +0.31, kill_worker +0.27 | less: tag_war_opp -0.61, tag_war_own -0.41, tag_war_mid -0.34
+   raw z, more: kill_soldier +0.43, kick_own +0.40, kill_speed_soldier +0.30, kill_worker +0.27
+   e.g. Dylan ⭐️ Lee (6185, PDX), ✨Abby 🦋 (3471, BMOR), Bueno (3090, PDX), Captain Eric (2625, DFW), Krispy (2448, NYC), HS Bryan (2382, DFW), Keith (2251, CHA), mel b (1625, PDX)
+cluster 3: 40 queens, 29839 side-games, mean rating -0.13
+   beyond skill, more: tag_war_opp +0.56, tag_war_own +0.46, tag_war_mid +0.35, tag_speed_opp +0.10 | less: kill_speed_soldier -0.49, kill_speed_worker -0.45, kill_soldier -0.44
+   raw z, more: tag_war_opp +0.51, tag_war_own +0.44, tag_war_mid +0.36, die_by_speed_soldier +0.07
+   e.g. Kevin J 🖤🤍💜 (5229, PDX), 888🦁👑 (2769, DFW), 🖤💀 Dark Sky 💀🖤 (1957, NYC), SliceFury (1671, DFW), Jay (1363, MPLS), Sejo (1085, BMOR), Rennbuck (986, DFW), Stehlular (951, DFW)
+cluster 4: 23 queens, 19592 side-games, mean rating -0.15
+   beyond skill, more: kill_speed_soldier +0.67, die_by_queen +0.64, die_by_speed_soldier +0.62, die_by_soldier +0.46 | less: kill_worker -0.47, tag_speed_opp -0.36, kick_opp -0.31
+   raw z, more: die_by_queen +0.74, die_by_speed_soldier +0.72, die_by_soldier +0.59, kill_speed_soldier +0.57
+   e.g. Ram 🐏💿🌈 (3292, NYC), Lex 🤘💀 (2434, PDX), 🦨 nickyD 🦨 (2206, CHI), Huge Beenis (1469, DFW), Coppola (1162, CHI), Carlitos (1092, DFW), Don🦔 (947, PDX), Jacobee 🐝⚔️ (843, JAX)
+cluster 5: 8 queens, 5171 side-games, mean rating -0.67
+   beyond skill, more: die_by_speed_soldier +1.65, tag_speed_own +0.89, tag_speed_opp +0.81, die_by_queen +0.47 | less: kill_soldier -1.18, kill_worker -0.78, kill_queen -0.55
+   raw z, more: die_by_speed_soldier +2.18, die_by_queen +1.19, die_by_soldier +1.10, tag_speed_own +0.56
+   e.g. Mikio 🌸 (2368, PDX), Howl 🛹 (776, PDX), Spoom (534, DFW), Anaphase (510, DFW), Tressa✌️🙃🖤 (327, PDX), Callon Henick (249, PDX), LucyDIEMOND (206, INDY), 💖 Lizz 💖 (201, CHI)

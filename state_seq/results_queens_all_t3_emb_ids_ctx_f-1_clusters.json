@@ -1,0 +1,4615 @@
+{
+ "emb": "runs/queens_all_t3/emb_ids_ctx_f-1.npz",
+ "n": 150,
+ "var": [
+  0.18666407465934753,
+  0.12783344089984894,
+  0.10016259551048279,
+  0.09547074884176254,
+  0.07724525779485703,
+  0.06035121902823448,
+  0.055823538452386856,
+  0.05330974981188774,
+  0.044798895716667175,
+  0.04038915038108826,
+  0.03583492711186409,
+  0.03191251680254936,
+  0.028324946761131287,
+  0.026226652786135674,
+  0.01854255422949791,
+  0.01710975356400013
+ ],
+ "rho_skill": [
+  0.5937140261471977,
+  0.07187348048669936,
+  0.026370973261909406,
+  0.10198862348430492,
+  -0.1944657046675773,
+  0.15740091328590894,
+  0.062086370137693,
+  0.061961920051511264,
+  -0.057218593909613175,
+  -0.12403584518058608,
+  -0.15724979532411684,
+  0.12321091889503859,
+  -0.026765657820942906,
+  -0.1166292871943989,
+  -0.0315960990231682,
+  -0.06593009994233455
+ ],
+ "r2_skill": 0.39311141893499746,
+ "scene_acc": 0.3466403162055336,
+ "scene_shuffled": 0.31221343873517793,
+ "scenes": {
+  "NYC": 14,
+  "CHI": 10,
+  "SFL": 7,
+  "PDX": 26,
+  "MPLS": 9,
+  "DFW": 39,
+  "INDY": 7
+ },
+ "silhouette": {
+  "2": 0.1134750097990036,
+  "3": 0.07849502563476562,
+  "4": 0.07036226242780685,
+  "5": 0.0712522566318512,
+  "6": 0.0787435919046402,
+  "7": 0.06914522498846054,
+  "8": 0.06228037551045418
+ },
+ "action_vs_skill": {
+  "kick_own": 0.03910676603570626,
+  "kick_opp": -0.12812151339291067,
+  "kill_queen": -0.06803312450561431,
+  "kill_soldier": 0.2888906462214306,
+  "kill_worker": 0.00403133375645618,
+  "die": -0.6906276809219728,
+  "tag_speed_own": 0.21773097132290975,
+  "tag_speed_opp": 0.26979475342077314,
+  "tag_war_own": 0.06616243722921097,
+  "tag_war_mid": -0.033104434764168814,
+  "tag_war_opp": 0.12036022064349389
+ },
+ "clusters": [
+  {
+   "n": 6,
+   "games": 2886,
+   "mean_rating": 0.7124,
+   "raw": {
+    "kick_own": -0.1,
+    "kick_opp": 0.05,
+    "kill_queen": 0.73,
+    "kill_soldier": -0.44,
+    "kill_worker": 0.52,
+    "die": -0.91,
+    "tag_speed_own": -0.28,
+    "tag_speed_opp": -0.24,
+    "tag_war_own": 0.13,
+    "tag_war_mid": 0.58,
+    "tag_war_opp": -0.12
+   },
+   "beyond_skill": {
+    "kick_own": -0.15,
+    "kick_opp": 0.23,
+    "kill_queen": 0.83,
+    "kill_soldier": -0.89,
+    "kill_worker": 0.51,
+    "die": 0.09,
+    "tag_speed_own": -0.6,
+    "tag_speed_opp": -0.64,
+    "tag_war_own": 0.03,
+    "tag_war_mid": 0.62,
+    "tag_war_opp": -0.29
+   },
+   "queens": [
+    {
+     "id": 393,
+     "name": "Marsh\ud83d\udc0c",
+     "games": 911,
+     "rating": 0.9841,
+     "scene": "CHI"
+    },
+    {
+     "id": 466,
+     "name": "woodie",
+     "games": 842,
+     "rating": 1.4695,
+     "scene": "CHI"
+    },
+    {
+     "id": 992,
+     "name": "EvilTwin",
+     "games": 412,
+     "rating": 0.1682,
+     "scene": "INDY"
+    },
+    {
+     "id": 1622,
+     "name": "Asher",
+     "games": 278,
+     "rating": 1.5171,
+     "scene": "SF"
+    },
+    {
+     "id": 36,
+     "name": "Dom Pham",
+     "games": 232,
+     "rating": -0.2869,
+     "scene": "BMOR"
+    },
+    {
+     "id": 1001,
+     "name": "Leo",
+     "games": 211,
+     "rating": 0.4224,
+     "scene": "INDY"
+    }
+   ]
+  },
+  {
+   "n": 53,
+   "games": 66887,
+   "mean_rating": 0.18764339622641502,
+   "raw": {
+    "kick_own": 0.27,
+    "kick_opp": 0.07,
+    "kill_queen": 0.01,
+    "kill_soldier": 0.51,
+    "kill_worker": 0.26,
+    "die": -0.42,
+    "tag_speed_own": 0.02,
+    "tag_speed_opp": 0.14,
+    "tag_war_own": -0.33,
+    "tag_war_mid": -0.28,
+    "tag_war_opp": -0.16
+   },
+   "beyond_skill": {
+    "kick_own": 0.25,
+    "kick_opp": 0.11,
+    "kill_queen": 0.03,
+    "kill_soldier": 0.43,
+    "kill_worker": 0.25,
+    "die": -0.27,
+    "tag_speed_own": -0.05,
+    "tag_speed_opp": 0.06,
+    "tag_war_own": -0.35,
+    "tag_war_mid": -0.27,
+    "tag_war_opp": -0.2
+   },
+   "queens": [
+    {
+     "id": 291,
+     "name": "Hondrakar the Emberhand LMT",
+     "games": 7826,
+     "rating": 0.1607,
+     "scene": "DFW"
+    },
+    {
+     "id": 156,
+     "name": "Dylan \u2b50\ufe0f Lee",
+     "games": 6185,
+     "rating": 0.7722,
+     "scene": "PDX"
+    },
+    {
+     "id": 1,
+     "name": "\u2728Abby \ud83e\udd8b",
+     "games": 3471,
+     "rating": -0.4107,
+     "scene": "BMOR"
+    },
+    {
+     "id": 116,
+     "name": "MasterJoe",
+     "games": 3471,
+     "rating": 0.8404,
+     "scene": "SFL"
+    },
+    {
+     "id": 275,
+     "name": "Johnmark",
+     "games": 3305,
+     "rating": 0.4408,
+     "scene": "PDX"
+    },
+    {
+     "id": 277,
+     "name": "Bueno",
+     "games": 3090,
+     "rating": 0.3824,
+     "scene": "PDX"
+    },
+    {
+     "id": 213,
+     "name": "Chris Delp",
+     "games": 2593,
+     "rating": 0.0394,
+     "scene": "DFW"
+    },
+    {
+     "id": 910,
+     "name": "Krispy",
+     "games": 2448,
+     "rating": 0.3719,
+     "scene": "NYC"
+    },
+    {
+     "id": 334,
+     "name": "HS Bryan",
+     "games": 2382,
+     "rating": -0.1916,
+     "scene": "DFW"
+    },
+    {
+     "id": 1580,
+     "name": "Keith",
+     "games": 2251,
+     "rating": 0.6525,
+     "scene": "CHA"
+    }
+   ]
+  },
+  {
+   "n": 40,
+   "games": 49406,
+   "mean_rating": 0.008954999999999987,
+   "raw": {
+    "kick_own": -0.43,
+    "kick_opp": -0.26,
+    "kill_queen": -0.57,
+    "kill_soldier": -0.52,
+    "kill_worker": -0.38,
+    "die": -0.4,
+    "tag_speed_own": 0.42,
+    "tag_speed_opp": 0.44,
+    "tag_war_own": 0.55,
+    "tag_war_mid": 0.21,
+    "tag_war_opp": 0.79
+   },
+   "beyond_skill": {
+    "kick_own": -0.43,
+    "kick_opp": -0.27,
+    "kill_queen": -0.58,
+    "kill_soldier": -0.53,
+    "kill_worker": -0.38,
+    "die": -0.6,
+    "tag_speed_own": 0.44,
+    "tag_speed_opp": 0.47,
+    "tag_war_own": 0.55,
+    "tag_war_mid": 0.21,
+    "tag_war_opp": 0.8
+   },
+   "queens": [
+    {
+     "id": 349,
+     "name": "sparrow",
+     "games": 18160,
+     "rating": 0.3767,
+     "scene": "MPLS"
+    },
+    {
+     "id": 237,
+     "name": "Kevin J \ud83d\udda4\ud83e\udd0d\ud83d\udc9c",
+     "games": 5229,
+     "rating": -0.2336,
+     "scene": "PDX"
+    },
+    {
+     "id": 163,
+     "name": "Imandra \ud83d\udc8b\ud83d\udd95",
+     "games": 3571,
+     "rating": 0.441,
+     "scene": "PDX"
+    },
+    {
+     "id": 368,
+     "name": "888\ud83e\udd81\ud83d\udc51",
+     "games": 2769,
+     "rating": 0.329,
+     "scene": "DFW"
+    },
+    {
+     "id": 886,
+     "name": "\ud83d\udda4\ud83d\udc80 Dark Sky \ud83d\udc80\ud83d\udda4",
+     "games": 1957,
+     "rating": 0.3883,
+     "scene": "NYC"
+    },
+    {
+     "id": 205,
+     "name": "Jay",
+     "games": 1363,
+     "rating": 0.3584,
+     "scene": "MPLS"
+    },
+    {
+     "id": 39,
+     "name": "Sejo",
+     "games": 1085,
+     "rating": 0.0166,
+     "scene": "BMOR"
+    },
+    {
+     "id": 2143,
+     "name": "Rennbuck",
+     "games": 986,
+     "rating": -0.0692,
+     "scene": "DFW"
+    },
+    {
+     "id": 1588,
+     "name": "Stehlular",
+     "games": 951,
+     "rating": -0.2832,
+     "scene": "DFW"
+    },
+    {
+     "id": 1123,
+     "name": "Mat K",
+     "games": 819,
+     "rating": 0.3526,
+     "scene": "SLC"
+    }
+   ]
+  },
+  {
+   "n": 34,
+   "games": 29059,
+   "mean_rating": -0.07280588235294118,
+   "raw": {
+    "kick_own": 0.18,
+    "kick_opp": 0.02,
+    "kill_queen": 0.45,
+    "kill_soldier": 0.39,
+    "kill_worker": -0.09,
+    "die": 0.69,
+    "tag_speed_own": -0.38,
+    "tag_speed_opp": -0.52,
+    "tag_war_own": -0.02,
+    "tag_war_mid": 0.04,
+    "tag_war_opp": -0.5
+   },
+   "beyond_skill": {
+    "kick_own": 0.19,
+    "kick_opp": -0.01,
+    "kill_queen": 0.43,
+    "kill_soldier": 0.47,
+    "kill_worker": -0.09,
+    "die": 0.76,
+    "tag_speed_own": -0.34,
+    "tag_speed_opp": -0.48,
+    "tag_war_own": -0.01,
+    "tag_war_mid": 0.03,
+    "tag_war_opp": -0.48
+   },
+   "queens": [
+    {
+     "id": 973,
+     "name": "Ram \ud83d\udc0f\ud83d\udcbf\ud83c\udf08",
+     "games": 3292,
+     "rating": 0.1576,
+     "scene": "NYC"
+    },
+    {
+     "id": 304,
+     "name": "Captain Eric",
+     "games": 2625,
+     "rating": 0.2161,
+     "scene": "DFW"
+    },
+    {
+     "id": 552,
+     "name": "Lex \ud83e\udd18\ud83d\udc80",
+     "games": 2434,
+     "rating": 0.2414,
+     "scene": "PDX"
+    },
+    {
+     "id": 348,
+     "name": "\ud83e\udda8 nickyD \ud83e\udda8",
+     "games": 2206,
+     "rating": 0.504,
+     "scene": "CHI"
+    },
+    {
+     "id": 1570,
+     "name": "Huge Beenis",
+     "games": 1469,
+     "rating": 0.5309,
+     "scene": "DFW"
+    },
+    {
+     "id": 3,
+     "name": "tyler13",
+     "games": 1447,
+     "rating": 0.1097,
+     "scene": "NYC"
+    },
+    {
+     "id": 501,
+     "name": "Coppola",
+     "games": 1162,
+     "rating": -0.0712,
+     "scene": "CHI"
+    },
+    {
+     "id": 145,
+     "name": "Omaha Paulie E",
+     "games": 1098,
+     "rating": 0.0682,
+     "scene": "MPLS"
+    },
+    {
+     "id": 262,
+     "name": "Carlitos",
+     "games": 1092,
+     "rating": 0.2759,
+     "scene": "DFW"
+    },
+    {
+     "id": 507,
+     "name": "Jeff H",
+     "games": 967,
+     "rating": 0.2234,
+     "scene": "SEA"
+    }
+   ]
+  },
+  {
+   "n": 17,
+   "games": 10350,
+   "mean_rating": -0.4486764705882353,
+   "raw": {
+    "kick_own": -0.15,
+    "kick_opp": 0.35,
+    "kill_queen": 0.16,
+    "kill_soldier": -0.96,
+    "kill_worker": 0.1,
+    "die": 1.19,
+    "tag_speed_own": -0.19,
+    "tag_speed_opp": -0.36,
+    "tag_war_own": -0.27,
+    "tag_war_mid": 0.09,
+    "tag_war_opp": -0.33
+   },
+   "beyond_skill": {
+    "kick_own": -0.11,
+    "kick_opp": 0.22,
+    "kill_queen": 0.09,
+    "kill_soldier": -0.71,
+    "kill_worker": 0.1,
+    "die": 0.71,
+    "tag_speed_own": 0.03,
+    "tag_speed_opp": -0.1,
+    "tag_war_own": -0.2,
+    "tag_war_mid": 0.06,
+    "tag_war_opp": -0.21
+   },
+   "queens": [
+    {
+     "id": 433,
+     "name": "Mikio \ud83c\udf38",
+     "games": 2368,
+     "rating": -0.3506,
+     "scene": "PDX"
+    },
+    {
+     "id": 1418,
+     "name": "SliceFury",
+     "games": 1671,
+     "rating": -0.5104,
+     "scene": "DFW"
+    },
+    {
+     "id": 458,
+     "name": "Mollifera",
+     "games": 786,
+     "rating": -0.472,
+     "scene": "DFW"
+    },
+    {
+     "id": 300,
+     "name": "Howl \ud83d\udef9",
+     "games": 776,
+     "rating": -0.6132,
+     "scene": "PDX"
+    },
+    {
+     "id": 834,
+     "name": "Alex \ud83d\udd79\ufe0f",
+     "games": 653,
+     "rating": 0.2743,
+     "scene": "INDY"
+    },
+    {
+     "id": 1817,
+     "name": "Spoom",
+     "games": 534,
+     "rating": -0.8889,
+     "scene": "DFW"
+    },
+    {
+     "id": 371,
+     "name": "OppoT@co",
+     "games": 510,
+     "rating": -0.7759,
+     "scene": "DFW"
+    },
+    {
+     "id": 1166,
+     "name": "Anaphase",
+     "games": 510,
+     "rating": -0.0044,
+     "scene": "DFW"
+    },
+    {
+     "id": 2012,
+     "name": "Uwuuuilovekittiesss",
+     "games": 401,
+     "rating": 0.0179,
+     "scene": "MPLS"
+    },
+    {
+     "id": 336,
+     "name": "Randmman13",
+     "games": 343,
+     "rating": -0.1311,
+     "scene": "DFW"
+    }
+   ]
+  }
+ ],
+ "queens": [
+  {
+   "id": 1,
+   "name": "\u2728Abby \ud83e\udd8b",
+   "games": 3471,
+   "cluster": 4,
+   "rating": -0.4107,
+   "scene": "BMOR",
+   "pc": [
+    0.07609999924898148,
+    0.042100001126527786,
+    -0.13740000128746033,
+    0.002099999925121665
+   ],
+   "actions": {
+    "kick_own": 0.006,
+    "kick_opp": 0.004,
+    "kill_queen": 0.04,
+    "kill_soldier": 0.086,
+    "kill_worker": 0.123,
+    "die": 0.078,
+    "tag_speed_own": 0.078,
+    "tag_speed_opp": 0.081,
+    "tag_war_own": 0.159,
+    "tag_war_mid": 0.183,
+    "tag_war_opp": 0.162
+   }
+  },
+  {
+   "id": 2,
+   "name": "Blue Chris",
+   "games": 426,
+   "cluster": 3,
+   "rating": 0.4699,
+   "scene": "SF",
+   "pc": [
+    0.00419999985024333,
+    0.30709999799728394,
+    -0.0340999998152256,
+    0.09650000184774399
+   ],
+   "actions": {
+    "kick_own": 0.003,
+    "kick_opp": 0.003,
+    "kill_queen": 0.029,
+    "kill_soldier": 0.082,
+    "kill_worker": 0.107,
+    "die": 0.061,
+    "tag_speed_own": 0.1,
+    "tag_speed_opp": 0.109,
+    "tag_war_own": 0.158,
+    "tag_war_mid": 0.185,
+    "tag_war_opp": 0.164
+   }
+  },
+  {
+   "id": 3,
+   "name": "tyler13",
+   "games": 1447,
+   "cluster": 3,
+   "rating": 0.1097,
+   "scene": "NYC",
+   "pc": [
+    -0.00139999995008111,
+    0.2281000018119812,
+    -0.0560000017285347,
+    0.41200000047683716
+   ],
+   "actions": {
+    "kick_own": 0.003,
+    "kick_opp": 0.003,
+    "kill_queen": 0.045,
+    "kill_soldier": 0.103,
+    "kill_worker": 0.112,
+    "die": 0.079,
+    "tag_speed_own": 0.074,
+    "tag_speed_opp": 0.076,
+    "tag_war_own": 0.165,
+    "tag_war_mid": 0.181,
+    "tag_war_opp": 0.16
+   }
+  },
+  {
+   "id": 7,
+   "name": "Von Ghoul",
+   "games": 369,
+   "cluster": 0,
+   "rating": -0.0484,
+   "scene": "PHL",
+   "pc": [
+    0.12099999934434891,
+    -0.09049999713897705,
+    0.21150000393390656,
+    0.13989999890327454
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.003,
+    "kill_queen": 0.03,
+    "kill_soldier": 0.083,
+    "kill_worker": 0.085,
+    "die": 0.064,
+    "tag_speed_own": 0.103,
+    "tag_speed_opp": 0.113,
+    "tag_war_own": 0.161,
+    "tag_war_mid": 0.185,
+    "tag_war_opp": 0.171
+   }
+  },
+  {
+   "id": 12,
+   "name": "Todd",
+   "games": 296,
+   "cluster": 4,
+   "rating": -0.7061,
+   "scene": "BMOR",
+   "pc": [
+    0.24050000309944153,
+    0.16140000522136688,
+    -0.2150000035762787,
+    -0.1688999980688095
+   ],
+   "actions": {
+    "kick_own": 0.003,
+    "kick_opp": 0.003,
+    "kill_queen": 0.05,
+    "kill_soldier": 0.082,
+    "kill_worker": 0.142,
+    "die": 0.093,
+    "tag_speed_own": 0.071,
+    "tag_speed_opp": 0.073,
+    "tag_war_own": 0.147,
+    "tag_war_mid": 0.19,
+    "tag_war_opp": 0.145
+   }
+  },
+  {
+   "id": 21,
+   "name": "Santi",
+   "games": 504,
+   "cluster": 3,
+   "rating": -0.3763,
+   "scene": "CHI",
+   "pc": [
+    -0.26080000400543213,
+    0.8902999758720398,
+    0.7398999929428101,
+    -0.08760000020265579
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.051,
+    "kill_soldier": 0.069,
+    "kill_worker": 0.082,
+    "die": 0.126,
+    "tag_speed_own": 0.068,
+    "tag_speed_opp": 0.08,
+    "tag_war_own": 0.167,
+    "tag_war_mid": 0.191,
+    "tag_war_opp": 0.162
+   }
+  },
+  {
+   "id": 23,
+   "name": "NaOHman",
+   "games": 304,
+   "cluster": 0,
+   "rating": -0.1638,
+   "scene": "NYC",
+   "pc": [
+    -0.1809999942779541,
+    -0.03150000050663948,
+    0.22519999742507935,
+    -0.0010999999940395355
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.003,
+    "kill_queen": 0.04,
+    "kill_soldier": 0.081,
+    "kill_worker": 0.089,
+    "die": 0.091,
+    "tag_speed_own": 0.068,
+    "tag_speed_opp": 0.086,
+    "tag_war_own": 0.17,
+    "tag_war_mid": 0.192,
+    "tag_war_opp": 0.178
+   }
+  },
+  {
+   "id": 36,
+   "name": "Dom Pham",
+   "games": 232,
+   "cluster": 2,
+   "rating": -0.2869,
+   "scene": "BMOR",
+   "pc": [
+    0.753600001335144,
+    -0.15379999577999115,
+    -0.2888999879360199,
+    -0.14869999885559082
+   ],
+   "actions": {
+    "kick_own": 0.003,
+    "kick_opp": 0.004,
+    "kill_queen": 0.039,
+    "kill_soldier": 0.083,
+    "kill_worker": 0.174,
+    "die": 0.062,
+    "tag_speed_own": 0.072,
+    "tag_speed_opp": 0.077,
+    "tag_war_own": 0.156,
+    "tag_war_mid": 0.187,
+    "tag_war_opp": 0.145
+   }
+  },
+  {
+   "id": 39,
+   "name": "Sejo",
+   "games": 1085,
+   "cluster": 0,
+   "rating": 0.0166,
+   "scene": "BMOR",
+   "pc": [
+    -0.014100000262260437,
+    -0.4007999897003174,
+    -0.04089999943971634,
+    0.2847000062465668
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.026,
+    "kill_soldier": 0.077,
+    "kill_worker": 0.103,
+    "die": 0.06,
+    "tag_speed_own": 0.106,
+    "tag_speed_opp": 0.11,
+    "tag_war_own": 0.165,
+    "tag_war_mid": 0.174,
+    "tag_war_opp": 0.175
+   }
+  },
+  {
+   "id": 81,
+   "name": "Gino",
+   "games": 1615,
+   "cluster": 4,
+   "rating": -0.1685,
+   "scene": "NYC",
+   "pc": [
+    0.32120001316070557,
+    -0.048700001090765,
+    0.13050000369548798,
+    0.3109000027179718
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.003,
+    "kill_queen": 0.047,
+    "kill_soldier": 0.099,
+    "kill_worker": 0.099,
+    "die": 0.079,
+    "tag_speed_own": 0.082,
+    "tag_speed_opp": 0.089,
+    "tag_war_own": 0.164,
+    "tag_war_mid": 0.175,
+    "tag_war_opp": 0.161
+   }
+  },
+  {
+   "id": 82,
+   "name": "Rob Neuhaus \ud83c\udf51\ud83d\udc0c\ud83d\ude2c",
+   "games": 637,
+   "cluster": 4,
+   "rating": 0.8659,
+   "scene": "SF",
+   "pc": [
+    0.26260000467300415,
+    0.04859999939799309,
+    0.030799999833106995,
+    -0.10409999638795853
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.033,
+    "kill_soldier": 0.082,
+    "kill_worker": 0.103,
+    "die": 0.055,
+    "tag_speed_own": 0.087,
+    "tag_speed_opp": 0.094,
+    "tag_war_own": 0.172,
+    "tag_war_mid": 0.196,
+    "tag_war_opp": 0.173
+   }
+  },
+  {
+   "id": 94,
+   "name": "\u3299\ufe0f DRay \ud83d\ude2a",
+   "games": 337,
+   "cluster": 4,
+   "rating": 0.2981,
+   "scene": "SF",
+   "pc": [
+    0.16670000553131104,
+    -0.17110000550746918,
+    -0.1615999937057495,
+    0.2694000005722046
+   ],
+   "actions": {
+    "kick_own": 0.004,
+    "kick_opp": 0.001,
+    "kill_queen": 0.024,
+    "kill_soldier": 0.085,
+    "kill_worker": 0.1,
+    "die": 0.054,
+    "tag_speed_own": 0.113,
+    "tag_speed_opp": 0.115,
+    "tag_war_own": 0.168,
+    "tag_war_mid": 0.173,
+    "tag_war_opp": 0.163
+   }
+  },
+  {
+   "id": 95,
+   "name": "DAPH",
+   "games": 528,
+   "cluster": 0,
+   "rating": -0.2607,
+   "scene": "NYC",
+   "pc": [
+    -0.09399999678134918,
+    -0.44999998807907104,
+    0.22599999606609344,
+    -0.029999999329447746
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.033,
+    "kill_soldier": 0.073,
+    "kill_worker": 0.087,
+    "die": 0.066,
+    "tag_speed_own": 0.086,
+    "tag_speed_opp": 0.088,
+    "tag_war_own": 0.186,
+    "tag_war_mid": 0.206,
+    "tag_war_opp": 0.171
+   }
+  },
+  {
+   "id": 105,
+   "name": "Jess \u26bd\ufe0f\ud83e\udd70",
+   "games": 935,
+   "cluster": 4,
+   "rating": 0.2355,
+   "scene": "SF",
+   "pc": [
+    0.17669999599456787,
+    0.014600000344216824,
+    -0.10480000078678131,
+    0.3587999939918518
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.031,
+    "kill_soldier": 0.093,
+    "kill_worker": 0.102,
+    "die": 0.06,
+    "tag_speed_own": 0.106,
+    "tag_speed_opp": 0.112,
+    "tag_war_own": 0.159,
+    "tag_war_mid": 0.171,
+    "tag_war_opp": 0.161
+   }
+  },
+  {
+   "id": 116,
+   "name": "MasterJoe",
+   "games": 3471,
+   "cluster": 4,
+   "rating": 0.8404,
+   "scene": "SFL",
+   "pc": [
+    0.3425000011920929,
+    -0.09440000355243683,
+    -0.065700002014637,
+    0.2694000005722046
+   ],
+   "actions": {
+    "kick_own": 0.003,
+    "kick_opp": 0.003,
+    "kill_queen": 0.04,
+    "kill_soldier": 0.083,
+    "kill_worker": 0.131,
+    "die": 0.053,
+    "tag_speed_own": 0.097,
+    "tag_speed_opp": 0.108,
+    "tag_war_own": 0.147,
+    "tag_war_mid": 0.179,
+    "tag_war_opp": 0.157
+   }
+  },
+  {
+   "id": 137,
+   "name": "Javan",
+   "games": 403,
+   "cluster": 3,
+   "rating": -0.1902,
+   "scene": "PDX",
+   "pc": [
+    -0.2833999991416931,
+    0.27950000762939453,
+    0.2240000069141388,
+    0.1581999957561493
+   ],
+   "actions": {
+    "kick_own": 0.003,
+    "kick_opp": 0.003,
+    "kill_queen": 0.045,
+    "kill_soldier": 0.085,
+    "kill_worker": 0.097,
+    "die": 0.08,
+    "tag_speed_own": 0.103,
+    "tag_speed_opp": 0.103,
+    "tag_war_own": 0.156,
+    "tag_war_mid": 0.173,
+    "tag_war_opp": 0.153
+   }
+  },
+  {
+   "id": 143,
+   "name": "Sloppy Joe",
+   "games": 343,
+   "cluster": 4,
+   "rating": -0.5883,
+   "scene": "MPLS",
+   "pc": [
+    0.16210000216960907,
+    0.0940999984741211,
+    0.054499998688697815,
+    0.01769999973475933
+   ],
+   "actions": {
+    "kick_own": 0.003,
+    "kick_opp": 0.003,
+    "kill_queen": 0.046,
+    "kill_soldier": 0.09,
+    "kill_worker": 0.115,
+    "die": 0.09,
+    "tag_speed_own": 0.072,
+    "tag_speed_opp": 0.08,
+    "tag_war_own": 0.155,
+    "tag_war_mid": 0.184,
+    "tag_war_opp": 0.163
+   }
+  },
+  {
+   "id": 145,
+   "name": "Omaha Paulie E",
+   "games": 1098,
+   "cluster": 3,
+   "rating": 0.0682,
+   "scene": "MPLS",
+   "pc": [
+    0.019300000742077827,
+    0.21220000088214874,
+    0.03550000116229057,
+    0.44850000739097595
+   ],
+   "actions": {
+    "kick_own": 0.003,
+    "kick_opp": 0.005,
+    "kill_queen": 0.067,
+    "kill_soldier": 0.075,
+    "kill_worker": 0.169,
+    "die": 0.1,
+    "tag_speed_own": 0.072,
+    "tag_speed_opp": 0.082,
+    "tag_war_own": 0.123,
+    "tag_war_mid": 0.169,
+    "tag_war_opp": 0.135
+   }
+  },
+  {
+   "id": 147,
+   "name": "Arde",
+   "games": 279,
+   "cluster": 4,
+   "rating": 0.733,
+   "scene": "MPLS",
+   "pc": [
+    0.09220000356435776,
+    0.12630000710487366,
+    -0.18490000069141388,
+    0.07259999960660934
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.038,
+    "kill_soldier": 0.097,
+    "kill_worker": 0.099,
+    "die": 0.057,
+    "tag_speed_own": 0.093,
+    "tag_speed_opp": 0.1,
+    "tag_war_own": 0.164,
+    "tag_war_mid": 0.185,
+    "tag_war_opp": 0.163
+   }
+  },
+  {
+   "id": 153,
+   "name": "Taylor Christ",
+   "games": 557,
+   "cluster": 0,
+   "rating": -0.2049,
+   "scene": "MPLS",
+   "pc": [
+    0.025200000032782555,
+    -0.5931000113487244,
+    0.006500000134110451,
+    0.1062999963760376
+   ],
+   "actions": {
+    "kick_own": 0.001,
+    "kick_opp": 0.001,
+    "kill_queen": 0.023,
+    "kill_soldier": 0.073,
+    "kill_worker": 0.094,
+    "die": 0.055,
+    "tag_speed_own": 0.106,
+    "tag_speed_opp": 0.109,
+    "tag_war_own": 0.177,
+    "tag_war_mid": 0.187,
+    "tag_war_opp": 0.174
+   }
+  },
+  {
+   "id": 156,
+   "name": "Dylan \u2b50\ufe0f Lee",
+   "games": 6185,
+   "cluster": 4,
+   "rating": 0.7722,
+   "scene": "PDX",
+   "pc": [
+    0.32010000944137573,
+    0.26429998874664307,
+    -0.23499999940395355,
+    0.012600000016391277
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.048,
+    "kill_soldier": 0.097,
+    "kill_worker": 0.112,
+    "die": 0.057,
+    "tag_speed_own": 0.094,
+    "tag_speed_opp": 0.1,
+    "tag_war_own": 0.156,
+    "tag_war_mid": 0.175,
+    "tag_war_opp": 0.157
+   }
+  },
+  {
+   "id": 163,
+   "name": "Imandra \ud83d\udc8b\ud83d\udd95",
+   "games": 3571,
+   "cluster": 0,
+   "rating": 0.441,
+   "scene": "PDX",
+   "pc": [
+    0.17270000278949738,
+    -0.5737000107765198,
+    -0.19210000336170197,
+    0.2150000035762787
+   ],
+   "actions": {
+    "kick_own": 0.003,
+    "kick_opp": 0.003,
+    "kill_queen": 0.031,
+    "kill_soldier": 0.073,
+    "kill_worker": 0.117,
+    "die": 0.049,
+    "tag_speed_own": 0.112,
+    "tag_speed_opp": 0.123,
+    "tag_war_own": 0.155,
+    "tag_war_mid": 0.168,
+    "tag_war_opp": 0.166
+   }
+  },
+  {
+   "id": 164,
+   "name": "Nick",
+   "games": 200,
+   "cluster": 4,
+   "rating": 0.2425,
+   "scene": "PDX",
+   "pc": [
+    0.08699999749660492,
+    0.005200000014156103,
+    0.06019999831914902,
+    0.026000000536441803
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.003,
+    "kill_queen": 0.065,
+    "kill_soldier": 0.062,
+    "kill_worker": 0.097,
+    "die": 0.069,
+    "tag_speed_own": 0.101,
+    "tag_speed_opp": 0.11,
+    "tag_war_own": 0.149,
+    "tag_war_mid": 0.191,
+    "tag_war_opp": 0.15
+   }
+  },
+  {
+   "id": 166,
+   "name": "Jason G",
+   "games": 477,
+   "cluster": 0,
+   "rating": -0.1967,
+   "scene": "PDX",
+   "pc": [
+    -0.15000000596046448,
+    -0.04039999842643738,
+    0.03629999980330467,
+    -0.06300000101327896
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.004,
+    "kill_queen": 0.033,
+    "kill_soldier": 0.072,
+    "kill_worker": 0.094,
+    "die": 0.084,
+    "tag_speed_own": 0.105,
+    "tag_speed_opp": 0.109,
+    "tag_war_own": 0.158,
+    "tag_war_mid": 0.177,
+    "tag_war_opp": 0.161
+   }
+  },
+  {
+   "id": 167,
+   "name": "\ud83d\udc41\ufe0f\ud83d\udc44\ud83d\udc41\ufe0fHeather T",
+   "games": 210,
+   "cluster": 0,
+   "rating": -0.2772,
+   "scene": "PDX",
+   "pc": [
+    -0.033900000154972076,
+    -0.3765999972820282,
+    -0.019600000232458115,
+    -0.5054000020027161
+   ],
+   "actions": {
+    "kick_own": 0.001,
+    "kick_opp": 0.003,
+    "kill_queen": 0.03,
+    "kill_soldier": 0.054,
+    "kill_worker": 0.1,
+    "die": 0.081,
+    "tag_speed_own": 0.088,
+    "tag_speed_opp": 0.101,
+    "tag_war_own": 0.178,
+    "tag_war_mid": 0.188,
+    "tag_war_opp": 0.178
+   }
+  },
+  {
+   "id": 199,
+   "name": "Matt S",
+   "games": 208,
+   "cluster": 3,
+   "rating": -0.1871,
+   "scene": "JAX",
+   "pc": [
+    -0.4943000078201294,
+    0.5547000169754028,
+    0.6656000018119812,
+    0.0763000026345253
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.004,
+    "kill_queen": 0.052,
+    "kill_soldier": 0.086,
+    "kill_worker": 0.13,
+    "die": 0.119,
+    "tag_speed_own": 0.064,
+    "tag_speed_opp": 0.069,
+    "tag_war_own": 0.154,
+    "tag_war_mid": 0.172,
+    "tag_war_opp": 0.148
+   }
+  },
+  {
+   "id": 201,
+   "name": "Alex Hogan",
+   "games": 1178,
+   "cluster": 4,
+   "rating": 0.0117,
+   "scene": "CBUS",
+   "pc": [
+    0.19670000672340393,
+    0.03660000115633011,
+    -0.03180000185966492,
+    -0.335999995470047
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.003,
+    "kill_queen": 0.035,
+    "kill_soldier": 0.075,
+    "kill_worker": 0.112,
+    "die": 0.07,
+    "tag_speed_own": 0.074,
+    "tag_speed_opp": 0.085,
+    "tag_war_own": 0.17,
+    "tag_war_mid": 0.199,
+    "tag_war_opp": 0.176
+   }
+  },
+  {
+   "id": 205,
+   "name": "Jay",
+   "games": 1363,
+   "cluster": 0,
+   "rating": 0.3584,
+   "scene": "MPLS",
+   "pc": [
+    0.08079999685287476,
+    -0.13989999890327454,
+    0.2660999894142151,
+    0.25690001249313354
+   ],
+   "actions": {
+    "kick_own": 0.005,
+    "kick_opp": 0.003,
+    "kill_queen": 0.042,
+    "kill_soldier": 0.079,
+    "kill_worker": 0.123,
+    "die": 0.066,
+    "tag_speed_own": 0.088,
+    "tag_speed_opp": 0.094,
+    "tag_war_own": 0.158,
+    "tag_war_mid": 0.179,
+    "tag_war_opp": 0.163
+   }
+  },
+  {
+   "id": 206,
+   "name": "Jacobee \ud83d\udc1d\u2694\ufe0f",
+   "games": 843,
+   "cluster": 3,
+   "rating": -0.0415,
+   "scene": "JAX",
+   "pc": [
+    -0.14309999346733093,
+    0.4754999876022339,
+    -0.21539999544620514,
+    0.18479999899864197
+   ],
+   "actions": {
+    "kick_own": 0.003,
+    "kick_opp": 0.004,
+    "kill_queen": 0.054,
+    "kill_soldier": 0.101,
+    "kill_worker": 0.12,
+    "die": 0.108,
+    "tag_speed_own": 0.06,
+    "tag_speed_opp": 0.06,
+    "tag_war_own": 0.159,
+    "tag_war_mid": 0.177,
+    "tag_war_opp": 0.153
+   }
+  },
+  {
+   "id": 213,
+   "name": "Chris Delp",
+   "games": 2593,
+   "cluster": 4,
+   "rating": 0.0394,
+   "scene": "DFW",
+   "pc": [
+    0.2971999943256378,
+    -0.04600000008940697,
+    -0.09350000321865082,
+    -0.08399999886751175
+   ],
+   "actions": {
+    "kick_own": 0.003,
+    "kick_opp": 0.005,
+    "kill_queen": 0.059,
+    "kill_soldier": 0.073,
+    "kill_worker": 0.167,
+    "die": 0.076,
+    "tag_speed_own": 0.06,
+    "tag_speed_opp": 0.075,
+    "tag_war_own": 0.14,
+    "tag_war_mid": 0.183,
+    "tag_war_opp": 0.16
+   }
+  },
+  {
+   "id": 234,
+   "name": "\ud83d\udc96 Lizz \ud83d\udc96",
+   "games": 201,
+   "cluster": 1,
+   "rating": -1.2616,
+   "scene": "CHI",
+   "pc": [
+    -0.9706000089645386,
+    -0.37630000710487366,
+    0.06199999898672104,
+    0.7315000295639038
+   ],
+   "actions": {
+    "kick_own": 0.001,
+    "kick_opp": 0.001,
+    "kill_queen": 0.031,
+    "kill_soldier": 0.068,
+    "kill_worker": 0.1,
+    "die": 0.112,
+    "tag_speed_own": 0.103,
+    "tag_speed_opp": 0.113,
+    "tag_war_own": 0.157,
+    "tag_war_mid": 0.154,
+    "tag_war_opp": 0.159
+   }
+  },
+  {
+   "id": 237,
+   "name": "Kevin J \ud83d\udda4\ud83e\udd0d\ud83d\udc9c",
+   "games": 5229,
+   "cluster": 0,
+   "rating": -0.2336,
+   "scene": "PDX",
+   "pc": [
+    -0.1559000015258789,
+    -0.26409998536109924,
+    -0.002899999963119626,
+    0.025699999183416367
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.003,
+    "kill_queen": 0.03,
+    "kill_soldier": 0.082,
+    "kill_worker": 0.102,
+    "die": 0.08,
+    "tag_speed_own": 0.099,
+    "tag_speed_opp": 0.111,
+    "tag_war_own": 0.153,
+    "tag_war_mid": 0.173,
+    "tag_war_opp": 0.165
+   }
+  },
+  {
+   "id": 246,
+   "name": "Tressa\u270c\ufe0f\ud83d\ude43\ud83d\udda4",
+   "games": 327,
+   "cluster": 1,
+   "rating": -0.7527,
+   "scene": "PDX",
+   "pc": [
+    -0.8773000240325928,
+    -0.25279998779296875,
+    -0.04540000110864639,
+    -0.10740000009536743
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.024,
+    "kill_soldier": 0.058,
+    "kill_worker": 0.078,
+    "die": 0.107,
+    "tag_speed_own": 0.106,
+    "tag_speed_opp": 0.107,
+    "tag_war_own": 0.156,
+    "tag_war_mid": 0.2,
+    "tag_war_opp": 0.16
+   }
+  },
+  {
+   "id": 247,
+   "name": "Sam",
+   "games": 415,
+   "cluster": 0,
+   "rating": 1.0242,
+   "scene": "NYC",
+   "pc": [
+    -0.027300000190734863,
+    -0.04410000145435333,
+    0.2117999941110611,
+    0.09529999643564224
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.03,
+    "kill_soldier": 0.077,
+    "kill_worker": 0.085,
+    "die": 0.059,
+    "tag_speed_own": 0.106,
+    "tag_speed_opp": 0.114,
+    "tag_war_own": 0.172,
+    "tag_war_mid": 0.183,
+    "tag_war_opp": 0.17
+   }
+  },
+  {
+   "id": 250,
+   "name": "JohnnyKooch",
+   "games": 218,
+   "cluster": 0,
+   "rating": 0.5811,
+   "scene": "CLT",
+   "pc": [
+    0.15189999341964722,
+    -0.42250001430511475,
+    -0.19789999723434448,
+    0.03790000081062317
+   ],
+   "actions": {
+    "kick_own": 0.001,
+    "kick_opp": 0.002,
+    "kill_queen": 0.022,
+    "kill_soldier": 0.078,
+    "kill_worker": 0.099,
+    "die": 0.048,
+    "tag_speed_own": 0.105,
+    "tag_speed_opp": 0.114,
+    "tag_war_own": 0.171,
+    "tag_war_mid": 0.191,
+    "tag_war_opp": 0.169
+   }
+  },
+  {
+   "id": 253,
+   "name": "ShipWash",
+   "games": 638,
+   "cluster": 4,
+   "rating": 0.8906,
+   "scene": "SFL",
+   "pc": [
+    0.3027999997138977,
+    -0.07930000126361847,
+    -0.3160000145435333,
+    0.4050999879837036
+   ],
+   "actions": {
+    "kick_own": 0.003,
+    "kick_opp": 0.002,
+    "kill_queen": 0.032,
+    "kill_soldier": 0.081,
+    "kill_worker": 0.128,
+    "die": 0.048,
+    "tag_speed_own": 0.104,
+    "tag_speed_opp": 0.116,
+    "tag_war_own": 0.148,
+    "tag_war_mid": 0.177,
+    "tag_war_opp": 0.161
+   }
+  },
+  {
+   "id": 255,
+   "name": "kissin k80",
+   "games": 232,
+   "cluster": 1,
+   "rating": -0.4638,
+   "scene": "CHI",
+   "pc": [
+    -0.2483000010251999,
+    -0.11110000312328339,
+    0.026599999517202377,
+    0.2393999993801117
+   ],
+   "actions": {
+    "kick_own": 0.001,
+    "kick_opp": 0.002,
+    "kill_queen": 0.033,
+    "kill_soldier": 0.081,
+    "kill_worker": 0.07,
+    "die": 0.104,
+    "tag_speed_own": 0.094,
+    "tag_speed_opp": 0.103,
+    "tag_war_own": 0.162,
+    "tag_war_mid": 0.181,
+    "tag_war_opp": 0.167
+   }
+  },
+  {
+   "id": 256,
+   "name": "Kristian (Krispy) Andrewson",
+   "games": 217,
+   "cluster": 4,
+   "rating": 0.1009,
+   "scene": "CLT",
+   "pc": [
+    0.22380000352859497,
+    0.1729000061750412,
+    0.10050000250339508,
+    0.5378000140190125
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.038,
+    "kill_soldier": 0.09,
+    "kill_worker": 0.093,
+    "die": 0.068,
+    "tag_speed_own": 0.098,
+    "tag_speed_opp": 0.107,
+    "tag_war_own": 0.158,
+    "tag_war_mid": 0.176,
+    "tag_war_opp": 0.168
+   }
+  },
+  {
+   "id": 262,
+   "name": "Carlitos",
+   "games": 1092,
+   "cluster": 3,
+   "rating": 0.2759,
+   "scene": "DFW",
+   "pc": [
+    -0.07360000163316727,
+    0.2076999992132187,
+    0.12720000743865967,
+    -0.11240000277757645
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.039,
+    "kill_soldier": 0.091,
+    "kill_worker": 0.097,
+    "die": 0.09,
+    "tag_speed_own": 0.076,
+    "tag_speed_opp": 0.084,
+    "tag_war_own": 0.166,
+    "tag_war_mid": 0.182,
+    "tag_war_opp": 0.172
+   }
+  },
+  {
+   "id": 265,
+   "name": "mel b",
+   "games": 1625,
+   "cluster": 4,
+   "rating": -0.0717,
+   "scene": "PDX",
+   "pc": [
+    0.1290999948978424,
+    0.0625,
+    0.003599999938160181,
+    0.23270000517368317
+   ],
+   "actions": {
+    "kick_own": 0.003,
+    "kick_opp": 0.002,
+    "kill_queen": 0.035,
+    "kill_soldier": 0.08,
+    "kill_worker": 0.097,
+    "die": 0.076,
+    "tag_speed_own": 0.111,
+    "tag_speed_opp": 0.115,
+    "tag_war_own": 0.153,
+    "tag_war_mid": 0.177,
+    "tag_war_opp": 0.151
+   }
+  },
+  {
+   "id": 268,
+   "name": "Ben",
+   "games": 412,
+   "cluster": 3,
+   "rating": -0.3172,
+   "scene": "SLC",
+   "pc": [
+    -0.1949000060558319,
+    0.34369999170303345,
+    -0.19779999554157257,
+    -0.4830000102519989
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.003,
+    "kill_queen": 0.048,
+    "kill_soldier": 0.081,
+    "kill_worker": 0.098,
+    "die": 0.09,
+    "tag_speed_own": 0.069,
+    "tag_speed_opp": 0.072,
+    "tag_war_own": 0.173,
+    "tag_war_mid": 0.204,
+    "tag_war_opp": 0.159
+   }
+  },
+  {
+   "id": 275,
+   "name": "Johnmark",
+   "games": 3305,
+   "cluster": 4,
+   "rating": 0.4408,
+   "scene": "PDX",
+   "pc": [
+    0.20909999310970306,
+    0.00839999970048666,
+    -0.1923000067472458,
+    -0.17010000348091125
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.037,
+    "kill_soldier": 0.094,
+    "kill_worker": 0.099,
+    "die": 0.063,
+    "tag_speed_own": 0.087,
+    "tag_speed_opp": 0.104,
+    "tag_war_own": 0.151,
+    "tag_war_mid": 0.181,
+    "tag_war_opp": 0.179
+   }
+  },
+  {
+   "id": 277,
+   "name": "Bueno",
+   "games": 3090,
+   "cluster": 4,
+   "rating": 0.3824,
+   "scene": "PDX",
+   "pc": [
+    -0.019899999722838402,
+    0.1459999978542328,
+    -0.07440000027418137,
+    0.1889999955892563
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.003,
+    "kill_queen": 0.035,
+    "kill_soldier": 0.1,
+    "kill_worker": 0.104,
+    "die": 0.07,
+    "tag_speed_own": 0.098,
+    "tag_speed_opp": 0.106,
+    "tag_war_own": 0.156,
+    "tag_war_mid": 0.166,
+    "tag_war_opp": 0.161
+   }
+  },
+  {
+   "id": 280,
+   "name": "Luna",
+   "games": 485,
+   "cluster": 0,
+   "rating": 0.0787,
+   "scene": "PDX",
+   "pc": [
+    0.1420000046491623,
+    -0.46619999408721924,
+    0.06689999997615814,
+    0.31949999928474426
+   ],
+   "actions": {
+    "kick_own": 0.003,
+    "kick_opp": 0.004,
+    "kill_queen": 0.027,
+    "kill_soldier": 0.066,
+    "kill_worker": 0.12,
+    "die": 0.068,
+    "tag_speed_own": 0.108,
+    "tag_speed_opp": 0.121,
+    "tag_war_own": 0.143,
+    "tag_war_mid": 0.173,
+    "tag_war_opp": 0.168
+   }
+  },
+  {
+   "id": 287,
+   "name": "Elyse \ud83e\udd5a",
+   "games": 364,
+   "cluster": 0,
+   "rating": 0.6866,
+   "scene": "SLC",
+   "pc": [
+    0.33239999413490295,
+    -0.4943999946117401,
+    0.1550000011920929,
+    -0.2167000025510788
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.001,
+    "kill_queen": 0.031,
+    "kill_soldier": 0.063,
+    "kill_worker": 0.086,
+    "die": 0.044,
+    "tag_speed_own": 0.115,
+    "tag_speed_opp": 0.118,
+    "tag_war_own": 0.176,
+    "tag_war_mid": 0.187,
+    "tag_war_opp": 0.178
+   }
+  },
+  {
+   "id": 291,
+   "name": "Hondrakar the Emberhand LMT",
+   "games": 7826,
+   "cluster": 4,
+   "rating": 0.1607,
+   "scene": "DFW",
+   "pc": [
+    0.16419999301433563,
+    0.11990000307559967,
+    -0.1632000058889389,
+    -0.10589999705553055
+   ],
+   "actions": {
+    "kick_own": 0.003,
+    "kick_opp": 0.005,
+    "kill_queen": 0.052,
+    "kill_soldier": 0.082,
+    "kill_worker": 0.138,
+    "die": 0.081,
+    "tag_speed_own": 0.058,
+    "tag_speed_opp": 0.072,
+    "tag_war_own": 0.146,
+    "tag_war_mid": 0.195,
+    "tag_war_opp": 0.167
+   }
+  },
+  {
+   "id": 293,
+   "name": "Bearon Von Buzzhousen",
+   "games": 1436,
+   "cluster": 4,
+   "rating": 0.2257,
+   "scene": "DFW",
+   "pc": [
+    0.16920000314712524,
+    -0.029100000858306885,
+    -0.08100000023841858,
+    0.1940000057220459
+   ],
+   "actions": {
+    "kick_own": 0.003,
+    "kick_opp": 0.003,
+    "kill_queen": 0.039,
+    "kill_soldier": 0.08,
+    "kill_worker": 0.129,
+    "die": 0.06,
+    "tag_speed_own": 0.083,
+    "tag_speed_opp": 0.089,
+    "tag_war_own": 0.165,
+    "tag_war_mid": 0.192,
+    "tag_war_opp": 0.157
+   }
+  },
+  {
+   "id": 297,
+   "name": "McKenna",
+   "games": 228,
+   "cluster": 0,
+   "rating": -0.4164,
+   "scene": "SLC",
+   "pc": [
+    -0.04390000179409981,
+    -0.0502999983727932,
+    0.06939999759197235,
+    -0.444599986076355
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.034,
+    "kill_soldier": 0.078,
+    "kill_worker": 0.075,
+    "die": 0.072,
+    "tag_speed_own": 0.089,
+    "tag_speed_opp": 0.102,
+    "tag_war_own": 0.167,
+    "tag_war_mid": 0.197,
+    "tag_war_opp": 0.182
+   }
+  },
+  {
+   "id": 299,
+   "name": "QP Mini-Boss James",
+   "games": 320,
+   "cluster": 1,
+   "rating": -0.1142,
+   "scene": "DFW",
+   "pc": [
+    -0.18479999899864197,
+    -0.1437000036239624,
+    -0.21240000426769257,
+    0.18019999563694
+   ],
+   "actions": {
+    "kick_own": 0.003,
+    "kick_opp": 0.004,
+    "kill_queen": 0.042,
+    "kill_soldier": 0.067,
+    "kill_worker": 0.156,
+    "die": 0.078,
+    "tag_speed_own": 0.072,
+    "tag_speed_opp": 0.082,
+    "tag_war_own": 0.161,
+    "tag_war_mid": 0.182,
+    "tag_war_opp": 0.154
+   }
+  },
+  {
+   "id": 300,
+   "name": "Howl \ud83d\udef9",
+   "games": 776,
+   "cluster": 1,
+   "rating": -0.6132,
+   "scene": "PDX",
+   "pc": [
+    -0.3605000078678131,
+    0.006399999838322401,
+    -0.2870999872684479,
+    0.05909999832510948
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.034,
+    "kill_soldier": 0.082,
+    "kill_worker": 0.088,
+    "die": 0.099,
+    "tag_speed_own": 0.105,
+    "tag_speed_opp": 0.111,
+    "tag_war_own": 0.145,
+    "tag_war_mid": 0.176,
+    "tag_war_opp": 0.157
+   }
+  },
+  {
+   "id": 301,
+   "name": "Bee Excellent",
+   "games": 218,
+   "cluster": 4,
+   "rating": -0.6809,
+   "scene": "DFW",
+   "pc": [
+    -0.0026000000070780516,
+    0.061400000005960464,
+    0.10509999841451645,
+    -0.05860000103712082
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.044,
+    "kill_soldier": 0.083,
+    "kill_worker": 0.11,
+    "die": 0.088,
+    "tag_speed_own": 0.074,
+    "tag_speed_opp": 0.084,
+    "tag_war_own": 0.157,
+    "tag_war_mid": 0.193,
+    "tag_war_opp": 0.163
+   }
+  },
+  {
+   "id": 304,
+   "name": "Captain Eric",
+   "games": 2625,
+   "cluster": 3,
+   "rating": 0.2161,
+   "scene": "DFW",
+   "pc": [
+    0.09510000050067902,
+    0.21469999849796295,
+    -0.05510000139474869,
+    -0.05550000071525574
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.042,
+    "kill_soldier": 0.077,
+    "kill_worker": 0.108,
+    "die": 0.07,
+    "tag_speed_own": 0.083,
+    "tag_speed_opp": 0.086,
+    "tag_war_own": 0.164,
+    "tag_war_mid": 0.203,
+    "tag_war_opp": 0.164
+   }
+  },
+  {
+   "id": 305,
+   "name": "Mark",
+   "games": 333,
+   "cluster": 4,
+   "rating": -0.6702,
+   "scene": "SLC",
+   "pc": [
+    0.056299999356269836,
+    -0.09179999679327011,
+    -0.13249999284744263,
+    0.19529999792575836
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.003,
+    "kill_queen": 0.03,
+    "kill_soldier": 0.078,
+    "kill_worker": 0.085,
+    "die": 0.09,
+    "tag_speed_own": 0.1,
+    "tag_speed_opp": 0.103,
+    "tag_war_own": 0.17,
+    "tag_war_mid": 0.19,
+    "tag_war_opp": 0.15
+   }
+  },
+  {
+   "id": 309,
+   "name": "DRONE O)))))",
+   "games": 263,
+   "cluster": 1,
+   "rating": -0.1143,
+   "scene": "DFW",
+   "pc": [
+    -0.3449000120162964,
+    -0.05249999836087227,
+    -0.392300009727478,
+    -0.013299999758601189
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.004,
+    "kill_queen": 0.069,
+    "kill_soldier": 0.062,
+    "kill_worker": 0.167,
+    "die": 0.116,
+    "tag_speed_own": 0.061,
+    "tag_speed_opp": 0.069,
+    "tag_war_own": 0.135,
+    "tag_war_mid": 0.183,
+    "tag_war_opp": 0.131
+   }
+  },
+  {
+   "id": 315,
+   "name": "David Henry",
+   "games": 447,
+   "cluster": 4,
+   "rating": 0.034,
+   "scene": "PDX",
+   "pc": [
+    0.07739999890327454,
+    0.30230000615119934,
+    -0.1728000044822693,
+    0.014999999664723873
+   ],
+   "actions": {
+    "kick_own": 0.004,
+    "kick_opp": 0.003,
+    "kill_queen": 0.044,
+    "kill_soldier": 0.089,
+    "kill_worker": 0.116,
+    "die": 0.085,
+    "tag_speed_own": 0.088,
+    "tag_speed_opp": 0.096,
+    "tag_war_own": 0.137,
+    "tag_war_mid": 0.189,
+    "tag_war_opp": 0.147
+   }
+  },
+  {
+   "id": 317,
+   "name": "Harambearto",
+   "games": 819,
+   "cluster": 4,
+   "rating": 0.8548,
+   "scene": "DFW",
+   "pc": [
+    0.3336000144481659,
+    -0.02810000069439411,
+    0.004100000020116568,
+    0.05590000003576279
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.038,
+    "kill_soldier": 0.076,
+    "kill_worker": 0.098,
+    "die": 0.055,
+    "tag_speed_own": 0.098,
+    "tag_speed_opp": 0.108,
+    "tag_war_own": 0.162,
+    "tag_war_mid": 0.192,
+    "tag_war_opp": 0.169
+   }
+  },
+  {
+   "id": 318,
+   "name": "Eduardo",
+   "games": 1418,
+   "cluster": 4,
+   "rating": 0.853,
+   "scene": "DFW",
+   "pc": [
+    0.3862999975681305,
+    -0.13429999351501465,
+    0.1995999962091446,
+    0.2935999929904938
+   ],
+   "actions": {
+    "kick_own": 0.004,
+    "kick_opp": 0.002,
+    "kill_queen": 0.034,
+    "kill_soldier": 0.076,
+    "kill_worker": 0.097,
+    "die": 0.051,
+    "tag_speed_own": 0.107,
+    "tag_speed_opp": 0.114,
+    "tag_war_own": 0.166,
+    "tag_war_mid": 0.186,
+    "tag_war_opp": 0.163
+   }
+  },
+  {
+   "id": 321,
+   "name": "Guido",
+   "games": 404,
+   "cluster": 4,
+   "rating": 0.5257,
+   "scene": "DFW",
+   "pc": [
+    0.36059999465942383,
+    -0.24089999496936798,
+    -0.48829999566078186,
+    0.19709999859333038
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.035,
+    "kill_soldier": 0.1,
+    "kill_worker": 0.117,
+    "die": 0.057,
+    "tag_speed_own": 0.081,
+    "tag_speed_opp": 0.093,
+    "tag_war_own": 0.155,
+    "tag_war_mid": 0.186,
+    "tag_war_opp": 0.171
+   }
+  },
+  {
+   "id": 324,
+   "name": "Callon Henick",
+   "games": 249,
+   "cluster": 1,
+   "rating": -0.9635,
+   "scene": "PDX",
+   "pc": [
+    -1.2273000478744507,
+    -0.2615000009536743,
+    -0.42170000076293945,
+    0.04010000079870224
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.03,
+    "kill_soldier": 0.073,
+    "kill_worker": 0.075,
+    "die": 0.112,
+    "tag_speed_own": 0.108,
+    "tag_speed_opp": 0.096,
+    "tag_war_own": 0.173,
+    "tag_war_mid": 0.176,
+    "tag_war_opp": 0.155
+   }
+  },
+  {
+   "id": 327,
+   "name": "Stabby McBee",
+   "games": 225,
+   "cluster": 3,
+   "rating": -0.5069,
+   "scene": "DFW",
+   "pc": [
+    -0.44830000400543213,
+    0.36239999532699585,
+    0.3215000033378601,
+    0.05849999934434891
+   ],
+   "actions": {
+    "kick_own": 0.003,
+    "kick_opp": 0.003,
+    "kill_queen": 0.051,
+    "kill_soldier": 0.063,
+    "kill_worker": 0.101,
+    "die": 0.128,
+    "tag_speed_own": 0.085,
+    "tag_speed_opp": 0.088,
+    "tag_war_own": 0.144,
+    "tag_war_mid": 0.183,
+    "tag_war_opp": 0.15
+   }
+  },
+  {
+   "id": 333,
+   "name": "Charlie",
+   "games": 469,
+   "cluster": 4,
+   "rating": 0.9615,
+   "scene": "DFW",
+   "pc": [
+    0.6644999980926514,
+    0.1851000040769577,
+    -0.1979999989271164,
+    0.18389999866485596
+   ],
+   "actions": {
+    "kick_own": 0.004,
+    "kick_opp": 0.003,
+    "kill_queen": 0.034,
+    "kill_soldier": 0.096,
+    "kill_worker": 0.104,
+    "die": 0.051,
+    "tag_speed_own": 0.104,
+    "tag_speed_opp": 0.107,
+    "tag_war_own": 0.159,
+    "tag_war_mid": 0.176,
+    "tag_war_opp": 0.164
+   }
+  },
+  {
+   "id": 334,
+   "name": "HS Bryan",
+   "games": 2382,
+   "cluster": 4,
+   "rating": -0.1916,
+   "scene": "DFW",
+   "pc": [
+    0.000699999975040555,
+    0.08709999918937683,
+    -0.12770000100135803,
+    0.006599999964237213
+   ],
+   "actions": {
+    "kick_own": 0.003,
+    "kick_opp": 0.004,
+    "kill_queen": 0.043,
+    "kill_soldier": 0.08,
+    "kill_worker": 0.129,
+    "die": 0.078,
+    "tag_speed_own": 0.076,
+    "tag_speed_opp": 0.079,
+    "tag_war_own": 0.159,
+    "tag_war_mid": 0.184,
+    "tag_war_opp": 0.164
+   }
+  },
+  {
+   "id": 336,
+   "name": "Randmman13",
+   "games": 343,
+   "cluster": 1,
+   "rating": -0.1311,
+   "scene": "DFW",
+   "pc": [
+    -0.2337000072002411,
+    -0.24639999866485596,
+    -0.22789999842643738,
+    0.164900004863739
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.003,
+    "kill_queen": 0.043,
+    "kill_soldier": 0.077,
+    "kill_worker": 0.118,
+    "die": 0.075,
+    "tag_speed_own": 0.089,
+    "tag_speed_opp": 0.088,
+    "tag_war_own": 0.166,
+    "tag_war_mid": 0.178,
+    "tag_war_opp": 0.16
+   }
+  },
+  {
+   "id": 337,
+   "name": "Richard S",
+   "games": 1262,
+   "cluster": 4,
+   "rating": 0.224,
+   "scene": "DFW",
+   "pc": [
+    0.08869999647140503,
+    -0.05169999971985817,
+    0.0568000003695488,
+    0.12380000203847885
+   ],
+   "actions": {
+    "kick_own": 0.003,
+    "kick_opp": 0.002,
+    "kill_queen": 0.035,
+    "kill_soldier": 0.082,
+    "kill_worker": 0.102,
+    "die": 0.063,
+    "tag_speed_own": 0.092,
+    "tag_speed_opp": 0.105,
+    "tag_war_own": 0.161,
+    "tag_war_mid": 0.187,
+    "tag_war_opp": 0.168
+   }
+  },
+  {
+   "id": 348,
+   "name": "\ud83e\udda8 nickyD \ud83e\udda8",
+   "games": 2206,
+   "cluster": 3,
+   "rating": 0.504,
+   "scene": "CHI",
+   "pc": [
+    -0.06040000170469284,
+    0.33489999175071716,
+    0.2443999946117401,
+    0.1785999983549118
+   ],
+   "actions": {
+    "kick_own": 0.003,
+    "kick_opp": 0.003,
+    "kill_queen": 0.051,
+    "kill_soldier": 0.08,
+    "kill_worker": 0.11,
+    "die": 0.087,
+    "tag_speed_own": 0.075,
+    "tag_speed_opp": 0.087,
+    "tag_war_own": 0.153,
+    "tag_war_mid": 0.187,
+    "tag_war_opp": 0.165
+   }
+  },
+  {
+   "id": 349,
+   "name": "sparrow",
+   "games": 18160,
+   "cluster": 0,
+   "rating": 0.3767,
+   "scene": "MPLS",
+   "pc": [
+    0.05380000174045563,
+    -0.03739999979734421,
+    0.09520000219345093,
+    -0.305400013923645
+   ],
+   "actions": {
+    "kick_own": 0.003,
+    "kick_opp": 0.003,
+    "kill_queen": 0.055,
+    "kill_soldier": 0.085,
+    "kill_worker": 0.118,
+    "die": 0.07,
+    "tag_speed_own": 0.063,
+    "tag_speed_opp": 0.071,
+    "tag_war_own": 0.17,
+    "tag_war_mid": 0.194,
+    "tag_war_opp": 0.168
+   }
+  },
+  {
+   "id": 367,
+   "name": "Orlando",
+   "games": 420,
+   "cluster": 4,
+   "rating": 0.119,
+   "scene": "BMOR",
+   "pc": [
+    0.4278999865055084,
+    0.24310000240802765,
+    -0.30660000443458557,
+    -0.1509000062942505
+   ],
+   "actions": {
+    "kick_own": 0.003,
+    "kick_opp": 0.005,
+    "kill_queen": 0.043,
+    "kill_soldier": 0.095,
+    "kill_worker": 0.17,
+    "die": 0.072,
+    "tag_speed_own": 0.052,
+    "tag_speed_opp": 0.071,
+    "tag_war_own": 0.141,
+    "tag_war_mid": 0.195,
+    "tag_war_opp": 0.152
+   }
+  },
+  {
+   "id": 368,
+   "name": "888\ud83e\udd81\ud83d\udc51",
+   "games": 2769,
+   "cluster": 0,
+   "rating": 0.329,
+   "scene": "DFW",
+   "pc": [
+    -0.018799999728798866,
+    -0.042500000447034836,
+    -0.04639999940991402,
+    -0.08100000023841858
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.053,
+    "kill_soldier": 0.079,
+    "kill_worker": 0.133,
+    "die": 0.07,
+    "tag_speed_own": 0.068,
+    "tag_speed_opp": 0.074,
+    "tag_war_own": 0.16,
+    "tag_war_mid": 0.203,
+    "tag_war_opp": 0.156
+   }
+  },
+  {
+   "id": 371,
+   "name": "OppoT@co",
+   "games": 510,
+   "cluster": 1,
+   "rating": -0.7759,
+   "scene": "DFW",
+   "pc": [
+    -0.423799991607666,
+    0.2378000020980835,
+    -0.28110000491142273,
+    0.10700000077486038
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.003,
+    "kill_queen": 0.041,
+    "kill_soldier": 0.069,
+    "kill_worker": 0.136,
+    "die": 0.102,
+    "tag_speed_own": 0.073,
+    "tag_speed_opp": 0.073,
+    "tag_war_own": 0.155,
+    "tag_war_mid": 0.188,
+    "tag_war_opp": 0.157
+   }
+  },
+  {
+   "id": 386,
+   "name": "Anubees",
+   "games": 772,
+   "cluster": 3,
+   "rating": -0.1674,
+   "scene": "DFW",
+   "pc": [
+    -0.24210000038146973,
+    0.08510000258684158,
+    0.16699999570846558,
+    -0.07259999960660934
+   ],
+   "actions": {
+    "kick_own": 0.004,
+    "kick_opp": 0.006,
+    "kill_queen": 0.035,
+    "kill_soldier": 0.063,
+    "kill_worker": 0.128,
+    "die": 0.087,
+    "tag_speed_own": 0.072,
+    "tag_speed_opp": 0.079,
+    "tag_war_own": 0.17,
+    "tag_war_mid": 0.189,
+    "tag_war_opp": 0.166
+   }
+  },
+  {
+   "id": 387,
+   "name": "\u2728Alacrity \ud83c\udf80 \u2728",
+   "games": 1398,
+   "cluster": 4,
+   "rating": 0.2518,
+   "scene": "PDX",
+   "pc": [
+    0.07169999927282333,
+    -0.11069999635219574,
+    -0.03689999878406525,
+    0.028699999675154686
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.003,
+    "kill_queen": 0.034,
+    "kill_soldier": 0.084,
+    "kill_worker": 0.111,
+    "die": 0.059,
+    "tag_speed_own": 0.099,
+    "tag_speed_opp": 0.106,
+    "tag_war_own": 0.159,
+    "tag_war_mid": 0.182,
+    "tag_war_opp": 0.163
+   }
+  },
+  {
+   "id": 390,
+   "name": "Chacko",
+   "games": 786,
+   "cluster": 4,
+   "rating": 0.6168,
+   "scene": "PDX",
+   "pc": [
+    0.12700000405311584,
+    0.09839999675750732,
+    0.01940000057220459,
+    -0.03060000017285347
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.001,
+    "kill_queen": 0.032,
+    "kill_soldier": 0.093,
+    "kill_worker": 0.097,
+    "die": 0.055,
+    "tag_speed_own": 0.101,
+    "tag_speed_opp": 0.106,
+    "tag_war_own": 0.166,
+    "tag_war_mid": 0.187,
+    "tag_war_opp": 0.16
+   }
+  },
+  {
+   "id": 393,
+   "name": "Marsh\ud83d\udc0c",
+   "games": 911,
+   "cluster": 2,
+   "rating": 0.9841,
+   "scene": "CHI",
+   "pc": [
+    0.3797000050544739,
+    0.060600001364946365,
+    0.48429998755455017,
+    -0.32829999923706055
+   ],
+   "actions": {
+    "kick_own": 0.003,
+    "kick_opp": 0.002,
+    "kill_queen": 0.049,
+    "kill_soldier": 0.059,
+    "kill_worker": 0.101,
+    "die": 0.059,
+    "tag_speed_own": 0.091,
+    "tag_speed_opp": 0.096,
+    "tag_war_own": 0.174,
+    "tag_war_mid": 0.196,
+    "tag_war_opp": 0.17
+   }
+  },
+  {
+   "id": 432,
+   "name": "Toshi",
+   "games": 1358,
+   "cluster": 4,
+   "rating": 0.3428,
+   "scene": "PDX",
+   "pc": [
+    0.12030000239610672,
+    -0.017100000753998756,
+    -0.34940001368522644,
+    0.12770000100135803
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.031,
+    "kill_soldier": 0.098,
+    "kill_worker": 0.093,
+    "die": 0.062,
+    "tag_speed_own": 0.1,
+    "tag_speed_opp": 0.106,
+    "tag_war_own": 0.164,
+    "tag_war_mid": 0.181,
+    "tag_war_opp": 0.162
+   }
+  },
+  {
+   "id": 433,
+   "name": "Mikio \ud83c\udf38",
+   "games": 2368,
+   "cluster": 1,
+   "rating": -0.3506,
+   "scene": "PDX",
+   "pc": [
+    -0.5194000005722046,
+    -0.3181000053882599,
+    0.10260000079870224,
+    0.2160000056028366
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.003,
+    "kill_queen": 0.024,
+    "kill_soldier": 0.065,
+    "kill_worker": 0.09,
+    "die": 0.083,
+    "tag_speed_own": 0.119,
+    "tag_speed_opp": 0.126,
+    "tag_war_own": 0.155,
+    "tag_war_mid": 0.171,
+    "tag_war_opp": 0.162
+   }
+  },
+  {
+   "id": 436,
+   "name": "Akira",
+   "games": 482,
+   "cluster": 3,
+   "rating": -0.1218,
+   "scene": "MAD",
+   "pc": [
+    -0.045499999076128006,
+    0.2168000042438507,
+    -0.05000000074505806,
+    0.7060999870300293
+   ],
+   "actions": {
+    "kick_own": 0.004,
+    "kick_opp": 0.006,
+    "kill_queen": 0.062,
+    "kill_soldier": 0.089,
+    "kill_worker": 0.193,
+    "die": 0.091,
+    "tag_speed_own": 0.069,
+    "tag_speed_opp": 0.071,
+    "tag_war_own": 0.117,
+    "tag_war_mid": 0.179,
+    "tag_war_opp": 0.12
+   }
+  },
+  {
+   "id": 437,
+   "name": "Lev",
+   "games": 312,
+   "cluster": 3,
+   "rating": 0.1366,
+   "scene": "PDX",
+   "pc": [
+    -0.22169999778270721,
+    0.4251999855041504,
+    -0.2782000005245209,
+    0.3628999888896942
+   ],
+   "actions": {
+    "kick_own": 0.007,
+    "kick_opp": 0.005,
+    "kill_queen": 0.037,
+    "kill_soldier": 0.088,
+    "kill_worker": 0.127,
+    "die": 0.075,
+    "tag_speed_own": 0.088,
+    "tag_speed_opp": 0.093,
+    "tag_war_own": 0.152,
+    "tag_war_mid": 0.173,
+    "tag_war_opp": 0.155
+   }
+  },
+  {
+   "id": 450,
+   "name": "modulonic",
+   "games": 256,
+   "cluster": 4,
+   "rating": -0.0052,
+   "scene": "",
+   "pc": [
+    0.11089999973773956,
+    0.0737999975681305,
+    0.10589999705553055,
+    0.6646999716758728
+   ],
+   "actions": {
+    "kick_own": 0.003,
+    "kick_opp": 0.005,
+    "kill_queen": 0.045,
+    "kill_soldier": 0.077,
+    "kill_worker": 0.213,
+    "die": 0.087,
+    "tag_speed_own": 0.069,
+    "tag_speed_opp": 0.09,
+    "tag_war_own": 0.113,
+    "tag_war_mid": 0.174,
+    "tag_war_opp": 0.124
+   }
+  },
+  {
+   "id": 456,
+   "name": "KT",
+   "games": 653,
+   "cluster": 0,
+   "rating": -0.4204,
+   "scene": "DFW",
+   "pc": [
+    -0.04280000180006027,
+    -0.3472000062465668,
+    0.14219999313354492,
+    -0.1454000025987625
+   ],
+   "actions": {
+    "kick_own": 0.001,
+    "kick_opp": 0.004,
+    "kill_queen": 0.035,
+    "kill_soldier": 0.065,
+    "kill_worker": 0.107,
+    "die": 0.066,
+    "tag_speed_own": 0.088,
+    "tag_speed_opp": 0.1,
+    "tag_war_own": 0.161,
+    "tag_war_mid": 0.191,
+    "tag_war_opp": 0.181
+   }
+  },
+  {
+   "id": 457,
+   "name": "Matthew",
+   "games": 325,
+   "cluster": 0,
+   "rating": -0.4307,
+   "scene": "SEA",
+   "pc": [
+    -0.24449999630451202,
+    -0.22269999980926514,
+    0.07699999958276749,
+    -0.2759000062942505
+   ],
+   "actions": {
+    "kick_own": 0.001,
+    "kick_opp": 0.002,
+    "kill_queen": 0.03,
+    "kill_soldier": 0.075,
+    "kill_worker": 0.071,
+    "die": 0.081,
+    "tag_speed_own": 0.102,
+    "tag_speed_opp": 0.1,
+    "tag_war_own": 0.171,
+    "tag_war_mid": 0.189,
+    "tag_war_opp": 0.178
+   }
+  },
+  {
+   "id": 458,
+   "name": "Mollifera",
+   "games": 786,
+   "cluster": 1,
+   "rating": -0.472,
+   "scene": "DFW",
+   "pc": [
+    -0.2971999943256378,
+    -0.2542000114917755,
+    -0.4154999852180481,
+    -0.008200000040233135
+   ],
+   "actions": {
+    "kick_own": 0.003,
+    "kick_opp": 0.003,
+    "kill_queen": 0.045,
+    "kill_soldier": 0.064,
+    "kill_worker": 0.119,
+    "die": 0.082,
+    "tag_speed_own": 0.078,
+    "tag_speed_opp": 0.077,
+    "tag_war_own": 0.174,
+    "tag_war_mid": 0.197,
+    "tag_war_opp": 0.158
+   }
+  },
+  {
+   "id": 466,
+   "name": "woodie",
+   "games": 842,
+   "cluster": 2,
+   "rating": 1.4695,
+   "scene": "CHI",
+   "pc": [
+    0.6814000010490417,
+    0.4672999978065491,
+    0.06300000101327896,
+    -0.335999995470047
+   ],
+   "actions": {
+    "kick_own": 0.003,
+    "kick_opp": 0.002,
+    "kill_queen": 0.04,
+    "kill_soldier": 0.081,
+    "kill_worker": 0.099,
+    "die": 0.051,
+    "tag_speed_own": 0.09,
+    "tag_speed_opp": 0.094,
+    "tag_war_own": 0.18,
+    "tag_war_mid": 0.194,
+    "tag_war_opp": 0.166
+   }
+  },
+  {
+   "id": 480,
+   "name": "Clos2u",
+   "games": 202,
+   "cluster": 4,
+   "rating": 0.7752,
+   "scene": "",
+   "pc": [
+    0.007499999832361937,
+    0.25450000166893005,
+    -0.6661999821662903,
+    -0.07989999651908875
+   ],
+   "actions": {
+    "kick_own": 0.004,
+    "kick_opp": 0.011,
+    "kill_queen": 0.086,
+    "kill_soldier": 0.084,
+    "kill_worker": 0.262,
+    "die": 0.099,
+    "tag_speed_own": 0.037,
+    "tag_speed_opp": 0.053,
+    "tag_war_own": 0.091,
+    "tag_war_mid": 0.143,
+    "tag_war_opp": 0.131
+   }
+  },
+  {
+   "id": 501,
+   "name": "Coppola",
+   "games": 1162,
+   "cluster": 3,
+   "rating": -0.0712,
+   "scene": "CHI",
+   "pc": [
+    -0.03720000013709068,
+    0.3806000053882599,
+    0.0071000000461936,
+    -0.29109999537467957
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.038,
+    "kill_soldier": 0.083,
+    "kill_worker": 0.087,
+    "die": 0.089,
+    "tag_speed_own": 0.076,
+    "tag_speed_opp": 0.08,
+    "tag_war_own": 0.174,
+    "tag_war_mid": 0.199,
+    "tag_war_opp": 0.169
+   }
+  },
+  {
+   "id": 505,
+   "name": "Joyce",
+   "games": 633,
+   "cluster": 0,
+   "rating": -0.3883,
+   "scene": "PDX",
+   "pc": [
+    -0.2700999975204468,
+    -0.20819999277591705,
+    0.1527000069618225,
+    -0.5234000086784363
+   ],
+   "actions": {
+    "kick_own": 0.003,
+    "kick_opp": 0.003,
+    "kill_queen": 0.028,
+    "kill_soldier": 0.056,
+    "kill_worker": 0.078,
+    "die": 0.08,
+    "tag_speed_own": 0.099,
+    "tag_speed_opp": 0.103,
+    "tag_war_own": 0.178,
+    "tag_war_mid": 0.2,
+    "tag_war_opp": 0.173
+   }
+  },
+  {
+   "id": 507,
+   "name": "Jeff H",
+   "games": 967,
+   "cluster": 3,
+   "rating": 0.2234,
+   "scene": "SEA",
+   "pc": [
+    0.09690000116825104,
+    0.1339000016450882,
+    0.09480000287294388,
+    -0.14229999482631683
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.036,
+    "kill_soldier": 0.073,
+    "kill_worker": 0.095,
+    "die": 0.062,
+    "tag_speed_own": 0.099,
+    "tag_speed_opp": 0.104,
+    "tag_war_own": 0.173,
+    "tag_war_mid": 0.192,
+    "tag_war_opp": 0.163
+   }
+  },
+  {
+   "id": 530,
+   "name": "CH3CK3RS!",
+   "games": 295,
+   "cluster": 3,
+   "rating": -0.6328,
+   "scene": "PDX",
+   "pc": [
+    -0.5120999813079834,
+    0.10639999806880951,
+    0.271699994802475,
+    0.21289999783039093
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.003,
+    "kill_queen": 0.028,
+    "kill_soldier": 0.07,
+    "kill_worker": 0.081,
+    "die": 0.098,
+    "tag_speed_own": 0.106,
+    "tag_speed_opp": 0.118,
+    "tag_war_own": 0.158,
+    "tag_war_mid": 0.181,
+    "tag_war_opp": 0.154
+   }
+  },
+  {
+   "id": 535,
+   "name": "\ud83e\udd90",
+   "games": 749,
+   "cluster": 3,
+   "rating": 0.0777,
+   "scene": "CHI",
+   "pc": [
+    -0.03229999914765358,
+    0.48980000615119934,
+    -0.02019999921321869,
+    0.03629999980330467
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.003,
+    "kill_queen": 0.05,
+    "kill_soldier": 0.091,
+    "kill_worker": 0.109,
+    "die": 0.096,
+    "tag_speed_own": 0.071,
+    "tag_speed_opp": 0.069,
+    "tag_war_own": 0.162,
+    "tag_war_mid": 0.19,
+    "tag_war_opp": 0.159
+   }
+  },
+  {
+   "id": 551,
+   "name": "Jose Velasco",
+   "games": 487,
+   "cluster": 0,
+   "rating": -0.2738,
+   "scene": "CLT",
+   "pc": [
+    -0.19949999451637268,
+    -0.05550000071525574,
+    0.320499986410141,
+    0.1120000034570694
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.033,
+    "kill_soldier": 0.074,
+    "kill_worker": 0.095,
+    "die": 0.08,
+    "tag_speed_own": 0.094,
+    "tag_speed_opp": 0.102,
+    "tag_war_own": 0.164,
+    "tag_war_mid": 0.188,
+    "tag_war_opp": 0.166
+   }
+  },
+  {
+   "id": 552,
+   "name": "Lex \ud83e\udd18\ud83d\udc80",
+   "games": 2434,
+   "cluster": 3,
+   "rating": 0.2414,
+   "scene": "PDX",
+   "pc": [
+    -0.0674000009894371,
+    0.39070001244544983,
+    0.17589999735355377,
+    0.014999999664723873
+   ],
+   "actions": {
+    "kick_own": 0.003,
+    "kick_opp": 0.003,
+    "kill_queen": 0.045,
+    "kill_soldier": 0.092,
+    "kill_worker": 0.089,
+    "die": 0.081,
+    "tag_speed_own": 0.102,
+    "tag_speed_opp": 0.097,
+    "tag_war_own": 0.167,
+    "tag_war_mid": 0.175,
+    "tag_war_opp": 0.146
+   }
+  },
+  {
+   "id": 553,
+   "name": "Damish",
+   "games": 405,
+   "cluster": 0,
+   "rating": 0.8056,
+   "scene": "PDX",
+   "pc": [
+    0.18979999423027039,
+    -0.13529999554157257,
+    0.289000004529953,
+    0.1282999962568283
+   ],
+   "actions": {
+    "kick_own": 0.001,
+    "kick_opp": 0.002,
+    "kill_queen": 0.028,
+    "kill_soldier": 0.085,
+    "kill_worker": 0.097,
+    "die": 0.051,
+    "tag_speed_own": 0.117,
+    "tag_speed_opp": 0.117,
+    "tag_war_own": 0.167,
+    "tag_war_mid": 0.172,
+    "tag_war_opp": 0.162
+   }
+  },
+  {
+   "id": 570,
+   "name": "Endork",
+   "games": 336,
+   "cluster": 4,
+   "rating": -0.8855,
+   "scene": "MPLS",
+   "pc": [
+    0.12189999967813492,
+    -0.38280001282691956,
+    -0.32710000872612,
+    0.15620000660419464
+   ],
+   "actions": {
+    "kick_own": 0.003,
+    "kick_opp": 0.005,
+    "kill_queen": 0.034,
+    "kill_soldier": 0.064,
+    "kill_worker": 0.159,
+    "die": 0.088,
+    "tag_speed_own": 0.081,
+    "tag_speed_opp": 0.091,
+    "tag_war_own": 0.148,
+    "tag_war_mid": 0.175,
+    "tag_war_opp": 0.152
+   }
+  },
+  {
+   "id": 592,
+   "name": "Robe guy",
+   "games": 998,
+   "cluster": 4,
+   "rating": 0.5811,
+   "scene": "CHI",
+   "pc": [
+    0.2874000072479248,
+    0.006800000090152025,
+    0.08259999752044678,
+    -0.3188999891281128
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.033,
+    "kill_soldier": 0.071,
+    "kill_worker": 0.088,
+    "die": 0.064,
+    "tag_speed_own": 0.093,
+    "tag_speed_opp": 0.104,
+    "tag_war_own": 0.169,
+    "tag_war_mid": 0.199,
+    "tag_war_opp": 0.176
+   }
+  },
+  {
+   "id": 617,
+   "name": "maddawg",
+   "games": 498,
+   "cluster": 4,
+   "rating": 0.52,
+   "scene": "NYC",
+   "pc": [
+    0.1889999955892563,
+    0.10620000213384628,
+    0.07370000332593918,
+    -0.02879999950528145
+   ],
+   "actions": {
+    "kick_own": 0.001,
+    "kick_opp": 0.002,
+    "kill_queen": 0.035,
+    "kill_soldier": 0.094,
+    "kill_worker": 0.081,
+    "die": 0.059,
+    "tag_speed_own": 0.09,
+    "tag_speed_opp": 0.099,
+    "tag_war_own": 0.169,
+    "tag_war_mid": 0.2,
+    "tag_war_opp": 0.171
+   }
+  },
+  {
+   "id": 636,
+   "name": "Violet Parr",
+   "games": 309,
+   "cluster": 3,
+   "rating": -0.4431,
+   "scene": "NYC",
+   "pc": [
+    -0.07580000162124634,
+    0.8798999786376953,
+    -0.2924000024795532,
+    -0.3815999925136566
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.064,
+    "kill_soldier": 0.096,
+    "kill_worker": 0.109,
+    "die": 0.107,
+    "tag_speed_own": 0.048,
+    "tag_speed_opp": 0.055,
+    "tag_war_own": 0.168,
+    "tag_war_mid": 0.197,
+    "tag_war_opp": 0.152
+   }
+  },
+  {
+   "id": 638,
+   "name": "Kunal",
+   "games": 237,
+   "cluster": 3,
+   "rating": -0.6551,
+   "scene": "NYC",
+   "pc": [
+    -0.37470000982284546,
+    0.2224999964237213,
+    0.09229999780654907,
+    -0.02019999921321869
+   ],
+   "actions": {
+    "kick_own": 0.001,
+    "kick_opp": 0.002,
+    "kill_queen": 0.038,
+    "kill_soldier": 0.077,
+    "kill_worker": 0.094,
+    "die": 0.099,
+    "tag_speed_own": 0.065,
+    "tag_speed_opp": 0.078,
+    "tag_war_own": 0.167,
+    "tag_war_mid": 0.207,
+    "tag_war_opp": 0.172
+   }
+  },
+  {
+   "id": 693,
+   "name": "Michael Roman",
+   "games": 223,
+   "cluster": 4,
+   "rating": -0.7695,
+   "scene": "STL",
+   "pc": [
+    0.25279998779296875,
+    0.2142000049352646,
+    0.11909999698400497,
+    -0.17980000376701355
+   ],
+   "actions": {
+    "kick_own": 0.003,
+    "kick_opp": 0.006,
+    "kill_queen": 0.087,
+    "kill_soldier": 0.072,
+    "kill_worker": 0.15,
+    "die": 0.088,
+    "tag_speed_own": 0.067,
+    "tag_speed_opp": 0.078,
+    "tag_war_own": 0.137,
+    "tag_war_mid": 0.171,
+    "tag_war_opp": 0.141
+   }
+  },
+  {
+   "id": 713,
+   "name": "TJ",
+   "games": 279,
+   "cluster": 3,
+   "rating": -0.7131,
+   "scene": "CHA",
+   "pc": [
+    -0.5490999817848206,
+    0.2379000037908554,
+    -0.062199998646974564,
+    -0.20110000669956207
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.001,
+    "kill_queen": 0.039,
+    "kill_soldier": 0.071,
+    "kill_worker": 0.098,
+    "die": 0.089,
+    "tag_speed_own": 0.086,
+    "tag_speed_opp": 0.087,
+    "tag_war_own": 0.17,
+    "tag_war_mid": 0.194,
+    "tag_war_opp": 0.162
+   }
+  },
+  {
+   "id": 770,
+   "name": "Fiona the Dragon Slayer",
+   "games": 283,
+   "cluster": 3,
+   "rating": -0.329,
+   "scene": "DFW",
+   "pc": [
+    -0.057999998331069946,
+    0.34459999203681946,
+    -0.31369999051094055,
+    0.04619999974966049
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.003,
+    "kill_queen": 0.044,
+    "kill_soldier": 0.08,
+    "kill_worker": 0.111,
+    "die": 0.093,
+    "tag_speed_own": 0.077,
+    "tag_speed_opp": 0.081,
+    "tag_war_own": 0.158,
+    "tag_war_mid": 0.196,
+    "tag_war_opp": 0.154
+   }
+  },
+  {
+   "id": 783,
+   "name": "Emily Nickles",
+   "games": 278,
+   "cluster": 0,
+   "rating": -0.2157,
+   "scene": "DFW",
+   "pc": [
+    -0.003599999938160181,
+    -0.33970001339912415,
+    -0.23180000483989716,
+    0.02630000002682209
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.004,
+    "kill_queen": 0.036,
+    "kill_soldier": 0.063,
+    "kill_worker": 0.141,
+    "die": 0.082,
+    "tag_speed_own": 0.077,
+    "tag_speed_opp": 0.086,
+    "tag_war_own": 0.151,
+    "tag_war_mid": 0.187,
+    "tag_war_opp": 0.171
+   }
+  },
+  {
+   "id": 823,
+   "name": "BonusBossBrian",
+   "games": 705,
+   "cluster": 0,
+   "rating": 0.1403,
+   "scene": "INDY",
+   "pc": [
+    0.3831000030040741,
+    -0.40959998965263367,
+    -0.04690000042319298,
+    -0.04500000178813934
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.003,
+    "kill_queen": 0.044,
+    "kill_soldier": 0.075,
+    "kill_worker": 0.12,
+    "die": 0.068,
+    "tag_speed_own": 0.073,
+    "tag_speed_opp": 0.079,
+    "tag_war_own": 0.161,
+    "tag_war_mid": 0.201,
+    "tag_war_opp": 0.174
+   }
+  },
+  {
+   "id": 824,
+   "name": "Wilkshake",
+   "games": 522,
+   "cluster": 4,
+   "rating": -0.2092,
+   "scene": "CHI",
+   "pc": [
+    0.11509999632835388,
+    0.1534000039100647,
+    0.08420000225305557,
+    0.13860000669956207
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.003,
+    "kill_queen": 0.04,
+    "kill_soldier": 0.083,
+    "kill_worker": 0.089,
+    "die": 0.07,
+    "tag_speed_own": 0.093,
+    "tag_speed_opp": 0.097,
+    "tag_war_own": 0.164,
+    "tag_war_mid": 0.192,
+    "tag_war_opp": 0.168
+   }
+  },
+  {
+   "id": 834,
+   "name": "Alex \ud83d\udd79\ufe0f",
+   "games": 653,
+   "cluster": 1,
+   "rating": 0.2743,
+   "scene": "INDY",
+   "pc": [
+    -0.3070000112056732,
+    0.0007999999797903001,
+    -0.12880000472068787,
+    -0.25600001215934753
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.005,
+    "kill_queen": 0.057,
+    "kill_soldier": 0.065,
+    "kill_worker": 0.17,
+    "die": 0.07,
+    "tag_speed_own": 0.053,
+    "tag_speed_opp": 0.066,
+    "tag_war_own": 0.15,
+    "tag_war_mid": 0.202,
+    "tag_war_opp": 0.159
+   }
+  },
+  {
+   "id": 842,
+   "name": "B3n",
+   "games": 826,
+   "cluster": 4,
+   "rating": 0.0866,
+   "scene": "INDY",
+   "pc": [
+    0.15610000491142273,
+    0.14630000293254852,
+    -0.41819998621940613,
+    -0.2475000023841858
+   ],
+   "actions": {
+    "kick_own": 0.003,
+    "kick_opp": 0.005,
+    "kill_queen": 0.049,
+    "kill_soldier": 0.074,
+    "kill_worker": 0.17,
+    "die": 0.067,
+    "tag_speed_own": 0.057,
+    "tag_speed_opp": 0.064,
+    "tag_war_own": 0.148,
+    "tag_war_mid": 0.206,
+    "tag_war_opp": 0.156
+   }
+  },
+  {
+   "id": 848,
+   "name": "Alice",
+   "games": 766,
+   "cluster": 3,
+   "rating": -0.1237,
+   "scene": "NYC",
+   "pc": [
+    -0.014399999752640724,
+    0.3127000033855438,
+    0.10599999874830246,
+    -0.12549999356269836
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.034,
+    "kill_soldier": 0.089,
+    "kill_worker": 0.078,
+    "die": 0.087,
+    "tag_speed_own": 0.089,
+    "tag_speed_opp": 0.093,
+    "tag_war_own": 0.165,
+    "tag_war_mid": 0.2,
+    "tag_war_opp": 0.163
+   }
+  },
+  {
+   "id": 886,
+   "name": "\ud83d\udda4\ud83d\udc80 Dark Sky \ud83d\udc80\ud83d\udda4",
+   "games": 1957,
+   "cluster": 0,
+   "rating": 0.3883,
+   "scene": "NYC",
+   "pc": [
+    -0.06539999693632126,
+    -0.11630000174045563,
+    0.21410000324249268,
+    0.021199999377131462
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.035,
+    "kill_soldier": 0.082,
+    "kill_worker": 0.092,
+    "die": 0.071,
+    "tag_speed_own": 0.083,
+    "tag_speed_opp": 0.089,
+    "tag_war_own": 0.171,
+    "tag_war_mid": 0.203,
+    "tag_war_opp": 0.171
+   }
+  },
+  {
+   "id": 887,
+   "name": "Jason",
+   "games": 544,
+   "cluster": 4,
+   "rating": 0.0921,
+   "scene": "SFL",
+   "pc": [
+    0.15870000422000885,
+    0.009700000286102295,
+    0.05869999900460243,
+    0.2110999971628189
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.003,
+    "kill_queen": 0.034,
+    "kill_soldier": 0.071,
+    "kill_worker": 0.126,
+    "die": 0.078,
+    "tag_speed_own": 0.096,
+    "tag_speed_opp": 0.094,
+    "tag_war_own": 0.161,
+    "tag_war_mid": 0.186,
+    "tag_war_opp": 0.149
+   }
+  },
+  {
+   "id": 896,
+   "name": "DeGlom Spplomberbat",
+   "games": 1644,
+   "cluster": 4,
+   "rating": 0.4155,
+   "scene": "DFW",
+   "pc": [
+    0.34049999713897705,
+    -0.20010000467300415,
+    -0.08160000294446945,
+    -0.16660000383853912
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.003,
+    "kill_queen": 0.039,
+    "kill_soldier": 0.08,
+    "kill_worker": 0.104,
+    "die": 0.057,
+    "tag_speed_own": 0.09,
+    "tag_speed_opp": 0.093,
+    "tag_war_own": 0.173,
+    "tag_war_mid": 0.191,
+    "tag_war_opp": 0.168
+   }
+  },
+  {
+   "id": 905,
+   "name": "CrabRaygun",
+   "games": 559,
+   "cluster": 0,
+   "rating": -0.2319,
+   "scene": "DFW",
+   "pc": [
+    -0.10580000281333923,
+    -0.15230000019073486,
+    -0.031099999323487282,
+    -0.10999999940395355
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.042,
+    "kill_soldier": 0.073,
+    "kill_worker": 0.12,
+    "die": 0.077,
+    "tag_speed_own": 0.079,
+    "tag_speed_opp": 0.082,
+    "tag_war_own": 0.166,
+    "tag_war_mid": 0.197,
+    "tag_war_opp": 0.159
+   }
+  },
+  {
+   "id": 908,
+   "name": "Alec",
+   "games": 440,
+   "cluster": 3,
+   "rating": -0.6779,
+   "scene": "JAX",
+   "pc": [
+    -0.18199999630451202,
+    0.2054000049829483,
+    0.05249999836087227,
+    0.16359999775886536
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.003,
+    "kill_queen": 0.05,
+    "kill_soldier": 0.089,
+    "kill_worker": 0.12,
+    "die": 0.114,
+    "tag_speed_own": 0.069,
+    "tag_speed_opp": 0.069,
+    "tag_war_own": 0.156,
+    "tag_war_mid": 0.174,
+    "tag_war_opp": 0.155
+   }
+  },
+  {
+   "id": 910,
+   "name": "Krispy",
+   "games": 2448,
+   "cluster": 4,
+   "rating": 0.3719,
+   "scene": "NYC",
+   "pc": [
+    0.03779999911785126,
+    -0.04740000143647194,
+    0.16580000519752502,
+    0.3346000015735626
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.031,
+    "kill_soldier": 0.088,
+    "kill_worker": 0.086,
+    "die": 0.066,
+    "tag_speed_own": 0.105,
+    "tag_speed_opp": 0.113,
+    "tag_war_own": 0.164,
+    "tag_war_mid": 0.173,
+    "tag_war_opp": 0.17
+   }
+  },
+  {
+   "id": 914,
+   "name": "Valentina",
+   "games": 347,
+   "cluster": 0,
+   "rating": 0.2068,
+   "scene": "SFL",
+   "pc": [
+    0.11550000309944153,
+    -0.6381000280380249,
+    0.7901999950408936,
+    -0.007600000128149986
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.028,
+    "kill_soldier": 0.054,
+    "kill_worker": 0.082,
+    "die": 0.051,
+    "tag_speed_own": 0.122,
+    "tag_speed_opp": 0.127,
+    "tag_war_own": 0.175,
+    "tag_war_mid": 0.187,
+    "tag_war_opp": 0.168
+   }
+  },
+  {
+   "id": 920,
+   "name": "Ke-Ledge",
+   "games": 423,
+   "cluster": 4,
+   "rating": 0.3281,
+   "scene": "DFW",
+   "pc": [
+    -0.09700000286102295,
+    0.07569999992847443,
+    -0.27059999108314514,
+    0.12399999797344208
+   ],
+   "actions": {
+    "kick_own": 0.001,
+    "kick_opp": 0.003,
+    "kill_queen": 0.044,
+    "kill_soldier": 0.071,
+    "kill_worker": 0.164,
+    "die": 0.077,
+    "tag_speed_own": 0.065,
+    "tag_speed_opp": 0.082,
+    "tag_war_own": 0.149,
+    "tag_war_mid": 0.191,
+    "tag_war_opp": 0.151
+   }
+  },
+  {
+   "id": 950,
+   "name": "Brian L",
+   "games": 701,
+   "cluster": 3,
+   "rating": 0.3744,
+   "scene": "DFW",
+   "pc": [
+    0.08380000293254852,
+    0.484499990940094,
+    0.39899998903274536,
+    0.30079999566078186
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.001,
+    "kill_queen": 0.043,
+    "kill_soldier": 0.1,
+    "kill_worker": 0.088,
+    "die": 0.075,
+    "tag_speed_own": 0.095,
+    "tag_speed_opp": 0.099,
+    "tag_war_own": 0.16,
+    "tag_war_mid": 0.18,
+    "tag_war_opp": 0.156
+   }
+  },
+  {
+   "id": 973,
+   "name": "Ram \ud83d\udc0f\ud83d\udcbf\ud83c\udf08",
+   "games": 3292,
+   "cluster": 3,
+   "rating": 0.1576,
+   "scene": "NYC",
+   "pc": [
+    -0.12240000069141388,
+    0.1703999936580658,
+    0.2531000077724457,
+    -0.2126999944448471
+   ],
+   "actions": {
+    "kick_own": 0.001,
+    "kick_opp": 0.002,
+    "kill_queen": 0.042,
+    "kill_soldier": 0.079,
+    "kill_worker": 0.084,
+    "die": 0.082,
+    "tag_speed_own": 0.078,
+    "tag_speed_opp": 0.082,
+    "tag_war_own": 0.179,
+    "tag_war_mid": 0.197,
+    "tag_war_opp": 0.174
+   }
+  },
+  {
+   "id": 982,
+   "name": "Beez Nuts",
+   "games": 409,
+   "cluster": 3,
+   "rating": 0.0101,
+   "scene": "DFW",
+   "pc": [
+    0.22370000183582306,
+    0.42149999737739563,
+    -0.11699999868869781,
+    0.10980000346899033
+   ],
+   "actions": {
+    "kick_own": 0.004,
+    "kick_opp": 0.003,
+    "kill_queen": 0.062,
+    "kill_soldier": 0.08,
+    "kill_worker": 0.145,
+    "die": 0.094,
+    "tag_speed_own": 0.066,
+    "tag_speed_opp": 0.064,
+    "tag_war_own": 0.154,
+    "tag_war_mid": 0.185,
+    "tag_war_opp": 0.143
+   }
+  },
+  {
+   "id": 992,
+   "name": "EvilTwin",
+   "games": 412,
+   "cluster": 2,
+   "rating": 0.1682,
+   "scene": "INDY",
+   "pc": [
+    0.6344000101089478,
+    -0.3041999936103821,
+    -0.09589999914169312,
+    -0.09319999814033508
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.046,
+    "kill_soldier": 0.082,
+    "kill_worker": 0.117,
+    "die": 0.057,
+    "tag_speed_own": 0.081,
+    "tag_speed_opp": 0.093,
+    "tag_war_own": 0.15,
+    "tag_war_mid": 0.205,
+    "tag_war_opp": 0.166
+   }
+  },
+  {
+   "id": 1001,
+   "name": "Leo",
+   "games": 211,
+   "cluster": 2,
+   "rating": 0.4224,
+   "scene": "INDY",
+   "pc": [
+    0.6064000129699707,
+    0.2603999972343445,
+    -0.15790000557899475,
+    -0.5552999973297119
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.007,
+    "kill_queen": 0.088,
+    "kill_soldier": 0.054,
+    "kill_worker": 0.195,
+    "die": 0.087,
+    "tag_speed_own": 0.038,
+    "tag_speed_opp": 0.052,
+    "tag_war_own": 0.139,
+    "tag_war_mid": 0.185,
+    "tag_war_opp": 0.153
+   }
+  },
+  {
+   "id": 1008,
+   "name": "Stormwooper",
+   "games": 263,
+   "cluster": 3,
+   "rating": -0.2896,
+   "scene": "DFW",
+   "pc": [
+    -0.19789999723434448,
+    0.1858000010251999,
+    0.33660000562667847,
+    -0.31369999051094055
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.004,
+    "kill_queen": 0.036,
+    "kill_soldier": 0.074,
+    "kill_worker": 0.073,
+    "die": 0.078,
+    "tag_speed_own": 0.089,
+    "tag_speed_opp": 0.093,
+    "tag_war_own": 0.169,
+    "tag_war_mid": 0.206,
+    "tag_war_opp": 0.175
+   }
+  },
+  {
+   "id": 1017,
+   "name": "C-5",
+   "games": 396,
+   "cluster": 0,
+   "rating": -0.1595,
+   "scene": "INDY",
+   "pc": [
+    -0.1356000006198883,
+    -0.580299973487854,
+    0.21320000290870667,
+    -0.2361000031232834
+   ],
+   "actions": {
+    "kick_own": 0.003,
+    "kick_opp": 0.004,
+    "kill_queen": 0.036,
+    "kill_soldier": 0.037,
+    "kill_worker": 0.14,
+    "die": 0.072,
+    "tag_speed_own": 0.087,
+    "tag_speed_opp": 0.092,
+    "tag_war_own": 0.161,
+    "tag_war_mid": 0.207,
+    "tag_war_opp": 0.163
+   }
+  },
+  {
+   "id": 1050,
+   "name": "Billy",
+   "games": 1152,
+   "cluster": 4,
+   "rating": 0.5027,
+   "scene": "PHL",
+   "pc": [
+    0.0851999968290329,
+    0.0544000007212162,
+    0.012400000356137753,
+    0.12139999866485596
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.001,
+    "kill_queen": 0.029,
+    "kill_soldier": 0.083,
+    "kill_worker": 0.093,
+    "die": 0.056,
+    "tag_speed_own": 0.1,
+    "tag_speed_opp": 0.111,
+    "tag_war_own": 0.166,
+    "tag_war_mid": 0.191,
+    "tag_war_opp": 0.166
+   }
+  },
+  {
+   "id": 1074,
+   "name": "dr00",
+   "games": 555,
+   "cluster": 0,
+   "rating": 0.7742,
+   "scene": "LAX",
+   "pc": [
+    0.36059999465942383,
+    -0.48570001125335693,
+    0.034299999475479126,
+    -0.23819999396800995
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.022,
+    "kill_soldier": 0.073,
+    "kill_worker": 0.08,
+    "die": 0.041,
+    "tag_speed_own": 0.117,
+    "tag_speed_opp": 0.116,
+    "tag_war_own": 0.178,
+    "tag_war_mid": 0.194,
+    "tag_war_opp": 0.175
+   }
+  },
+  {
+   "id": 1079,
+   "name": "Precious",
+   "games": 512,
+   "cluster": 0,
+   "rating": -0.3726,
+   "scene": "SFL",
+   "pc": [
+    0.10440000146627426,
+    -0.2937000095844269,
+    0.36410000920295715,
+    -0.1340000033378601
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.004,
+    "kill_queen": 0.042,
+    "kill_soldier": 0.053,
+    "kill_worker": 0.146,
+    "die": 0.076,
+    "tag_speed_own": 0.084,
+    "tag_speed_opp": 0.101,
+    "tag_war_own": 0.144,
+    "tag_war_mid": 0.187,
+    "tag_war_opp": 0.161
+   }
+  },
+  {
+   "id": 1099,
+   "name": "Cork",
+   "games": 559,
+   "cluster": 4,
+   "rating": -0.0254,
+   "scene": "CIN",
+   "pc": [
+    0.3695000112056732,
+    -0.13580000400543213,
+    -0.011500000022351742,
+    -0.21220000088214874
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.032,
+    "kill_soldier": 0.086,
+    "kill_worker": 0.093,
+    "die": 0.061,
+    "tag_speed_own": 0.09,
+    "tag_speed_opp": 0.099,
+    "tag_war_own": 0.165,
+    "tag_war_mid": 0.197,
+    "tag_war_opp": 0.173
+   }
+  },
+  {
+   "id": 1104,
+   "name": "&i",
+   "games": 463,
+   "cluster": 4,
+   "rating": 0.2602,
+   "scene": "PDX",
+   "pc": [
+    0.25540000200271606,
+    -0.21690000593662262,
+    -0.1273999959230423,
+    0.21279999613761902
+   ],
+   "actions": {
+    "kick_own": 0.001,
+    "kick_opp": 0.002,
+    "kill_queen": 0.026,
+    "kill_soldier": 0.094,
+    "kill_worker": 0.092,
+    "die": 0.055,
+    "tag_speed_own": 0.108,
+    "tag_speed_opp": 0.117,
+    "tag_war_own": 0.161,
+    "tag_war_mid": 0.169,
+    "tag_war_opp": 0.174
+   }
+  },
+  {
+   "id": 1123,
+   "name": "Mat K",
+   "games": 819,
+   "cluster": 0,
+   "rating": 0.3526,
+   "scene": "SLC",
+   "pc": [
+    0.25200000405311584,
+    -0.18799999356269836,
+    0.18160000443458557,
+    -0.25699999928474426
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.032,
+    "kill_soldier": 0.076,
+    "kill_worker": 0.073,
+    "die": 0.058,
+    "tag_speed_own": 0.107,
+    "tag_speed_opp": 0.111,
+    "tag_war_own": 0.177,
+    "tag_war_mid": 0.19,
+    "tag_war_opp": 0.173
+   }
+  },
+  {
+   "id": 1136,
+   "name": "Ben H",
+   "games": 696,
+   "cluster": 4,
+   "rating": -0.3046,
+   "scene": "MPLS",
+   "pc": [
+    0.16740000247955322,
+    0.20229999721050262,
+    -0.1535000056028366,
+    0.07900000363588333
+   ],
+   "actions": {
+    "kick_own": 0.003,
+    "kick_opp": 0.005,
+    "kill_queen": 0.045,
+    "kill_soldier": 0.075,
+    "kill_worker": 0.151,
+    "die": 0.096,
+    "tag_speed_own": 0.064,
+    "tag_speed_opp": 0.075,
+    "tag_war_own": 0.142,
+    "tag_war_mid": 0.186,
+    "tag_war_opp": 0.16
+   }
+  },
+  {
+   "id": 1148,
+   "name": "Kelon",
+   "games": 426,
+   "cluster": 4,
+   "rating": 0.0342,
+   "scene": "",
+   "pc": [
+    0.11150000244379044,
+    -0.03869999945163727,
+    -0.22310000658035278,
+    0.08900000154972076
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.003,
+    "kill_queen": 0.044,
+    "kill_soldier": 0.064,
+    "kill_worker": 0.148,
+    "die": 0.075,
+    "tag_speed_own": 0.069,
+    "tag_speed_opp": 0.087,
+    "tag_war_own": 0.151,
+    "tag_war_mid": 0.197,
+    "tag_war_opp": 0.158
+   }
+  },
+  {
+   "id": 1166,
+   "name": "Anaphase",
+   "games": 510,
+   "cluster": 1,
+   "rating": -0.0044,
+   "scene": "DFW",
+   "pc": [
+    -0.6370999813079834,
+    0.07930000126361847,
+    0.12200000137090683,
+    -0.07129999995231628
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.047,
+    "kill_soldier": 0.05,
+    "kill_worker": 0.082,
+    "die": 0.108,
+    "tag_speed_own": 0.084,
+    "tag_speed_opp": 0.095,
+    "tag_war_own": 0.154,
+    "tag_war_mid": 0.211,
+    "tag_war_opp": 0.167
+   }
+  },
+  {
+   "id": 1222,
+   "name": "NoBubblegum",
+   "games": 286,
+   "cluster": 0,
+   "rating": -0.5644,
+   "scene": "SFL",
+   "pc": [
+    -0.1784999966621399,
+    -0.039500001817941666,
+    -0.04149999842047691,
+    0.06750000268220901
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.003,
+    "kill_queen": 0.036,
+    "kill_soldier": 0.078,
+    "kill_worker": 0.106,
+    "die": 0.085,
+    "tag_speed_own": 0.088,
+    "tag_speed_opp": 0.095,
+    "tag_war_own": 0.152,
+    "tag_war_mid": 0.178,
+    "tag_war_opp": 0.176
+   }
+  },
+  {
+   "id": 1273,
+   "name": "Amanda Lee",
+   "games": 794,
+   "cluster": 4,
+   "rating": -0.0286,
+   "scene": "SFL",
+   "pc": [
+    0.42820000648498535,
+    0.11169999837875366,
+    -0.14550000429153442,
+    -0.09619999676942825
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.04,
+    "kill_soldier": 0.079,
+    "kill_worker": 0.119,
+    "die": 0.077,
+    "tag_speed_own": 0.08,
+    "tag_speed_opp": 0.088,
+    "tag_war_own": 0.162,
+    "tag_war_mid": 0.179,
+    "tag_war_opp": 0.17
+   }
+  },
+  {
+   "id": 1331,
+   "name": "Fritz",
+   "games": 225,
+   "cluster": 0,
+   "rating": -0.5012,
+   "scene": "DFW",
+   "pc": [
+    -0.16539999842643738,
+    -0.45649999380111694,
+    0.14069999754428864,
+    -0.2522999942302704
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.036,
+    "kill_soldier": 0.061,
+    "kill_worker": 0.095,
+    "die": 0.072,
+    "tag_speed_own": 0.09,
+    "tag_speed_opp": 0.09,
+    "tag_war_own": 0.179,
+    "tag_war_mid": 0.189,
+    "tag_war_opp": 0.184
+   }
+  },
+  {
+   "id": 1397,
+   "name": "CaptTightpants",
+   "games": 276,
+   "cluster": 0,
+   "rating": -0.269,
+   "scene": "DFW",
+   "pc": [
+    -0.13529999554157257,
+    -0.27320000529289246,
+    0.5490000247955322,
+    -0.22660000622272491
+   ],
+   "actions": {
+    "kick_own": 0.001,
+    "kick_opp": 0.003,
+    "kill_queen": 0.04,
+    "kill_soldier": 0.043,
+    "kill_worker": 0.106,
+    "die": 0.082,
+    "tag_speed_own": 0.089,
+    "tag_speed_opp": 0.102,
+    "tag_war_own": 0.166,
+    "tag_war_mid": 0.205,
+    "tag_war_opp": 0.164
+   }
+  },
+  {
+   "id": 1418,
+   "name": "SliceFury",
+   "games": 1671,
+   "cluster": 1,
+   "rating": -0.5104,
+   "scene": "DFW",
+   "pc": [
+    -0.28540000319480896,
+    -0.21449999511241913,
+    -0.07029999792575836,
+    -0.17059999704360962
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.004,
+    "kill_queen": 0.053,
+    "kill_soldier": 0.063,
+    "kill_worker": 0.113,
+    "die": 0.091,
+    "tag_speed_own": 0.079,
+    "tag_speed_opp": 0.085,
+    "tag_war_own": 0.164,
+    "tag_war_mid": 0.191,
+    "tag_war_opp": 0.155
+   }
+  },
+  {
+   "id": 1443,
+   "name": "Leo",
+   "games": 708,
+   "cluster": 0,
+   "rating": -0.3579,
+   "scene": "NYC",
+   "pc": [
+    -0.009600000455975533,
+    -0.3093999922275543,
+    0.11869999766349792,
+    -0.11550000309944153
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.003,
+    "kill_queen": 0.035,
+    "kill_soldier": 0.082,
+    "kill_worker": 0.08,
+    "die": 0.075,
+    "tag_speed_own": 0.079,
+    "tag_speed_opp": 0.088,
+    "tag_war_own": 0.175,
+    "tag_war_mid": 0.201,
+    "tag_war_opp": 0.18
+   }
+  },
+  {
+   "id": 1469,
+   "name": "Kelon",
+   "games": 772,
+   "cluster": 3,
+   "rating": -0.1994,
+   "scene": "DFW",
+   "pc": [
+    0.03449999913573265,
+    0.2809000015258789,
+    -0.18310000002384186,
+    0.11720000207424164
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.003,
+    "kill_queen": 0.04,
+    "kill_soldier": 0.083,
+    "kill_worker": 0.136,
+    "die": 0.086,
+    "tag_speed_own": 0.071,
+    "tag_speed_opp": 0.08,
+    "tag_war_own": 0.157,
+    "tag_war_mid": 0.193,
+    "tag_war_opp": 0.149
+   }
+  },
+  {
+   "id": 1533,
+   "name": "marnie",
+   "games": 275,
+   "cluster": 0,
+   "rating": 0.1706,
+   "scene": "NYC",
+   "pc": [
+    -0.1282999962568283,
+    -0.07970000058412552,
+    0.21400000154972076,
+    -0.17090000212192535
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.001,
+    "kill_queen": 0.035,
+    "kill_soldier": 0.068,
+    "kill_worker": 0.093,
+    "die": 0.086,
+    "tag_speed_own": 0.066,
+    "tag_speed_opp": 0.073,
+    "tag_war_own": 0.18,
+    "tag_war_mid": 0.215,
+    "tag_war_opp": 0.18
+   }
+  },
+  {
+   "id": 1570,
+   "name": "Huge Beenis",
+   "games": 1469,
+   "cluster": 3,
+   "rating": 0.5309,
+   "scene": "DFW",
+   "pc": [
+    0.11909999698400497,
+    0.15240000188350677,
+    0.35659998655319214,
+    -0.04399999976158142
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.046,
+    "kill_soldier": 0.088,
+    "kill_worker": 0.093,
+    "die": 0.065,
+    "tag_speed_own": 0.084,
+    "tag_speed_opp": 0.093,
+    "tag_war_own": 0.17,
+    "tag_war_mid": 0.192,
+    "tag_war_opp": 0.165
+   }
+  },
+  {
+   "id": 1577,
+   "name": "Frank",
+   "games": 235,
+   "cluster": 4,
+   "rating": 0.0178,
+   "scene": "CHA",
+   "pc": [
+    0.1972000002861023,
+    0.3095000088214874,
+    0.15039999783039093,
+    -0.053199999034404755
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.04,
+    "kill_soldier": 0.084,
+    "kill_worker": 0.108,
+    "die": 0.077,
+    "tag_speed_own": 0.079,
+    "tag_speed_opp": 0.093,
+    "tag_war_own": 0.151,
+    "tag_war_mid": 0.198,
+    "tag_war_opp": 0.166
+   }
+  },
+  {
+   "id": 1580,
+   "name": "Keith",
+   "games": 2251,
+   "cluster": 4,
+   "rating": 0.6525,
+   "scene": "CHA",
+   "pc": [
+    -0.017000000923871994,
+    0.049800001084804535,
+    0.020500000566244125,
+    0.13089999556541443
+   ],
+   "actions": {
+    "kick_own": 0.003,
+    "kick_opp": 0.002,
+    "kill_queen": 0.033,
+    "kill_soldier": 0.082,
+    "kill_worker": 0.105,
+    "die": 0.053,
+    "tag_speed_own": 0.102,
+    "tag_speed_opp": 0.108,
+    "tag_war_own": 0.164,
+    "tag_war_mid": 0.183,
+    "tag_war_opp": 0.166
+   }
+  },
+  {
+   "id": 1581,
+   "name": "Jonathan",
+   "games": 236,
+   "cluster": 0,
+   "rating": 0.3103,
+   "scene": "SEA",
+   "pc": [
+    0.13359999656677246,
+    -0.28459998965263367,
+    -0.06319999694824219,
+    -0.025499999523162842
+   ],
+   "actions": {
+    "kick_own": 0.001,
+    "kick_opp": 0.002,
+    "kill_queen": 0.023,
+    "kill_soldier": 0.082,
+    "kill_worker": 0.08,
+    "die": 0.058,
+    "tag_speed_own": 0.106,
+    "tag_speed_opp": 0.115,
+    "tag_war_own": 0.172,
+    "tag_war_mid": 0.188,
+    "tag_war_opp": 0.175
+   }
+  },
+  {
+   "id": 1588,
+   "name": "Stehlular",
+   "games": 951,
+   "cluster": 0,
+   "rating": -0.2832,
+   "scene": "DFW",
+   "pc": [
+    -0.22429999709129333,
+    -0.26420000195503235,
+    0.2500999867916107,
+    -0.07000000029802322
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.003,
+    "kill_queen": 0.033,
+    "kill_soldier": 0.056,
+    "kill_worker": 0.097,
+    "die": 0.086,
+    "tag_speed_own": 0.091,
+    "tag_speed_opp": 0.097,
+    "tag_war_own": 0.173,
+    "tag_war_mid": 0.19,
+    "tag_war_opp": 0.171
+   }
+  },
+  {
+   "id": 1598,
+   "name": "majestic0pickle",
+   "games": 500,
+   "cluster": 0,
+   "rating": -0.3433,
+   "scene": "DFW",
+   "pc": [
+    -0.2847999930381775,
+    -0.36719998717308044,
+    -0.04230000078678131,
+    -0.1737000048160553
+   ],
+   "actions": {
+    "kick_own": 0.001,
+    "kick_opp": 0.002,
+    "kill_queen": 0.034,
+    "kill_soldier": 0.062,
+    "kill_worker": 0.097,
+    "die": 0.076,
+    "tag_speed_own": 0.086,
+    "tag_speed_opp": 0.09,
+    "tag_war_own": 0.177,
+    "tag_war_mid": 0.193,
+    "tag_war_opp": 0.181
+   }
+  },
+  {
+   "id": 1622,
+   "name": "Asher",
+   "games": 278,
+   "cluster": 2,
+   "rating": 1.5171,
+   "scene": "SF",
+   "pc": [
+    1.1332999467849731,
+    -0.06889999657869339,
+    0.329800009727478,
+    -0.3734999895095825
+   ],
+   "actions": {
+    "kick_own": 0.001,
+    "kick_opp": 0.001,
+    "kill_queen": 0.032,
+    "kill_soldier": 0.069,
+    "kill_worker": 0.079,
+    "die": 0.046,
+    "tag_speed_own": 0.115,
+    "tag_speed_opp": 0.121,
+    "tag_war_own": 0.169,
+    "tag_war_mid": 0.2,
+    "tag_war_opp": 0.167
+   }
+  },
+  {
+   "id": 1817,
+   "name": "Spoom",
+   "games": 534,
+   "cluster": 1,
+   "rating": -0.8889,
+   "scene": "DFW",
+   "pc": [
+    -0.6499999761581421,
+    -0.23800000548362732,
+    0.09629999846220016,
+    -0.06279999762773514
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.05,
+    "kill_soldier": 0.057,
+    "kill_worker": 0.09,
+    "die": 0.104,
+    "tag_speed_own": 0.092,
+    "tag_speed_opp": 0.093,
+    "tag_war_own": 0.16,
+    "tag_war_mid": 0.19,
+    "tag_war_opp": 0.16
+   }
+  },
+  {
+   "id": 2012,
+   "name": "Uwuuuilovekittiesss",
+   "games": 401,
+   "cluster": 1,
+   "rating": 0.0179,
+   "scene": "MPLS",
+   "pc": [
+    -0.17640000581741333,
+    -0.15029999613761902,
+    -0.9269999861717224,
+    -0.34630000591278076
+   ],
+   "actions": {
+    "kick_own": 0.004,
+    "kick_opp": 0.009,
+    "kill_queen": 0.053,
+    "kill_soldier": 0.064,
+    "kill_worker": 0.193,
+    "die": 0.104,
+    "tag_speed_own": 0.039,
+    "tag_speed_opp": 0.037,
+    "tag_war_own": 0.132,
+    "tag_war_mid": 0.204,
+    "tag_war_opp": 0.161
+   }
+  },
+  {
+   "id": 2143,
+   "name": "Rennbuck",
+   "games": 986,
+   "cluster": 0,
+   "rating": -0.0692,
+   "scene": "DFW",
+   "pc": [
+    -0.251800000667572,
+    -0.14720000326633453,
+    0.20180000364780426,
+    0.017500000074505806
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.032,
+    "kill_soldier": 0.072,
+    "kill_worker": 0.085,
+    "die": 0.086,
+    "tag_speed_own": 0.095,
+    "tag_speed_opp": 0.095,
+    "tag_war_own": 0.167,
+    "tag_war_mid": 0.198,
+    "tag_war_opp": 0.166
+   }
+  },
+  {
+   "id": 2298,
+   "name": "Don\ud83e\udd94",
+   "games": 947,
+   "cluster": 3,
+   "rating": 0.2471,
+   "scene": "PDX",
+   "pc": [
+    -0.21230000257492065,
+    0.15809999406337738,
+    0.3073999881744385,
+    -0.11460000276565552
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.002,
+    "kill_queen": 0.038,
+    "kill_soldier": 0.069,
+    "kill_worker": 0.089,
+    "die": 0.085,
+    "tag_speed_own": 0.108,
+    "tag_speed_opp": 0.107,
+    "tag_war_own": 0.162,
+    "tag_war_mid": 0.187,
+    "tag_war_opp": 0.152
+   }
+  },
+  {
+   "id": 2494,
+   "name": "LucyDIEMOND",
+   "games": 206,
+   "cluster": 1,
+   "rating": -0.5031,
+   "scene": "INDY",
+   "pc": [
+    -1.4880000352859497,
+    0.02019999921321869,
+    -0.42730000615119934,
+    -0.7049000263214111
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.007,
+    "kill_queen": 0.041,
+    "kill_soldier": 0.037,
+    "kill_worker": 0.102,
+    "die": 0.147,
+    "tag_speed_own": 0.052,
+    "tag_speed_opp": 0.057,
+    "tag_war_own": 0.155,
+    "tag_war_mid": 0.225,
+    "tag_war_opp": 0.176
+   }
+  },
+  {
+   "id": 2886,
+   "name": "Dream Wever",
+   "games": 230,
+   "cluster": 3,
+   "rating": -0.0751,
+   "scene": "STL",
+   "pc": [
+    -0.09369999915361404,
+    0.3458000123500824,
+    -0.22100000083446503,
+    -0.1843000054359436
+   ],
+   "actions": {
+    "kick_own": 0.002,
+    "kick_opp": 0.004,
+    "kill_queen": 0.069,
+    "kill_soldier": 0.066,
+    "kill_worker": 0.143,
+    "die": 0.103,
+    "tag_speed_own": 0.063,
+    "tag_speed_opp": 0.072,
+    "tag_war_own": 0.128,
+    "tag_war_mid": 0.207,
+    "tag_war_opp": 0.144
+   }
+  }
+ ]
+}

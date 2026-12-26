@@ -1,0 +1,29 @@
+runs/queens_all_ctx/emb_ids_ctx_id_noscene_f-1.npz: 150 queens with >= 200 side-games (of 291), 150 with a queen rating
+
+skill: PC1 (21%) rho -0.53, PC2 (14%) rho +0.05, PC3 (11%) rho -0.18, PC4 (9%) rho +0.22, PC5 (8%) rho -0.04, PC6 (7%) rho -0.16
+       CV R^2 of queen rating from the embedding: 0.69
+scene: CV accuracy 0.81 vs shuffled 0.32 (95th pct 0.35); 7 scenes, 112 queens
+k-means silhouette: k=2 0.176, k=3 0.164, k=4 0.155, k=5 0.165, k=6 0.173, k=7 0.156, k=8 0.144
+queen actions per game vs rating: r +0.59
+action shares vs queen rating (r): kill_soldier +0.29, tag_speed_opp +0.27, tag_speed_own +0.22, tag_war_opp +0.12, tag_war_own +0.07, kick_own +0.04, kill_worker +0.00, tag_war_mid -0.03, kill_queen -0.07, kick_opp -0.13, die -0.69
+
+cluster 1: 46 queens, 35325 side-games, mean rating +0.29
+   beyond skill, more: tag_war_own +0.57, tag_war_opp +0.49, tag_speed_own +0.38, tag_speed_opp +0.38 | less: kill_worker -0.61, kill_queen -0.56, kick_opp -0.56
+   raw z, more: tag_war_own +0.60, tag_war_opp +0.56, tag_speed_opp +0.51, tag_speed_own +0.49
+   e.g. Ram 🐏💿🌈 (3292, NYC), Krispy (2448, NYC), Keith (2251, CHA), 🖤💀 Dark Sky 💀🖤 (1957, NYC), tyler13 (1447, NYC), Eduardo (1418, DFW), Toshi (1358, PDX), Alex Hogan (1178, CBUS)
+cluster 2: 17 queens, 6414 side-games, mean rating -0.04
+   beyond skill, more: kill_worker +1.78, kick_opp +1.68, kill_queen +1.39, die +0.58 | less: tag_war_own -1.53, tag_speed_own -1.41, tag_speed_opp -1.34
+   raw z, more: kill_worker +1.78, kick_opp +1.69, kill_queen +1.39, die +0.53
+   e.g. B3n (826, INDY), BonusBossBrian (705, INDY), Alex 🕹️ (653, INDY), Akira (482, MAD), Orlando (420, BMOR), EvilTwin (412, INDY), Uwuuuilovekittiesss (401, MPLS), C-5 (396, INDY)
+cluster 3: 22 queens, 34996 side-games, mean rating -0.05
+   beyond skill, more: tag_speed_own +0.93, tag_speed_opp +0.89, kick_own +0.20, kill_soldier +0.06 | less: tag_war_mid -0.67, kill_worker -0.45, kill_queen -0.41
+   raw z, more: tag_speed_own +0.87, tag_speed_opp +0.81, kick_own +0.20, die +0.06
+   e.g. Dylan ⭐️ Lee (6185, PDX), Kevin J 🖤🤍💜 (5229, PDX), Imandra 💋🖕 (3571, PDX), Johnmark (3305, PDX), Bueno (3090, PDX), Lex 🤘💀 (2434, PDX), Mikio 🌸 (2368, PDX), mel b (1625, PDX)
+cluster 4: 30 queens, 43849 side-games, mean rating -0.10
+   beyond skill, more: die +0.28, kill_soldier +0.22, kick_own +0.19, kill_queen +0.17 | less: tag_war_mid -0.38, tag_speed_own -0.14, tag_speed_opp -0.13
+   raw z, more: die +0.38, kill_queen +0.19, kick_own +0.18, kill_soldier +0.13
+   e.g. sparrow (18160, MPLS), ✨Abby 🦋 (3471, BMOR), MasterJoe (3471, SFL), 🦨 nickyD 🦨 (2206, CHI), Gino (1615, NYC), Jay (1363, MPLS), Coppola (1162, CHI), Omaha Paulie E (1098, MPLS)
+cluster 5: 35 queens, 38004 side-games, mean rating -0.12
+   beyond skill, more: tag_war_mid +0.35, kill_queen +0.18, kill_worker +0.17, tag_war_own +0.12 | less: kill_soldier -0.31, tag_speed_opp -0.29, tag_speed_own -0.28
+   raw z, more: tag_war_mid +0.36, kill_queen +0.20, die +0.18, kill_worker +0.17
+   e.g. Hondrakar the Emberhand LMT (7826, DFW), 888🦁👑 (2769, DFW), Captain Eric (2625, DFW), Chris Delp (2593, DFW), HS Bryan (2382, DFW), SliceFury (1671, DFW), DeGlom Spplomberbat (1644, DFW), Huge Beenis (1469, DFW)

@@ -1,0 +1,39 @@
+queens_all_skd ids+ctx+time: queen swap among the top 20 queens by KQTrueSkill rating (>= 200 side-games)
+24658 (game, side) items, 4,548,521 queen states, 252s
+
+mean symmetric KL between two queens' predicted next-action distributions, same states: 13.38 milli-nats (min 1.55, max 41.03)
+per map: day 12.75, night 12.73, dusk 13.89, twilight 15.17
+Spearman of pair KL with embedding cosine distance: +0.56
+own embedding fits own play best (lowest CE) for 20/20 queens; mean rank of own embedding 0.0 (0 = best)
+
+queens (rating, side-games, scene): distinctiveness = mean symmetric KL to the other queens (milli-nats); nearest by KL
+  Clos2u                       +0.78   202        23.06   Chacko 11.72, Dylan ⭐️ Lee 12.01, Arde 12.85
+  woodie                       +1.47   842 CHI    18.89   Dylan ⭐️ Lee 9.02, Chacko 9.20, Rob Neuhaus 🍑🐌😬 10.41
+  Marsh🐌                       +0.98   911 CHI    18.80   Robe guy 8.12, Elyse 🥚 8.95, Asher 9.40
+  ShipWash                     +0.89   638 SFL    18.34   MasterJoe 3.68, Charlie 7.07, Harambearto 9.12
+  Charlie                      +0.96   469 DFW    15.37   Dylan ⭐️ Lee 4.38, Arde 6.17, ShipWash 7.07
+  Elyse 🥚                      +0.69   364 SLC    15.32   dr00 1.55, JohnnyKooch 5.90, Sam 6.16
+  dr00                         +0.77   555 LAX    14.69   Elyse 🥚 1.55, JohnnyKooch 6.06, Sam 7.03
+  Asher                        +1.52   278 SF     13.58   Harambearto 6.41, Eduardo 8.89, Marsh🐌 9.40
+  Robe guy                     +0.58   998 CHI    13.12   Rob Neuhaus 🍑🐌😬 3.43, dr00 7.12, Chacko 7.32
+  Dylan ⭐️ Lee                 +0.77  6185 PDX    12.87   Arde 4.17, Charlie 4.38, Chacko 5.47
+  JohnnyKooch                  +0.58   218 CLT    12.45   Harambearto 5.72, Elyse 🥚 5.90, dr00 6.06
+  Eduardo                      +0.85  1418 DFW    11.71   Damish 1.61, MasterJoe 3.47, Harambearto 4.38
+  Damish                       +0.81   405 PDX    11.54   Eduardo 1.61, Sam 3.41, Harambearto 5.17
+  Arde                         +0.73   279 MPLS   11.37   Chacko 3.06, Dylan ⭐️ Lee 4.17, Keith 5.03
+  MasterJoe                    +0.84  3471 SFL    11.11   Harambearto 3.23, Eduardo 3.47, ShipWash 3.68
+  Sam                          +1.02   415 NYC    10.78   Damish 3.41, Keith 4.13, Eduardo 4.45
+  Rob Neuhaus 🍑🐌😬              +0.87   637 SF      9.34   Chacko 2.33, Robe guy 3.43, Harambearto 4.87
+  Chacko                       +0.62   786 PDX     8.77   Rob Neuhaus 🍑🐌😬 2.33, Arde 3.06, Keith 3.56
+  Keith                        +0.65  2251 CHA     8.69   Harambearto 2.99, Chacko 3.56, MasterJoe 4.11
+  Harambearto                  +0.85   819 DFW     7.71   Keith 2.99, MasterJoe 3.23, Eduardo 4.38
+
+most different pairs:
+  Marsh🐌 vs Clos2u: 41.03   kill_soldier 3.2% vs 6.6%, tag_war_own 18.2% vs 15.8%, kill_speed_soldier 2.7% vs 5.1%
+  Clos2u vs Elyse 🥚: 36.83   kill_soldier 6.6% vs 3.7%, tag_speed_own 6.8% vs 9.4%, tag_war_own 15.8% vs 18.0%
+  Marsh🐌 vs ShipWash: 35.80   kill_worker 7.5% vs 11.9%, tag_war_own 18.2% vs 15.0%, tag_war_opp 18.2% vs 15.5%
+  Marsh🐌 vs Charlie: 33.58   kill_worker 7.5% vs 10.6%, tag_war_own 18.2% vs 15.4%, tag_war_opp 18.2% vs 15.6%
+  Clos2u vs dr00: 31.97   tag_war_mid 18.3% vs 21.3%, kill_soldier 6.6% vs 4.2%, tag_speed_own 6.8% vs 9.1%
+  Clos2u vs JohnnyKooch: 30.78   kill_soldier 6.6% vs 3.6%, tag_war_mid 18.3% vs 20.8%, tag_speed_own 6.8% vs 9.0%
+  Damish vs Clos2u: 30.72   tag_speed_own 10.4% vs 6.8%, tag_speed_opp 10.3% vs 8.1%, kill_soldier 4.6% vs 6.6%
+  Asher vs Clos2u: 30.21   tag_war_mid 21.2% vs 18.3%, tag_speed_own 9.2% vs 6.8%, kill_soldier 4.3% vs 6.6%

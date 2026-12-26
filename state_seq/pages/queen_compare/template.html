@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Queen comparison</title>
+<meta name="claude:search" content="An interactive comparison of Killer Queen queen players' predicted play styles. Hover a cell of a heatmap or a row of a ranked list for a compact head-to-head card, then open a full page for any pair with mirrored action bars, per-map differences, how unusual the pair is among all pairs, and nearest neighbours. Similar to a player-versus-player scouting report.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1714);--ink:light-dark(#10201c,#e8f0ec);--mut:light-dark(#56655f,#9fb0a9);--line:light-dark(#dfe6e3,#25332e);--panel:light-dark(#f3f7f5,#15211d);
+--a:light-dark(#257de0,#338ced);--b:light-dark(#f47230,#e76624);--ai:light-dark(#1757ac,#84b9f3);--bi:light-dark(#b4501a,#f5a06e);--green:#00463c;--lime:#e6f5c8;--coral:#ff6f59}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(22px,3.5vw,44px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+header{background:var(--green);color:#fff}
+header a{color:var(--lime)}
+h1{font:700 clamp(28px,4.4vw,46px)/1.05 "Inter Tight",Inter,sans-serif;margin:0 0 10px;max-width:24ch}
+h2{font:700 clamp(22px,2.6vw,28px)/1.15 "Inter Tight",Inter,sans-serif;margin:0 0 6px}
+header p{margin:0;max-width:68ch;color:var(--lime)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;margin:0 0 16px}
+label{font-size:14px;color:var(--mut);display:flex;flex-direction:column;gap:4px}
+select{font:16px Inter,sans-serif;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);max-width:100%}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:22px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:600;border:0;font-size:15px;cursor:pointer}
+select:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.mut{color:var(--mut)}.small{font-size:14px}
+.ovg{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:900px){.ovg{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){#hmw{display:none}}
+#hm{display:block;width:100%}#hm text{font-family:Inter,sans-serif}
+.list a{display:grid;grid-template-columns:minmax(0,1fr) 90px 44px;gap:10px;align-items:center;padding:8px 6px;min-height:44px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none;font-size:15px}
+.list a:hover,.list a:focus-visible{background:var(--panel)}
+.trk{height:8px;border-radius:4px;background:var(--line);position:relative;overflow:hidden}
+.trk i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--ink)}
+.v{text-align:right;font-variant-numeric:tabular-nums}
+#card{position:absolute;z-index:5;width:300px;max-width:calc(100vw - 32px);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px #0003;padding:14px;font-size:14px;line-height:1.35}
+#card[hidden]{display:none}
+#card .nm{font:700 17px/1.2 "Inter Tight",Inter,sans-serif}
+#card .kl{display:flex;align-items:baseline;gap:8px;margin:8px 0 10px}
+#card .kl b{font:700 26px/1 "Inter Tight",Inter,sans-serif}
+.dv{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:2px 8px;align-items:center;margin:4px 0}
+.dv .bar{grid-column:1/-1;height:8px;background:var(--line);border-radius:4px;position:relative}
+.dv .bar u{position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--mut)}
+.dv .bar i{position:absolute;top:0;bottom:0;border-radius:4px}
+.ta{color:var(--ai);font-weight:600}.tb{color:var(--bi);font-weight:600}
+section+section{border-top:1px solid var(--line)}
+.prof{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+.prof div{border-top:5px solid var(--a);padding-top:8px}.prof div+div{border-color:var(--b)}
+.prof b{display:block;font:700 20px/1.2 "Inter Tight",Inter,sans-serif;overflow-wrap:anywhere}
+.maps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:12px}
+@media(max-width:560px){.maps{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.maps button{all:unset;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;padding:10px;border-radius:12px;background:var(--panel);min-height:130px;border:2px solid transparent}
+.maps button[aria-pressed=true]{border-color:var(--ink)}.maps button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.maps .col{position:relative;height:64px;display:flex;align-items:flex-end}
+.maps .col i{display:block;width:100%;border-radius:5px 5px 0 0;background:var(--ink)}
+.maps .col u{position:absolute;left:0;right:0;border-top:2px dashed var(--mut)}
+.maps b{font-size:15px}.maps span{font-size:13px;color:var(--mut)}
+.mb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px 6px;padding:8px 0;border-bottom:1px solid var(--line)}
+.mb .lb{grid-column:1/-1;display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.mb .side{display:flex;align-items:center;gap:6px;font-size:14px;font-variant-numeric:tabular-nums}
+.mb .side.l{justify-content:flex-end}
+.mb .side i{display:block;height:12px}
+.mb .ci{grid-column:1/-1;position:relative;height:14px;margin:2px 0 0}
+.mb .ci u{position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--mut)}
+.mb .ci s{position:absolute;top:6px;height:3px;border-radius:2px;text-decoration:none}
+.mb .ci b{position:absolute;top:3px;width:9px;height:9px;margin-left:-4.5px;border-radius:5px;border:2px solid var(--bg)}
+.mb.ns .side,.mb.ns .lb span:first-child{opacity:.55}
+.dv.ns{opacity:.55}
+.mb .l i{background:var(--a);border-radius:6px 0 0 6px}.mb .r i{background:var(--b);border-radius:0 6px 6px 0}
+.strip{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:center;margin:10px 0}
+@media(max-width:560px){.strip{grid-template-columns:minmax(0,1fr)}}
+.dots{position:relative;height:30px;border-bottom:1px solid var(--line)}
+.dots i{position:absolute;top:10px;width:10px;height:10px;margin-left:-5px;border-radius:5px;opacity:.5}
+.dots b{position:absolute;top:3px;width:22px;height:22px;margin-left:-11px;border-radius:11px;border:3px solid var(--ink);background:var(--bg)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+@media(max-width:560px){.two{grid-template-columns:minmax(0,1fr)}}
+.nn a{display:flex;justify-content:space-between;gap:10px;padding:8px 2px;min-height:44px;align-items:center;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
+.nn a:hover{background:var(--panel)}
+.exp p{max-width:70ch}
+.back{color:inherit;font-weight:600}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap" id="hd">
+<h1>Compare two queens</h1>
+<p>How differently does the model expect two top queens to play in the same game moments? Hover any pair for a quick look, or open it for the full comparison.</p>
+</div></header>
+
+<main>
+<section class="band" id="ov"><div class="wrap">
+<div class="ctl"><label for="mo">Map<select id="mo"></select></label></div>
+<div class="ovg" style="position:relative" id="ovw">
+<div id="hmw"><h2>Every pair</h2><p class="small mut" style="margin:0 0 10px">Darker is more different. Queens that play alike are grouped together. Hover a cell for the head-to-head; click it for the full page.</p><svg id="hm" role="img" aria-label="Heatmap of how differently each pair of top queens is predicted to play"></svg><div class="small mut" id="hleg" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px"></div></div>
+<div><h2>Pick a queen</h2><div class="ctl" style="margin-top:8px"><label for="qa">Queen<select id="qa"></select></label></div>
+<p class="small mut" style="margin:0 0 6px">Everyone else, most alike first. Hover for the head-to-head; tap or click to open the comparison.</p>
+<div class="list" id="lst"></div></div>
+<div id="card" role="tooltip" hidden></div>
+</div>
+</div></section>
+
+<div id="cv" hidden>
+<section class="band"><div class="wrap">
+<a class="back" href="#start">← All pairs</a>
+<h2 id="cvh" style="font-size:clamp(26px,3.6vw,40px);margin-top:12px"></h2>
+<p id="cvl" style="max-width:70ch;margin:0"></p>
+<div class="prof" id="prof"></div>
+<div class="ctl" style="margin-top:18px"><label for="ca">Queen A<select id="ca"></select></label><label for="cb">Queen B<select id="cb"></select></label></div>
+</div></section>
+<section class="band"><div class="wrap">
+<h2>Map by map</h2><p class="small mut" style="margin:0">How far apart they are on each map, in milli-nats; the dashed line is the median pair. Pick a map to redraw the rest of the page.</p>
+<div class="maps" id="maps"></div>
+</div></section>
+<section class="band"><div class="wrap">
+<h2 id="wdh">Where they differ</h2><p class="small mut" style="margin:0 0 8px">Each queen's predicted share of next actions on the same moments, biggest gap first. Bars run to the largest share shown.</p>
+<p class="small mut" id="wdn" style="margin:0 0 8px"></p>
+<div id="mbars"></div>
+</div></section>
+<section class="band"><div class="wrap">
+<h2>How unusual is this pair?</h2><p class="small mut" style="margin:0">Every pair among the top queens, then each queen against the others. The ringed dot is this pair. Hover a dot for its pair.</p>
+<div id="strips"></div>
+</div></section>
+<section class="band"><div class="wrap">
+<h2>Who else plays like them</h2>
+<div class="two" id="nns"></div>
+<p class="small mut" id="shr"></p>
+</div></section>
+<section class="band exp"><div class="wrap">
+<h2>What this measures</h2>
+<p>The numbers come from a sequence model trained on about 154,000 Killer Queen games to predict each player's next action, such as a kill, a gate tag or a death, from the game so far. It learns a 16-number profile for each queen. To compare two queens, we took every game one of the top queens played and replayed it once per queen, each time telling the model a different queen was playing, with the game itself unchanged. At every moment we get each queen's predicted mix of next actions.</p>
+<p>The score is the symmetric KL divergence between two queens' predicted mixes, averaged over those moments, in milli-nats: 0 means the model expects identical choices. Typical pairs sit around 10; the most different are above 40. Shares on this page are predicted next actions, counting repeats, so they differ from raw counts of what each queen did.</p>
+<p>Intervals: each queen's profile is learned from a limited set of her games, so it is uncertain. We refit the 30 profiles 20 times, each time on a resampled set of games (some games counted twice, some left out), with the rest of the model frozen, and measured every pair again. The 95% interval is the point estimate ± 1.96 times the spread across those refits. A gap is called clear when its interval stays on one side of zero. With 13 actions per pair, expect about one in twenty gaps between truly identical queens to look clear by chance. The intervals do not cover uncertainty in the rest of the trained model.</p>
+<p>Limits: the replays follow the real queen's game, so this shows how each queen would be expected to act in the same situations, not how the game would have gone. Queens with fewer games have noisier profiles. The model saw these games while training, so this describes styles rather than predicting new games.</p>
+</div></section>
+</div>
+</main>
+
+<script>
+{
+const D=__DATA__;
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const AL={kill_queen:'Kills queen',kill_soldier:'Kills warrior',kill_worker:'Kills drone',die_by_soldier:'Killed by warrior',tag_speed_own:'Tags own-side speed gate',tag_speed_opp:'Tags far speed gate',tag_war_own:'Tags own-side warrior gate',tag_war_mid:'Tags middle warrior gate',tag_war_opp:'Tags far warrior gate',kill_speed_soldier:'Kills speed warrior',kill_speed_worker:'Kills speed drone',die_by_queen:'Killed by queen',die_by_speed_soldier:'Killed by speed warrior'};
+const MAPN={all:'All maps',day:'Day',night:'Night',dusk:'Dusk',twilight:'Twilight'};
+const K=D.q.length,O=D.order,nm=i=>D.q[i].n;
+let m='all',qa=O[0],ca=1,cb=25;
+const RAMP=['#cce3fd','#9dc8f7','#6aabf1','#338ced','#2370cd','#1757ac','#0e3d7e'];
+let VMAX=0;for(const k in D.kl)for(const r of D.kl[k])for(const x of r)VMAX=Math.max(VMAX,x);
+const pairs=k=>{const p=[];for(let i=0;i<K;i++)for(let j=i+1;j<K;j++)p.push(D.kl[k][i][j]);return p.sort((x,y)=>x-y)};
+const PP={};for(const k in D.kl)PP[k]=pairs(k);
+const pct=(k,v)=>PP[k].filter(x=>x<v).length/PP[k].length;
+const PIX=(i,j)=>i*K-i*(i+1)/2+(j-i-1);
+const ciKL=(a,b,k)=>{if(!D.ci||a===b)return null;return D.ci.kl[k][PIX(Math.min(a,b),Math.max(a,b))]};
+const ciD=(a,b,k,x)=>{if(!D.ci||a===b)return [0,0];const r=D.ci.d[k][PIX(Math.min(a,b),Math.max(a,b))][x];return a<b?[r[0],r[1]]:[-r[1],-r[0]]};
+const pts=v=>(v>0?'+':v<0?'−':'')+(100*Math.abs(v)).toFixed(1);
+const verdict=p=>p<0.25?'play very much alike':p<0.5?'play fairly alike':p<0.75?'play differently':'play very differently';
+const diffs=(a,b,k)=>D.acts.map((x,i)=>{const [lo,hi]=ciD(a,b,k,i);return {x,A:D.mix[k][a][i],B:D.mix[k][b][i],d:D.mix[k][b][i]-D.mix[k][a][i],lo,hi,sig:lo>0||hi<0}}).sort((p,q)=>Math.abs(q.d)-Math.abs(p.d));
+const href=(a,b)=>`#vs-${a}-${b}`;
+const mapOpts=Object.keys(MAPN).map(k=>`<option value="${k}">${MAPN[k]}</option>`).join('');
+$('mo').innerHTML=mapOpts;
+const qOpts=O.map(i=>`<option value="${i}">${esc(nm(i))}</option>`).join('');
+['qa','ca','cb'].forEach(id=>$(id).innerHTML=qOpts);
+$('hleg').innerHTML='<span>Alike</span>'+RAMP.map(c=>`<i style="display:inline-block;width:20px;height:12px;border-radius:2px;background:${c}"></i>`).join('')+`<span>different (to ${VMAX.toFixed(0)} milli-nats)</span>`;
+
+/* hover card */
+const card=$('card'),ovw=$('ovw');
+const cardHTML=(a,b,link)=>{const v=D.kl[m][a][b],p=pct(m,v),ds=diffs(a,b,m).slice(0,3),mx=Math.max(...ds.map(r=>Math.abs(r.d)),1e-6);
+return `<div class="nm"><span class="ta">${esc(nm(a))}</span> vs <span class="tb">${esc(nm(b))}</span></div>
+<div class="kl"><b>${v.toFixed(1)}</b><span class="mut">${(c=>c?`(95%: ${c[0].toFixed(1)}–${c[1].toFixed(1)}) `:'')(ciKL(a,b,m))}milli-nats · ${verdict(p)} (${Math.round(100*p)}th percentile${m==='all'?'':', '+MAPN[m].toLowerCase()})</span></div>
+${ds.map(r=>{const w=50*Math.abs(r.d)/mx;return `<div class="dv${r.sig?'':' ns'}"><span>${AL[r.x]}${r.sig?'':' <span class="mut">· not clear</span>'}</span><span class="v ${r.d>0?'tb':'ta'}">${r.d>0?'B':'A'} +${(100*Math.abs(r.d)).toFixed(1)}</span><span class="bar"><u></u><i style="left:${r.d>0?50:50-w}%;width:${w}%;background:var(--${r.d>0?'b':'a'})"></i></span></div>`}).join('')}
+<div class="small mut" style="margin-top:8px">${link?`<a class="btn" href="${href(a,b)}" style="margin-top:4px">Full comparison →</a>`:'Click for the full comparison'}</div>`};
+const place=(e)=>{const r=ovw.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,w=card.offsetWidth,h=card.offsetHeight;
+card.style.left=Math.max(0,Math.min(r.width-w,x+(x>r.width-w-20?-w-16:16)))+'px';card.style.top=Math.max(0,y-h-14<0?y+18:y-h-14)+'px'};
+let pinned=false;
+const showCard=(e,a,b,link)=>{card.innerHTML=cardHTML(a,b,link);card.hidden=false;place(e)};
+const hideCard=()=>{if(!pinned)card.hidden=true};
+
+/* heatmap */
+const hm=$('hm');let geo=null,hc=null;
+const drawHM=()=>{const M=D.kl[m],W=hm.clientWidth||600,lab=Math.min(150,Math.round(W*0.3)),c=Math.max(7,Math.floor((W-lab-4)/K)),top=c>=14?100:8,H=top+c*K+4;
+hm.setAttribute('viewBox',`0 0 ${W} ${H}`);hm.style.height=H+'px';geo={lab,c,top};
+const t=s=>s.length>18?s.slice(0,17)+'…':s,fs=c>=14?12:10;let h='';
+if(top>8)h+=O.map((q,j)=>`<text transform="translate(${lab+j*c+c/2+4},${top-6}) rotate(-60)" font-size="${fs}" fill="var(--mut)">${esc(t(nm(q)))}</text>`).join('');
+h+=O.map((q,i)=>`<text x="${lab-6}" y="${top+i*c+c/2+4}" text-anchor="end" font-size="${fs}" fill="${q===qa?'var(--ink)':'var(--mut)'}"${q===qa?' font-weight="600"':''}>${esc(t(nm(q)))}</text>`).join('');
+h+=O.map((a,i)=>O.map((b,j)=>`<rect x="${lab+j*c}" y="${top+i*c}" width="${c-1}" height="${c-1}" rx="1" fill="${a===b?'var(--line)':RAMP[Math.min(6,Math.floor(M[a][b]/VMAX*7))]}"/>`).join('')).join('');
+if(hc)h+=`<rect x="${lab+hc[1]*c-0.5}" y="${top+hc[0]*c-0.5}" width="${c}" height="${c}" fill="none" stroke="var(--coral)" stroke-width="2.5"/>`;
+hm.innerHTML=h};
+const cellAt=e=>{const r=hm.getBoundingClientRect(),s=hm.viewBox.baseVal.width/r.width,x=(e.clientX-r.left)*s,y=(e.clientY-r.top)*s,{lab,c,top}=geo;
+const i=Math.floor((y-top)/c),j=Math.floor((x-lab)/c);return i>=0&&i<K&&j>=0&&j<K&&x>=lab&&i!==j?[i,j]:null};
+hm.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||pinned)return;const p=cellAt(e);if(!p){if(hc){hc=null;drawHM()}hideCard();return}
+if(!hc||hc[0]!==p[0]||hc[1]!==p[1]){hc=p;drawHM()}showCard(e,O[p[0]],O[p[1]],false)});
+hm.addEventListener('pointerleave',()=>{if(pinned)return;hc=null;drawHM();hideCard()});
+hm.addEventListener('click',e=>{const p=cellAt(e);if(!p)return;if(e.pointerType==='mouse'){location.hash=href(O[p[0]],O[p[1]]).slice(1)}else{hc=p;drawHM();pinned=true;showCard(e,O[p[0]],O[p[1]],true)}});
+document.addEventListener('pointerdown',e=>{if(pinned&&!card.contains(e.target)&&!hm.contains(e.target)){pinned=false;card.hidden=true;hc=null;drawHM()}});
+
+/* list */
+const drawList=()=>{const M=D.kl[m],rows=O.filter(j=>j!==qa).sort((x,y)=>M[qa][x]-M[qa][y]),mx=Math.max(...rows.map(j=>M[qa][j]));
+$('lst').innerHTML=rows.map(j=>`<a href="${href(qa,j)}" data-j="${j}"><span>${esc(nm(j))} <span class="mut small">${esc(D.q[j].s)}</span></span><span class="trk"><i style="width:${(100*M[qa][j]/mx).toFixed(1)}%"></i></span><span class="v">${M[qa][j].toFixed(1)}</span></a>`).join('')};
+$('lst').addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const a=e.target.closest('a');if(!a){hideCard();return}showCard(e,qa,+a.dataset.j,false)});
+$('lst').addEventListener('pointerleave',hideCard);
+$('qa').addEventListener('change',e=>{qa=+e.target.value;drawList();drawHM()});
+$('mo').addEventListener('change',e=>{m=e.target.value;drawList();drawHM()});
+
+/* comparison page */
+const drawCV=()=>{const a=ca,b=cb,M=D.kl[m],v=M[a][b],p=pct(m,v),qA=D.q[a],qB=D.q[b];$('ca').value=a;$('cb').value=b;
+const ms=['day','night','dusk','twilight'].map(k=>[k,D.kl[k][a][b]]).sort((x,y)=>y[1]-x[1]);
+$('cvh').textContent=a===b?`${nm(a)} vs ${nm(b)}: the same queen`:`${nm(a)} and ${nm(b)} ${verdict(p)}`;
+$('cvl').textContent=a===b?'Pick two different queens.':`On ${MAPN[m].toLowerCase()} they are ${v.toFixed(1)} milli-nats apart${(c=>c?` (95% interval ${c[0].toFixed(1)} to ${c[1].toFixed(1)})`:'')(ciKL(a,b,m))}, more different than ${Math.round(100*p)}% of the ${PP[m].length} pairs among the top ${K} tournament queens. They differ most on ${MAPN[ms[0][0]].toLowerCase()} (${ms[0][1].toFixed(1)}) and least on ${MAPN[ms[3][0]].toLowerCase()} (${ms[3][1].toFixed(1)}).`;
+const meta=q=>`${esc(q.s)} · rating ${q.r>0?'+':''}${q.r.toFixed(2)} · ${q.g.toLocaleString()} games · queen in ${q.t} tournaments`;
+$('prof').innerHTML=`<div><span class="small ta">Queen A</span><b>${esc(qA.n)}</b><span class="small mut">${meta(qA)}</span></div><div><span class="small tb">Queen B</span><b>${esc(qB.n)}</b><span class="small mut">${meta(qB)}</span></div>`;
+const top=Math.max(...Object.keys(MAPN).map(k=>Math.max(D.kl[k][a][b],PP[k][PP[k].length>>1])))*1.1;
+$('maps').innerHTML=Object.keys(MAPN).map(k=>`<button data-m="${k}" aria-pressed="${k===m}"><span class="col"><i style="height:${(100*D.kl[k][a][b]/top).toFixed(1)}%"></i><u style="bottom:${(100*PP[k][PP[k].length>>1]/top).toFixed(1)}%"></u></span><b>${MAPN[k]}</b><span>${D.kl[k][a][b].toFixed(1)} · ${Math.round(100*pct(k,D.kl[k][a][b]))}th pct</span></button>`).join('');
+$('wdh').textContent=`Where they differ · ${MAPN[m]}`;
+const ds=diffs(a,b,m),mx=Math.max(...ds.flatMap(r=>[r.A,r.B])),cx=Math.max(...ds.flatMap(r=>[Math.abs(r.lo),Math.abs(r.hi),Math.abs(r.d)]),1e-6),cp=v=>(50+48*v/cx).toFixed(1)+'%',nsig=ds.filter(r=>r.sig).length;
+$('wdn').textContent=D.ci?`${nsig} of ${ds.length} gaps are clear: their 95% interval stays on one side of zero. The line under each row is that interval, on one scale for all rows; faded rows could be zero.`:'';
+$('mbars').innerHTML=`<div class="mb small mut" style="padding-top:0"><span class="side l ta">${esc(nm(a))}</span><span class="side tb">${esc(nm(b))}</span></div>`+ds.map(r=>`<div class="mb${r.sig?'':' ns'}"><div class="lb"><span>${AL[r.x]}</span><span class="v small ${r.sig?(r.d>0?'tb':'ta'):'mut'}">${r.d>0?esc(nm(b)):esc(nm(a))} +${(100*Math.abs(r.d)).toFixed(1)} pts${D.ci?` <span class="mut">(${pts(r.lo)} to ${pts(r.hi)})</span>`:''}</span></div><div class="side l"><span${r.A>r.B?' style="font-weight:700"':''}>${(100*r.A).toFixed(1)}%</span><i style="width:${(80*r.A/mx).toFixed(1)}%"></i></div><div class="side r"><i style="width:${(80*r.B/mx).toFixed(1)}%"></i><span${r.B>r.A?' style="font-weight:700"':''}>${(100*r.B).toFixed(1)}%</span></div>${D.ci?`<div class="ci" title="95% interval of ${esc(nm(b))} minus ${esc(nm(a))}: ${pts(r.lo)} to ${pts(r.hi)} pts"><u></u><s style="left:${cp(r.lo)};width:${(48*(r.hi-r.lo)/cx).toFixed(1)}%;background:var(--${r.sig?(r.d>0?'b':'a'):'mut'})"></s><b style="left:${cp(r.d)};background:var(--${r.sig?(r.d>0?'b':'a'):'mut'})"></b></div>`:''}</div>`).join('');
+const pos=x=>(100*x/VMAX).toFixed(2)+'%',all=[];for(let i=0;i<K;i++)for(let j=i+1;j<K;j++)all.push([i,j]);
+const strip=(lab,sub,col,list)=>`<div class="strip"><div><b style="color:${col==='var(--line)'?'var(--ink)':col}">${lab}</b><div class="small mut">${sub}</div></div><div class="dots">${list.map(([i,j])=>`<i title="${esc(nm(i))} vs ${esc(nm(j))}: ${M[i][j].toFixed(1)}" style="left:${pos(M[i][j])};background:${col==='var(--line)'?'var(--mut)':col}"></i>`).join('')}<b title="${esc(nm(a))} vs ${esc(nm(b))}: ${v.toFixed(1)}" style="left:${pos(v)}"></b></div></div>`;
+$('strips').innerHTML=`<div class="small mut" style="display:flex;justify-content:space-between;margin-top:12px"><span>0 · identical</span><span>${VMAX.toFixed(0)} milli-nats</span></div>`+strip('All pairs',`${all.length} pairs`,'var(--line)',all)+strip(esc(nm(a)),`vs the other ${K-1}`,'var(--a)',O.filter(j=>j!==a).map(j=>[a,j]))+strip(esc(nm(b)),`vs the other ${K-1}`,'var(--b)',O.filter(j=>j!==b).map(j=>[b,j]));
+const nn=i=>O.filter(j=>j!==i).sort((x,y)=>M[i][x]-M[i][y]).slice(0,5),na=nn(a),nb=nn(b),sh=na.filter(j=>nb.includes(j));
+const col=(i,l,cls)=>`<div><h3 class="${cls}" style="margin:8px 0 4px">Closest to ${esc(nm(i))}</h3><div class="nn">${l.map(j=>`<a href="${href(i,j)}"><span${sh.includes(j)?' style="font-weight:700"':''}>${esc(nm(j))}</span><span class="v mut">${M[i][j].toFixed(1)}</span></a>`).join('')}</div></div>`;
+$('nns').innerHTML=col(a,na,'ta')+col(b,nb,'tb');
+$('shr').textContent=sh.length?`Bold: shared neighbours (${sh.map(nm).join(', ')}). Click one to compare.`:'They share none of their five closest queens. Click a name to compare.'};
+$('maps').addEventListener('click',e=>{const t=e.target.closest('[data-m]');if(t){m=t.dataset.m;$('mo').value=m;drawCV()}});
+$('ca').addEventListener('change',e=>{location.hash=href(+e.target.value,cb).slice(1)});
+$('cb').addEventListener('change',e=>{location.hash=href(ca,+e.target.value).slice(1)});
+
+const route=()=>{const r=/^#vs-(\d+)-(\d+)$/.exec(location.hash);pinned=false;card.hidden=true;
+if(r&&+r[1]<K&&+r[2]<K){ca=+r[1];cb=+r[2];$('ov').hidden=true;$('cv').hidden=false;$('hd').querySelector('h1').textContent='Compare two queens';drawCV();window.scrollTo(0,0)}
+else{$('cv').hidden=true;$('ov').hidden=false;drawList();drawHM()}};
+addEventListener('hashchange',route);
+const ro=new ResizeObserver(()=>{if(!$('ov').hidden)drawHM()});ro.observe(hm);
+$('qa').value=qa;route();
+}
+</script>
+</body>
+</html>

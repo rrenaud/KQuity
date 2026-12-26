@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Queen style embeddings</title>
+<meta name="claude:search" content="A research write-up and results page on learning per-player style embeddings for Killer Queen queens with a sequence model. It shows how much knowing the queen improves next-action prediction, how much of that is skill or scene, a queen-identification test, and an interactive scatter map of queen embeddings with style clusters. Similar to a lab notebook or experiment report.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#07130d);--ink:light-dark(#0b0b10,#e9f3ee);--mut:light-dark(#555a60,#9fb0a7);--line:light-dark(#dde3e0,#1f3328);--mist:light-dark(#eafaf2,#0d2419);--sig:light-dark(#00a862,#19c37d);--sigink:light-dark(#fff,#04140c);--bad:light-dark(#8a8f94,#7c8a83);--dot:light-dark(#9aa3a0,#4f6a5d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0 0 .4em}
+h1{font-size:clamp(30px,4.4vw,48px);line-height:1.05;max-width:22ch}
+h2{font-size:clamp(22px,2.6vw,30px)}
+h3{font-size:18px}
+p{margin:.4em 0 .9em;max-width:70ch}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--sig);color:var(--sigink)}
+.top p{color:var(--sigink);opacity:.92}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0;border-top:1px solid color-mix(in srgb,var(--sigink) 35%,transparent);margin-top:24px}
+.figs div{padding:16px 16px 4px 0}
+.figs b{display:block;font:600 clamp(28px,3.4vw,40px)/1.05 "Space Grotesk",sans-serif}
+.figs span{font-size:14px}
+.nav{display:flex;gap:18px;flex-wrap:wrap;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);font-size:14px}
+.nav a{color:var(--ink)}
+a{color:inherit}
+.mist{background:var(--mist)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;font-size:14px;color:var(--mut)}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bars{display:grid;gap:10px;margin-top:12px}
+.row{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 9em;gap:12px;align-items:center}
+.row .lab{font-size:15px}
+.track{position:relative;height:26px}
+.zero{position:absolute;left:50%;top:-4px;bottom:-4px;width:1px;background:var(--ink)}
+.bar{position:absolute;top:4px;height:18px;border-radius:4px}
+.bar.g{background:var(--sig)}.bar.b{background:var(--bad)}
+.ci{position:absolute;top:12px;height:2px;background:var(--ink);opacity:.6}
+.row .v{font-variant-numeric:tabular-nums;font-size:14px}
+.axis{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 9em;gap:12px;font-size:13px;color:var(--mut)}
+.axis div:nth-child(2){display:flex;justify-content:space-between}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:32px}
+.note{font-size:14px;color:var(--mut)}
+.pend{border-left:4px solid var(--sig);padding:8px 14px;background:var(--mist);margin:12px 0}
+.map{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:28px;align-items:start}
+@media(max-width:820px){.map{grid-template-columns:1fr}.row,.axis{grid-template-columns:minmax(0,9em) minmax(0,1fr) 7em}}
+svg{display:block;width:100%;height:auto}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
+.chips button{font:inherit;font-size:14px;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--sig);color:var(--sigink);border-color:var(--sig)}
+.chips button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:6px;display:none;max-width:260px;z-index:5}
+.card{border-top:2px solid var(--ink);padding-top:10px}
+.mix{display:grid;gap:4px;margin:8px 0}
+.mix div{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3.2em;gap:8px;align-items:center;font-size:13px}
+.mix i{display:block;height:10px;border-radius:3px;background:var(--sig)}
+.mix i.neg{background:var(--bad)}
+.mix .t{position:relative;height:10px}
+.mix .t::before{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--mut)}
+.mix .t i{position:absolute;top:0}
+ol li,ul li{margin:.3em 0;max-width:75ch}
+code{font-size:14px;overflow-wrap:anywhere}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+<h1>Knowing the queen helps a little, and most of that was skill</h1>
+<p>Fine-tuning the win-probability GRU with one learned embedding per queen improves her next-action prediction by 0.43 points of normalized cross-entropy. Given each game's skill ratings and scene, only 0.17 points remain, and that context turned out to identify most queens by itself, so the style part is probably larger. A rerun with coarse skill tiers is in progress.</p>
+<div class="figs">
+<div><b>−0.43</b><span>identity gain, points of NCE (fold 0)</span></div>
+<div><b>−0.17</b><span>identity gain given skill and scene (likely understated)</span></div>
+<div><b>0.68 → 0.05</b><span>R² of queen rating from the embedding, without vs with context</span></div>
+<div><b>28.5%</b><span>queen identified from one game, skill hidden (264 queens)</span></div>
+</div>
+</div></header>
+<nav class="nav scroll"><a href="#question">Question</a><a href="#data">Data</a><a href="#model">Model</a><a href="#metric">Score</a><a href="#gains">Gains</a><a href="#ctxdef">Context</a><a href="#runs">Runs</a><a href="#leak">Skill and scene</a><a href="#ident">Queen inference</a><a href="#context">Context leak</a><a href="#map">Style map</a><a href="#next">Next</a></nav>
+
+
+
+<section class="band mist" id="question"><div class="wrap">
+<h2>The question: can a model learn how each queen plays?</h2>
+<div class="two">
+<div>
+<p>In Killer Queen the queen is the team's main fighter: she cannot carry berries or ride the snail, but she fights (workers, soldiers and the other queen), dies, and tags gates to claim them for her team, so her drones can become warriors or get speed. Queens differ in how they spend a game. Some hunt workers, some fight the other queen, some tag gates and stay safe. We want a vector per queen that captures those decisions, so queens can be compared and clustered by style.</p>
+<p>A style is only visible against the situation: a queen who tags a gate when her team is behind on berries is doing something different from one who tags while ahead. So the question is posed as prediction: <b>given everything that has happened in the game so far, what will this queen do next?</b> A model trained on every queen learns what the average queen does in each situation. Giving it one learned vector per queen lets it learn how each queen departs from the average. If those vectors improve the prediction on held-out games, they hold real information about the queen, and that information is what we cluster.</p>
+</div>
+<div>
+<h3>Three things the vector could learn</h3>
+<ul>
+<li><b>Skill.</b> Strong queens die less and win more fights, so they make different "next actions" without deciding differently.</li>
+<li><b>Scene.</b> Each city has its own meta, and most queens play mostly at home.</li>
+<li><b>Style.</b> The choices that remain once skill and scene are known. This is what we are after.</li>
+</ul>
+<p>Much of the work below is separating these: giving the model skill and scene directly (context), checking what the vectors still encode, and making sure the context does not quietly identify the queen.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="data"><div class="wrap">
+<h2>The data: one row per game event</h2>
+<div class="two">
+<div>
+<p><b>Games.</b> HiveMind records every cabinet game as a stream of events (berry deposits, kills, gate tags, snail moves), each with a time and the players involved. We use two curated sets: quality-filtered games (competitive by the project's quality classifier) and games with at least one logged-in player. From these, the queen cache keeps <b>154,058 games</b> where at least one queen is known: 108,458 quality-filtered and 45,600 logged-in.</p>
+<p><b>States.</b> Each game becomes a sequence of states, one just before each event: <b>23.4 million states</b>, about 150 per game. A state is the 60 features of the preferred CatBoost win model: berries, eggs, warriors and speed per team, worker states, maiden control, snail position, the map, the berry difficulty of the open holes, and six history columns (upgrades lost, time since the last warrior and queen kill per team). Each state also carries the time since the previous event, so the clock is known without peeking at the next event.</p>
+<p><b>Who is the queen.</b> From HiveMind logins on the two queen seats, merged across a person's accounts using KQTrueSkill's account list; where a seat has no login, from KQTrueSkill's tournament lineups (inferred queens, about 98% accurate). 640 queens appear; 301 have 50 or more games. 198,207 of the 308,116 queen sides are known.</p>
+</div>
+<div>
+<h3>The target: each queen's next action</h3>
+<p>For every state and every player, the next thing that player does, however long it takes and whatever others do in between. For queens it is one of these, with its share of held-out queen states:</p>
+<div class="bars" id="abars"></div>
+<p class="note" style="margin-top:10px">Gates are relative to the queen's own hive: "own", "mid" (centre) and "opp" (the opponent's half). "None" means she does nothing more before the game ends. The same target exists for all ten players; the workers' version (berry pickups, deposits, snail rides, gate use) is a training signal here but is not scored.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band mist" id="model"><div class="wrap">
+<h2>The model: a pretrained game GRU plus a vector per queen</h2>
+<div class="two">
+<div>
+<h3>The starting point</h3>
+<p>A recurrent network (GRU, 3 layers of 512 units) reads a game's states in order and, at each state, predicts who wins, plus three auxiliary targets that make it understand the game: the next event and how soon, every player's next action, and how the game will end (which team, by military, economic or snail). It was trained on 212,000 games with 5-fold cross-validation by game id, so the copy for fold 0 has never seen a fold 0 game. Each game is also shown with blue and gold swapped, so the model treats both teams alike.</p>
+<h3>What we add</h3>
+<ul>
+<li><b>A queen table:</b> a 16-number vector per queen with at least 50 games in the training games; every other queen uses one shared "unknown" vector.</li>
+<li><b>Input path:</b> both queens' vectors go through a learned matrix into every step's input, so the GRU can track the game differently depending on who is playing.</li>
+<li><b>Prior path:</b> each queen's vector goes through another matrix that shifts her own next-action scores, a per-queen lean toward certain actions.</li>
+</ul>
+<p>Both matrices start at zero, so training begins exactly at the pretrained model and the vectors only matter as far as they help.</p>
+</div>
+<div>
+<h3>Training</h3>
+<p>The whole network is fine-tuned on the queen cache. The loss is mostly the two queens' next actions, plus all ten players' next actions (weight 1), the next event (0.3), how the game ends (0.1) and who wins (0.1), so the network keeps understanding the whole game. AdamW, 2 epochs of 256-game batches with warmup and cosine decay; the vectors get a 10× higher learning rate. A small share of games hide the queen (dropout), so the "unknown" vector stays an average queen. Training stops at the best queen next-action loss on the early-stopping games.</p>
+<h3>The fair baseline</h3>
+<p>Fine-tuning on queen actions helps by itself, with or without identity. So each "identity" model is compared with the same fine-tuning where every queen is "unknown" ("no identity"). Their difference, the <b>identity gain</b>, is what the vectors add.</p>
+<h3>Splits</h3>
+<p>Fold 0: games with <code>game_id % 5 == 0</code> are the test set (30,766 games). Of the rest, games with <code>(game_id // 5) % 10 == 0</code> stop training early (12,190) and the others train (111,102). The final style maps use every game, with the same 10% kept for early stopping.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="metric"><div class="wrap">
+<h2>The score: normalized cross-entropy</h2>
+<div class="two">
+<div>
+<p><b>Cross-entropy</b> is the usual loss of a probabilistic classifier: at each queen state, minus the log of the probability the model gave to the action she actually took next, averaged over all held-out queen states whose queen has a vector. Perfect is 0. It is in nats; earlier reports gave milli-nats (×1000).</p>
+<p>Raw cross-entropy is hard to read: 1.70 nats says little by itself. <b>Normalized cross-entropy (NCE)</b> divides it by the cross-entropy of a model that knows nothing about the game and always predicts the overall action mix, which equals the entropy of that mix:</p>
+<p style="font-size:18px;text-align:center;margin:18px 0"><b>NCE = model cross-entropy ÷ entropy of the action mix</b></p>
+<p>On fold 0 the mix (the bars above) has entropy 2.168 nats, so a model at 1.708 nats has NCE 1.708 ÷ 2.168 = 0.788: it removes 21% of the uncertainty in what a queen does next. 1 means no better than the mix; 0 means perfect.</p>
+</div>
+<div>
+<h3>Why not divide by the uniform guess?</h3>
+<p>Uniform over all 21 actions (ln 21 = 3.04 nats) counts actions a queen can never take, such as carrying berries or riding the snail, so it flatters every model. Uniform over the 12 queen actions (2.48) still ignores that some are rare: kicks are 0.1% each. The action mix is the strongest guess that uses no game information, so it is the honest zero.</p>
+<h3>Reading the differences</h3>
+<p>Gains are in <b>points</b>: 100 × the change in NCE. The identity gain of −0.43 points means knowing the queen removes another 0.43% of the uncertainty. That is small next to the 21% the game state explains, because most of what a queen does next is dictated by the moment, but it is very consistent.</p>
+<p><b>Intervals:</b> 95% paired bootstrap over test games: resample games with replacement, recompute both models' scores on the same games, 1,000 times.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="gains" style="border-top:1px solid var(--line)"><div class="wrap">
+<h2>Identity, context and queen inference on fold 0</h2>
+<p>Change in held-out queen next-action normalized cross-entropy, in points (×100). Left of zero is better. Lines are 95% paired game-bootstrap intervals. All runs: queens_v3, fold 0, the gain-objective search's best settings, 2 epochs.</p>
+<div class="bars" id="gbars"></div>
+<div class="axis"><div></div><div><span>better</span><span>0</span><span>worse</span></div><div></div></div>
+<div class="scroll" style="margin-top:28px"><table class="stack">
+<thead><tr><th>Version</th><th>Context</th><th>NCE</th><th>Queen hidden</th><th>Next-event CE (mn)</th></tr></thead>
+<tbody id="nce"></tbody></table></div>
+<p class="note">NCE = cross-entropy ÷ 2.168 nats, the entropy of the held-out queens' action mix (always predicting the base rate). 1 = no better than the mix. The model removes about 21% of the uncertainty; identity removes another 0.4 points of it.</p>
+</div></section>
+
+<section class="band mist" id="ctxdef"><div class="wrap two">
+<div>
+<h3>Context (+ctx)</h3>
+<p>Per game, as of the day before it: each queen's KQTrueSkill queen rating and whether she has one, each team's mean drone rating and the share of its drones that are rated, and the cabinet's scene (29 scenes; small ones share one slot). Ratings come from KQTrueSkill's production Weng-Lin stream, so no game's own result leaks in. 61% of queen sides have a rating. Context enters like identity: into every step's input and each queen's action scores, starting at zero. With context, the identity gain measures what the queen vector adds beyond her rating and scene.</p>
+</div>
+<div>
+<h3>Queen inference (+id)</h3>
+<p>In 30% of training games one queen is hidden. From the GRU's state at the end of that game, a small head scores every queen's vector and is trained to pick the hidden queen. Her skill inputs are mean-ablated (set to the average), so she must be recognized by how she played. <b>+noscene</b> also hides the game's scene. This asks a different question: how recognizable is each queen from one game?</p>
+</div>
+</div></section>
+
+<section class="band" id="runs"><div class="wrap">
+<h2>Runs so far</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Run</th><th>What</th><th>Result</th></tr></thead>
+<tbody id="runtab"></tbody></table></div>
+</div></section>
+
+<section class="band mist" id="leak"><div class="wrap">
+<h2>The first embeddings were mostly a skill rating</h2>
+<p>For the 150 queens with ≥ 200 games: how well each all-games map predicts the queen's rating (10-fold ridge) and home scene (logistic regression, 7 scenes; shuffled labels give 0.31), and how separated its k-means clusters are.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Embedding map</th><th>Rating R²</th><th>Main axis vs rating</th><th>Scene accuracy</th><th>Silhouette</th></tr></thead>
+<tbody id="leaktab"></tbody></table></div>
+<p>Without context, the main axis is skill (ρ +0.84). With the context, the embeddings keep almost no skill or scene: they are the style-only map. Queen inference pulls both back, even with the hidden queen's rating and scene ablated: it learns a fingerprint of skill, local meta and style. Scene stays readable at 0.81 with the scene hidden, so local metas show in play: Portland queens tag speed gates, Dallas queens the middle warrior gate, Indianapolis queens hunt workers and kick berries into the opponent's hive.</p>
+</div></section>
+
+<section class="band" id="ident"><div class="wrap two">
+<div>
+<h2>Queens are recognizable from one game</h2>
+<p>Fold 0 test games, end of game, the queen hidden and her rating mean-ablated, ranked among 264 queens (chance: 0.4% top-1).</p>
+<div class="scroll"><table>
+<thead><tr><th>Inference model</th><th>Top-1</th><th>Top-5</th><th>Median rank</th></tr></thead>
+<tbody><tr><td>Scene visible</td><td class="n">28.5%</td><td class="n">59.0%</td><td class="n">3</td></tr>
+<tr><td>Scene hidden</td><td class="n">18.3%</td><td class="n">39.5%</td><td class="n">8</td></tr></tbody></table></div>
+</div>
+<div>
+<h3>What it costs and what it is for</h3>
+<p>The inference loss makes next-action prediction worse (+0.36 points against the context-only model) and puts skill and scene back into the embeddings, so it does not help a style map. It is a strong queen identifier: pooling an evening of games at one cabinet should do much better than one game, enough to suggest queens for the 29k tournament games KQTrueSkill drops for an unknown queen. A separate, frozen-embedding identifier would keep the style map clean.</p>
+</div>
+</div></section>
+
+<section class="band mist" id="context"><div class="wrap">
+<h2>Exact ratings gave the context away</h2>
+<p>How identifying is the context itself? For each fold 0 test game, the queen who most often had the same context in training games, top-1:</p>
+<div class="bars" id="cbars"></div>
+<div class="axis"><div></div><div><span>0%</span><span>50%</span><span>100%</span></div><div></div></div>
+<p style="margin-top:18px">A rating changes after each day of rated games, so the exact value recurs in a queen's other games; the exact drone average pins down her regular teammates. So the "no identity, with context" model could partly know who the queen was, and the −0.17 style gain is probably too small. The rerun coarsens the queen rating and each team's drone average to 3 tiers (cut at −0.013 / 0.39 and 0.035 / 0.327), which brings the context down to 40.5%, mostly what the scene alone gives.</p>
+<div class="pend"><b>Running:</b> fold 0 no-identity and identity with the tiered context, then an all-games fit for the new style map (gpuq run-20261223T171947Z-ef763718d8, started 9:19 AM PST, finishing about 11:00 AM PST).</div>
+</div></section>
+
+<section class="band" id="map"><div class="wrap">
+<h2>Style map: identity with context</h2>
+<p>150 queens with ≥ 200 games on the first two principal axes of the all-games identity+context embeddings (PC1 17%, PC2 13% of variance). This map used the exact-rating context, so it will be replaced by the tiered rerun. Clusters are weak (silhouette 0.07): style is a continuum, and the five groups are a reading aid. Hover or tap a dot.</p>
+<div class="chips" id="chips" role="group" aria-label="Highlight a style group"></div>
+<div class="map">
+<div><svg id="sc" role="img" aria-label="Scatter of queens on the two main embedding axes"></svg></div>
+<div id="cdesc"></div>
+</div>
+<p class="note">Action mix: each action's share of the queen's actions (repeats in a row counted once), as the group's mean z-score over queens after regressing out the queen rating, so it shows style beyond skill. Across queens, a higher rating mostly means a lower share of deaths (r −0.69).</p>
+</div></section>
+
+<section class="band mist" id="next"><div class="wrap">
+<h2>Next</h2>
+<ol>
+<li>Read the tiered-context rerun: the style gain without the leak, and the new style map.</li>
+<li>Train longer: every run used its full schedule with the early-stopping loss still falling.</li>
+<li>Queen identification over a session of games, as a separate model on frozen embeddings, to label anonymous tournament games.</li>
+<li>Folds 1 to 4 for intervals across folds.</li>
+</ol>
+<p class="note">Code: <code>state_seq/queen_style.py</code>, <code>queen_search.py</code>, <code>build_queen_cache.py</code>, <code>build_queen_context.py</code>, <code>queen_clusters.py</code> on branch queen-intent (uncommitted). Results: <code>state_seq/results_queens_v*.txt</code>.</p>
+</div></section>
+<div id="tip"></div>
+
+<script>
+{
+const D={"Q": [["✨Abby 🦋", 3471, -0.4107, "BMOR", -0.229, 0.08, 0, 0.006, 0.004, 0.04, 0.086, 0.123, 0.078, 0.078, 0.081, 0.159, 0.183, 0.162], ["Blue Chris", 426, 0.4699, "SF", 0.013, 0.305, 0, 0.003, 0.003, 0.029, 0.082, 0.107, 0.061, 0.1, 0.109, 0.158, 0.185, 0.164], ["tyler13", 1447, 0.1097, "NYC", -0.048, 0.227, 0, 0.003, 0.003, 0.045, 0.103, 0.112, 0.079, 0.074, 0.076, 0.165, 0.181, 0.16], ["Von Ghoul", 369, -0.0484, "PHL", -0.004, -0.069, 0, 0.002, 0.003, 0.03, 0.083, 0.085, 0.064, 0.103, 0.113, 0.161, 0.185, 0.171], ["Todd", 296, -0.7061, "BMOR", -0.558, 0.25, 2, 0.003, 0.003, 0.05, 0.082, 0.142, 0.093, 0.071, 0.073, 0.147, 0.19, 0.145], ["Santi", 504, -0.3763, "CHI", 0.415, 0.865, 1, 0.002, 0.002, 0.051, 0.069, 0.082, 0.126, 0.068, 0.08, 0.167, 0.191, 0.162], ["NaOHman", 304, -0.1638, "NYC", 0.228, -0.055, 1, 0.002, 0.003, 0.04, 0.081, 0.089, 0.091, 0.068, 0.086, 0.17, 0.192, 0.178], ["Dom Pham", 232, -0.2869, "BMOR", -0.923, 0.016, 2, 0.003, 0.004, 0.039, 0.083, 0.174, 0.062, 0.072, 0.077, 0.156, 0.187, 0.145], ["Sejo", 1085, 0.0166, "BMOR", 0.012, -0.398, 0, 0.002, 0.002, 0.026, 0.077, 0.103, 0.06, 0.106, 0.11, 0.165, 0.174, 0.175], ["Gino", 1615, -0.1685, "NYC", -0.332, 0.013, 0, 0.002, 0.003, 0.047, 0.099, 0.099, 0.079, 0.082, 0.089, 0.164, 0.175, 0.161], ["Rob Neuhaus 🍑🐌😬", 637, 0.8659, "SF", 0.155, 0.023, 1, 0.002, 0.002, 0.033, 0.082, 0.103, 0.055, 0.087, 0.094, 0.172, 0.196, 0.173], ["㊙️ DRay 😪", 337, 0.2981, "SF", -0.237, -0.163, 0, 0.004, 0.001, 0.024, 0.085, 0.1, 0.054, 0.113, 0.115, 0.168, 0.173, 0.163], ["DAPH", 528, -0.2607, "NYC", 0.034, -0.467, 3, 0.002, 0.002, 0.033, 0.073, 0.087, 0.066, 0.086, 0.088, 0.186, 0.206, 0.171], ["Jess ⚽️🥰", 935, 0.2355, "SF", -0.17, 0.053, 0, 0.002, 0.002, 0.031, 0.093, 0.102, 0.06, 0.106, 0.112, 0.159, 0.171, 0.161], ["MasterJoe", 3471, 0.8404, "SFL", -0.191, -0.065, 0, 0.003, 0.003, 0.04, 0.083, 0.131, 0.053, 0.097, 0.108, 0.147, 0.179, 0.157], ["Javan", 403, -0.1902, "PDX", 0.346, 0.248, 1, 0.003, 0.003, 0.045, 0.085, 0.097, 0.08, 0.103, 0.103, 0.156, 0.173, 0.153], ["Sloppy Joe", 343, -0.5883, "MPLS", -0.371, 0.142, 2, 0.003, 0.003, 0.046, 0.09, 0.115, 0.09, 0.072, 0.08, 0.155, 0.184, 0.163], ["Omaha Paulie E", 1098, 0.0682, "MPLS", -0.124, 0.23, 0, 0.003, 0.005, 0.067, 0.075, 0.169, 0.1, 0.072, 0.082, 0.123, 0.169, 0.135], ["Arde", 279, 0.733, "MPLS", 0.067, 0.115, 0, 0.002, 0.002, 0.038, 0.097, 0.099, 0.057, 0.093, 0.1, 0.164, 0.185, 0.163], ["Taylor Christ", 557, -0.2049, "MPLS", -0.107, -0.579, 3, 0.001, 0.001, 0.023, 0.073, 0.094, 0.055, 0.106, 0.109, 0.177, 0.187, 0.174], ["Dylan ⭐️ Lee", 6185, 0.7722, "PDX", -0.128, 0.27, 0, 0.002, 0.002, 0.048, 0.097, 0.112, 0.057, 0.094, 0.1, 0.156, 0.175, 0.157], ["Imandra 💋🖕", 3571, 0.441, "PDX", -0.319, -0.568, 3, 0.003, 0.003, 0.031, 0.073, 0.117, 0.049, 0.112, 0.123, 0.155, 0.168, 0.166], ["Nick", 200, 0.2425, "PDX", -0.001, 0.052, 0, 0.002, 0.003, 0.065, 0.062, 0.097, 0.069, 0.101, 0.11, 0.149, 0.191, 0.15], ["Jason G", 477, -0.1967, "PDX", 0.251, -0.085, 3, 0.002, 0.004, 0.033, 0.072, 0.094, 0.084, 0.105, 0.109, 0.158, 0.177, 0.161], ["👁️👄👁️Heather T", 210, -0.2772, "PDX", 0.139, -0.388, 4, 0.001, 0.003, 0.03, 0.054, 0.1, 0.081, 0.088, 0.101, 0.178, 0.188, 0.178], ["Matt S", 208, -0.1871, "JAX", 0.706, 0.522, 1, 0.002, 0.004, 0.052, 0.086, 0.13, 0.119, 0.064, 0.069, 0.154, 0.172, 0.148], ["Alex Hogan", 1178, 0.0117, "CBUS", -0.135, 0.056, 1, 0.002, 0.003, 0.035, 0.075, 0.112, 0.07, 0.074, 0.085, 0.17, 0.199, 0.176], ["Jay", 1363, 0.3584, "MPLS", -0.092, -0.116, 0, 0.005, 0.003, 0.042, 0.079, 0.123, 0.066, 0.088, 0.094, 0.158, 0.179, 0.163], ["Jacobee 🐝⚔️", 843, -0.0415, "JAX", 0.222, 0.428, 1, 0.003, 0.004, 0.054, 0.101, 0.12, 0.108, 0.06, 0.06, 0.159, 0.177, 0.153], ["Chris Delp", 2593, 0.0394, "DFW", -0.341, 0.008, 2, 0.003, 0.005, 0.059, 0.073, 0.167, 0.076, 0.06, 0.075, 0.14, 0.183, 0.16], ["💖 Lizz 💖", 201, -1.2616, "CHI", 0.605, -0.45, 4, 0.001, 0.001, 0.031, 0.068, 0.1, 0.112, 0.103, 0.113, 0.157, 0.154, 0.159], ["Kevin J 🖤🤍💜", 5229, -0.2336, "PDX", 0.111, -0.283, 3, 0.002, 0.003, 0.03, 0.082, 0.102, 0.08, 0.099, 0.111, 0.153, 0.173, 0.165], ["Tressa✌️🙃🖤", 327, -0.7527, "PDX", 0.326, -0.319, 3, 0.002, 0.002, 0.024, 0.058, 0.078, 0.107, 0.106, 0.107, 0.156, 0.2, 0.16], ["Sam", 415, 1.0242, "NYC", 0.473, -0.123, 1, 0.002, 0.002, 0.03, 0.077, 0.085, 0.059, 0.106, 0.114, 0.172, 0.183, 0.17], ["JohnnyKooch", 218, 0.5811, "CLT", -0.191, -0.438, 3, 0.001, 0.002, 0.022, 0.078, 0.099, 0.048, 0.105, 0.114, 0.171, 0.191, 0.169], ["ShipWash", 638, 0.8906, "SFL", -0.224, -0.049, 0, 0.003, 0.002, 0.032, 0.081, 0.128, 0.048, 0.104, 0.116, 0.148, 0.177, 0.161], ["kissin k80", 232, -0.4638, "CHI", 0.124, -0.138, 0, 0.001, 0.002, 0.033, 0.081, 0.07, 0.104, 0.094, 0.103, 0.162, 0.181, 0.167], ["Kristian (Krispy) Andrewson", 217, 0.1009, "CLT", -0.267, 0.178, 0, 0.002, 0.002, 0.038, 0.09, 0.093, 0.068, 0.098, 0.107, 0.158, 0.176, 0.168], ["Carlitos", 1092, 0.2759, "DFW", 0.244, 0.159, 1, 0.002, 0.002, 0.039, 0.091, 0.097, 0.09, 0.076, 0.084, 0.166, 0.182, 0.172], ["mel b", 1625, -0.0717, "PDX", -0.053, 0.079, 0, 0.003, 0.002, 0.035, 0.08, 0.097, 0.076, 0.111, 0.115, 0.153, 0.177, 0.151], ["Ben", 412, -0.3172, "SLC", 0.259, 0.329, 1, 0.002, 0.003, 0.048, 0.081, 0.098, 0.09, 0.069, 0.072, 0.173, 0.204, 0.159], ["Johnmark", 3305, 0.4408, "PDX", -0.201, 0.019, 0, 0.002, 0.002, 0.037, 0.094, 0.099, 0.063, 0.087, 0.104, 0.151, 0.181, 0.179], ["Bueno", 3090, 0.3824, "PDX", 0.01, 0.126, 0, 0.002, 0.003, 0.035, 0.1, 0.104, 0.07, 0.098, 0.106, 0.156, 0.166, 0.161], ["Luna", 485, 0.0787, "PDX", -0.197, -0.415, 3, 0.003, 0.004, 0.027, 0.066, 0.12, 0.068, 0.108, 0.121, 0.143, 0.173, 0.168], ["Elyse 🥚", 364, 0.6866, "SLC", -0.203, -0.471, 3, 0.002, 0.001, 0.031, 0.063, 0.086, 0.044, 0.115, 0.118, 0.176, 0.187, 0.178], ["Hondrakar the Emberhand LMT", 7826, 0.1607, "DFW", -0.152, 0.151, 2, 0.003, 0.005, 0.052, 0.082, 0.138, 0.081, 0.058, 0.072, 0.146, 0.195, 0.167], ["Bearon Von Buzzhousen", 1436, 0.2257, "DFW", -0.165, -0.011, 0, 0.003, 0.003, 0.039, 0.08, 0.129, 0.06, 0.083, 0.089, 0.165, 0.192, 0.157], ["McKenna", 228, -0.4164, "SLC", -0.119, -0.067, 3, 0.002, 0.002, 0.034, 0.078, 0.075, 0.072, 0.089, 0.102, 0.167, 0.197, 0.182], ["QP Mini-Boss James", 320, -0.1142, "DFW", 0.087, -0.18, 4, 0.003, 0.004, 0.042, 0.067, 0.156, 0.078, 0.072, 0.082, 0.161, 0.182, 0.154], ["Howl 🛹", 776, -0.6132, "PDX", 0.09, -0.007, 0, 0.002, 0.002, 0.034, 0.082, 0.088, 0.099, 0.105, 0.111, 0.145, 0.176, 0.157], ["Bee Excellent", 218, -0.6809, "DFW", -0.221, 0.132, 0, 0.002, 0.002, 0.044, 0.083, 0.11, 0.088, 0.074, 0.084, 0.157, 0.193, 0.163], ["Captain Eric", 2625, 0.2161, "DFW", -0.039, 0.187, 1, 0.002, 0.002, 0.042, 0.077, 0.108, 0.07, 0.083, 0.086, 0.164, 0.203, 0.164], ["Mark", 333, -0.6702, "SLC", -0.307, -0.042, 0, 0.002, 0.003, 0.03, 0.078, 0.085, 0.09, 0.1, 0.103, 0.17, 0.19, 0.15], ["DRONE O)))))", 263, -0.1143, "DFW", 0.406, -0.093, 4, 0.002, 0.004, 0.069, 0.062, 0.167, 0.116, 0.061, 0.069, 0.135, 0.183, 0.131], ["David Henry", 447, 0.034, "PDX", -0.128, 0.332, 2, 0.004, 0.003, 0.044, 0.089, 0.116, 0.085, 0.088, 0.096, 0.137, 0.189, 0.147], ["Harambearto", 819, 0.8548, "DFW", -0.159, 0.002, 0, 0.002, 0.002, 0.038, 0.076, 0.098, 0.055, 0.098, 0.108, 0.162, 0.192, 0.169], ["Eduardo", 1418, 0.853, "DFW", -0.043, -0.129, 0, 0.004, 0.002, 0.034, 0.076, 0.097, 0.051, 0.107, 0.114, 0.166, 0.186, 0.163], ["Guido", 404, 0.5257, "DFW", -0.519, -0.175, 2, 0.002, 0.002, 0.035, 0.1, 0.117, 0.057, 0.081, 0.093, 0.155, 0.186, 0.171], ["Callon Henick", 249, -0.9635, "PDX", 0.66, -0.391, 4, 0.002, 0.002, 0.03, 0.073, 0.075, 0.112, 0.108, 0.096, 0.173, 0.176, 0.155], ["Stabby McBee", 225, -0.5069, "DFW", 0.416, 0.283, 1, 0.003, 0.003, 0.051, 0.063, 0.101, 0.128, 0.085, 0.088, 0.144, 0.183, 0.15], ["Charlie", 469, 0.9615, "DFW", -0.664, 0.282, 2, 0.004, 0.003, 0.034, 0.096, 0.104, 0.051, 0.104, 0.107, 0.159, 0.176, 0.164], ["HS Bryan", 2382, -0.1916, "DFW", 0.038, 0.086, 0, 0.003, 0.004, 0.043, 0.08, 0.129, 0.078, 0.076, 0.079, 0.159, 0.184, 0.164], ["Randmman13", 343, -0.1311, "DFW", 0.167, -0.299, 4, 0.002, 0.003, 0.043, 0.077, 0.118, 0.075, 0.089, 0.088, 0.166, 0.178, 0.16], ["Richard S", 1262, 0.224, "DFW", -0.089, -0.079, 0, 0.003, 0.002, 0.035, 0.082, 0.102, 0.063, 0.092, 0.105, 0.161, 0.187, 0.168], ["🦨 nickyD 🦨", 2206, 0.504, "CHI", 0.122, 0.313, 1, 0.003, 0.003, 0.051, 0.08, 0.11, 0.087, 0.075, 0.087, 0.153, 0.187, 0.165], ["sparrow", 18160, 0.3767, "MPLS", -0.02, -0.052, 3, 0.003, 0.003, 0.055, 0.085, 0.118, 0.07, 0.063, 0.071, 0.17, 0.194, 0.168], ["Orlando", 420, 0.119, "BMOR", -0.343, 0.343, 2, 0.003, 0.005, 0.043, 0.095, 0.17, 0.072, 0.052, 0.071, 0.141, 0.195, 0.152], ["888🦁👑", 2769, 0.329, "DFW", 0.011, -0.049, 0, 0.002, 0.002, 0.053, 0.079, 0.133, 0.07, 0.068, 0.074, 0.16, 0.203, 0.156], ["OppoT@co", 510, -0.7759, "DFW", -0.062, 0.245, 0, 0.002, 0.003, 0.041, 0.069, 0.136, 0.102, 0.073, 0.073, 0.155, 0.188, 0.157], ["Anubees", 772, -0.1674, "DFW", 0.197, 0.073, 1, 0.004, 0.006, 0.035, 0.063, 0.128, 0.087, 0.072, 0.079, 0.17, 0.189, 0.166], ["✨Alacrity 🎀 ✨", 1398, 0.2518, "PDX", -0.074, -0.112, 0, 0.002, 0.003, 0.034, 0.084, 0.111, 0.059, 0.099, 0.106, 0.159, 0.182, 0.163], ["Chacko", 786, 0.6168, "PDX", -0.109, 0.101, 0, 0.002, 0.001, 0.032, 0.093, 0.097, 0.055, 0.101, 0.106, 0.166, 0.187, 0.16], ["Marsh🐌", 911, 0.9841, "CHI", -0.045, 0.082, 1, 0.003, 0.002, 0.049, 0.059, 0.101, 0.059, 0.091, 0.096, 0.174, 0.196, 0.17], ["Toshi", 1358, 0.3428, "PDX", -0.056, -0.014, 0, 0.002, 0.002, 0.031, 0.098, 0.093, 0.062, 0.1, 0.106, 0.164, 0.181, 0.162], ["Mikio 🌸", 2368, -0.3506, "PDX", 0.325, -0.356, 3, 0.002, 0.003, 0.024, 0.065, 0.09, 0.083, 0.119, 0.126, 0.155, 0.171, 0.162], ["Akira", 482, -0.1218, "MAD", -0.045, 0.261, 0, 0.004, 0.006, 0.062, 0.089, 0.193, 0.091, 0.069, 0.071, 0.117, 0.179, 0.12], ["Lev", 312, 0.1366, "PDX", 0.226, 0.376, 0, 0.007, 0.005, 0.037, 0.088, 0.127, 0.075, 0.088, 0.093, 0.152, 0.173, 0.155], ["modulonic", 256, -0.0052, "", -0.065, 0.157, 0, 0.003, 0.005, 0.045, 0.077, 0.213, 0.087, 0.069, 0.09, 0.113, 0.174, 0.124], ["KT", 653, -0.4204, "DFW", 0.025, -0.333, 3, 0.001, 0.004, 0.035, 0.065, 0.107, 0.066, 0.088, 0.1, 0.161, 0.191, 0.181], ["Matthew", 325, -0.4307, "SEA", 0.144, -0.254, 3, 0.001, 0.002, 0.03, 0.075, 0.071, 0.081, 0.102, 0.1, 0.171, 0.189, 0.178], ["Mollifera", 786, -0.472, "DFW", 0.106, -0.27, 4, 0.003, 0.003, 0.045, 0.064, 0.119, 0.082, 0.078, 0.077, 0.174, 0.197, 0.158], ["woodie", 842, 1.4695, "CHI", 0.097, 0.452, 1, 0.003, 0.002, 0.04, 0.081, 0.099, 0.051, 0.09, 0.094, 0.18, 0.194, 0.166], ["Clos2u", 202, 0.7752, "", -0.117, 0.245, 2, 0.004, 0.011, 0.086, 0.084, 0.262, 0.099, 0.037, 0.053, 0.091, 0.143, 0.131], ["Coppola", 1162, -0.0712, "CHI", 0.206, 0.379, 1, 0.002, 0.002, 0.038, 0.083, 0.087, 0.089, 0.076, 0.08, 0.174, 0.199, 0.169], ["Joyce", 633, -0.3883, "PDX", 0.206, -0.272, 3, 0.003, 0.003, 0.028, 0.056, 0.078, 0.08, 0.099, 0.103, 0.178, 0.2, 0.173], ["Jeff H", 967, 0.2234, "SEA", 0.016, 0.138, 1, 0.002, 0.002, 0.036, 0.073, 0.095, 0.062, 0.099, 0.104, 0.173, 0.192, 0.163], ["CH3CK3RS!", 295, -0.6328, "PDX", 0.483, 0.076, 1, 0.002, 0.003, 0.028, 0.07, 0.081, 0.098, 0.106, 0.118, 0.158, 0.181, 0.154], ["🦐", 749, 0.0777, "CHI", 0.157, 0.473, 1, 0.002, 0.003, 0.05, 0.091, 0.109, 0.096, 0.071, 0.069, 0.162, 0.19, 0.159], ["Jose Velasco", 487, -0.2738, "CLT", 0.345, -0.089, 1, 0.002, 0.002, 0.033, 0.074, 0.095, 0.08, 0.094, 0.102, 0.164, 0.188, 0.166], ["Lex 🤘💀", 2434, 0.2414, "PDX", 0.138, 0.368, 1, 0.003, 0.003, 0.045, 0.092, 0.089, 0.081, 0.102, 0.097, 0.167, 0.175, 0.146], ["Damish", 405, 0.8056, "PDX", 0.28, -0.166, 1, 0.001, 0.002, 0.028, 0.085, 0.097, 0.051, 0.117, 0.117, 0.167, 0.172, 0.162], ["Endork", 336, -0.8855, "MPLS", -0.613, -0.278, 2, 0.003, 0.005, 0.034, 0.064, 0.159, 0.088, 0.081, 0.091, 0.148, 0.175, 0.152], ["Robe guy", 998, 0.5811, "CHI", -0.205, 0.076, 1, 0.002, 0.002, 0.033, 0.071, 0.088, 0.064, 0.093, 0.104, 0.169, 0.199, 0.176], ["maddawg", 498, 0.52, "NYC", -0.093, 0.115, 0, 0.001, 0.002, 0.035, 0.094, 0.081, 0.059, 0.09, 0.099, 0.169, 0.2, 0.171], ["Violet Parr", 309, -0.4431, "NYC", 0.132, 0.881, 2, 0.002, 0.002, 0.064, 0.096, 0.109, 0.107, 0.048, 0.055, 0.168, 0.197, 0.152], ["Kunal", 237, -0.6551, "NYC", 0.014, 0.209, 1, 0.001, 0.002, 0.038, 0.077, 0.094, 0.099, 0.065, 0.078, 0.167, 0.207, 0.172], ["Michael Roman", 223, -0.7695, "STL", -0.451, 0.298, 2, 0.003, 0.006, 0.087, 0.072, 0.15, 0.088, 0.067, 0.078, 0.137, 0.171, 0.141], ["TJ", 279, -0.7131, "CHA", 0.528, 0.144, 1, 0.002, 0.001, 0.039, 0.071, 0.098, 0.089, 0.086, 0.087, 0.17, 0.194, 0.162], ["Fiona the Dragon Slayer", 283, -0.329, "DFW", 0.002, 0.322, 0, 0.002, 0.003, 0.044, 0.08, 0.111, 0.093, 0.077, 0.081, 0.158, 0.196, 0.154], ["Emily Nickles", 278, -0.2157, "DFW", -0.088, -0.313, 4, 0.002, 0.004, 0.036, 0.063, 0.141, 0.082, 0.077, 0.086, 0.151, 0.187, 0.171], ["BonusBossBrian", 705, 0.1403, "INDY", -0.492, -0.365, 3, 0.002, 0.003, 0.044, 0.075, 0.12, 0.068, 0.073, 0.079, 0.161, 0.201, 0.174], ["Wilkshake", 522, -0.2092, "CHI", -0.119, 0.158, 0, 0.002, 0.003, 0.04, 0.083, 0.089, 0.07, 0.093, 0.097, 0.164, 0.192, 0.168], ["Alex 🕹️", 653, 0.2743, "INDY", 0.272, -0.045, 4, 0.002, 0.005, 0.057, 0.065, 0.17, 0.07, 0.053, 0.066, 0.15, 0.202, 0.159], ["B3n", 826, 0.0866, "INDY", -0.225, 0.167, 2, 0.003, 0.005, 0.049, 0.074, 0.17, 0.067, 0.057, 0.064, 0.148, 0.206, 0.156], ["Alice", 766, -0.1237, "NYC", 0.098, 0.34, 1, 0.002, 0.002, 0.034, 0.089, 0.078, 0.087, 0.089, 0.093, 0.165, 0.2, 0.163], ["🖤💀 Dark Sky 💀🖤", 1957, 0.3883, "NYC", 0.142, -0.141, 1, 0.002, 0.002, 0.035, 0.082, 0.092, 0.071, 0.083, 0.089, 0.171, 0.203, 0.171], ["Jason", 544, 0.0921, "SFL", -0.054, 0.05, 0, 0.002, 0.003, 0.034, 0.071, 0.126, 0.078, 0.096, 0.094, 0.161, 0.186, 0.149], ["DeGlom Spplomberbat", 1644, 0.4155, "DFW", -0.375, -0.136, 2, 0.002, 0.003, 0.039, 0.08, 0.104, 0.057, 0.09, 0.093, 0.173, 0.191, 0.168], ["CrabRaygun", 559, -0.2319, "DFW", 0.184, -0.151, 1, 0.002, 0.002, 0.042, 0.073, 0.12, 0.077, 0.079, 0.082, 0.166, 0.197, 0.159], ["Alec", 440, -0.6779, "JAX", 0.159, 0.194, 0, 0.002, 0.003, 0.05, 0.089, 0.12, 0.114, 0.069, 0.069, 0.156, 0.174, 0.155], ["Krispy", 2448, 0.3719, "NYC", -0.068, -0.066, 0, 0.002, 0.002, 0.031, 0.088, 0.086, 0.066, 0.105, 0.113, 0.164, 0.173, 0.17], ["Valentina", 347, 0.2068, "SFL", -0.069, -0.62, 3, 0.002, 0.002, 0.028, 0.054, 0.082, 0.051, 0.122, 0.127, 0.175, 0.187, 0.168], ["Ke-Ledge", 423, 0.3281, "DFW", 0.098, 0.052, 0, 0.001, 0.003, 0.044, 0.071, 0.164, 0.077, 0.065, 0.082, 0.149, 0.191, 0.151], ["Brian L", 701, 0.3744, "DFW", 0.026, 0.487, 1, 0.002, 0.001, 0.043, 0.1, 0.088, 0.075, 0.095, 0.099, 0.16, 0.18, 0.156], ["Ram 🐏💿🌈", 3292, 0.1576, "NYC", 0.191, 0.145, 1, 0.001, 0.002, 0.042, 0.079, 0.084, 0.082, 0.078, 0.082, 0.179, 0.197, 0.174], ["Beez Nuts", 409, 0.0101, "DFW", -0.286, 0.466, 2, 0.004, 0.003, 0.062, 0.08, 0.145, 0.094, 0.066, 0.064, 0.154, 0.185, 0.143], ["EvilTwin", 412, 0.1682, "INDY", -0.729, -0.228, 2, 0.002, 0.002, 0.046, 0.082, 0.117, 0.057, 0.081, 0.093, 0.15, 0.205, 0.166], ["Leo", 211, 0.4224, "INDY", -0.643, 0.328, 2, 0.002, 0.007, 0.088, 0.054, 0.195, 0.087, 0.038, 0.052, 0.139, 0.185, 0.153], ["Stormwooper", 263, -0.2896, "DFW", 0.32, 0.121, 1, 0.002, 0.004, 0.036, 0.074, 0.073, 0.078, 0.089, 0.093, 0.169, 0.206, 0.175], ["C-5", 396, -0.1595, "INDY", 0.12, -0.564, 3, 0.003, 0.004, 0.036, 0.037, 0.14, 0.072, 0.087, 0.092, 0.161, 0.207, 0.163], ["Billy", 1152, 0.5027, "PHL", -0.142, 0.056, 0, 0.002, 0.001, 0.029, 0.083, 0.093, 0.056, 0.1, 0.111, 0.166, 0.191, 0.166], ["dr00", 555, 0.7742, "LAX", -0.247, -0.431, 3, 0.002, 0.002, 0.022, 0.073, 0.08, 0.041, 0.117, 0.116, 0.178, 0.194, 0.175], ["Precious", 512, -0.3726, "SFL", -0.034, -0.233, 3, 0.002, 0.004, 0.042, 0.053, 0.146, 0.076, 0.084, 0.101, 0.144, 0.187, 0.161], ["Cork", 559, -0.0254, "CIN", -0.41, -0.071, 2, 0.002, 0.002, 0.032, 0.086, 0.093, 0.061, 0.09, 0.099, 0.165, 0.197, 0.173], ["&i", 463, 0.2602, "PDX", -0.291, -0.165, 0, 0.001, 0.002, 0.026, 0.094, 0.092, 0.055, 0.108, 0.117, 0.161, 0.169, 0.174], ["Mat K", 819, 0.3526, "SLC", -0.259, -0.116, 3, 0.002, 0.002, 0.032, 0.076, 0.073, 0.058, 0.107, 0.111, 0.177, 0.19, 0.173], ["Ben H", 696, -0.3046, "MPLS", -0.085, 0.205, 0, 0.003, 0.005, 0.045, 0.075, 0.151, 0.096, 0.064, 0.075, 0.142, 0.186, 0.16], ["Kelon", 426, 0.0342, "", -0.01, -0.049, 0, 0.002, 0.003, 0.044, 0.064, 0.148, 0.075, 0.069, 0.087, 0.151, 0.197, 0.158], ["Anaphase", 510, -0.0044, "DFW", 0.586, -0.047, 1, 0.002, 0.002, 0.047, 0.05, 0.082, 0.108, 0.084, 0.095, 0.154, 0.211, 0.167], ["NoBubblegum", 286, -0.5644, "SFL", -0.009, -0.019, 0, 0.002, 0.003, 0.036, 0.078, 0.106, 0.085, 0.088, 0.095, 0.152, 0.178, 0.176], ["Amanda Lee", 794, -0.0286, "SFL", -0.362, 0.153, 2, 0.002, 0.002, 0.04, 0.079, 0.119, 0.077, 0.08, 0.088, 0.162, 0.179, 0.17], ["Fritz", 225, -0.5012, "DFW", -0.086, -0.49, 3, 0.002, 0.002, 0.036, 0.061, 0.095, 0.072, 0.09, 0.09, 0.179, 0.189, 0.184], ["CaptTightpants", 276, -0.269, "DFW", 0.279, -0.291, 3, 0.001, 0.003, 0.04, 0.043, 0.106, 0.082, 0.089, 0.102, 0.166, 0.205, 0.164], ["SliceFury", 1671, -0.5104, "DFW", 0.093, -0.205, 3, 0.002, 0.004, 0.053, 0.063, 0.113, 0.091, 0.079, 0.085, 0.164, 0.191, 0.155], ["Leo", 708, -0.3579, "NYC", -0.171, -0.313, 3, 0.002, 0.003, 0.035, 0.082, 0.08, 0.075, 0.079, 0.088, 0.175, 0.201, 0.18], ["Kelon", 772, -0.1994, "DFW", 0.081, 0.252, 0, 0.002, 0.003, 0.04, 0.083, 0.136, 0.086, 0.071, 0.08, 0.157, 0.193, 0.149], ["marnie", 275, 0.1706, "NYC", 0.214, -0.122, 1, 0.002, 0.001, 0.035, 0.068, 0.093, 0.086, 0.066, 0.073, 0.18, 0.215, 0.18], ["Huge Beenis", 1469, 0.5309, "DFW", -0.042, 0.159, 1, 0.002, 0.002, 0.046, 0.088, 0.093, 0.065, 0.084, 0.093, 0.17, 0.192, 0.165], ["Frank", 235, 0.0178, "CHA", -0.056, 0.303, 1, 0.002, 0.002, 0.04, 0.084, 0.108, 0.077, 0.079, 0.093, 0.151, 0.198, 0.166], ["Keith", 2251, 0.6525, "CHA", 0.061, 0.026, 0, 0.003, 0.002, 0.033, 0.082, 0.105, 0.053, 0.102, 0.108, 0.164, 0.183, 0.166], ["Jonathan", 236, 0.3103, "SEA", -0.1, -0.315, 3, 0.001, 0.002, 0.023, 0.082, 0.08, 0.058, 0.106, 0.115, 0.172, 0.188, 0.175], ["Stehlular", 951, -0.2832, "DFW", 0.142, -0.272, 3, 0.002, 0.003, 0.033, 0.056, 0.097, 0.086, 0.091, 0.097, 0.173, 0.19, 0.171], ["majestic0pickle", 500, -0.3433, "DFW", 0.15, -0.402, 3, 0.001, 0.002, 0.034, 0.062, 0.097, 0.076, 0.086, 0.09, 0.177, 0.193, 0.181], ["Asher", 278, 1.5171, "SF", -0.609, 0.054, 2, 0.001, 0.001, 0.032, 0.069, 0.079, 0.046, 0.115, 0.121, 0.169, 0.2, 0.167], ["Spoom", 534, -0.8889, "DFW", 0.419, -0.34, 3, 0.002, 0.002, 0.05, 0.057, 0.09, 0.104, 0.092, 0.093, 0.16, 0.19, 0.16], ["Uwuuuilovekittiesss", 401, 0.0179, "MPLS", 0.113, -0.217, 4, 0.004, 0.009, 0.053, 0.064, 0.193, 0.104, 0.039, 0.037, 0.132, 0.204, 0.161], ["Rennbuck", 986, -0.0692, "DFW", 0.251, -0.209, 3, 0.002, 0.002, 0.032, 0.072, 0.085, 0.086, 0.095, 0.095, 0.167, 0.198, 0.166], ["Don🦔", 947, 0.2471, "PDX", 0.333, 0.139, 1, 0.002, 0.002, 0.038, 0.069, 0.089, 0.085, 0.108, 0.107, 0.162, 0.187, 0.152], ["LucyDIEMOND", 206, -0.5031, "INDY", 1.687, -0.194, 4, 0.002, 0.007, 0.041, 0.037, 0.102, 0.147, 0.052, 0.057, 0.155, 0.225, 0.176], ["Dream Wever", 230, -0.0751, "STL", 0.225, 0.258, 1, 0.002, 0.004, 0.069, 0.066, 0.143, 0.103, 0.063, 0.072, 0.128, 0.207, 0.144]], "C": [{"n": 50, "games": 59107, "rating": 0.12, "beyond": {"kick_own": 0.23, "kick_opp": -0.11, "kill_queen": -0.11, "kill_soldier": 0.49, "kill_worker": 0.08, "die": -0.18, "tag_speed_own": 0.19, "tag_speed_opp": 0.23, "tag_war_own": -0.28, "tag_war_mid": -0.42, "tag_war_opp": -0.27}, "queens": ["Dylan ⭐️ Lee", "✨Abby 🦋", "MasterJoe", "Johnmark", "Bueno", "888🦁👑"]}, {"n": 38, "games": 32794, "rating": 0.11, "beyond": {"kick_own": -0.21, "kick_opp": -0.28, "kill_queen": 0.09, "kill_soldier": 0.03, "kill_worker": -0.43, "die": 0.61, "tag_speed_own": -0.18, "tag_speed_opp": -0.25, "tag_war_own": 0.38, "tag_war_mid": 0.4, "tag_war_opp": 0.11}, "queens": ["Ram 🐏💿🌈", "Captain Eric", "Lex 🤘💀", "🦨 nickyD 🦨", "🖤💀 Dark Sky 💀🖤", "Huge Beenis"]}, {"n": 21, "games": 19233, "rating": 0.07, "beyond": {"kick_own": 0.52, "kick_opp": 0.77, "kill_queen": 0.87, "kill_soldier": 0.34, "kill_worker": 0.94, "die": -0.02, "tag_speed_own": -0.85, "tag_speed_opp": -0.76, "tag_war_own": -0.75, "tag_war_mid": -0.1, "tag_war_opp": -0.56}, "queens": ["Hondrakar the Emberhand LMT", "Chris Delp", "DeGlom Spplomberbat", "B3n", "Amanda Lee", "Cork"]}, {"n": 30, "games": 43544, "rating": -0.12, "beyond": {"kick_own": -0.45, "kick_opp": -0.27, "kill_queen": -0.62, "kill_soldier": -0.75, "kill_worker": -0.48, "die": -0.7, "tag_speed_own": 0.69, "tag_speed_opp": 0.69, "tag_war_own": 0.55, "tag_war_mid": 0.23, "tag_war_opp": 0.75}, "queens": ["sparrow", "Kevin J 🖤🤍💜", "Imandra 💋🖕", "Mikio 🌸", "SliceFury", "Rennbuck"]}, {"n": 11, "games": 3910, "rating": -0.34, "beyond": {"kick_own": -0.09, "kick_opp": 0.72, "kill_queen": 0.2, "kill_soldier": -0.92, "kill_worker": 0.64, "die": 0.66, "tag_speed_own": -0.5, "tag_speed_opp": -0.63, "tag_war_own": -0.12, "tag_war_mid": 0.07, "tag_war_opp": -0.12}, "queens": ["Mollifera", "Alex 🕹️", "Uwuuuilovekittiesss", "Randmman13", "QP Mini-Boss James", "Emily Nickles"]}], "acts": ["kick_own", "kick_opp", "kill_queen", "kill_soldier", "kill_worker", "die", "tag_speed_own", "tag_speed_opp", "tag_war_own", "tag_war_mid", "tag_war_opp"], "var": [0.168, 0.133]};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const A=[['war mid (centre warrior gate)',19.2],['war own',16.7],['war opp',16.3],['kill worker',11.2],['kill soldier',8.3],['speed opp',7.9],['speed own',7.6],['die',6.3],['kill queen',3.7],['none',2.6],['kick own',0.1],['kick opp',0.1]];
+document.getElementById('abars').innerHTML=A.map(([l,v])=>`<div class="row"><div class="lab">${l}</div><div class="track"><div class="bar g" style="left:0;width:${v/20*100}%"></div></div><div class="v">${v.toFixed(1)}%</div></div>`).join('');
+const G=[["Identity, no context",-0.427,-0.452,-0.403],["Context alone",-0.151,-0.174,-0.127],["Identity, given context",-0.171,-0.190,-0.152],["Context added to identity",0.105,0.086,0.125],["Identity + queen inference, given context",0.355,0.327,0.380],["Same, scene hidden",0.298,0.269,0.326]];
+const M=0.5,pc=x=>50+50*x/M;
+document.getElementById('gbars').innerHTML=G.map(([l,v,a,b])=>{const x0=pc(Math.min(0,v)),w=Math.abs(pc(v)-50);return `<div class="row"><div class="lab">${l}</div><div class="track"><div class="bar ${v<0?'g':'b'}" style="left:${x0}%;width:${w}%"></div><div class="ci" style="left:${pc(a)}%;width:${pc(b)-pc(a)}%"></div><div class="zero"></div></div><div class="v">${v>0?'+':'−'}${Math.abs(v).toFixed(2)} [${a.toFixed(2)}, ${b.toFixed(2)}]</div></div>`}).join('');
+const N=[["No identity","none","0.7879","","3915.2"],["Identity","none","0.7836","0.7887","3912.7"],["No identity","exact","0.7864","","3912.3"],["Identity","exact","0.7847","0.7878","3911.7"],["Identity + queen inference","exact","0.7899","0.7922","3925.6"],["Same, scene hidden","exact","0.7893","0.7923","3926.5"]];
+document.getElementById('nce').innerHTML=N.map(r=>`<tr>${r.map((c,i)=>`<td${i>1?' class="n"':''}>${c}</td>`).join('')}</tr>`).join('');
+const R=[["queens_v1","First fit: identity vs none, default settings, 52→60 features","Identity gain −0.35 points"],["queens_search","16-trial search scored on queen CE with identity","Switched the other losses off; at the learning-rate ceilings"],["queens_v2","Its best settings at full scale","Queen CE much better, identity gain unchanged (−0.34), next-event CE much worse"],["queens_all","All-games fit, for clustering","Main axis = skill (ρ +0.84)"],["queens_search_ctx","12 trials scored on the identity gain, context on, wider ranges, next-event weight ≥ 0.1","Flat: −2.7 to −4.5 mn; best emb 16, lr 1.5e-3, lr_emb 1.5e-2"],["queens_v3","Six versions on fold 0 (exact-rating context)","See the chart above"],["queens_all_ctx","All-games fits: identity+context, + inference, + inference without scene","See the skill and scene table"],["queens_v4, queens_all_t3","Tiered context (3 tiers for queen and drone ratings)","Running"]];
+document.getElementById('runtab').innerHTML=R.map(r=>`<tr><td><code>${r[0]}</code></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+const L=[["No context (queens_all)","0.68","+0.84","0.50","0.18"],["Identity + context","0.05","−0.30","0.33","0.07–0.10"],["+ queen inference","0.53","−0.13","0.90","0.24"],["+ inference, scene hidden","0.69","−0.53","0.81","0.18"]];
+document.getElementById('leaktab').innerHTML=L.map(r=>`<tr>${r.map((c,i)=>`<td${i?' class="n"':''}>${c}</td>`).join('')}</tr>`).join('');
+const C=[["Nothing (busiest queen)",10.6],["Scene",24.9],["3 skill tiers",18.5],["3 skill tiers + scene",36.0],["Exact queen rating",55.4],["Tiers + scene + exact drone average",75.2],["Exact rating + scene (v3)",87.0],["Tiered queen and drones + scene (v4)",40.5]];
+document.getElementById('cbars').innerHTML=C.map(([l,v])=>`<div class="row"><div class="lab">${l}</div><div class="track"><div class="bar ${l.includes('v4')?'g':'b'}" style="left:0;width:${v}%"></div></div><div class="v">${v.toFixed(1)}%</div></div>`).join('');
+const names=["Soldier hunters who tag speed gates","Warrior-gate taggers who die often","Worker and queen killers","Gate taggers who avoid fights","Opponent-hive kickers"];
+const AL={kick_own:"kick own",kick_opp:"kick opp",kill_queen:"kill queen",kill_soldier:"kill soldier",kill_worker:"kill worker",die:"die",tag_speed_own:"speed own",tag_speed_opp:"speed opp",tag_war_own:"war own",tag_war_mid:"war mid",tag_war_opp:"war opp"};
+let sel=-1;
+const chips=document.getElementById('chips');
+chips.innerHTML=[`<button id="c-all" aria-pressed="true" data-i="-1">All</button>`].concat(names.map((n,i)=>`<button id="c-${i}" aria-pressed="false" data-i="${i}">${n}</button>`)).join('');
+const desc=()=>{const show=sel<0?[0,1,2,3,4]:[sel];document.getElementById('cdesc').innerHTML=show.map(i=>{const c=D.C[i];const ks=Object.entries(c.beyond).sort((a,b)=>b[1]-a[1]);const top=sel<0?[...ks.slice(0,2),...ks.slice(-1)]:ks;return `<div class="card"><h3>${names[i]}</h3><div class="note">${c.n} queens, ${c.games.toLocaleString()} side-games, mean rating ${c.rating>0?'+':''}${c.rating}</div><div class="mix">${top.map(([k,v])=>`<div><span>${AL[k]}</span><span class="t"><i class="${v<0?'neg':''}" style="left:${v<0?50+25*Math.max(v,-2):50}%;width:${25*Math.min(Math.abs(v),2)}%"></i></span><span>${v>0?'+':''}${v.toFixed(2)}</span></div>`).join('')}</div><div class="note">${c.queens.map(esc).join(', ')}</div></div>`}).join('<div style="height:14px"></div>')};
+const svg=document.getElementById('sc'),tip=document.getElementById('tip');
+const draw=()=>{const W=svg.clientWidth||600,H=Math.max(300,Math.min(520,W*0.75)),p=28;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.style.height=H+'px';
+const xs=D.Q.map(q=>q[4]),ys=D.Q.map(q=>q[5]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+const X=v=>p+(v-x0)/(x1-x0)*(W-2*p),Y=v=>H-p-(v-y0)/(y1-y0)*(H-2*p);
+const order=D.Q.map((q,i)=>i).sort((a,b)=>(D.Q[a][6]===sel)-(D.Q[b][6]===sel));
+svg.innerHTML=`<line x1="${p}" x2="${W-p}" y1="${H-p}" y2="${H-p}" stroke="var(--line)"/><line x1="${p}" x2="${p}" y1="${p}" y2="${H-p}" stroke="var(--line)"/><text x="${W-p}" y="${H-8}" text-anchor="end" font-size="13" fill="var(--mut)">PC1</text><text x="${p+4}" y="${p-8}" font-size="13" fill="var(--mut)">PC2</text>`+order.map(i=>{const q=D.Q[i],on=sel<0||q[6]===sel,r=Math.max(4,Math.min(11,Math.sqrt(q[1])/7));return `<circle data-i="${i}" cx="${X(q[4])}" cy="${Y(q[5])}" r="${r}" fill="${on&&sel>=0?'var(--sig)':'var(--dot)'}" fill-opacity="${on?0.9:0.25}" stroke="var(--bg)" stroke-width="2"/>`}).join('');};
+const ro=new ResizeObserver(draw);ro.observe(svg);
+chips.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sel=+b.dataset.i;for(const x of chips.children)x.setAttribute('aria-pressed',x===b);draw();desc()});
+const show=(e,i)=>{const q=D.Q[i];tip.innerHTML=`<b>${esc(q[0])}</b><br>${q[1].toLocaleString()} games · ${esc(q[3]||'?')} · rating ${q[2]==null?'—':(q[2]>0?'+':'')+q[2].toFixed(2)}<br>${names[q[6]]}`;tip.style.display='block';const x=Math.min(e.clientX+12,innerWidth-270);tip.style.left=x+'px';tip.style.top=(e.clientY+12)+'px'};
+svg.addEventListener('pointermove',e=>{const c=e.target.closest('circle');if(c)show(e,+c.dataset.i);else tip.style.display='none'});
+svg.addEventListener('pointerleave',()=>tip.style.display='none');
+desc();
+}
+</script>
+</body>
+</html>

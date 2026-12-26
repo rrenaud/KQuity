@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Queen style axes</title>
+<meta name="claude:search" content="An analysis of which directions in a Killer Queen sequence model's learned queen-player embedding actually change its predicted play, compared with plain PCA of the embeddings. Charts show the Fisher-metric behavioral spectrum, how each embedding principal component's variance compares with its behavioral effect, a check of predicted against measured KL divergence for queen pairs, what each behavioral axis does to predicted actions, and a map of 150 queens that can be filtered to the top 30 or by rating, where clicking one or several queens lists their nearest queens by behavior or by embedding cosine. Similar to a research report or a newspaper-style data story.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#e9eef0);--mute:light-dark(#5b6670,#9aa8b0);--red:light-dark(#e3120b,#ff5a4f);--slate:light-dark(#2e6f8e,#6fb3d2);--panel:light-dark(#e3ecf0,#18262e);--rule:light-dark(#cfd8dd,#2a3a44);--pale:light-dark(#9fc3d6,#3c6478)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.scroll{overflow-x:auto}html{scroll-padding-top:72px}
+.w{max-width:1240px;margin:0 auto;padding:0 20px}
+.tab{display:inline-block;background:var(--red);color:#fff;font-weight:600;font-size:14px;padding:6px 12px;margin-top:22px}
+h1{font:600 clamp(30px,4.4vw,50px)/1.06 "Source Serif 4",Georgia,serif;margin:16px 0 10px;max-width:22ch}
+h2{font:600 clamp(24px,2.8vw,32px)/1.1 "Source Serif 4",Georgia,serif;margin:0 0 8px}
+h3{font-size:17px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:70ch}.lede{font-size:18px;color:var(--mute);max-width:72ch}
+.small{font-size:13px;color:var(--mute)}
+section{border-top:1px solid var(--rule);padding:34px 0}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0;border-top:2px solid var(--ink);margin:22px 0 6px}
+.figs div{padding:12px 16px 12px 0;border-right:1px solid var(--rule)}.figs div:last-child{border-right:0}
+.figs b{display:block;font:600 34px/1.05 "Source Serif 4",Georgia,serif;color:var(--red)}
+.figs span{font-size:14px;color:var(--mute)}
+.panel{background:var(--panel);padding:18px 20px;margin:14px 0}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:28px}
+.ans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:0 28px}
+.ans div{border-top:2px solid var(--ink);padding-top:10px;margin-bottom:18px}
+.ans .q{font-size:13px;color:var(--mute)}.ans h3{font:600 20px/1.2 "Source Serif 4",Georgia,serif}
+.bars .row{display:grid;grid-template-columns:3.2em 1fr 1fr;gap:10px;align-items:center;margin:3px 0;font-size:14px}
+.bars .t{height:12px;background:var(--rule);position:relative}.bars .t i{position:absolute;inset:0 auto 0 0;display:block}
+.bars .v{background:var(--pale)}.bars .e{background:var(--slate)}.bars .hot{background:var(--red)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mute);margin:6px 0 10px}.legend i{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px}
+svg{display:block;width:100%;overflow:visible}svg text{fill:var(--mute);font:12px Inter,sans-serif}
+svg text{pointer-events:none;-webkit-user-select:none;user-select:none}svg{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.axis line,.axis path{stroke:var(--rule)}.grid line{stroke:var(--rule);stroke-opacity:.6}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;max-width:260px;opacity:0;transition:opacity .1s;z-index:9}
+.mv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:24px}
+.mv .r{display:grid;grid-template-columns:9.5em 1fr 3.6em;gap:8px;align-items:center;font-size:13px;margin:3px 0}
+.mv .t{height:12px;position:relative}.mv .t:before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1px solid var(--ink)}
+.mv .t i{position:absolute;top:0;bottom:0;display:block}.pos{background:var(--red)}.neg{background:var(--slate)}
+.mv .n{text-align:right;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:7px 10px 7px 0;border-bottom:1px solid var(--rule);vertical-align:top}th{font-weight:600;font-size:13px;color:var(--mute)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+input[type=search]{font:16px Inter,sans-serif;padding:10px 12px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);width:min(100%,320px);min-height:44px}
+input:focus-visible{outline:2px solid var(--slate);outline-offset:2px}
+ul{padding-left:20px;max-width:75ch}li{margin:0 0 8px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:end;margin:6px 0 12px}
+.ctl label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:4px}
+select{font:16px Inter,sans-serif;padding:8px 10px;min-height:44px;border:1px solid var(--rule);background:var(--bg);color:var(--ink)}
+.seg{display:flex;flex-wrap:wrap;border:1px solid var(--rule)}.seg button{font:14px Inter,sans-serif;min-height:44px;padding:0 12px;border:0;border-right:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible,select:focus-visible{outline:2px solid var(--slate);outline-offset:2px}
+.mapgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:24px}
+@media(max-width:820px){.mapgrid{grid-template-columns:minmax(0,1fr)}}
+#nn h3{font:600 19px/1.2 "Source Serif 4",Georgia,serif;margin:0 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.chip{font:13px Inter,sans-serif;border:1px solid var(--red);background:var(--bg);color:var(--ink);padding:6px 8px;min-height:36px;cursor:pointer}
+.chip.clr{border-color:var(--rule);color:var(--mute)}
+.nnl{list-style:none;padding:0;margin:0}.nnl li{margin:0}.nnl button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;padding:8px 0;border-bottom:1px solid var(--rule);cursor:pointer;min-height:44px}
+.nnl button:focus-visible{outline:2px solid var(--slate)}.nnl .d{font-variant-numeric:tabular-nums;color:var(--red);font-weight:600}.nnl .m{grid-column:1/-1;font-size:12px;color:var(--mute)}
+#nbtab tbody tr,#qmap circle{cursor:pointer}
+details{margin-top:10px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.nav{display:flex;gap:18px;overflow-x:auto;padding:12px 0;font-size:14px;border-top:1px solid var(--rule);margin-top:14px}.nav a{flex:none;color:var(--slate);text-decoration:none}
+@media(min-width:900px){.nav{position:sticky;top:0;background:var(--bg);z-index:5}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.figs div{border-right:0;border-bottom:1px solid var(--rule)}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<div class="tip" id="tip"></div>
+<header class="w">
+<span class="tab">Queen style · behavioral axes</span>
+<h1>Queen style has about five behavioral dimensions, and the biggest is fighting versus gate-tagging, not skill</h1>
+<p class="lede">The queen-style model learns 16 numbers per queen. We measured which directions in that space change the model's predicted next action, using its Fisher metric, and compared them with plain PCA of the embeddings. Model <code>queens_all_skd</code> (GRU, all games, skill-tier, scene, date and game-version inputs), 24 December 2026.</p>
+<div class="figs">
+<div><b>5.1</b><span>effective behavioral dimensions (queen bootstrap 4.5–5.3); the embedding spreads over 10</span></div>
+<div><b>0.997</b><span>Spearman of predicted ½ dᵀGd vs measured symKL, 435 queen pairs (slope 0.99)</span></div>
+<div><b>9% → 21%</b><span>PC4's share of embedding variance vs its share of behavioral effect</span></div>
+<div><b>0.25</b><span>overlap of top-5 neighbours, embedding cosine vs behavioral distance</span></div>
+</div>
+<nav class="nav" aria-label="Sections"><a href="#pcs">PCA vs behavior</a><a href="#answers">Answers</a><a href="#check">Is the metric right?</a><a href="#spectrum">Spectrum</a><a href="#moves">What the axes do</a><a href="#map">Queen map</a><a href="#neighbours">Neighbours</a><a href="#phase1">Top-30 swap matrix</a><a href="#caveats">Caveats</a><a href="#method">Method</a></nav>
+</header>
+<main class="w">
+<section id="pcs" style="border-top:0;padding-top:16px">
+<h2>The variance in the embedding is not where its behavior is</h2>
+<p>Each embedding principal component's share of the variance across the 150 mapped queens, against its share of the behavioral effect (vᵀGv × variance: how much a typical spread along that PC changes predicted play). PC1, the skill axis, is over-weighted by variance; PC2 and above all PC4 do more than their variance suggests; PC8 and PC12–16 are close to inert.</p>
+<div class="legend"><span><i style="background:var(--pale)"></i>share of embedding variance</span><span><i style="background:var(--slate)"></i>share of behavioral effect</span><span><i style="background:var(--red)"></i>effect well above variance</span></div>
+<div class="bars" id="pcbars"></div>
+<p class="small">PC9–16 together hold 23% of the variance and 12% of the effect: there is no hidden low-variance direction with a large effect beyond PC4. The top four PCA and behavioral subspaces nearly coincide (principal angles 33°, 20°, 7°, 4°); only the order inside them differs.</p>
+</section>
+<section id="answers">
+<h2>Answers</h2>
+<div class="ans">
+<div><span class="q">1 · How many dimensions does style really have?</span><h3>About five</h3><p>Participation ratio 5.1 (queen bootstrap 4.5–5.3). Five axes carry 80% of the effect, seven carry 90%. Two dominate, with 31% and 27%. The top-30 swap matrix alone gives the same shape (4.8).</p></div>
+<div><span class="q">2 · Is the top behavioral axis still skill?</span><h3>Mostly not</h3><p>It is fighting versus gate-tagging (ρ −0.36 with rating, against −0.75 for PC1). The skill-like axis is the third, mostly dying more (ρ −0.53). Axes 1 and 2 are not separately identified; only their plane is stable.</p></div>
+<div><span class="q">3 · Inert PCs, and low-variance directions that matter?</span><h3>PC4 matters; PC8, PC12–16 don't</h3><p>PC4: 9.2% of variance, 21% of effect (middle warrior tags vs speed tags). PC1: 20.7% of variance, 17% of effect. PC12–16: 12% of variance, 5% of effect. No very-low-variance direction has a large effect.</p></div>
+<div><span class="q">4 · Whose neighbours change most?</span><h3>Most queens' do</h3><p>Cosine and behavioral distance agree only moderately (Spearman 0.51). Eleven queens with 300+ games keep none of their top-5 neighbours, among them DRay, Harambearto and ✨Alacrity 🎀 ✨.</p></div>
+</div>
+</section>
+<section id="check">
+<div class="two">
+<div>
+<h2>The second-order picture is accurate</h2>
+<p>For each pair of the top 30 queens, the symmetric KL between their predicted next-action distributions on the same game moments (measured by swapping embeddings), against ½ dᵀGd from the Fisher metric, d = e<sub>i</sub> − e<sub>j</sub>. symKL is the mean of the two directions, so the constant is ½.</p>
+<table class="stack" id="valtab"><thead><tr><th>Metric G</th><th class="num">Spearman</th><th class="num">Slope</th><th class="num">Measured / predicted, 5–95%</th></tr></thead><tbody></tbody></table>
+<p class="small" style="margin-top:12px">G moves by a median 7% (at most 14%) between queens' embeddings, so the metric is nearly constant where the real queens sit. Hover a point for the pair; click it to show both queens on the map.</p>
+</div>
+<div><svg id="val" role="img" aria-label="Measured against predicted symKL for 435 queen pairs, on log axes, lying on the y equals x line"></svg></div>
+</div>
+</section>
+<section id="spectrum">
+<div class="two">
+<div>
+<h2>Two big axes, then a quick fall</h2>
+<p>Eigenvalues of Σ<sup>½</sup> G Σ<sup>½</sup>, Σ the embedding covariance of the 150 queens with 200+ side-games. A 1-SD move along an axis changes predicted play by symKL ≈ eigenvalue / 2. Whiskers: 5–95% over a bootstrap of the queens.</p>
+<p class="small">Axes 1 and 2 overlap in the bootstrap, so the split between them is arbitrary; the plane they span is stable (95% within 31°).</p>
+</div>
+<div><svg id="spec" role="img" aria-label="Behavioral spectrum bar chart: 5.3 and 4.5 milli-nats for the first two axes, then 1.9, 1.6, 1.0 and smaller"></svg></div>
+</div>
+</section>
+<section id="moves">
+<h2>What moving along each axis does</h2>
+<p>Mean predicted share of each next action over 613k sampled game moments, with each moment's real queen embedding moved +1 SD minus −1 SD along the axis, in percentage points. Base shares: middle warrior-gate tags 19.1%, opponent's and own warrior-gate tags about 17% each, worker kills 9.2%, speed-gate tags 9.0% and 8.4%, soldier kills 4.8%. Signs are arbitrary.</p>
+<div class="legend"><span><i style="background:var(--red)"></i>more at +1 SD</span><span><i style="background:var(--slate)"></i>less at +1 SD</span></div>
+<div class="mv" id="mv"></div>
+</section>
+<section id="map">
+<h2>The mapped queens on the behavioral axes</h2>
+<p>Each queen's position on two behavioral axes, in standard deviations across the 150 mapped queens. Colour is KQTrueSkill queen rating, size is games. <b>Click a queen</b> to list the nearest queens; click more queens to find the queens nearest to their average. Points on the chart above and rows of the neighbour table select queens too. By default only queens who played queen at 2 or more travel tournaments are shown (regional or major tier in KQTrueSkill: players from 2 or more scenes, legacy events not counted); the neighbour lists use the same filter. Axes stay scaled to all 150.</p>
+<div class="ctl">
+<div><div class="small" style="margin-bottom:4px">Show</div><div class="seg" id="flt" role="group" aria-label="Which queens"><button data-f="all" aria-pressed="true">All</button><button data-f="top" aria-pressed="false">Top 30</button><button data-f="hi" aria-pressed="false">Rating: top third</button><button data-f="mid" aria-pressed="false">Middle third</button><button data-f="lo" aria-pressed="false">Bottom third</button></div></div>
+<label>Min travel tournaments<select id="mt"><option>0</option><option>1</option><option selected>2</option><option>3</option><option>5</option></select></label>
+<label>Min games<select id="mg"><option>200</option><option>300</option><option>500</option><option>1000</option><option>2000</option></select></label>
+<label>Across<select id="ax"><option value="0">Axis 1</option><option value="1">Axis 2</option><option value="2">Axis 3</option><option value="3">Axis 4</option></select></label>
+<label>Up<select id="ay"><option value="0">Axis 1</option><option value="1" selected>Axis 2</option><option value="2">Axis 3</option><option value="3">Axis 4</option></select></label>
+<label>Nearest by<select id="dm"><option value="g">Behavior (Fisher metric)</option><option value="c">Embedding cosine</option></select></label>
+<label>Find<input type="search" id="q" placeholder="Queen name" aria-label="Find a queen"></label>
+</div>
+<div class="mapgrid"><svg id="qmap" role="img" aria-label="Scatter of the mapped queens on two behavioral axes"></svg><aside id="nn" aria-live="polite"></aside></div>
+<p class="small" id="axnote"></p>
+<p class="small">Neighbours are searched among the queens shown. Behavioral distance is ½ dᵀGd, the predicted symKL between two queens' predicted play, in milli-nats (a typical top-30 pair is 11.6). In-sample: these games trained the model.</p>
+</section>
+<section id="neighbours">
+<h2>Neighbours by cosine and by behavior disagree</h2>
+<p>Top-5 neighbours by centred cosine of the embeddings (as on the map page) and by behavioral distance ½ dᵀGd, the predicted symKL. Mean overlap (Jaccard) 0.25; 0.28 for queens under 300 games, 0.24 for 300+. Queens with 300+ games and no overlap:</p>
+<table class="stack" id="nbtab"><thead><tr><th>Queen</th><th class="num">Games</th><th>Cosine neighbours</th><th>Behavioral neighbours</th></tr></thead><tbody></tbody></table>
+<p class="small" style="margin-top:10px">Cosine ignores the embedding's length and weights inert directions as much as active ones. Click a row to show that queen on the map, and switch “Nearest by” there to compare.</p>
+</section>
+<section id="phase1">
+<h2>The top-30 swap matrix says the same, with no model gradients</h2>
+<div class="two">
+<div>
+<p>Classical MDS of the measured symKL matrix of the 30 top tournament queens (40,671 games, 8.45M queen moments), taken as squared distances. Negative eigenvalue mass is 0.0%: the distances behave as Euclidean, as a locally constant metric predicts. Participation ratio 4.8; the top four axes hold 33%, 27%, 10% and 9%.</p>
+<table class="stack" id="stab"><thead><tr><th>Top-k subspace</th><th class="num">Game halves</th><th class="num">Embedding refits</th><th class="num">Random</th></tr></thead><tbody></tbody></table>
+<p class="small" style="margin-top:10px">Median largest principal angle. Game sampling barely moves the axes; refitting the 30 embeddings on resampled games moves them 11–22°. Rating is not significant on any MDS axis after correction (these 30 span ratings 0.39–1.52). Axis 1 contrasts own warrior-gate tags (ρ −0.72) with kills (+0.61 to +0.69); axis 2 is speed-gate tags (+0.62, +0.68).</p>
+</div>
+<div><svg id="p1" role="img" aria-label="MDS eigenvalues of the top-30 swap matrix: 56 and 45 milli-nats, then 17, 15, 11 and smaller"></svg></div>
+</div>
+</section>
+<section id="caveats">
+<h2>Uncertainty and caveats</h2>
+<ul>
+<li><b>Sampling of games is negligible:</b> G from two halves of the games gives eigenvalues within 1–4% and top-k angles under 3.5°.</li>
+<li><b>The set of queens is the main uncertainty:</b> bootstrapping the 150 queens moves the top-2 plane by a median 20° (95%: 31°); single axes 1 and 2 can swap.</li>
+<li><b>Embedding uncertainty is not propagated into the Fisher analysis.</b> In the swap matrix, refits moved the top axes 11–22°, and the original embeddings differ from a unit-weight refit by 9–37°, so refit intervals are probably too narrow.</li>
+<li><b>Identity is only part of style:</b> skill tier, scene and date are separate inputs, so this measures how play differs given them. Skill still leaks into the embedding (PC1, ρ −0.75 with rating).</li>
+<li><b>In-sample:</b> the model was trained on these games; this describes the styles it learned, not a held-out test.</li>
+<li><b>Queens under 300 games are noisier;</b> their embeddings are less pinned down, which this does not measure.</li>
+<li><b>G is local:</b> the fit holds for distances between real queens (up to 45 milli-nats), not far outside their range.</li>
+</ul>
+</section>
+<section id="method">
+<h2>Method</h2>
+<p>G = E[Jᵀ(diag p − ppᵀ)J], J the 26×16 Jacobian of the swapped queen's next-action logits with respect to the queen embedding, through the GRU state and the direct per-queen action bias, nothing detached; averaged over 612,884 moments from 3,000 sampled games of the swap set. The direct bias alone would give 75% of G's trace.</p>
+<details><summary>How J was computed, and where the files are</summary>
+<p>Forward-mode AD is not available for this model on the GPU (no forward derivative for <code>pack_padded_sequence</code> or the fused GRU cell), so the GPU run used central finite differences along the 16 coordinates, step 10⁻³; a four times smaller step changes G by 0.07%. On CPU, forward-mode AD through an unpacked copy of the forward pass matches finite differences to 0.03% on G, and that copy's logits match the model's to 10⁻⁵.</p>
+<p>Script <code>state_seq/queen_style_axes.py</code> (<code>--phase 1</code>, <code>--phase 2</code>, <code>--max-games</code>, fixed seed). Write-up <code>state_seq/queen_style_axes.md</code>; results <code>results_queens_all_skd_style_axes_phase{1,2}.json</code>; metric <code>runs/queens_all_skd/style_axes_G.npz</code>. Correlations: Spearman, 10,000 permutations, Westfall–Young maxT over all tests.</p>
+</details>
+</section>
+</main>
+<script>
+{
+const D=__DATA__;
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tip=$('tip');
+const show=(e,h)=>{tip.innerHTML=h;tip.style.opacity=1;const x=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8),y=e.clientY+14+tip.offsetHeight>innerHeight?e.clientY-tip.offsetHeight-10:e.clientY+14;tip.style.left=x+'px';tip.style.top=y+'px'};
+const hide=()=>tip.style.opacity=0;
+const css=v=>`var(${v})`;
+const NS='http://www.w3.org/2000/svg';
+const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a){if(k==='fill'||k==='stroke')e.style[k]=a[k];else e.setAttribute(k,a[k])}if(p)p.appendChild(e);return e};
+const pct=x=>(100*x).toFixed(1)+'%';
+
+// PC bars
+const mx=Math.max(...D.pvar,...D.peff);
+$('pcbars').innerHTML=D.pvar.map((v,i)=>{const e=D.peff[i],hot=e>1.5*v;return `<div class="row"><span>PC${i+1}</span><div class="t" title="variance ${pct(v)}"><i class="v" style="width:${100*v/mx}%"></i></div><div class="t" title="effect ${pct(e)}"><i class="${hot?'hot':'e'}" style="width:${100*e/mx}%"></i></div></div>`}).join('')+
+`<div class="row small"><span></span><span>variance share (max ${pct(mx)})</span><span>effect share</span></div>`;
+for(const r of $('pcbars').querySelectorAll('.t'))r.addEventListener('pointermove',e=>show(e,esc(r.title))),r.addEventListener('pointerleave',hide);
+
+// validation table
+const VN={own:'At each moment\u2019s own queen',mean:'At the mean embedding',endpoints:'Average of the pair\u2019s two queens'};
+$('valtab').tBodies[0].innerHTML=Object.entries(D.val).map(([k,v])=>`<tr><td>${VN[k]}</td><td class="num">${v.spearman.toFixed(3)}</td><td class="num">${v.slope_through_origin.toFixed(2)}</td><td class="num">${v.ratio_5_95[0].toFixed(2)}–${v.ratio_5_95[1].toFixed(2)}</td></tr>`).join('');
+
+function axes(svg,W,H,m,xs,ys,xt,yt,xl,yl,log){
+  const g=el('g',{},svg);
+  for(const t of yt){const y=ys(t);el('line',{x1:m.l,x2:W-m.r,y1:y,y2:y,stroke:css('--rule'),'stroke-opacity':.6},g);const tx=el('text',{x:m.l-6,y:y+4,'text-anchor':'end'},g);tx.textContent=t}
+  for(const t of xt){const x=xs(t);if(log)el('line',{y1:m.t,y2:H-m.b,x1:x,x2:x,stroke:css('--rule'),'stroke-opacity':.6},g);const tx=el('text',{x,y:H-m.b+16,'text-anchor':'middle'},g);tx.textContent=t}
+  el('line',{x1:m.l,x2:W-m.r,y1:H-m.b,y2:H-m.b,stroke:css('--rule')},g);
+  if(xl){const a=el('text',{x:(m.l+W-m.r)/2,y:H-4,'text-anchor':'middle'},g);a.textContent=xl}
+  if(yl){const a=el('text',{x:-(m.t+H-m.b)/2,y:13,transform:'rotate(-90)','text-anchor':'middle'},g);a.textContent=yl}
+}
+// validation scatter
+function drawVal(){const s=$('val');s.innerHTML='';const W=s.clientWidth||500,H=Math.min(W,440);s.setAttribute('height',H);s.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const m={l:46,r:10,t:10,b:38},lo=Math.log(1.3),hi=Math.log(60);
+  const xs=v=>m.l+(Math.log(v)-lo)/(hi-lo)*(W-m.l-m.r),ys=v=>H-m.b-(Math.log(v)-lo)/(hi-lo)*(H-m.t-m.b);
+  axes(s,W,H,m,xs,ys,[2,5,10,20,50],[2,5,10,20,50],'predicted ½ dᵀGd (milli-nats)','measured symKL (milli-nats)',true);
+  el('line',{x1:xs(1.3),y1:ys(1.3),x2:xs(60),y2:ys(60),stroke:css('--mute'),'stroke-dasharray':'4 4'},s);
+  const lab=el('text',{x:xs(40)-6,y:ys(40)-8,'text-anchor':'end'},s);lab.textContent='y = x';
+  for(const [i,j,me,pr] of D.pairs){const c=el('circle',{cx:xs(pr),cy:ys(me),r:4,fill:css('--slate'),stroke:css('--bg'),'stroke-width':1},s);
+    c.style.cursor='pointer';c.addEventListener('pointermove',e=>show(e,`${esc(D.top30[i])} / ${esc(D.top30[j])}<br>measured ${me.toFixed(1)}, predicted ${pr.toFixed(1)} mn<br>click to show both on the map`));c.addEventListener('pointerleave',hide);
+    c.addEventListener('click',()=>{hide();selectOnMap([byU.get(D.top30uid[i]),byU.get(D.top30uid[j])])})}}
+// spectrum
+function drawSpec(svg,vals,ci,n,unit,lbl){const s=$(svg);s.innerHTML='';const W=s.clientWidth||500,H=280;s.setAttribute('height',H);s.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const m={l:40,r:8,t:12,b:38},vmax=Math.max(...ci[2].slice(0,n),...vals.slice(0,n))*1.08,step=vmax>20?10:1;
+  const bw=(W-m.l-m.r)/n,xs=k=>m.l+bw*(k+.5)-bw/2,ys=v=>H-m.b-v/vmax*(H-m.t-m.b);
+  const yt=[];for(let t=0;t<=vmax;t+=(vmax>20?10:1))yt.push(t);
+  axes(s,W,H,m,()=>0,ys,[],yt,lbl,unit,false);
+  for(let k=0;k<n;k++){const x=m.l+bw*k+bw*.15,w=bw*.7,v=vals[k];
+    const r=el('rect',{x,y:ys(Math.max(v,0)),width:w,height:Math.max(1,ys(0)-ys(Math.max(v,0))),fill:k<2?css('--red'):css('--slate'),rx:2},s);
+    el('line',{x1:x+w/2,x2:x+w/2,y1:ys(ci[0][k]),y2:ys(ci[2][k]),stroke:css('--ink'),'stroke-width':1.4},s);
+    const t=el('text',{x:x+w/2,y:H-m.b+16,'text-anchor':'middle'},s);t.textContent=k+1;
+    r.addEventListener('pointermove',e=>show(e,`axis ${k+1}: ${v.toFixed(2)} mn (5–95% ${ci[0][k].toFixed(2)}–${ci[2][k].toFixed(2)})`));r.addEventListener('pointerleave',hide)}}
+// moves
+const AN={tag_war_mid:'middle warrior tag',tag_war_opp:'opp. warrior tag',tag_war_own:'own warrior tag',tag_speed_opp:'opp. speed tag',tag_speed_own:'own speed tag',kill_worker:'worker kill',kill_soldier:'soldier kill',kill_queen:'queen kill',kill_speed_soldier:'speed-soldier kill',kill_speed_worker:'speed-worker kill',die_by_queen:'death to queen',die_by_soldier:'death to soldier',die_by_speed_soldier:'death to speed soldier',none:'nothing'};
+const rho=a=>{const k=D.corr.axes.indexOf(a),j=D.corr.vars.indexOf('rating');return k<0?'':`ρ with rating ${D.corr.rho[k][j]>0?'+':''}${D.corr.rho[k][j].toFixed(2)}${D.corr.fwer[k][j]<.05?'':' (n.s.)'}`};
+const TT={'behavioral 1':'Fighting vs gate-tagging','behavioral 2':'Middle warrior tags vs speed tags','behavioral 3':'Dying more','behavioral 4':'Fewer worker kills and middle tags','PC 1':'PC1, the skill axis','PC 2':'PC2','PC 3':'PC3','PC 4':'PC4, under-weighted by PCA'};
+const pick=D.moves.filter(m=>m.axis!=='PC 2'&&m.axis!=='PC 3');
+const mm=Math.max(...pick.flatMap(m=>m.plus_minus_pp.map(x=>Math.abs(x[1]-x[2]))));
+$('mv').innerHTML=pick.map(m=>`<div><h3>${esc(TT[m.axis]||m.axis)}</h3><p class="small">${esc(m.axis)} · symKL(+1 SD, −1 SD) ${m.symkl_plus_minus_mn.toFixed(1)} mn · ${rho(m.axis)}</p>`+
+  m.plus_minus_pp.map(([a,p,q])=>{const d=p-q,w=50*Math.abs(d)/mm;return `<div class="r"><span>${esc(AN[a]||a)}</span><div class="t"><i class="${d>0?'pos':'neg'}" style="${d>0?'left:50%':'right:50%'};width:${w}%"></i></div><span class="n">${d>0?'+':'−'}${Math.abs(d).toFixed(1)}</span></div>`}).join('')+'</div>').join('');
+
+// queen map
+const Q=D.queens,E=D.emb,dim=E[0].length,nQ=Q.length;
+const mu0=Array(dim).fill(0);E.forEach(e=>e.forEach((v,k)=>mu0[k]+=v/nQ));
+const Cn=E.map(e=>{const c=e.map((v,k)=>v-mu0[k]),s=Math.hypot(...c);return c.map(v=>v/s)});
+const gd=(a,b)=>{const d=a.map((v,k)=>v-b[k]);let s=0;for(let i=0;i<dim;i++){let r=0;for(let j=0;j<dim;j++)r+=D.G[i][j]*d[j];s+=d[i]*r}return s/2};
+const T30=new Set(D.top30uid),byU=new Map(Q.map((q,i)=>[q[7],i]));
+const rt=Q.map(q=>q[2]).filter(v=>v!=null).sort((a,b)=>a-b),t1=rt[Math.floor(rt.length/3)],t2=rt[Math.floor(2*rt.length/3)];
+const rs=rt,rlo=rt[0],rhi=rt[rt.length-1];
+const col=v=>{if(v==null)return 'var(--rule)';const t=(v-rlo)/(rhi-rlo);const a=[159,195,214],b=[14,61,126];return `rgb(${a.map((x,i)=>Math.round(x+(b[i]-x)*t)).join(',')})`};
+const AX=['axis 1: fighting ← → gate tags','axis 2: speed tags ← → middle warrior tags','axis 3: fewer ← → more deaths','axis 4: worker kills, middle tags ← → own warrior tags'];
+let F='all',minG=200,minT=2,sel=[],ax=0,ay=1,dm='g',hl='';
+const pass=i=>{const q=Q[i];if(q[1]<minG||q[8]<minT)return false;if(F==='top')return T30.has(q[7]);if(F==='hi')return q[2]!=null&&q[2]>=t2;if(F==='mid')return q[2]!=null&&q[2]>=t1&&q[2]<t2;if(F==='lo')return q[2]!=null&&q[2]<t1;return true};
+function nearest(){if(!sel.length)return[];const cand=Q.map((q,i)=>i).filter(i=>pass(i)&&!sel.includes(i));
+  if(dm==='g'){const c=Array(dim).fill(0);sel.forEach(i=>E[i].forEach((v,k)=>c[k]+=v/sel.length));return cand.map(i=>[i,gd(c,E[i])]).sort((a,b)=>a[1]-b[1]).slice(0,8)}
+  const c=Array(dim).fill(0);sel.forEach(i=>Cn[i].forEach((v,k)=>c[k]+=v));const s=Math.hypot(...c);
+  return cand.map(i=>[i,Cn[i].reduce((t,v,k)=>t+v*c[k]/s,0)]).sort((a,b)=>b[1]-a[1]).slice(0,8)}
+const fmtR=v=>v==null?'no rating':'rating '+v.toFixed(2);
+function drawNN(nb){const box=$('nn');
+  if(!sel.length){box.innerHTML='<h3>Nearest queens</h3><p class="small">Click a queen on the map, or a point or row elsewhere on the page. Click more queens to average them.</p>';return}
+  const head=sel.length===1?`Nearest to ${esc(Q[sel[0]][0])}`:`Nearest to the average of ${sel.length} queens`;
+  box.innerHTML=`<h3>${head}</h3><div class="chips">${sel.map(i=>`<button class="chip" data-i="${i}" aria-label="Remove ${esc(Q[i][0])}">${esc(Q[i][0])} ×</button>`).join('')}<button class="chip clr" data-i="-1">Clear</button></div>`+
+   (nb.length?`<ol class="nnl">${nb.map(([i,d])=>`<li><button data-j="${i}"><span>${esc(Q[i][0])}</span><span class="d">${dm==='g'?d.toFixed(1)+' mn':d.toFixed(2)}</span><span class="m">${Q[i][1]} games · ${fmtR(Q[i][2])}${T30.has(Q[i][7])?' · top 30':''}</span></button></li>`).join('')}</ol>`:'<p class="small">No other queens pass the current filter.</p>')+
+   `<p class="small" style="margin-top:8px">${dm==='g'?'Predicted symKL to the '+(sel.length>1?'average embedding':'queen')+', milli-nats.':'Cosine similarity of centred embeddings'+(sel.length>1?' to the mean direction':'')+'.'} Click a name to start from that queen.</p>`;
+  for(const c of box.querySelectorAll('.chip'))c.onclick=()=>{const i=+c.dataset.i;sel=i<0?[]:sel.filter(x=>x!==i);drawMap()};
+  for(const c of box.querySelectorAll('.nnl button'))c.onclick=()=>{sel=[+c.dataset.j];drawMap()}}
+function toggle(i){sel=sel.includes(i)?sel.filter(x=>x!==i):[...sel,i];drawMap()}
+function selectOnMap(list){sel=list.filter(i=>i!=null);if(sel.some(i=>!pass(i))){F='all';minG=200;minT=0;$('mg').value='200';$('mt').value='0';for(const b of $('flt').children)b.setAttribute('aria-pressed',b.dataset.f==='all')}drawMap();$('map').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
+function drawMap(){const s=$('qmap');s.innerHTML='';const W=s.clientWidth||700,H=Math.max(340,Math.min(560,W*0.75));s.setAttribute('height',H);s.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const vis=Q.map((q,i)=>i).filter(i=>pass(i)||sel.includes(i));
+  const m={l:40,r:12,t:12,b:40},X=vis.map(i=>Q[i][3+ax]),Y=vis.map(i=>Q[i][3+ay]);
+  const xl=Math.min(...X)-.3,xh=Math.max(...X)+.3,yl=Math.min(...Y)-.3,yh=Math.max(...Y)+.3;
+  const xs=v=>m.l+(v-xl)/(xh-xl)*(W-m.l-m.r),ys=v=>H-m.b-(v-yl)/(yh-yl)*(H-m.t-m.b);
+  const tk=(a,b)=>{const o=[];for(let t=Math.ceil(a);t<=b;t++)o.push(t);return o};
+  axes(s,W,H,m,xs,ys,tk(xl,xh),tk(yl,yh),AX[ax]+' (SD)',AX[ay].split(':')[0]+' (SD)',true);
+  const nb=nearest(),P=i=>[xs(Q[i][3+ax]),ys(Q[i][3+ay])];
+  if(sel.length){const c=[0,0];sel.forEach(i=>{const p=P(i);c[0]+=p[0]/sel.length;c[1]+=p[1]/sel.length});
+    for(const [i] of nb){const p=P(i);el('line',{x1:c[0],y1:c[1],x2:p[0],y2:p[1],stroke:'var(--red)','stroke-opacity':.55,'stroke-width':1.5},s)}
+    if(sel.length>1)for(const i of sel){const p=P(i);el('line',{x1:c[0],y1:c[1],x2:p[0],y2:p[1],stroke:'var(--ink)','stroke-dasharray':'3 3','stroke-opacity':.5},s)}
+    if(sel.length>1){el('path',{d:`M${c[0]-7},${c[1]}h14M${c[0]},${c[1]-7}v14`,stroke:'var(--red)','stroke-width':3},s)}}
+  const nbs=new Set(nb.map(x=>x[0]));
+  const order=vis.slice().sort((a,b)=>Q[b][1]-Q[a][1]);
+  for(const i of order){const q=Q[i],on=hl&&q[0].toLowerCase().includes(hl),isS=sel.includes(i),isN=nbs.has(i),dim_=(hl&&!on)||(sel.length&&!isS&&!isN);
+    const c=el('circle',{cx:P(i)[0],cy:P(i)[1],r:4+Math.sqrt(q[1])/9,fill:col(q[2]),stroke:isS?'var(--red)':(on||isN)?'var(--ink)':'var(--bg)','stroke-width':isS?3.5:(on||isN)?2:1.5,'fill-opacity':dim_?.3:1,tabindex:0,role:'button','aria-label':q[0]},s);
+    c.addEventListener('pointermove',e=>show(e,`<b>${esc(q[0])}</b><br>${q[1]} games · ${q[8]} travel tournament${q[8]===1?'':'s'} · ${fmtR(q[2])}<br>${AX[ax].split(':')[0]} ${q[3+ax].toFixed(2)}, ${AX[ay].split(':')[0]} ${q[3+ay].toFixed(2)} SD<br>click to ${isS?'remove':'add'}`));c.addEventListener('pointerleave',hide);
+    c.addEventListener('click',()=>{hide();toggle(i)});c.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle(i)}})}
+  for(const i of [...sel,...vis.filter(i=>hl&&Q[i][0].toLowerCase().includes(hl))].slice(0,10)){const t=el('text',{x:P(i)[0]+9,y:P(i)[1]-8},s);t.style.fill='var(--ink)';t.textContent=Q[i][0]}
+  $('axnote').textContent=`Showing ${vis.length} queens. Across: ${AX[ax]}. Up: ${AX[ay]}. Signs are arbitrary.`;
+  drawNN(nb)}
+$('q').addEventListener('input',e=>{hl=e.target.value.trim().toLowerCase();drawMap()});
+$('flt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;F=b.dataset.f;for(const x of $('flt').children)x.setAttribute('aria-pressed',x===b);drawMap()});
+$('mg').addEventListener('change',e=>{minG=+e.target.value;drawMap()});$('mt').addEventListener('change',e=>{minT=+e.target.value;drawMap()});
+$('ax').addEventListener('change',e=>{ax=+e.target.value;drawMap()});
+$('ay').addEventListener('change',e=>{ay=+e.target.value;drawMap()});
+$('dm').addEventListener('change',e=>{dm=e.target.value;drawMap()});
+
+// neighbours
+const nbRows=D.nb.most_changed.filter(m=>m.games>=300&&m.jaccard===0);
+$('nbtab').tBodies[0].innerHTML=nbRows.map((m,k)=>`<tr data-k="${k}" tabindex="0" title="Show on the map"><td>${esc(m.queen)}</td><td class="num">${m.games}</td><td>${m.cosine.map(esc).join(', ')}</td><td>${m.g_metric.map(esc).join(', ')}</td></tr>`).join('');
+const byName=new Map(Q.map((q,i)=>[q[0],i]));
+for(const tr of $('nbtab').tBodies[0].rows){const go=()=>selectOnMap([byName.get(nbRows[+tr.dataset.k].queen)]);tr.addEventListener('click',go);tr.addEventListener('keydown',e=>{if(e.key==='Enter')go()})}
+// phase 1 stability
+const RA={top1:[83],top2:[85],top3:[86],top4:[87]};
+$('stab').tBodies[0].innerHTML=['top1','top2','top3','top4'].map((k,i)=>`<tr><td>k = ${i+1}</td><td class="num">${D.p1stab.h[k][1].toFixed(1)}°</td><td class="num">${D.p1stab.b[k][1].toFixed(0)}°</td><td class="num">${RA[k][0]}°</td></tr>`).join('');
+
+const drawAll=()=>{drawVal();drawSpec('spec',D.beig,D.bci,10,'eigenvalue (milli-nats)','behavioral axis');drawSpec('p1',D.p1eig,D.p1ci,10,'eigenvalue (milli-nats)','MDS axis (whiskers: embedding refits)');drawMap()};
+const ro=new ResizeObserver(()=>drawAll());ro.observe(document.querySelector('main'));
+}
+</script>
+</body></html>
