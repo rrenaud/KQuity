@@ -101,7 +101,7 @@ ul{padding-left:20px;margin:0}li{max-width:72ch;margin-bottom:6px}
 <h2 style="margin-top:40px">Snail riding</h2>
 <p>How each worker's snail rides go, against the share of their game time spent on the snail; the last two panels show how often a drone picks the snail over a warrior gate, against time as a drone.</p>
 <div class="mult" id="mult2"></div>
-<p class="note" style="margin-top:16px">One dot per worker, against the share of their game time spent as a drone (no wings), or on the snail for snail resists. Rates are shrunk toward the population average, so players with few games sit nearer the middle. Lines through the dots are 90% intervals for each player's rate (the picked player's in orange). Hover a dot for the player; click it to pick them out in every plot and see their numbers. Names link to HiveMind player pages. Scene is each player's home scene. <span id="trvnote"></span></p>
+<p class="note" style="margin-top:16px">One dot per worker, against the share of their game time spent as a drone (no wings), or on the snail for snail resists. Rates are shrunk toward the population average, so players with few games sit nearer the middle. Hover a dot for the player; click it to see the 90% interval for their rates (orange lines); click it to pick them out in every plot and see their numbers. Names link to HiveMind player pages. Scene is each player's home scene. <span id="trvnote"></span></p>
 </div></section>
 
 <section class="band zone"><div class="in">
@@ -199,7 +199,6 @@ function scatter(id,xf,yf,xl,ylab,colf,xs_,ye,xe){
  const pts=R.map(x=>({x:X(xf(x)),y:Y(yf(x)),w:x}));
  const bar=(p,wd,op)=>{let s='';if(ye){const e=ye(p.w),v=yf(p.w);s+=`<line x1="${p.x.toFixed(1)}" x2="${p.x.toFixed(1)}" y1="${Y(Math.max(y0,v-e)).toFixed(1)}" y2="${Y(v+e).toFixed(1)}" stroke="currentColor" stroke-width="${wd}" stroke-opacity="${op}"/>`}
   if(xe){const e=xe(p.w),v=xf(p.w);s+=`<line y1="${p.y.toFixed(1)}" y2="${p.y.toFixed(1)}" x1="${X(Math.max(xa,v-e)).toFixed(1)}" x2="${X(v+e).toFixed(1)}" stroke="currentColor" stroke-width="${wd}" stroke-opacity="${op}"/>`}return s};
- g+=`<g style="color:var(--mute)">${pts.map(p=>bar(p,1,0.35)).join('')}</g>`;
  g+=pts.map(p=>`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" fill="${colf(p.w)}" fill-opacity="0.85"/>`).join('');
  if(hlId!=null){const p=pts.find(p=>p.w.id===hlId);if(p)g+=`<g style="color:#ff5a36">${bar(p,2.5,1)}</g><circle cx="${p.x}" cy="${p.y}" r="9" fill="none" stroke="#ff5a36" stroke-width="2.5"/><text x="${Math.min(p.x+12,w-90)}" y="${Math.max(p.y-10,14)}" style="fill:var(--ink);font-weight:600">${esc(p.w.name)}</text>`}
  svg.innerHTML=g;plots[id]={pts,lab:p=>`${f2(yf(p))}${ye?' ± '+f2(ye(p)):''} ${ylab||''} · ${share?Math.round(xf(p)*100)+'% '+xs_:f2(xf(p))+' '+xl}`};
