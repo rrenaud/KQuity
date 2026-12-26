@@ -1,0 +1,91 @@
+mem_n200000: held-out WP log loss (mn per state), delta vs control, 95% CI from a session bootstrap; arms are the mean logit of their seeds
+
+== all, all states: 40647 games, 1094 sessions
+control                      563.65   single runs 563.86 563.91
+control@outcome              556.13    -7.52 [-8.87, -6.11]   single runs 556.40 556.36
+control@seat                 554.00    -9.65 [-11.15, -7.98]   single runs 554.41 554.12
+control@seat-hard            554.21    -9.44 [-10.98, -7.77]   single runs 554.61 554.34
+control@seat-never           554.48    -9.17 [-10.57, -7.67]   single runs 554.87 554.66
+control@seat-shuf            563.41    -0.24 [-0.39, -0.08]   single runs 563.72 563.62
+catboost60                   561.74    -1.91 [-2.65, -1.18]
+
+== no previous game, all states: 91 games, 91 sessions
+control                      536.18
+control@outcome              533.21    -2.98 [-9.35, +3.37]
+control@seat                 539.53    +3.35 [-5.08, +11.57]
+control@seat-hard            539.14    +2.96 [-5.45, +11.10]
+control@seat-never           539.24    +3.06 [-4.41, +10.62]
+control@seat-shuf            536.43    +0.25 [-2.79, +3.49]
+catboost60                   540.41    +4.23 [-5.70, +13.34]
+
+== has previous game, all states: 40556 games, 1092 sessions
+control                      563.71
+control@outcome              556.18    -7.53 [-8.87, -6.25]
+control@seat                 554.03    -9.68 [-11.32, -8.11]
+control@seat-hard            554.24    -9.47 [-11.09, -7.91]
+control@seat-never           554.52    -9.19 [-10.81, -7.72]
+control@seat-shuf            563.47    -0.24 [-0.39, -0.08]
+catboost60                   561.79    -1.93 [-2.60, -1.20]
+
+== gap < 90 s, all states: 34309 games, 1083 sessions
+control                      565.03
+control@outcome              556.06    -8.97 [-10.58, -7.45]
+control@seat                 553.10   -11.93 [-13.85, -10.08]
+control@seat-hard            553.30   -11.73 [-13.67, -9.90]
+control@seat-never           553.45   -11.57 [-13.30, -9.83]
+control@seat-shuf            564.85    -0.17 [-0.34, +0.01]
+catboost60                   562.78    -2.25 [-3.06, -1.47]
+
+== gap 90 s - 2 h, all states: 6247 games, 784 sessions
+control                      557.06
+control@outcome              556.79    -0.27 [-1.96, +1.27]
+control@seat                 558.78    +1.72 [-0.38, +3.71]
+control@seat-hard            559.03    +1.97 [-0.12, +4.05]
+control@seat-never           559.90    +2.84 [+0.02, +5.56]
+control@seat-shuf            556.48    -0.58 [-0.96, -0.17]
+catboost60                   556.78    -0.28 [-2.19, +1.48]
+
+== 16 previous games, all states: 36312 games, 1057 sessions
+control                      562.66
+control@outcome              555.16    -7.50 [-8.88, -6.15]
+control@seat                 553.03    -9.63 [-11.31, -7.98]
+control@seat-hard            553.23    -9.44 [-11.11, -7.77]
+control@seat-never           553.57    -9.10 [-10.67, -7.62]
+control@seat-shuf            562.46    -0.20 [-0.37, -0.02]
+catboost60                   560.82    -1.84 [-2.59, -1.08]
+
+== val, all states: 1881 games, 729 sessions
+control                      558.36
+control@outcome              550.99    -7.38 [-13.96, -1.04]
+control@seat                 549.44    -8.92 [-16.74, -1.24]
+control@seat-hard            549.97    -8.39 [-16.24, -0.73]
+control@seat-never           549.25    -9.11 [-16.35, -2.03]
+control@seat-shuf            557.92    -0.44 [-1.23, +0.33]
+catboost60                   557.57    -0.79 [-4.12, +2.56]
+
+== tourn_old, all states: 132 games, 9 sessions
+control                      565.06
+control@outcome              558.75    -6.31 [-25.41, +12.60]
+control@seat                 560.40    -4.66 [-33.64, +22.56]
+control@seat-hard            561.47    -3.59 [-30.23, +22.83]
+control@seat-never           553.86   -11.20 [-44.67, +11.16]
+control@seat-shuf            563.42    -1.64 [-3.97, +0.70]
+catboost60                   558.48    -6.58 [-18.53, +0.94]
+
+== tourn2026, all states: 286 games, 13 sessions
+control                      531.55
+control@outcome              528.26    -3.30 [-17.24, +10.81]
+control@seat                 525.54    -6.02 [-20.23, +9.68]
+control@seat-hard            526.03    -5.53 [-18.97, +9.37]
+control@seat-never           528.37    -3.19 [-17.00, +11.26]
+control@seat-shuf            532.11    +0.56 [-1.34, +2.27]
+catboost60                   525.09    -6.46 [-13.92, +0.78]
+
+== all, first 30 s: 40647 games, 1094 sessions
+control                      645.70
+control@outcome              631.14   -14.57 [-16.37, -12.64]
+control@seat                 626.53   -19.18 [-21.34, -16.90]
+control@seat-hard            626.88   -18.82 [-20.98, -16.60]
+control@seat-never           627.47   -18.24 [-20.36, -16.13]
+control@seat-shuf            645.20    -0.50 [-0.71, -0.28]
+catboost60                   646.52    +0.82 [+0.17, +1.41]

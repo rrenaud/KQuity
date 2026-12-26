@@ -19,6 +19,10 @@ Implements [PLAN.md](PLAN.md): per-state MLPs distilled from the LightGBM teache
 | `evaluate.py` | Log loss (milli-nats), accuracy, ECE, game-time buckets, paired game bootstrap vs reference arms; writes `results_<tag>.{txt,json}` |
 | `train_mlp.py` | Phase 1: arms 1a–1g, inputs `std` / `ple-q` / `ple-t`, lambda sweep on val |
 | `train_rnn.py` | Phase 2: arms 2a–2d, packed GRU over whole games, Phase 2 gate check |
+| `gru_fast.py` | Opt-in speed flags of `train_rnn.py` (padded GRU, autocast, length bucketing); benchmarks in `bench/` |
+| `train_gru_fast.py` | Separate fast NVIDIA trainer for arm 2a |
+| [GPU_CONFIGS.md](GPU_CONFIGS.md) | Which trainer and flags to use on the RTX 4090 and the W7900 |
+| [SESSION_MEMORY.md](SESSION_MEMORY.md) | Cross-game memory: `session_memory.py`, `build_session_stats.py`, `session_history_curve.py` |
 | `test_state_seq.py` | Teacher sum identity, holdout exclusion, symmetry round-trip, virtual swap, pack/unpack, GRU causality, residual-at-init, PLE |
 
 Caches go to `state_seq/cache/` and per-run predictions and checkpoints to `state_seq/runs/<tag>/`. Both are gitignored.
