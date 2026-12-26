@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""Per-player style: queen_style.py extended with an embedding per worker as well as per queen.
+"""Per-player style: fine-tune the CV win-probability GRU with a learned embedding per queen and per worker, so
+that the embeddings capture how each player decides, and can be mapped.
 
 Data: the queen cache (build_queen_cache.py) plus worker seats (build_worker_ids.py: workers.npy, HiveMind logins
 on worker seats and single-seat corpus fills). Worker seats are fixed for a game and are the intent slots
-1-4 (blue) and 6-9 (gold). Folds, early-stopping games, pretrained GRU, context inputs: as in queen_style.py.
+1-4 (blue) and 6-9 (gold). Fold k holds out game_id % 5 == k and starts from runs/<--init-tag>/ne+in+end_f<k>.pt,
+the cv_wp.py GRU that never saw fold k (GRU + WP head + next-event, per-player next-action and game-end heads);
+10% of the training games ((game_id // 5) % 10 == 0) are the early-stopping set (style_common.Pool).
 
 Identity, all zero-initialised so fine-tuning starts at the pretrained GRU:
   input   each step's GRU input gets + P [e_slot0, ..., e_slot9] (10 embeddings in slot order; P: 10d -> width)
@@ -15,12 +18,12 @@ Index 0 of each table is "unknown"; during training each player is hidden for a 
 '+forms' (needs '+seat' or '+head'): three worker embeddings per player, one per form, chosen at each state from
 the seat flags before the event: drone (with or without speed), warrior, speed warrior. Index 0 (unknown) has its
 three forms too. '+wdN' sets the size of each.
-'+ctx' adds the skill/scene context to the input, the queen prior (queen_style) and a worker prior (the team's
-own view of the context).
+'+ctx' adds the per-game skill and scene context (build_queen_context.py) to the input, the queen prior and a worker
+prior (the team's own view of the context); '+time' (with '+ctx') also the era trend and the game version group.
 
 Configs: '<who>[+ctx[+time]]', who = anon (nobody known), q (queens known), w (workers known), qw (both).
 Objective: --w-queen * CE(queen slots) + --w-workers * CE(worker slots) + --w-players * CE(all slots) + next event,
-game end, win (as queen_style). Early stopping: the mean of the known-queen and the known-worker CE.
+game end, win. Early stopping: the mean of the known-queen and the known-worker CE.
 
 Report: held-out normalized CE (CE / entropy of the base-rate action mix of that role), separately for queen
 slots and worker slots with an embedding, and for all worker slots; identity gains with paired game bootstraps.
@@ -43,7 +46,7 @@ from torch.nn.utils.rnn import PackedSequence, pack_padded_sequence, pad_packed_
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE)); sys.path.insert(0, HERE)
-import queen_style as QS  # noqa: E402
+import style_common as SC  # noqa: E402
 import train_mlp as M  # noqa: E402
 import train_rnn as RN  # noqa: E402
 from build_intents import N_PLAYERS, SLOT_SWAP  # noqa: E402
@@ -74,7 +77,7 @@ class PlayerGRU(nn.Module):
     def __init__(self, base, n_q, n_w, d, n_scene=0, scene_dim=8, n_vg=0, vg_dim=4, seat_in=False, head=False,
                  head_hidden=128, d_w=None, w_dims=None, forms=False, anon_scene=False):
         super().__init__()
-        A = QS.N_ACT
+        A = SC.N_ACT
         self.base = base
         d_w = d_w or d                     # worker embedding size ('+wdN'); queens keep d (the queen checkpoint's)
         self.d, self.d_w = d, d_w
@@ -101,7 +104,7 @@ class PlayerGRU(nn.Module):
         if self.use_ctx:
             self.scene = nn.Embedding(n_scene, scene_dim)
             nn.init.normal_(self.scene.weight, std=0.1)
-            w = QS.N_CTX + scene_dim
+            w = SC.N_CTX + scene_dim
             if self.use_time:
                 self.vg = nn.Embedding(n_vg, vg_dim)
                 nn.init.normal_(self.vg.weight, std=0.1)
@@ -161,8 +164,8 @@ class PlayerGRU(nn.Module):
         if self.use_ctx:
             s = self.scene(scene)
             if self.use_time:
-                s = torch.cat([s, ((era - QS.ERA_MID) / QS.ERA_SCALE)[:, None], self.vg(vg)], 1)
-            cb, cg = torch.cat([ctx, s], 1), torch.cat([ctx[:, QS.CTX_SWAP], s], 1)
+                s = torch.cat([s, ((era - SC.ERA_MID) / SC.ERA_SCALE)[:, None], self.vg(vg)], 1)
+            cb, cg = torch.cat([ctx, s], 1), torch.cat([ctx[:, SC.CTX_SWAP], s], 1)
             z = z + self.ctx_proj(cb)
         packed = pack_padded_sequence(RN.to_padded(z, lens), torch.as_tensor(lens), batch_first=True,
                                       enforce_sorted=False)
@@ -174,7 +177,7 @@ class PlayerGRU(nn.Module):
         out, _ = pad_packed_sequence(packed, batch_first=True)
         h = RN.from_padded(out, lens)
         hd = m.drop(h)
-        intent = m.intent(hd).view(-1, N_PLAYERS, QS.N_ACT)
+        intent = m.intent(hd).view(-1, N_PLAYERS, SC.N_ACT)
         pq, pw = self.prior_q(Eq), self.prior_w(Ew)                                   # (n, 2, A), (n, 8, A)
         pri = torch.cat([pq[:, :1], pw[:, :4], pq[:, 1:], pw[:, 4:]], 1)
         if self.use_ctx:
@@ -193,11 +196,11 @@ class Players:
     """Per-game user ids in slot order (n_games, 10; -1 unknown) and per-fold vocabularies."""
 
     def __init__(self, pool, cache):
-        W = np.load(os.path.join(cache, QS.SPLIT, 'workers.npy'))
+        W = np.load(os.path.join(cache, SC.SPLIT, 'workers.npy'))
         self.U = np.full((len(pool.L), N_PLAYERS), -1, np.int64)
         self.U[:, 0], self.U[:, 5], self.U[:, WSLOT] = pool.qb, pool.qg, W
         self.off = pool.off
-        p = os.path.join(cache, QS.SPLIT, 'seat_state.npy')
+        p = os.path.join(cache, SC.SPLIT, 'seat_state.npy')
         self.S = np.load(p, mmap_mode='r') if os.path.exists(p) else None     # build_seat_state.py
 
     def batch_seat(self, idx, n):
@@ -224,7 +227,7 @@ class Players:
             I[:, j] = [v.get(int(u), 0) for u in self.U[:, j]]
         return I
 
-    def batch(self, I, idx, n, mask_roles=(), emb_dropout=0.0, rng=None, lens=None, drop_roles=(0, 1)):
+    def batch(self, I, idx, n, mask_roles=(), emb_dropout=0.0, rng=None, lens=None):
         """Per state (row idx; >= n: team-swapped): the (n_states, 10) indices; roles in mask_roles hidden; with
         dropout, each player hidden for a whole game (needs lens)."""
         g = np.searchsorted(self.off, idx % n, side='right') - 1
@@ -234,7 +237,7 @@ class Players:
         for r in mask_roles:
             P[:, ROLE == r] = 0
         if emb_dropout:
-            hide = (rng.random((len(lens), N_PLAYERS)) < emb_dropout) & np.isin(ROLE, drop_roles)[None]
+            hide = rng.random((len(lens), N_PLAYERS)) < emb_dropout
             P[np.repeat(hide, lens, axis=0)] = 0
         return torch.as_tensor(P)
 
@@ -244,8 +247,7 @@ def masked_roles(who):
 
 
 def parse_cfg(cfg):
-    """(who, ctx, time, seat, head). '+seat': worker seat states into the GRU input (and, with --init-queen, the whole
-    model trains); '+head': the shared worker head (seat states on the output side); '+wdN': worker embedding size N
+    """(who, ctx, time, seat, head). '+seat': worker seat states into the GRU input; '+head': the shared worker head (seat states on the output side); '+wdN': worker embedding size N
     (cfg_wd)."""
     parts = [p for p in cfg.split('+') if not re.fullmatch(r'wd\d+|mw\d+|ladder|forms|anonsc', p)]
     assert parts[0] in WHO and set(parts[1:]) <= {'ctx', 'time', 'seat', 'head'}, cfg
@@ -290,7 +292,7 @@ def model_inputs(model, pool, b, n, P, dev):
 
 def losses(out, b, dev, a):
     nxt = b['int_next'].to(dev)
-    ce = F.cross_entropy(out['intent'].reshape(-1, QS.N_ACT), nxt.reshape(-1).long(), reduction='none').view(-1, N_PLAYERS)
+    ce = F.cross_entropy(out['intent'].reshape(-1, SC.N_ACT), nxt.reshape(-1).long(), reduction='none').view(-1, N_PLAYERS)
     terms = dict(queen=ce[:, QSLOT].mean(), workers=ce[:, WSLOT].mean(), players=ce.mean(),
                  ne=F.cross_entropy(out['ev'], b['ev'].to(dev)) + F.cross_entropy(out['dtb'], b['dtb'].to(dev)),
                  end=F.cross_entropy(out['end'], b['int_end'].to(dev)),
@@ -302,7 +304,7 @@ def losses(out, b, dev, a):
 
 def new_actions():
     """Indices of actions with no parent in the current set (intents_skdb/skdbr: bump_assist, snail_repel)."""
-    return sorted(k for k, p in QS.PARENTS.items() if p is None)
+    return sorted(k for k, p in SC.PARENTS.items() if p is None)
 
 
 @torch.no_grad()
@@ -325,7 +327,7 @@ def predict(model, games, pl, I, mask, pool, batch_games=128, p_new=None):
         args, kw = model_inputs(model, pool, b, n, pl.batch(I, b['idx'], n, mask), dev)
         out = model(*args, **kw)
         nxt = b['int_next'].to(dev).long()
-        c = F.cross_entropy(out['intent'].reshape(-1, QS.N_ACT), nxt.reshape(-1), reduction='none')
+        c = F.cross_entropy(out['intent'].reshape(-1, SC.N_ACT), nxt.reshape(-1), reduction='none')
         ce[pos] = c.view(-1, N_PLAYERS).cpu().numpy(); act[pos] = nxt.cpu().numpy()
         if new:
             p_new['p'][pos] = F.softmax(out['intent'].float(), -1)[..., new].cpu().numpy()
@@ -339,10 +341,10 @@ def es_score(ce, known):
 
 
 def train(cfg, k, a, pool, pl, I, nq, nw, tr, es, w_dims=None):
-    seed = k if k >= 0 else QS.FOLDS
+    seed = k if k >= 0 else SC.FOLDS
     torch.manual_seed(seed); rng = np.random.default_rng(seed)
     dev = device()
-    base, info = QS.load_base(os.path.join(RUNS, a.init_tag, f'ne+in+end_f{max(k, 0)}.pt'), a, tr.states)
+    base, info = SC.load_base(os.path.join(RUNS, a.init_tag, f'ne+in+end_f{max(k, 0)}.pt'), a, tr.states)
     who, use_ctx, use_time, seat, head = parse_cfg(cfg)
     if (seat or head) and pl.S is None:
         raise SystemExit('no seat_state.npy in the cache: run build_seat_state.py')
@@ -350,24 +352,14 @@ def train(cfg, k, a, pool, pl, I, nq, nw, tr, es, w_dims=None):
                       pool.n_vg if use_time else 0, seat_in=seat, head=head, head_hidden=a.head_hidden,
                       d_w=cfg_wd(cfg, a.emb_dim), w_dims=w_dims, forms='+forms' in cfg,
                       anon_scene='+anonsc' in cfg)
-    frozen = False
-    if a.init_queen:
-        frozen = not seat
-        init_from_queen(model, a.init_queen.format(k=k))
-        if frozen:  # queens first: the queen model stays exactly as trained; only worker-side output parts learn
-            for nm, p in model.named_parameters():
-                p.requires_grad = nm.split('.')[0] in WORKER_OUT
     model = model.to(dev)
     mask = masked_roles(who)
-    drop_roles = (1,) if frozen else (0, 1)
-    tr_p = lambda ps: [p for p in ps if p.requires_grad]
-    groups = [{'params': tr_p(model.base.parameters()), 'lr': a.lr},
-              {'params': tr_p(p for nm, p in model.named_parameters() if not nm.startswith(('base.', 'head_'))),
+    groups = [{'params': list(model.base.parameters()), 'lr': a.lr},
+              {'params': [p for nm, p in model.named_parameters() if not nm.startswith(('base.', 'head_'))],
                'lr': a.lr_emb, 'weight_decay': 0.0},
-              {'params': tr_p(p for nm, p in model.named_parameters() if nm.startswith('head_')), 'lr': a.lr_head}]
+              {'params': [p for nm, p in model.named_parameters() if nm.startswith('head_')], 'lr': a.lr_head}]
     opt = torch.optim.AdamW([g for g in groups if g['params']], lr=a.lr, weight_decay=a.wd)
-    print(f'  {cfg}: {sum(p.numel() for p in model.parameters() if p.requires_grad):,} trainable parameters'
-          + (' (queen model frozen)' if frozen else ''), flush=True)
+    print(f'  {cfg}: {sum(p.numel() for p in model.parameters()):,} trainable parameters', flush=True)
     steps_per_epoch = math.ceil(tr.size / a.batch_games)
     total = int(steps_per_epoch * a.epochs)
     sched = torch.optim.lr_scheduler.LambdaLR(
@@ -388,12 +380,12 @@ def train(cfg, k, a, pool, pl, I, nq, nw, tr, es, w_dims=None):
             if step >= total:
                 break
             b = tr.batch(order[s:s + a.batch_games])
-            P = pl.batch(I, b['idx'], tr.n, mask, a.emb_dropout, rng, b['lens'], drop_roles)
+            P = pl.batch(I, b['idx'], tr.n, mask, a.emb_dropout, rng, b['lens'])
             model.train()
             args, kw = model_inputs(model, pool, b, tr.n, P, dev)
             loss, terms = losses(model(*args, **kw), b, dev, a)
             opt.zero_grad(); loss.backward()
-            nn.utils.clip_grad_norm_([p for p in model.parameters() if p.requires_grad], 1.0)
+            nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             opt.step(); sched.step(); step += 1
             if step % eval_steps == 0 or step == total:
                 v = score(); hist.append((step, v))
@@ -411,35 +403,10 @@ def train(cfg, k, a, pool, pl, I, nq, nw, tr, es, w_dims=None):
             break
     model.load_state_dict(best_state)
     return model, dict(cfg=cfg, fold=k, es_best=best, steps=step, total=total, history=hist, seconds=time.time() - t0,
-                       intents=a.intents, actions=list(QS.ACTIONS), n_queens=nq - 1, n_workers=nw - 1,
-                       init_queen=a.init_queen, frozen=frozen, emb_dim=a.emb_dim, emb_dim_w=cfg_wd(cfg, a.emb_dim),
+                       intents=a.intents, actions=list(SC.ACTIONS), n_queens=nq - 1, n_workers=nw - 1,
+                       emb_dim=a.emb_dim, emb_dim_w=cfg_wd(cfg, a.emb_dim),
                        min_games_w=cfg_mw(cfg, a.min_games), forms='+forms' in cfg, anon_scene='+anonsc' in cfg,
                        w_dims=None if w_dims is None else np.bincount(w_dims[1:], minlength=cfg_wd(cfg, a.emb_dim) + 1).tolist())
-
-
-WORKER_OUT = ('emb_w', 'emb_wa', 'prior_w', 'ctx_prior_w', 'head_h', 'head_u', 'head_out')
-
-
-def init_from_queen(model, path):
-    """Load a queen_style.py QueenGRU (same fold, vocabulary and context) into a PlayerGRU: the base, queen
-    embeddings, queen priors, context and the queen columns of the input projection. Worker parts stay at their
-    zero init, so the model starts as the queen model."""
-    sd = torch.load(path, map_location='cpu', weights_only=False)['state_dict']
-    own = model.state_dict()
-    new = {}
-    for kk, v in sd.items():
-        t = {'emb.weight': 'emb_q.weight', 'prior.weight': 'prior_q.weight',
-             'ctx_prior.weight': 'ctx_prior_q.weight'}.get(kk, kk)
-        if kk == 'proj.weight':
-            d, g = v.shape[1] // 2, 4 * model.d_w          # queen columns: slot 0 first, slot 5 after the blue workers
-            w = torch.zeros_like(own['proj.weight'])
-            w[:, 0:d], w[:, d + g:2 * d + g] = v[:, :d], v[:, d:]
-            v = w
-        assert t in own and own[t].shape == v.shape, (kk, t)
-        new[t] = v
-    missing = [kk for kk in own if kk not in new]
-    assert all(kk.split('.')[0] in WORKER_OUT + ('proj', 'seat_proj', 'is_q', 'w_team', 'w_mask') for kk in missing), missing
-    model.load_state_dict({**own, **new})
 
 
 def form_states(pl, I, games, n_w, chunk=200_000):
@@ -466,10 +433,10 @@ def run_fold(a, k, pool, pl):
     if not todo:
         return
     rows = np.concatenate([np.arange(pool.off[g], pool.off[g + 1]) for g in tr_g])
-    states = M.TrainStates(a.cache, split=QS.SPLIT, rows=rows, features=a.features)
-    tr = RN.Games(QS.SPLIT, None, swap=True, cache=a.cache, states=states, extras='lagged', games=tr_g, intents=a.intents)
-    es = RN.Games(QS.SPLIT, None, cache=a.cache, extras='lagged', games=es_g, features=a.features, intents=a.intents)
-    te = RN.Games(QS.SPLIT, None, cache=a.cache, extras='lagged', games=te_g, features=a.features, intents=a.intents)
+    states = M.TrainStates(a.cache, split=SC.SPLIT, rows=rows, features=a.features)
+    tr = RN.Games(SC.SPLIT, None, swap=True, cache=a.cache, states=states, extras='lagged', games=tr_g, intents=a.intents)
+    es = RN.Games(SC.SPLIT, None, cache=a.cache, extras='lagged', games=es_g, features=a.features, intents=a.intents)
+    te = RN.Games(SC.SPLIT, None, cache=a.cache, extras='lagged', games=te_g, features=a.features, intents=a.intents)
     te_known = pl.batch(I, te.rows, te.n).numpy() > 0 if te.G else np.zeros((0, N_PLAYERS), bool)
     print(f'fold {k}: train {tr.G} games, es {es.G}, test {te.G}; {len(vq)} queens and {len(vw)} workers with '
           f'>= {a.min_games} games; test states known: queens {te_known[:, QSLOT].mean() if te.G else 0:.1%}, '
@@ -494,7 +461,7 @@ def run_fold(a, k, pool, pl):
             pn = {}
             ce, act = predict(model, te, pl, I, masked_roles(parse_cfg(c)[0]), pool, p_new=pn)
             np.savez(os.path.join(d, f'{c}_f{k}.npz'), rows=te.rows, act=act, known=te_known, games=te_g, ce=ce,
-                     **({'p_new': pn['p'], 'new_actions': np.array([QS.ACTIONS[j] for j in new_actions()])} if pn else {}))
+                     **({'p_new': pn['p'], 'new_actions': np.array([SC.ACTIONS[j] for j in new_actions()])} if pn else {}))
         json.dump(info, open(os.path.join(d, f'{c}_f{k}.json'), 'w'), indent=1)
         torch.save(RN.checkpoint(model, info), os.path.join(d, f'{c}_f{k}.pt'))
         if parse_cfg(c)[0] != 'anon':
@@ -517,41 +484,8 @@ def run_fold(a, k, pool, pl):
             np.savez(os.path.join(d, f"emb_{c.replace('+', '_')}_f{k}.npz"), **out)
 
 
-COMPARE = {'anon': 'qonly:anon', 'ids': 'qonly:q'}
-
-
-def compare_runs(a, k, rows, known):
-    """queen_style.py runs of --compare-tag on the same test states (trained on the queen objective with queens
-    known or not), named 'qonly:anon<ctx>' / 'qonly:q<ctx>'. Worker slots need eval_queen_slots.py's
-    <cfg>_f<k>_slots.npz; without it only their queen slots are known (worker CE NaN)."""
-    d = os.path.join(RUNS, a.compare_tag) if a.compare_tag else None
-    out = {}
-    if not d or not os.path.isdir(d):
-        return out
-    for f in sorted(os.listdir(d)):
-        if not f.endswith(f'_f{k}.npz') or f.startswith('emb'):
-            continue
-        c = f[:-len(f'_f{k}.npz')]
-        who = c.split('+')[0]
-        if who not in COMPARE:
-            continue
-        z = np.load(os.path.join(d, f))
-        if len(z['rows']) != len(rows) or not (z['rows'] == rows).all():
-            continue
-        assert (z['known'] > 0).sum() == known[:, QSLOT].sum(), 'known queens differ from the compare run'
-        sl = os.path.join(d, f'{c}_f{k}_slots.npz')
-        if os.path.exists(sl):
-            ce = np.load(sl)['ce']
-        else:
-            ce = np.full((len(rows), N_PLAYERS), np.nan, np.float16)
-            ce[:, QSLOT] = z['main_ce']
-        out[COMPARE[who] + c[len(who):]] = dict(ce=ce)
-    return out
-
-
 def report(a, pool):
-    """Normalized CE by role on held-out games; identity gains between configs with the same context. Runs named
-    'qonly:...' are queen_style.py models (--compare-tag) trained on the queen-only objective."""
+    """Normalized CE by role on held-out games; identity gains between configs with the same context."""
     d = os.path.join(RUNS, a.tag)
     lines = [f'{a.tag}: held-out next-action normalized CE (CE / entropy of the role\'s base-rate action mix). '
              'Queens / workers known: slots whose player has an embedding. Differences: points of NCE (x 100), '
@@ -559,16 +493,15 @@ def report(a, pool):
     out = {}
     cfgs = sorted({f.rsplit('_f', 1)[0] for f in os.listdir(d) if f.endswith('.npz') and not f.startswith('emb')},
                   key=lambda c: (c.count('+'), WHO.index(c.split('+')[0]), c)) if os.path.isdir(d) else []
-    for k in range(QS.FOLDS):
+    for k in range(SC.FOLDS):
         Z = {c: dict(np.load(os.path.join(d, f'{c}_f{k}.npz'))) for c in cfgs if os.path.exists(os.path.join(d, f'{c}_f{k}.npz'))}
         if not Z:
             continue
         z0 = next(iter(Z.values()))
         known, act, rows = z0['known'], z0['act'], z0['rows']
-        Z.update(compare_runs(a, k, rows, known))
         groups = {'queens known': (QSLOT, known[:, QSLOT]), 'workers known': (WSLOT, known[:, WSLOT]),
                   'workers all': (WSLOT, np.ones_like(known[:, WSLOT]))}
-        H = {g: QS.base_entropy(act[:, s][m]) for g, (s, m) in groups.items()}
+        H = {g: SC.base_entropy(act[:, s][m]) for g, (s, m) in groups.items()}
         CE = {c: {g: float(z['ce'][:, s].astype(np.float32)[m].mean()) for g, (s, m) in groups.items()} for c, z in Z.items()}
         o = out[k] = dict(entropy=H, nce={c: {g: v / H[g] for g, v in r.items()} for c, r in CE.items()}, gain={})
         lines.append(f'fold {k}: base-rate entropy ' + ', '.join(f'{g} {h:.4f}' for g, h in H.items()) +
@@ -578,8 +511,7 @@ def report(a, pool):
             lines.append(f'  {c:24s}' + ''.join(f'{o["nce"][c][g]:16.4f}' for g in groups))
         ctx = lambda c: c[len(c.split('+')[0]):]
         pairs = [(f'{x}{s}', f'{y}{s}') for s in {ctx(c) for c in Z} for x, y in
-                 (('q', 'anon'), ('w', 'anon'), ('qw', 'anon'), ('qw', 'q'), ('qw', 'w'),
-                  ('q', 'qonly:q'), ('qw', 'qonly:q'), ('anon', 'qonly:anon'), ('qonly:q', 'qonly:anon'))]
+                 (('q', 'anon'), ('w', 'anon'), ('qw', 'anon'), ('qw', 'q'), ('qw', 'w'))]
         pairs += [(c, c[:-len(x)]) for c in Z for x in ('+head', '+seat') if c.endswith(x) and c[:-len(x)] in Z]
         pairs += [(c, re.sub(r'\+(wd|mw)\d+|\+ladder|\+forms|\+anonsc', '', c)) for c in Z if re.search(r'\+(wd|mw)\d+|\+ladder|\+forms|\+anonsc', c)]
         pairs += [(c, c.replace('+anonsc', '')) for c in Z if '+anonsc' in c]
@@ -593,7 +525,7 @@ def report(a, pool):
                 if not (np.isfinite(CE[c1][g]) and np.isfinite(CE[c0][g])):
                     continue
                 dl = Z[c1]['ce'][:, s].astype(np.float32) - Z[c0]['ce'][:, s].astype(np.float32)
-                ci = QS._boot(pool, rows, m, dl, 100 / H[g])
+                ci = SC.boot(pool, rows, m, dl, 100 / H[g])
                 row[g] = dict(d=100 * (CE[c1][g] - CE[c0][g]) / H[g], ci=ci)
             o['gain'][f'{c1} - {c0}'] = row
             lines.append(f'  {c1 + " - " + c0:42s}' + '  '.join(
@@ -633,18 +565,14 @@ def parse_args(argv=None):
     ap.add_argument('--scene-dim', type=int, default=8)
     ap.add_argument('--head-hidden', type=int, default=128)
     ap.add_argument('--lr-head', type=float, default=1e-3, help="'+head': the shared worker head")
-    ap.add_argument('--init-queen', default='',
-                    help='queens first: start from this queen_style.py checkpoint ({k} = fold), e.g. '
-                         'state_seq/runs/queens_v6_skd/ids+ctx+time_f{k}.pt. Without \'+seat\' the queen model is frozen')
-    ap.add_argument('--intents', default='intents_skd', choices=tuple(QS.BI.ACTION_SETS))
+    ap.add_argument('--intents', default='intents_skd', choices=tuple(SC.BI.ACTION_SETS))
     ap.add_argument('--context-file', default='context_t3')
     ap.add_argument('--limit-games', type=int, default=0, help='smoke test: use only the first N games of each split')
-    ap.add_argument('--compare-tag', default='queens_v6_skd',
-                    help='queen_style.py run on the same fold and targets, reported as qonly:* (\'\' for none)')
     ap.add_argument('--report-only', action='store_true')
-    ap.add_argument('--hp-from', help='a queen_search.py search.json: take its best trial\'s hyperparameters')
+    ap.add_argument('--hp-from', help='a search.json (best.hp: hyperparameters by argument name), e.g. state_seq/runs/'
+                         'queens_search_ctx/search.json: take its best trial\'s hyperparameters')
     a = ap.parse_args(argv)
-    QS.set_actions(a.intents)
+    SC.set_actions(a.intents)
     if a.hp_from:
         hp = json.load(open(a.hp_from))['best']['hp']
         for k, v in hp.items():
@@ -655,7 +583,7 @@ def parse_args(argv=None):
 
 def main(argv=None):
     a = parse_args(argv)
-    pool = QS.Pool(a.cache, a.context_file)
+    pool = SC.Pool(a.cache, a.context_file)
     if a.limit_games:
         f = pool.full_fold = pool.fold
         pool.fold = lambda k: tuple(x[:a.limit_games] for x in f(k))

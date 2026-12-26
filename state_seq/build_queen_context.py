@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Per-game skill and scene context for the queen cache (queen_style.py --context), so queen embeddings need not
+"""Per-game skill and scene context for the queen cache (player_style.py '+ctx'), so queen embeddings need not
 re-learn how strong a queen is or where she plays.
 
 Skill: KQTrueSkill's production Weng-Lin ratings (results/player_history.json: each player's rating per role after
