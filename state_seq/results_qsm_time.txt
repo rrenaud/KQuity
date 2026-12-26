@@ -1,0 +1,9 @@
+qsm_time: queen next-action normalized CE (CE / entropy of the base-rate action mix; per queen-state, sides whose queen has an embedding), held-out folds. Differences: points of NCE (x 100). Next-event CE: raw nats x 1000.
+
+fold 0: base-rate entropy 2.2218 nats
+  anon+ctx             NCE 0.9718 [CE 2159.15]   next-event CE 4089.3
+  anon+ctx+time        NCE 0.9717 [CE 2159.03]   next-event CE 4089.3
+  ids+ctx+time         NCE 0.9718 [CE 2159.25]   queens hidden 0.9718   next-event CE 4089.5
+  identity gain ids+ctx+time - anon+ctx+time: +0.010 [+0.008, +0.012] [CE +0.22]   by true next action: none -0.02, kill_queen -0.01, die_by_speed_soldier -0.00, kill_speed_soldier +0.00, kill_soldier +0.00, die_by_queen +0.00
+  time gain anon+ctx+time - anon+ctx: -0.005 [-0.007, -0.004] [CE -0.12]
+

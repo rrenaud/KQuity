@@ -1,0 +1,12 @@
+queens_v4: queen next-action normalized CE (CE / entropy of the base-rate action mix; per queen-state, sides whose queen has an embedding), held-out folds. Differences: points of NCE (x 100). Next-event CE: raw nats x 1000.
+
+fold 0: base-rate entropy 2.1678 nats
+  anon                 NCE 0.7879 [CE 1707.95]   next-event CE 3915.2
+  ids                  NCE 0.7836 [CE 1698.70]   queens hidden 0.7887   next-event CE 3912.7
+  anon+ctx             NCE 0.7864 [CE 1704.73]   next-event CE 3913.7
+  ids+ctx              NCE 0.7844 [CE 1700.46]   queens hidden 0.7876   next-event CE 3911.8
+  identity gain ids - anon: -0.427 [-0.452, -0.403] [CE -9.25]   by true next action: kick_own -3.46, tag_speed_own -1.03, kill_worker -0.97, none -0.79, tag_speed_opp -0.76, tag_war_own -0.56
+  identity gain ids+ctx - anon+ctx: -0.197 [-0.220, -0.174] [CE -4.26]   by true next action: kick_own -1.02, none -0.98, tag_speed_own -0.82, kill_worker -0.57, tag_war_mid -0.51, kill_soldier -0.31
+  context gain anon+ctx - anon: -0.149 [-0.171, -0.126] [CE -3.23]
+  context gain ids+ctx - ids: +0.081 [+0.062, +0.101] [CE +1.76]
+

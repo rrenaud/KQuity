@@ -1,0 +1,7 @@
+qsm_intents_sk: queen next-action normalized CE (CE / entropy of the base-rate action mix; per queen-state, sides whose queen has an embedding), held-out folds. Differences: points of NCE (x 100). Next-event CE: raw nats x 1000.
+
+fold 0: base-rate entropy 2.1802 nats
+  anon+ctx             NCE 0.9668 [CE 2107.75]   next-event CE 4094.0
+  ids+ctx              NCE 0.9668 [CE 2107.81]   queens hidden 0.9668   next-event CE 4094.1
+  identity gain ids+ctx - anon+ctx: +0.003 [+0.002, +0.003] [CE +0.06]   by true next action: none -0.01, kill_queen -0.00, die -0.00, kill_soldier -0.00, kill_speed_soldier +0.00, kill_worker +0.00
+

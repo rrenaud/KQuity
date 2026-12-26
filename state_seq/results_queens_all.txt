@@ -1,0 +1,2 @@
+queens_all: queen next-action CE (nats x 1000 per queen-state; sides whose queen has an embedding), held-out folds
+

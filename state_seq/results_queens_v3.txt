@@ -1,0 +1,18 @@
+queens_v3: queen next-action normalized CE (CE / entropy of the base-rate action mix; per queen-state, sides whose queen has an embedding), held-out folds. Differences: points of NCE (x 100). Next-event CE: raw nats x 1000.
+
+fold 0: base-rate entropy 2.1678 nats
+  anon                 NCE 0.7879 [CE 1707.95]   next-event CE 3915.2
+  ids                  NCE 0.7836 [CE 1698.70]   queens hidden 0.7887   next-event CE 3912.7
+  anon+ctx             NCE 0.7864 [CE 1704.68]   next-event CE 3912.3
+  ids+ctx              NCE 0.7847 [CE 1700.98]   queens hidden 0.7878   next-event CE 3911.7
+  ids+ctx+id           NCE 0.7899 [CE 1712.37]   queens hidden 0.7922   next-event CE 3925.6
+  ids+ctx+id+noscene   NCE 0.7893 [CE 1711.14]   queens hidden 0.7923   next-event CE 3926.5
+  identity gain ids - anon: -0.427 [-0.452, -0.403] [CE -9.25]   by true next action: kick_own -3.46, tag_speed_own -1.03, kill_worker -0.97, none -0.79, tag_speed_opp -0.76, tag_war_own -0.56
+  identity gain ids+ctx - anon+ctx: -0.171 [-0.190, -0.152] [CE -3.70]   by true next action: kick_own -1.55, kill_worker -0.37, tag_speed_opp -0.32, kill_soldier -0.31, kill_queen -0.29, tag_war_mid -0.24
+  identity gain ids+ctx+id - anon+ctx: +0.355 [+0.327, +0.380] [CE +7.69]   by true next action: kill_queen -0.40, die -0.22, kill_soldier -0.07, tag_speed_opp -0.01, tag_war_mid +0.06, kick_own +0.15
+  queen inference (ids+ctx+id, queen hidden, end of game, 38130 sides, 264 queens): top-1 28.5%, top-5 59.0%, median rank 3, CE 2.89 nats (uniform 5.58)
+  identity gain ids+ctx+id+noscene - anon+ctx: +0.298 [+0.269, +0.326] [CE +6.46]   by true next action: kill_queen -0.61, die -0.55, kill_soldier -0.26, tag_war_mid +0.06, kick_own +0.10, kill_worker +0.26
+  queen inference (ids+ctx+id+noscene, queen hidden, end of game, 38130 sides, 264 queens): top-1 18.3%, top-5 39.5%, median rank 8, CE 3.84 nats (uniform 5.58)
+  context gain anon+ctx - anon: -0.151 [-0.174, -0.127] [CE -3.27]
+  context gain ids+ctx - ids: +0.105 [+0.086, +0.125] [CE +2.28]
+

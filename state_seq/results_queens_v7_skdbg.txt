@@ -1,0 +1,5 @@
+queens_v7_skdbg: queen next-action normalized CE (CE / entropy of the base-rate action mix; per queen-state, sides whose queen has an embedding), held-out folds. Differences: points of NCE (x 100). Next-event CE: raw nats x 1000.
+
+fold 0: base-rate entropy 2.3442 nats
+  ids+ctx+time         NCE 0.7795 [CE 1827.26]   queens hidden 0.7826   next-event CE 3915.6
+

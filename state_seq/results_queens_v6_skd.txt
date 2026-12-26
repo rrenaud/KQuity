@@ -1,0 +1,29 @@
+queens_v6_skd: queen next-action normalized CE (CE / entropy of the base-rate action mix; per queen-state, sides whose queen has an embedding), held-out folds. Differences: points of NCE (x 100). Next-event CE: raw nats x 1000.
+
+fold 0: base-rate entropy 2.3238 nats
+  anon                 NCE 0.7812 [CE 1815.31]   next-event CE 3917.3
+  ids                  NCE 0.7775 [CE 1806.65]   queens hidden 0.7821   next-event CE 3916.0
+  anon+ctx             NCE 0.7802 [CE 1813.07]   next-event CE 3916.8
+  ids+ctx              NCE 0.7783 [CE 1808.62]   queens hidden 0.7814   next-event CE 3916.1
+  anon+ctx+time        NCE 0.7799 [CE 1812.24]   next-event CE 3916.5
+  ids+ctx+time         NCE 0.7781 [CE 1808.13]   queens hidden 0.7812   next-event CE 3915.9
+  identity gain ids - anon: -0.373 [-0.395, -0.351] [CE -8.66]   by true next action: kick_own -4.29, tag_speed_opp -0.86, kill_worker -0.80, tag_speed_own -0.72, kill_speed_worker -0.67, kick_opp -0.64
+  identity gain ids+ctx - anon+ctx: -0.191 [-0.209, -0.173] [CE -4.45]   by true next action: kick_own -2.01, kill_speed_worker -0.52, kill_soldier -0.41, kill_worker -0.36, tag_speed_opp -0.33, kill_queen -0.29
+  identity gain ids+ctx+time - anon+ctx+time: -0.177 [-0.195, -0.158] [CE -4.11]   by true next action: kick_own -1.83, kill_speed_worker -0.61, kill_soldier -0.48, kill_worker -0.47, die_by_queen -0.35, kill_queen -0.34
+  time gain anon+ctx+time - anon+ctx: -0.036 [-0.045, -0.027] [CE -0.83]
+  time gain ids+ctx+time - ids+ctx: -0.021 [-0.031, -0.012] [CE -0.49]
+  context gain anon+ctx - anon: -0.096 [-0.118, -0.075] [CE -2.24]
+  context gain ids+ctx - ids: +0.085 [+0.069, +0.102] [CE +1.97]
+
+fold 1: base-rate entropy 2.3238 nats
+  ids+ctx+time         NCE 0.7740 [CE 1798.51]   queens hidden 0.7768   next-event CE 3917.0
+
+fold 2: base-rate entropy 2.3239 nats
+  ids+ctx+time         NCE 0.7857 [CE 1825.79]   queens hidden 0.7888   next-event CE 3914.0
+
+fold 3: base-rate entropy 2.3227 nats
+  ids+ctx+time         NCE 0.7672 [CE 1781.90]   queens hidden 0.7702   next-event CE 3894.0
+
+fold 4: base-rate entropy 2.3232 nats
+  ids+ctx+time         NCE 0.7806 [CE 1813.51]   queens hidden 0.7839   next-event CE 3915.4
+
