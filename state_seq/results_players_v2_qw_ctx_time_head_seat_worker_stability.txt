@@ -1,0 +1,21 @@
+players_v2 qw_ctx_time_head_seat: 204 map workers with an embedding in folds [0, 1, 2, 3, 4]; 10 fold pairs (each pair of fits shares 75% of its training games). Mean [min, max] over pairs.
+
+  cosine-matrix Spearman (RSA)                     0.721 [0.714, 0.731]
+  RSA, rating + warrior time regressed out         0.599 [0.586, 0.617]
+  linear CKA                                       0.754 [0.742, 0.764]
+  re-identification after Procrustes (chance 0.005) 0.758 [0.716, 0.794]
+  median self cosine after Procrustes              0.782 [0.762, 0.797]
+  median cosine to other players                   -0.007 [-0.009, -0.005]
+  8-NN overlap (chance 0.039)                      0.346 [0.335, 0.379]
+  8-NN overlap, regressed out                      0.292 [0.276, 0.315]
+  |Spearman| of PC scores: PC1 0.95, PC2 0.78, PC3 0.56, PC4 0.36
+
+  k-means ARI      k=2     k=3     k=4     k=5     k=6     k=7     k=8    
+  across folds     0.72    0.53    0.35    0.31    0.28    0.25    0.23   
+  same fold, seed  1.00    0.92    0.77    0.59    0.50    0.41    0.38   
+
+  seat-games tercile 1 (97-412 games, 68 workers): mean self cosine 0.695
+  seat-games tercile 2 (416-944 games, 68 workers): mean self cosine 0.741
+  seat-games tercile 3 (994-6375 games, 68 workers): mean self cosine 0.825
+  Spearman(self cosine, games) +0.55
+  least stable: BrianM 0.38 (229g), Bianca 🦊 0.38 (196g), BecominSomthin 0.41 (173g), KT 0.44 (506g), Red Chris 0.45 (637g), honeybree 0.47 (923g), Sam Tregillus 0.48 (475g), Randmman13 0.50 (748g)

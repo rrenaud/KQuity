@@ -1,0 +1,2944 @@
+{
+ "emb": "runs/players_v2/emb_qw_ctx_time_head_seat_avg5.npz",
+ "n": 138,
+ "min_games": 400,
+ "axes": [
+  {
+   "var": 0.24793316423892975,
+   "rho_rating": 0.7422948978170684,
+   "rho_wings": 0.6091363025098803,
+   "rho_speed": 0.793323576619504,
+   "rho_inner": 0.34439906025037154,
+   "rho_games": 0.17263108866898408
+  },
+  {
+   "var": 0.1364896297454834,
+   "rho_rating": 0.07441054455705508,
+   "rho_wings": 0.2680546771722577,
+   "rho_speed": -0.07922345081725796,
+   "rho_inner": 0.1427181961190806,
+   "rho_games": -0.0453918618413976
+  },
+  {
+   "var": 0.1008709967136383,
+   "rho_rating": 0.11868106276641649,
+   "rho_wings": -0.18865085652836028,
+   "rho_speed": -0.37042254485843246,
+   "rho_inner": 0.05849233656553018,
+   "rho_games": 0.12223906700500911
+  },
+  {
+   "var": 0.0900607779622078,
+   "rho_rating": 0.2968133902906237,
+   "rho_wings": -0.2779270712278162,
+   "rho_speed": 0.1395856973576962,
+   "rho_inner": -0.12735251341928677,
+   "rho_games": 0.08870146534572187
+  }
+ ],
+ "r2_rating": 0.6120120470726456,
+ "r2_wings": 0.7713293855219895,
+ "scene_acc": 0.44947368421052625,
+ "scene_shuffled": 0.4406052631578947,
+ "scenes": {
+  "NYC": 19,
+  "PDX": 33,
+  "DFW": 44
+ },
+ "silhouette": {
+  "2": 0.1531689167022705,
+  "3": 0.13656900823116302,
+  "4": 0.10886489599943161,
+  "5": 0.10216920077800751,
+  "6": 0.0853583961725235,
+  "7": 0.08471626043319702,
+  "8": 0.08760243654251099
+ },
+ "clusters": [
+  {
+   "name": "Berry and snail drones",
+   "n": 17,
+   "roles": [
+    1,
+    1,
+    15
+   ],
+   "rating": -0.015682352941176477,
+   "wings": 0.17328264664345466,
+   "top": [
+    [
+     "snail_on",
+     6.16
+    ],
+    [
+     "deposit",
+     4.09
+    ],
+    [
+     "kill_worker",
+     -3.64
+    ],
+    [
+     "die_by_soldier",
+     2.96
+    ],
+    [
+     "war_own",
+     -2.78
+    ]
+   ],
+   "examples": [
+    "Spoom",
+    "KatieDFW",
+    "Breelzebub \ud83d\udc0c",
+    "Carly",
+    "Belle \ud83e\udd84",
+    "Brit \ud83d\udc00"
+   ]
+  },
+  {
+   "name": "Speed-warrior fighters",
+   "n": 71,
+   "roles": [
+    50,
+    19,
+    2
+   ],
+   "rating": 0.5257732394366197,
+   "wings": 0.48853506384982054,
+   "top": [
+    [
+     "snail_on",
+     -2.02
+    ],
+    [
+     "die_by_soldier",
+     -1.46
+    ],
+    [
+     "speed_own",
+     1.33
+    ],
+    [
+     "deposit",
+     -1.0
+    ],
+    [
+     "kill_worker",
+     0.82
+    ]
+   ],
+   "examples": [
+    "Jason G",
+    "Imandra \ud83d\udc8b\ud83d\udd95",
+    "Chris Delp",
+    "Lex \ud83e\udd18\ud83d\udc80",
+    "Javan",
+    "dnb"
+   ]
+  },
+  {
+   "name": "Warriors without speed",
+   "n": 50,
+   "roles": [
+    4,
+    42,
+    4
+   ],
+   "rating": -0.03542999999999999,
+   "wings": 0.4292695855918627,
+   "top": [
+    [
+     "speed_own",
+     -1.09
+    ],
+    [
+     "die_by_soldier",
+     1.07
+    ],
+    [
+     "snail_on",
+     0.77
+    ],
+    [
+     "die_by_speed_soldier",
+     0.64
+    ],
+    [
+     "kill_queen",
+     -0.54
+    ]
+   ],
+   "examples": [
+    "Mikio \ud83e\udee7",
+    "\u057c\u01df\u0236\u0266\u01df\u057c",
+    "Kevin J \ud83e\ude7a",
+    "CaptTightpants",
+    "Joyce",
+    "Ara"
+   ]
+  }
+ ],
+ "workers": [
+  {
+   "id": 1,
+   "name": "\u2728Abby \ud83c\udf08\ud83e\udd84\ud83e\udddc\u200d\u2640\ufe0f",
+   "scene": "BMOR",
+   "rating": -0.192,
+   "games": 1692,
+   "cluster": 1,
+   "pc": [
+    0.0256,
+    -0.0953,
+    -0.0634,
+    0.1922
+   ],
+   "wings": 0.276,
+   "speed": 0.389,
+   "inner": 0.377,
+   "sw": 0.182,
+   "role": "Drone main",
+   "tournaments": 8
+  },
+  {
+   "id": 2,
+   "name": "Blue Chris",
+   "scene": "SF",
+   "rating": 1.126,
+   "games": 1264,
+   "cluster": 1,
+   "pc": [
+    0.2385,
+    0.0348,
+    0.2747,
+    -0.0028
+   ],
+   "wings": 0.41,
+   "speed": 0.366,
+   "inner": 0.523,
+   "sw": 0.22,
+   "role": "Speed-warrior main",
+   "tournaments": 6
+  },
+  {
+   "id": 3,
+   "name": "tyler13",
+   "scene": "NYC",
+   "rating": 0.364,
+   "games": 1879,
+   "cluster": 1,
+   "pc": [
+    0.1781,
+    -0.2183,
+    -0.0857,
+    0.0088
+   ],
+   "wings": 0.488,
+   "speed": 0.483,
+   "inner": 0.473,
+   "sw": 0.328,
+   "role": "Speed-warrior main",
+   "tournaments": 33
+  },
+  {
+   "id": 7,
+   "name": "Von Ghoul",
+   "scene": "PHL",
+   "rating": 0.654,
+   "games": 939,
+   "cluster": 1,
+   "pc": [
+    0.1668,
+    0.0412,
+    -0.0518,
+    0.09
+   ],
+   "wings": 0.46,
+   "speed": 0.418,
+   "inner": 0.54,
+   "sw": 0.276,
+   "role": "Speed-warrior main",
+   "tournaments": 4
+  },
+  {
+   "id": 12,
+   "name": "Todd",
+   "scene": "BMOR",
+   "rating": 0.115,
+   "games": 2033,
+   "cluster": 1,
+   "pc": [
+    0.0508,
+    -0.2087,
+    0.0231,
+    -0.0253
+   ],
+   "wings": 0.395,
+   "speed": 0.321,
+   "inner": 0.542,
+   "sw": 0.187,
+   "role": "Warrior main",
+   "tournaments": 8
+  },
+  {
+   "id": 81,
+   "name": "Gino",
+   "scene": "NYC",
+   "rating": 0.326,
+   "games": 2530,
+   "cluster": 1,
+   "pc": [
+    0.0971,
+    -0.1061,
+    -0.2594,
+    -0.1777
+   ],
+   "wings": 0.531,
+   "speed": 0.549,
+   "inner": 0.492,
+   "sw": 0.388,
+   "role": "Speed-warrior main",
+   "tournaments": 15
+  },
+  {
+   "id": 94,
+   "name": "\u3299\ufe0f DRay \ud83d\ude2a",
+   "scene": "SF",
+   "rating": 0.819,
+   "games": 1161,
+   "cluster": 1,
+   "pc": [
+    0.2118,
+    0.0786,
+    -0.1139,
+    0.1872
+   ],
+   "wings": 0.564,
+   "speed": 0.65,
+   "inner": 0.572,
+   "sw": 0.485,
+   "role": "Speed-warrior main",
+   "tournaments": 6
+  },
+  {
+   "id": 95,
+   "name": "DAPH",
+   "scene": "NYC",
+   "rating": 0.366,
+   "games": 980,
+   "cluster": 1,
+   "pc": [
+    0.0997,
+    -0.2129,
+    -0.2438,
+    -0.1038
+   ],
+   "wings": 0.54,
+   "speed": 0.569,
+   "inner": 0.541,
+   "sw": 0.403,
+   "role": "Speed-warrior main",
+   "tournaments": 19
+  },
+  {
+   "id": 107,
+   "name": "Ryan Piaget",
+   "scene": "SF",
+   "rating": 0.983,
+   "games": 603,
+   "cluster": 1,
+   "pc": [
+    0.3739,
+    0.1728,
+    0.0171,
+    0.1277
+   ],
+   "wings": 0.659,
+   "speed": 0.6,
+   "inner": 0.628,
+   "sw": 0.47,
+   "role": "Speed-warrior main",
+   "tournaments": 7
+  },
+  {
+   "id": 116,
+   "name": "MasterJoe",
+   "scene": "SFL",
+   "rating": 0.637,
+   "games": 989,
+   "cluster": 1,
+   "pc": [
+    0.0315,
+    0.077,
+    0.2225,
+    0.0323
+   ],
+   "wings": 0.44,
+   "speed": 0.282,
+   "inner": 0.556,
+   "sw": 0.149,
+   "role": "Warrior main",
+   "tournaments": 4
+  },
+  {
+   "id": 137,
+   "name": "Javan",
+   "scene": "PDX",
+   "rating": 0.375,
+   "games": 5873,
+   "cluster": 1,
+   "pc": [
+    0.0256,
+    -0.0594,
+    -0.0282,
+    0.0181
+   ],
+   "wings": 0.431,
+   "speed": 0.421,
+   "inner": 0.525,
+   "sw": 0.27,
+   "role": "Speed-warrior main",
+   "tournaments": 5
+  },
+  {
+   "id": 139,
+   "name": "Ryan R",
+   "scene": "MPLS",
+   "rating": 0.157,
+   "games": 901,
+   "cluster": 1,
+   "pc": [
+    0.2453,
+    -0.1612,
+    0.1055,
+    -0.0277
+   ],
+   "wings": 0.443,
+   "speed": 0.339,
+   "inner": 0.61,
+   "sw": 0.196,
+   "role": "Warrior main",
+   "tournaments": 3
+  },
+  {
+   "id": 141,
+   "name": "Sam Tregillus",
+   "scene": "DEN",
+   "rating": -0.026,
+   "games": 649,
+   "cluster": 2,
+   "pc": [
+    -0.0127,
+    -0.012,
+    0.1535,
+    -0.181
+   ],
+   "wings": 0.429,
+   "speed": 0.167,
+   "inner": 0.466,
+   "sw": 0.083,
+   "role": "Warrior main",
+   "tournaments": 3
+  },
+  {
+   "id": 145,
+   "name": "Omaha Paulie E",
+   "scene": "MPLS",
+   "rating": -0.37,
+   "games": 2722,
+   "cluster": 1,
+   "pc": [
+    0.0734,
+    -0.0288,
+    -0.1333,
+    -0.0286
+   ],
+   "wings": 0.484,
+   "speed": 0.447,
+   "inner": 0.575,
+   "sw": 0.273,
+   "role": "Speed-warrior main",
+   "tournaments": 9
+  },
+  {
+   "id": 156,
+   "name": "Dylan Lee \u2b50\ufe0f",
+   "scene": "PDX",
+   "rating": 0.616,
+   "games": 904,
+   "cluster": 1,
+   "pc": [
+    0.3549,
+    -0.1005,
+    -0.0388,
+    0.1611
+   ],
+   "wings": 0.401,
+   "speed": 0.438,
+   "inner": 0.671,
+   "sw": 0.233,
+   "role": "Speed-warrior main",
+   "tournaments": 3
+  },
+  {
+   "id": 162,
+   "name": "Matt A",
+   "scene": "PDX",
+   "rating": 0.826,
+   "games": 1934,
+   "cluster": 1,
+   "pc": [
+    0.3465,
+    -0.2833,
+    -0.2927,
+    0.1601
+   ],
+   "wings": 0.539,
+   "speed": 0.694,
+   "inner": 0.471,
+   "sw": 0.492,
+   "role": "Speed-warrior main",
+   "tournaments": 23
+  },
+  {
+   "id": 163,
+   "name": "Imandra \ud83d\udc8b\ud83d\udd95",
+   "scene": "PDX",
+   "rating": 0.893,
+   "games": 7698,
+   "cluster": 1,
+   "pc": [
+    0.1933,
+    -0.0172,
+    0.1818,
+    0.1722
+   ],
+   "wings": 0.444,
+   "speed": 0.47,
+   "inner": 0.626,
+   "sw": 0.284,
+   "role": "Speed-warrior main",
+   "tournaments": 13
+  },
+  {
+   "id": 164,
+   "name": "Nick",
+   "scene": "PDX",
+   "rating": 1.407,
+   "games": 2364,
+   "cluster": 1,
+   "pc": [
+    0.4574,
+    0.0265,
+    0.1623,
+    0.0257
+   ],
+   "wings": 0.548,
+   "speed": 0.518,
+   "inner": 0.557,
+   "sw": 0.379,
+   "role": "Speed-warrior main",
+   "tournaments": 15
+  },
+  {
+   "id": 166,
+   "name": "Jason G",
+   "scene": "PDX",
+   "rating": 0.818,
+   "games": 8786,
+   "cluster": 1,
+   "pc": [
+    0.1255,
+    -0.0011,
+    0.0151,
+    0.0617
+   ],
+   "wings": 0.472,
+   "speed": 0.431,
+   "inner": 0.601,
+   "sw": 0.28,
+   "role": "Speed-warrior main",
+   "tournaments": 18
+  },
+  {
+   "id": 180,
+   "name": "Breelzebub \ud83d\udc0c",
+   "scene": "PDX",
+   "rating": -0.127,
+   "games": 2666,
+   "cluster": 0,
+   "pc": [
+    -0.4189,
+    -0.2648,
+    -0.0363,
+    0.0104
+   ],
+   "wings": 0.143,
+   "speed": 0.152,
+   "inner": 0.411,
+   "sw": 0.033,
+   "role": "Drone main",
+   "tournaments": 11
+  },
+  {
+   "id": 181,
+   "name": "\u057c\u01df\u0236\u0266\u01df\u057c",
+   "scene": "PDX",
+   "rating": 0.232,
+   "games": 5745,
+   "cluster": 2,
+   "pc": [
+    -0.1071,
+    -0.0721,
+    0.0419,
+    -0.0306
+   ],
+   "wings": 0.326,
+   "speed": 0.252,
+   "inner": 0.44,
+   "sw": 0.117,
+   "role": "Warrior main",
+   "tournaments": 10
+  },
+  {
+   "id": 189,
+   "name": "Ara",
+   "scene": "PDX",
+   "rating": 0.416,
+   "games": 2766,
+   "cluster": 2,
+   "pc": [
+    0.0083,
+    0.2294,
+    -0.01,
+    0.0513
+   ],
+   "wings": 0.494,
+   "speed": 0.307,
+   "inner": 0.639,
+   "sw": 0.182,
+   "role": "Warrior main",
+   "tournaments": 11
+  },
+  {
+   "id": 192,
+   "name": "Brian Aston",
+   "scene": "JAX",
+   "rating": 0.508,
+   "games": 1064,
+   "cluster": 1,
+   "pc": [
+    0.2944,
+    0.0332,
+    -0.0255,
+    -0.051
+   ],
+   "wings": 0.619,
+   "speed": 0.57,
+   "inner": 0.45,
+   "sw": 0.442,
+   "role": "Speed-warrior main",
+   "tournaments": 8
+  },
+  {
+   "id": 205,
+   "name": "Jay",
+   "scene": "MPLS",
+   "rating": 0.379,
+   "games": 690,
+   "cluster": 1,
+   "pc": [
+    0.1112,
+    0.113,
+    -0.0012,
+    0.0582
+   ],
+   "wings": 0.51,
+   "speed": 0.393,
+   "inner": 0.573,
+   "sw": 0.253,
+   "role": "Warrior main",
+   "tournaments": 7
+  },
+  {
+   "id": 213,
+   "name": "Chris Delp",
+   "scene": "DFW",
+   "rating": 0.49,
+   "games": 7041,
+   "cluster": 1,
+   "pc": [
+    0.1758,
+    0.1514,
+    0.0194,
+    0.0619
+   ],
+   "wings": 0.566,
+   "speed": 0.483,
+   "inner": 0.524,
+   "sw": 0.355,
+   "role": "Speed-warrior main",
+   "tournaments": 33
+  },
+  {
+   "id": 225,
+   "name": "Griner",
+   "scene": "CLT",
+   "rating": 0.638,
+   "games": 995,
+   "cluster": 1,
+   "pc": [
+    0.1588,
+    -0.0783,
+    -0.2146,
+    -0.1276
+   ],
+   "wings": 0.532,
+   "speed": 0.432,
+   "inner": 0.66,
+   "sw": 0.303,
+   "role": "Speed-warrior main",
+   "tournaments": 8
+  },
+  {
+   "id": 237,
+   "name": "Kevin J \ud83e\ude7a",
+   "scene": "PDX",
+   "rating": 0.186,
+   "games": 5486,
+   "cluster": 2,
+   "pc": [
+    -0.1471,
+    0.1987,
+    0.0342,
+    -0.0681
+   ],
+   "wings": 0.504,
+   "speed": 0.289,
+   "inner": 0.661,
+   "sw": 0.163,
+   "role": "Warrior main",
+   "tournaments": 5
+  },
+  {
+   "id": 261,
+   "name": "Nick Longer",
+   "scene": "CLT",
+   "rating": 0.177,
+   "games": 590,
+   "cluster": 2,
+   "pc": [
+    0.0263,
+    0.5487,
+    -0.2044,
+    0.1115
+   ],
+   "wings": 0.635,
+   "speed": 0.353,
+   "inner": 0.41,
+   "sw": 0.272,
+   "role": "Warrior main",
+   "tournaments": 5
+  },
+  {
+   "id": 265,
+   "name": "Mel B",
+   "scene": "PDX",
+   "rating": 0.571,
+   "games": 4513,
+   "cluster": 1,
+   "pc": [
+    0.1644,
+    -0.1382,
+    0.0454,
+    0.0564
+   ],
+   "wings": 0.429,
+   "speed": 0.414,
+   "inner": 0.497,
+   "sw": 0.259,
+   "role": "Speed-warrior main",
+   "tournaments": 17
+  },
+  {
+   "id": 267,
+   "name": "KatieDFW",
+   "scene": "DFW",
+   "rating": 0.535,
+   "games": 3021,
+   "cluster": 0,
+   "pc": [
+    -0.2273,
+    0.0087,
+    0.0092,
+    0.2282
+   ],
+   "wings": 0.133,
+   "speed": 0.14,
+   "inner": 0.23,
+   "sw": 0.061,
+   "role": "Drone main",
+   "tournaments": 15
+  },
+  {
+   "id": 268,
+   "name": "Ben",
+   "scene": "SLC",
+   "rating": -0.411,
+   "games": 571,
+   "cluster": 2,
+   "pc": [
+    -0.0917,
+    -0.134,
+    0.2463,
+    -0.4572
+   ],
+   "wings": 0.489,
+   "speed": 0.107,
+   "inner": 0.643,
+   "sw": 0.062,
+   "role": "Warrior main",
+   "tournaments": 3
+  },
+  {
+   "id": 269,
+   "name": "VampDaddy",
+   "scene": "DFW",
+   "rating": 0.011,
+   "games": 2115,
+   "cluster": 2,
+   "pc": [
+    -0.0746,
+    0.0102,
+    -0.0256,
+    -0.0644
+   ],
+   "wings": 0.458,
+   "speed": 0.301,
+   "inner": 0.536,
+   "sw": 0.185,
+   "role": "Warrior main",
+   "tournaments": 8
+  },
+  {
+   "id": 275,
+   "name": "Johnmark",
+   "scene": "PDX",
+   "rating": 0.855,
+   "games": 1936,
+   "cluster": 1,
+   "pc": [
+    0.3011,
+    -0.1893,
+    0.034,
+    -0.1864
+   ],
+   "wings": 0.5,
+   "speed": 0.494,
+   "inner": 0.544,
+   "sw": 0.342,
+   "role": "Speed-warrior main",
+   "tournaments": 7
+  },
+  {
+   "id": 277,
+   "name": "Bueno",
+   "scene": "PDX",
+   "rating": 0.7,
+   "games": 2471,
+   "cluster": 1,
+   "pc": [
+    0.3096,
+    -0.1866,
+    0.019,
+    -0.1506
+   ],
+   "wings": 0.516,
+   "speed": 0.512,
+   "inner": 0.503,
+   "sw": 0.353,
+   "role": "Speed-warrior main",
+   "tournaments": 8
+  },
+  {
+   "id": 280,
+   "name": "Luna",
+   "scene": "PDX",
+   "rating": 0.473,
+   "games": 1415,
+   "cluster": 2,
+   "pc": [
+    -0.0044,
+    0.3276,
+    -0.1865,
+    -0.0408
+   ],
+   "wings": 0.592,
+   "speed": 0.461,
+   "inner": 0.596,
+   "sw": 0.334,
+   "role": "Speed-warrior main",
+   "tournaments": 8
+  },
+  {
+   "id": 284,
+   "name": "Nathan Kasten",
+   "scene": "DFW",
+   "rating": 0.834,
+   "games": 2339,
+   "cluster": 1,
+   "pc": [
+    0.2509,
+    -0.1527,
+    -0.2002,
+    -0.137
+   ],
+   "wings": 0.577,
+   "speed": 0.56,
+   "inner": 0.503,
+   "sw": 0.42,
+   "role": "Speed-warrior main",
+   "tournaments": 20
+  },
+  {
+   "id": 287,
+   "name": "Elyse \ud83e\udd5a",
+   "scene": "SLC",
+   "rating": 0.682,
+   "games": 973,
+   "cluster": 1,
+   "pc": [
+    0.1926,
+    0.2467,
+    0.017,
+    0.1373
+   ],
+   "wings": 0.57,
+   "speed": 0.404,
+   "inner": 0.564,
+   "sw": 0.284,
+   "role": "Warrior main",
+   "tournaments": 7
+  },
+  {
+   "id": 288,
+   "name": "Jeff C",
+   "scene": "PDX",
+   "rating": 0.375,
+   "games": 1816,
+   "cluster": 1,
+   "pc": [
+    0.1511,
+    -0.0191,
+    0.0362,
+    -0.088
+   ],
+   "wings": 0.496,
+   "speed": 0.33,
+   "inner": 0.645,
+   "sw": 0.223,
+   "role": "Warrior main",
+   "tournaments": 8
+  },
+  {
+   "id": 291,
+   "name": "Hondrakar the Emberhand LMT",
+   "scene": "DFW",
+   "rating": 0.339,
+   "games": 1671,
+   "cluster": 1,
+   "pc": [
+    0.2228,
+    -0.0816,
+    0.3012,
+    -0.1875
+   ],
+   "wings": 0.492,
+   "speed": 0.193,
+   "inner": 0.6,
+   "sw": 0.118,
+   "role": "Warrior main",
+   "tournaments": 7
+  },
+  {
+   "id": 293,
+   "name": "Bearon Von Buzzhousen",
+   "scene": "DFW",
+   "rating": 0.62,
+   "games": 2656,
+   "cluster": 1,
+   "pc": [
+    0.1256,
+    0.1378,
+    -0.1277,
+    0.2788
+   ],
+   "wings": 0.393,
+   "speed": 0.448,
+   "inner": 0.459,
+   "sw": 0.25,
+   "role": "Speed-warrior main",
+   "tournaments": 17
+  },
+  {
+   "id": 297,
+   "name": "McKilla",
+   "scene": "SLC",
+   "rating": 0.282,
+   "games": 744,
+   "cluster": 1,
+   "pc": [
+    0.0289,
+    -0.0414,
+    0.0184,
+    -0.0945
+   ],
+   "wings": 0.476,
+   "speed": 0.275,
+   "inner": 0.567,
+   "sw": 0.185,
+   "role": "Warrior main",
+   "tournaments": 4
+  },
+  {
+   "id": 299,
+   "name": "Go 'Way...Baitin'",
+   "scene": "DFW",
+   "rating": 0.123,
+   "games": 2286,
+   "cluster": 1,
+   "pc": [
+    0.0721,
+    0.1479,
+    0.0772,
+    0.0346
+   ],
+   "wings": 0.493,
+   "speed": 0.314,
+   "inner": 0.549,
+   "sw": 0.211,
+   "role": "Warrior main",
+   "tournaments": 6
+  },
+  {
+   "id": 304,
+   "name": "Captain Eric",
+   "scene": "DFW",
+   "rating": 0.823,
+   "games": 2828,
+   "cluster": 1,
+   "pc": [
+    0.248,
+    0.1154,
+    0.0226,
+    0.0291
+   ],
+   "wings": 0.604,
+   "speed": 0.619,
+   "inner": 0.53,
+   "sw": 0.466,
+   "role": "Speed-warrior main",
+   "tournaments": 23
+  },
+  {
+   "id": 305,
+   "name": "Mark",
+   "scene": "SLC",
+   "rating": 0.528,
+   "games": 1159,
+   "cluster": 0,
+   "pc": [
+    -0.1701,
+    0.0375,
+    -0.0924,
+    0.2848
+   ],
+   "wings": 0.157,
+   "speed": 0.189,
+   "inner": 0.187,
+   "sw": 0.071,
+   "role": "Drone main",
+   "tournaments": 5
+  },
+  {
+   "id": 309,
+   "name": "DRONE O)))))",
+   "scene": "DFW",
+   "rating": -0.515,
+   "games": 1208,
+   "cluster": 2,
+   "pc": [
+    -0.1616,
+    -0.1027,
+    0.0316,
+    -0.0804
+   ],
+   "wings": 0.385,
+   "speed": 0.221,
+   "inner": 0.54,
+   "sw": 0.124,
+   "role": "Warrior main",
+   "tournaments": 6
+  },
+  {
+   "id": 315,
+   "name": "David Henry",
+   "scene": "PDX",
+   "rating": 0.245,
+   "games": 3980,
+   "cluster": 1,
+   "pc": [
+    0.0825,
+    0.0033,
+    -0.1648,
+    0.1285
+   ],
+   "wings": 0.419,
+   "speed": 0.522,
+   "inner": 0.517,
+   "sw": 0.293,
+   "role": "Speed-warrior main",
+   "tournaments": 14
+  },
+  {
+   "id": 317,
+   "name": "Harambearto",
+   "scene": "DFW",
+   "rating": 1.071,
+   "games": 1596,
+   "cluster": 1,
+   "pc": [
+    0.3508,
+    -0.3925,
+    0.1104,
+    0.076
+   ],
+   "wings": 0.506,
+   "speed": 0.523,
+   "inner": 0.477,
+   "sw": 0.347,
+   "role": "Speed-warrior main",
+   "tournaments": 5
+  },
+  {
+   "id": 318,
+   "name": "Eduardo",
+   "scene": "DFW",
+   "rating": 0.843,
+   "games": 2238,
+   "cluster": 1,
+   "pc": [
+    0.3055,
+    -0.1533,
+    0.0502,
+    0.1204
+   ],
+   "wings": 0.505,
+   "speed": 0.504,
+   "inner": 0.569,
+   "sw": 0.335,
+   "role": "Speed-warrior main",
+   "tournaments": 12
+  },
+  {
+   "id": 327,
+   "name": "Stabby McBee",
+   "scene": "DFW",
+   "rating": -0.064,
+   "games": 4277,
+   "cluster": 1,
+   "pc": [
+    0.0408,
+    -0.1347,
+    -0.1525,
+    0.0408
+   ],
+   "wings": 0.392,
+   "speed": 0.413,
+   "inner": 0.646,
+   "sw": 0.234,
+   "role": "Speed-warrior main",
+   "tournaments": 11
+  },
+  {
+   "id": 335,
+   "name": "Cobeed",
+   "scene": "DFW",
+   "rating": -0.009,
+   "games": 1366,
+   "cluster": 2,
+   "pc": [
+    -0.1327,
+    -0.067,
+    -0.1628,
+    -0.0535
+   ],
+   "wings": 0.501,
+   "speed": 0.385,
+   "inner": 0.421,
+   "sw": 0.265,
+   "role": "Speed-warrior main",
+   "tournaments": 10
+  },
+  {
+   "id": 336,
+   "name": "Randmman13",
+   "scene": "DFW",
+   "rating": -0.148,
+   "games": 1023,
+   "cluster": 2,
+   "pc": [
+    -0.1277,
+    0.0933,
+    -0.0412,
+    -0.0731
+   ],
+   "wings": 0.447,
+   "speed": 0.261,
+   "inner": 0.689,
+   "sw": 0.173,
+   "role": "Warrior main",
+   "tournaments": 16
+  },
+  {
+   "id": 337,
+   "name": "Richard S",
+   "scene": "DFW",
+   "rating": 0.508,
+   "games": 1311,
+   "cluster": 1,
+   "pc": [
+    0.2582,
+    0.0005,
+    -0.1983,
+    -0.0708
+   ],
+   "wings": 0.604,
+   "speed": 0.586,
+   "inner": 0.534,
+   "sw": 0.454,
+   "role": "Speed-warrior main",
+   "tournaments": 10
+  },
+  {
+   "id": 343,
+   "name": "dammitmalloy",
+   "scene": "SFL",
+   "rating": 0.991,
+   "games": 674,
+   "cluster": 2,
+   "pc": [
+    -0.0273,
+    0.2884,
+    -0.0416,
+    0.0234
+   ],
+   "wings": 0.338,
+   "speed": 0.189,
+   "inner": 0.538,
+   "sw": 0.09,
+   "role": "Warrior main",
+   "tournaments": 3
+  },
+  {
+   "id": 348,
+   "name": "\ud83e\udda8 nickyD \ud83e\udda8",
+   "scene": "CHI",
+   "rating": 0.735,
+   "games": 2542,
+   "cluster": 1,
+   "pc": [
+    0.1583,
+    -0.0422,
+    0.1398,
+    -0.0009
+   ],
+   "wings": 0.442,
+   "speed": 0.344,
+   "inner": 0.377,
+   "sw": 0.203,
+   "role": "Warrior main",
+   "tournaments": 12
+  },
+  {
+   "id": 351,
+   "name": "Jc Statt",
+   "scene": "CIN",
+   "rating": 0.431,
+   "games": 735,
+   "cluster": 1,
+   "pc": [
+    0.1331,
+    0.1924,
+    -0.0708,
+    -0.0559
+   ],
+   "wings": 0.511,
+   "speed": 0.297,
+   "inner": 0.472,
+   "sw": 0.2,
+   "role": "Warrior main",
+   "tournaments": 4
+  },
+  {
+   "id": 352,
+   "name": "Fez",
+   "scene": "SFL",
+   "rating": 0.543,
+   "games": 1049,
+   "cluster": 1,
+   "pc": [
+    0.0651,
+    -0.2083,
+    -0.1346,
+    0.116
+   ],
+   "wings": 0.439,
+   "speed": 0.498,
+   "inner": 0.446,
+   "sw": 0.312,
+   "role": "Speed-warrior main",
+   "tournaments": 3
+  },
+  {
+   "id": 368,
+   "name": "OBDre\ud83e\udd81\ud83d\udc51",
+   "scene": "DFW",
+   "rating": 0.01,
+   "games": 1656,
+   "cluster": 1,
+   "pc": [
+    0.1812,
+    -0.0756,
+    -0.1186,
+    -0.2343
+   ],
+   "wings": 0.55,
+   "speed": 0.379,
+   "inner": 0.559,
+   "sw": 0.27,
+   "role": "Warrior main",
+   "tournaments": 5
+  },
+  {
+   "id": 371,
+   "name": "OppoT@co",
+   "scene": "DFW",
+   "rating": -0.3,
+   "games": 1310,
+   "cluster": 2,
+   "pc": [
+    -0.0686,
+    0.0155,
+    -0.1356,
+    -0.1794
+   ],
+   "wings": 0.529,
+   "speed": 0.33,
+   "inner": 0.601,
+   "sw": 0.22,
+   "role": "Warrior main",
+   "tournaments": 4
+  },
+  {
+   "id": 376,
+   "name": "Megan",
+   "scene": "DFW",
+   "rating": -0.499,
+   "games": 845,
+   "cluster": 2,
+   "pc": [
+    -0.1562,
+    0.0814,
+    -0.141,
+    -0.2258
+   ],
+   "wings": 0.537,
+   "speed": 0.305,
+   "inner": 0.486,
+   "sw": 0.213,
+   "role": "Warrior main",
+   "tournaments": 7
+  },
+  {
+   "id": 380,
+   "name": "Beedos",
+   "scene": "DFW",
+   "rating": -0.264,
+   "games": 799,
+   "cluster": 2,
+   "pc": [
+    -0.2722,
+    -0.0037,
+    -0.1138,
+    -0.0304
+   ],
+   "wings": 0.33,
+   "speed": 0.17,
+   "inner": 0.454,
+   "sw": 0.09,
+   "role": "Warrior main",
+   "tournaments": 11
+  },
+  {
+   "id": 382,
+   "name": "Lincoln\u2019s Dad",
+   "scene": "DFW",
+   "rating": -0.455,
+   "games": 811,
+   "cluster": 0,
+   "pc": [
+    -0.1994,
+    -0.0456,
+    -0.1905,
+    0.212
+   ],
+   "wings": 0.117,
+   "speed": 0.159,
+   "inner": 0.332,
+   "sw": 0.013,
+   "role": "Drone main",
+   "tournaments": 5
+  },
+  {
+   "id": 386,
+   "name": "Anubees",
+   "scene": "DFW",
+   "rating": 0.232,
+   "games": 2237,
+   "cluster": 2,
+   "pc": [
+    -0.0298,
+    0.1475,
+    0.2587,
+    -0.0331
+   ],
+   "wings": 0.462,
+   "speed": 0.194,
+   "inner": 0.532,
+   "sw": 0.122,
+   "role": "Warrior main",
+   "tournaments": 9
+  },
+  {
+   "id": 390,
+   "name": "Chacko",
+   "scene": "PDX",
+   "rating": 0.529,
+   "games": 694,
+   "cluster": 1,
+   "pc": [
+    0.0919,
+    0.0957,
+    0.0346,
+    0.0765
+   ],
+   "wings": 0.424,
+   "speed": 0.406,
+   "inner": 0.583,
+   "sw": 0.251,
+   "role": "Speed-warrior main",
+   "tournaments": 3
+  },
+  {
+   "id": 392,
+   "name": "a cat \ud83d\udc08\u200d\u2b1b",
+   "scene": "NYC",
+   "rating": 0.598,
+   "games": 886,
+   "cluster": 1,
+   "pc": [
+    0.1466,
+    -0.4581,
+    -0.147,
+    -0.0445
+   ],
+   "wings": 0.436,
+   "speed": 0.504,
+   "inner": 0.455,
+   "sw": 0.329,
+   "role": "Speed-warrior main",
+   "tournaments": 13
+  },
+  {
+   "id": 393,
+   "name": "Marsh\ud83d\udc0c",
+   "scene": "CHI",
+   "rating": 0.94,
+   "games": 1544,
+   "cluster": 1,
+   "pc": [
+    0.3473,
+    -0.0275,
+    0.1567,
+    0.1488
+   ],
+   "wings": 0.506,
+   "speed": 0.545,
+   "inner": 0.669,
+   "sw": 0.339,
+   "role": "Speed-warrior main",
+   "tournaments": 7
+  },
+  {
+   "id": 403,
+   "name": "honeybree",
+   "scene": "DFW",
+   "rating": 0.306,
+   "games": 1285,
+   "cluster": 2,
+   "pc": [
+    -0.0738,
+    -0.1138,
+    0.0765,
+    0.032
+   ],
+   "wings": 0.417,
+   "speed": 0.245,
+   "inner": 0.608,
+   "sw": 0.147,
+   "role": "Warrior main",
+   "tournaments": 14
+  },
+  {
+   "id": 431,
+   "name": "Rachel",
+   "scene": "SEA",
+   "rating": -0.189,
+   "games": 1568,
+   "cluster": 2,
+   "pc": [
+    -0.2008,
+    0.0835,
+    0.0577,
+    -0.0913
+   ],
+   "wings": 0.42,
+   "speed": 0.131,
+   "inner": 0.686,
+   "sw": 0.08,
+   "role": "Warrior main",
+   "tournaments": 6
+  },
+  {
+   "id": 433,
+   "name": "Mikio \ud83e\udee7",
+   "scene": "PDX",
+   "rating": 0.242,
+   "games": 5868,
+   "cluster": 2,
+   "pc": [
+    -0.2281,
+    0.1621,
+    -0.0049,
+    -0.0427
+   ],
+   "wings": 0.451,
+   "speed": 0.236,
+   "inner": 0.542,
+   "sw": 0.138,
+   "role": "Warrior main",
+   "tournaments": 12
+  },
+  {
+   "id": 437,
+   "name": "Lev",
+   "scene": "PDX",
+   "rating": 0.978,
+   "games": 3766,
+   "cluster": 1,
+   "pc": [
+    0.2975,
+    0.2347,
+    0.1995,
+    0.0003
+   ],
+   "wings": 0.562,
+   "speed": 0.388,
+   "inner": 0.674,
+   "sw": 0.28,
+   "role": "Warrior main",
+   "tournaments": 23
+  },
+  {
+   "id": 456,
+   "name": "KT",
+   "scene": "DFW",
+   "rating": -0.095,
+   "games": 703,
+   "cluster": 2,
+   "pc": [
+    -0.0532,
+    0.0164,
+    -0.0345,
+    -0.1232
+   ],
+   "wings": 0.456,
+   "speed": 0.278,
+   "inner": 0.479,
+   "sw": 0.185,
+   "role": "Warrior main",
+   "tournaments": 12
+  },
+  {
+   "id": 457,
+   "name": "Matthew",
+   "scene": "SEA",
+   "rating": -0.287,
+   "games": 1157,
+   "cluster": 2,
+   "pc": [
+    -0.275,
+    0.1738,
+    0.0061,
+    -0.1369
+   ],
+   "wings": 0.513,
+   "speed": 0.266,
+   "inner": 0.472,
+   "sw": 0.191,
+   "role": "Warrior main",
+   "tournaments": 6
+  },
+  {
+   "id": 458,
+   "name": "Mollifera",
+   "scene": "DFW",
+   "rating": -0.231,
+   "games": 1395,
+   "cluster": 2,
+   "pc": [
+    -0.0939,
+    0.0492,
+    0.0455,
+    -0.2108
+   ],
+   "wings": 0.503,
+   "speed": 0.271,
+   "inner": 0.533,
+   "sw": 0.186,
+   "role": "Warrior main",
+   "tournaments": 4
+  },
+  {
+   "id": 505,
+   "name": "Joyce",
+   "scene": "PDX",
+   "rating": 0.504,
+   "games": 3453,
+   "cluster": 2,
+   "pc": [
+    -0.1139,
+    0.1486,
+    0.0785,
+    -0.0402
+   ],
+   "wings": 0.498,
+   "speed": 0.265,
+   "inner": 0.548,
+   "sw": 0.18,
+   "role": "Warrior main",
+   "tournaments": 15
+  },
+  {
+   "id": 507,
+   "name": "Jeff H",
+   "scene": "SEA",
+   "rating": 0.238,
+   "games": 899,
+   "cluster": 1,
+   "pc": [
+    0.2783,
+    -0.2914,
+    0.0098,
+    -0.0729
+   ],
+   "wings": 0.493,
+   "speed": 0.516,
+   "inner": 0.651,
+   "sw": 0.346,
+   "role": "Speed-warrior main",
+   "tournaments": 4
+  },
+  {
+   "id": 531,
+   "name": "\u148bohnny",
+   "scene": "PDX",
+   "rating": 0.221,
+   "games": 1800,
+   "cluster": 2,
+   "pc": [
+    -0.0951,
+    0.1522,
+    0.0809,
+    -0.0827
+   ],
+   "wings": 0.425,
+   "speed": 0.242,
+   "inner": 0.522,
+   "sw": 0.152,
+   "role": "Warrior main",
+   "tournaments": 13
+  },
+  {
+   "id": 552,
+   "name": "Lex \ud83e\udd18\ud83d\udc80",
+   "scene": "PDX",
+   "rating": 0.879,
+   "games": 6872,
+   "cluster": 1,
+   "pc": [
+    0.2582,
+    -0.0125,
+    -0.0248,
+    0.0561
+   ],
+   "wings": 0.497,
+   "speed": 0.51,
+   "inner": 0.586,
+   "sw": 0.336,
+   "role": "Speed-warrior main",
+   "tournaments": 21
+  },
+  {
+   "id": 563,
+   "name": "dnb",
+   "scene": "CHI",
+   "rating": 0.825,
+   "games": 4590,
+   "cluster": 1,
+   "pc": [
+    0.1507,
+    0.0782,
+    -0.0191,
+    0.1905
+   ],
+   "wings": 0.515,
+   "speed": 0.675,
+   "inner": 0.568,
+   "sw": 0.445,
+   "role": "Speed-warrior main",
+   "tournaments": 4
+  },
+  {
+   "id": 577,
+   "name": "Carly",
+   "scene": "PDX",
+   "rating": -0.443,
+   "games": 1885,
+   "cluster": 0,
+   "pc": [
+    -0.5324,
+    -0.0651,
+    -0.1789,
+    0.2078
+   ],
+   "wings": 0.222,
+   "speed": 0.269,
+   "inner": 0.461,
+   "sw": 0.094,
+   "role": "Drone main",
+   "tournaments": 7
+  },
+  {
+   "id": 578,
+   "name": "Meowlanie",
+   "scene": "PDX",
+   "rating": 0.298,
+   "games": 1135,
+   "cluster": 2,
+   "pc": [
+    -0.1,
+    0.0767,
+    -0.2021,
+    -0.0829
+   ],
+   "wings": 0.343,
+   "speed": 0.308,
+   "inner": 0.29,
+   "sw": 0.175,
+   "role": "Speed-warrior main",
+   "tournaments": 7
+  },
+  {
+   "id": 589,
+   "name": "Joelseph",
+   "scene": "CHI",
+   "rating": 0.189,
+   "games": 1377,
+   "cluster": 1,
+   "pc": [
+    0.1708,
+    -0.0039,
+    -0.034,
+    0.1174
+   ],
+   "wings": 0.471,
+   "speed": 0.447,
+   "inner": 0.646,
+   "sw": 0.291,
+   "role": "Speed-warrior main",
+   "tournaments": 6
+  },
+  {
+   "id": 592,
+   "name": "Robe guy",
+   "scene": "CHI",
+   "rating": 0.844,
+   "games": 1864,
+   "cluster": 1,
+   "pc": [
+    0.1434,
+    -0.0242,
+    0.0025,
+    0.0409
+   ],
+   "wings": 0.44,
+   "speed": 0.426,
+   "inner": 0.506,
+   "sw": 0.273,
+   "role": "Speed-warrior main",
+   "tournaments": 8
+  },
+  {
+   "id": 608,
+   "name": "BerryInn",
+   "scene": "NYC",
+   "rating": 0.522,
+   "games": 3928,
+   "cluster": 1,
+   "pc": [
+    0.0925,
+    0.1758,
+    -0.0532,
+    0.2058
+   ],
+   "wings": 0.55,
+   "speed": 0.424,
+   "inner": 0.491,
+   "sw": 0.279,
+   "role": "Speed-warrior main",
+   "tournaments": 32
+  },
+  {
+   "id": 638,
+   "name": "Kunal",
+   "scene": "NYC",
+   "rating": 0.128,
+   "games": 2747,
+   "cluster": 1,
+   "pc": [
+    0.0209,
+    -0.0618,
+    0.0659,
+    -0.0848
+   ],
+   "wings": 0.445,
+   "speed": 0.31,
+   "inner": 0.479,
+   "sw": 0.2,
+   "role": "Warrior main",
+   "tournaments": 44
+  },
+  {
+   "id": 649,
+   "name": "Melski",
+   "scene": "CHA",
+   "rating": 0.645,
+   "games": 1403,
+   "cluster": 1,
+   "pc": [
+    0.0667,
+    0.1442,
+    0.1078,
+    0.0478
+   ],
+   "wings": 0.551,
+   "speed": 0.377,
+   "inner": 0.708,
+   "sw": 0.26,
+   "role": "Warrior main",
+   "tournaments": 13
+  },
+  {
+   "id": 688,
+   "name": "dee",
+   "scene": "NYC",
+   "rating": 0.295,
+   "games": 595,
+   "cluster": 1,
+   "pc": [
+    0.1658,
+    0.2158,
+    0.0569,
+    0.1285
+   ],
+   "wings": 0.505,
+   "speed": 0.397,
+   "inner": 0.359,
+   "sw": 0.274,
+   "role": "Speed-warrior main",
+   "tournaments": 4
+  },
+  {
+   "id": 699,
+   "name": "Red Chris",
+   "scene": "PDX",
+   "rating": -0.234,
+   "games": 899,
+   "cluster": 2,
+   "pc": [
+    -0.085,
+    -0.0498,
+    -0.0036,
+    0.144
+   ],
+   "wings": 0.316,
+   "speed": 0.249,
+   "inner": 0.605,
+   "sw": 0.113,
+   "role": "Warrior main",
+   "tournaments": 5
+  },
+  {
+   "id": 713,
+   "name": "TJ",
+   "scene": "CHA",
+   "rating": 0.098,
+   "games": 1483,
+   "cluster": 1,
+   "pc": [
+    0.1609,
+    -0.3684,
+    -0.0814,
+    -0.0474
+   ],
+   "wings": 0.317,
+   "speed": 0.333,
+   "inner": 0.442,
+   "sw": 0.161,
+   "role": "Speed-warrior main",
+   "tournaments": 10
+  },
+  {
+   "id": 725,
+   "name": "Julie",
+   "scene": "PDX",
+   "rating": 0.193,
+   "games": 1502,
+   "cluster": 2,
+   "pc": [
+    -0.2182,
+    0.0643,
+    -0.0003,
+    -0.0967
+   ],
+   "wings": 0.254,
+   "speed": 0.086,
+   "inner": 0.494,
+   "sw": 0.028,
+   "role": "Drone main",
+   "tournaments": 22
+  },
+  {
+   "id": 770,
+   "name": "t0uchan",
+   "scene": "DFW",
+   "rating": 0.379,
+   "games": 1261,
+   "cluster": 0,
+   "pc": [
+    -0.0612,
+    -0.1122,
+    0.1469,
+    0.2258
+   ],
+   "wings": 0.154,
+   "speed": 0.162,
+   "inner": 0.327,
+   "sw": 0.063,
+   "role": "Drone main",
+   "tournaments": 11
+  },
+  {
+   "id": 823,
+   "name": "BonusBossBrian",
+   "scene": "INDY",
+   "rating": 0.161,
+   "games": 1006,
+   "cluster": 1,
+   "pc": [
+    0.0712,
+    -0.0976,
+    0.2723,
+    -0.0932
+   ],
+   "wings": 0.491,
+   "speed": 0.305,
+   "inner": 0.567,
+   "sw": 0.17,
+   "role": "Warrior main",
+   "tournaments": 4
+  },
+  {
+   "id": 848,
+   "name": "Alice",
+   "scene": "NYC",
+   "rating": -0.077,
+   "games": 599,
+   "cluster": 2,
+   "pc": [
+    -0.2671,
+    0.027,
+    -0.1056,
+    -0.1402
+   ],
+   "wings": 0.354,
+   "speed": 0.272,
+   "inner": 0.441,
+   "sw": 0.161,
+   "role": "Warrior main",
+   "tournaments": 3
+  },
+  {
+   "id": 886,
+   "name": "\ud83d\udda4\ud83d\udc80 Dark Sky \ud83d\udc80\ud83d\udda4",
+   "scene": "NYC",
+   "rating": 0.016,
+   "games": 1036,
+   "cluster": 2,
+   "pc": [
+    0.0121,
+    0.0812,
+    -0.0192,
+    -0.207
+   ],
+   "wings": 0.554,
+   "speed": 0.331,
+   "inner": 0.518,
+   "sw": 0.241,
+   "role": "Warrior main",
+   "tournaments": 12
+  },
+  {
+   "id": 888,
+   "name": "Khai",
+   "scene": "SFL",
+   "rating": 0.115,
+   "games": 611,
+   "cluster": 0,
+   "pc": [
+    -0.3782,
+    -0.0191,
+    0.2368,
+    0.0017
+   ],
+   "wings": 0.273,
+   "speed": 0.107,
+   "inner": 0.586,
+   "sw": 0.046,
+   "role": "Drone main",
+   "tournaments": 3
+  },
+  {
+   "id": 896,
+   "name": "DeGlom Spplomberbat",
+   "scene": "DFW",
+   "rating": 0.937,
+   "games": 863,
+   "cluster": 1,
+   "pc": [
+    0.3291,
+    0.2185,
+    -0.0246,
+    -0.0224
+   ],
+   "wings": 0.667,
+   "speed": 0.623,
+   "inner": 0.684,
+   "sw": 0.515,
+   "role": "Speed-warrior main",
+   "tournaments": 12
+  },
+  {
+   "id": 908,
+   "name": "Alec",
+   "scene": "JAX",
+   "rating": -0.377,
+   "games": 890,
+   "cluster": 2,
+   "pc": [
+    -0.2229,
+    -0.0623,
+    -0.1411,
+    -0.154
+   ],
+   "wings": 0.437,
+   "speed": 0.319,
+   "inner": 0.513,
+   "sw": 0.194,
+   "role": "Warrior main",
+   "tournaments": 4
+  },
+  {
+   "id": 910,
+   "name": "Krispy",
+   "scene": "NYC",
+   "rating": 0.623,
+   "games": 800,
+   "cluster": 1,
+   "pc": [
+    0.1796,
+    0.0165,
+    0.1269,
+    0.1145
+   ],
+   "wings": 0.241,
+   "speed": 0.267,
+   "inner": 0.325,
+   "sw": 0.106,
+   "role": "Drone main",
+   "tournaments": 6
+  },
+  {
+   "id": 916,
+   "name": "Killj0y",
+   "scene": "DFW",
+   "rating": -0.11,
+   "games": 852,
+   "cluster": 2,
+   "pc": [
+    -0.1876,
+    0.2882,
+    -0.1294,
+    0.0379
+   ],
+   "wings": 0.412,
+   "speed": 0.248,
+   "inner": 0.606,
+   "sw": 0.148,
+   "role": "Warrior main",
+   "tournaments": 3
+  },
+  {
+   "id": 923,
+   "name": "Erinini",
+   "scene": "DFW",
+   "rating": -0.777,
+   "games": 926,
+   "cluster": 2,
+   "pc": [
+    -0.3547,
+    -0.1515,
+    -0.3105,
+    -0.2285
+   ],
+   "wings": 0.511,
+   "speed": 0.335,
+   "inner": 0.52,
+   "sw": 0.241,
+   "role": "Warrior main",
+   "tournaments": 3
+  },
+  {
+   "id": 950,
+   "name": "Xanther",
+   "scene": "DFW",
+   "rating": 0.311,
+   "games": 2266,
+   "cluster": 1,
+   "pc": [
+    0.2841,
+    -0.0447,
+    0.091,
+    -0.09
+   ],
+   "wings": 0.522,
+   "speed": 0.359,
+   "inner": 0.704,
+   "sw": 0.25,
+   "role": "Warrior main",
+   "tournaments": 28
+  },
+  {
+   "id": 956,
+   "name": "Vispa",
+   "scene": "DFW",
+   "rating": -0.054,
+   "games": 955,
+   "cluster": 2,
+   "pc": [
+    -0.1523,
+    0.1219,
+    0.202,
+    0.1183
+   ],
+   "wings": 0.212,
+   "speed": 0.122,
+   "inner": 0.529,
+   "sw": 0.058,
+   "role": "Drone main",
+   "tournaments": 13
+  },
+  {
+   "id": 1061,
+   "name": "Jay Steckey",
+   "scene": "PDX",
+   "rating": 0.446,
+   "games": 1807,
+   "cluster": 1,
+   "pc": [
+    -0.0159,
+    0.025,
+    -0.0946,
+    0.0682
+   ],
+   "wings": 0.476,
+   "speed": 0.429,
+   "inner": 0.557,
+   "sw": 0.27,
+   "role": "Speed-warrior main",
+   "tournaments": 12
+  },
+  {
+   "id": 1064,
+   "name": "hp",
+   "scene": "NYC",
+   "rating": -0.391,
+   "games": 1265,
+   "cluster": 2,
+   "pc": [
+    -0.2119,
+    0.2038,
+    -0.1113,
+    0.0694
+   ],
+   "wings": 0.472,
+   "speed": 0.313,
+   "inner": 0.506,
+   "sw": 0.2,
+   "role": "Warrior main",
+   "tournaments": 24
+  },
+  {
+   "id": 1078,
+   "name": "callison",
+   "scene": "NYC",
+   "rating": 0.034,
+   "games": 2347,
+   "cluster": 2,
+   "pc": [
+    -0.2055,
+    0.0196,
+    0.3564,
+    -0.2349
+   ],
+   "wings": 0.413,
+   "speed": 0.075,
+   "inner": 0.48,
+   "sw": 0.043,
+   "role": "Warrior main",
+   "tournaments": 32
+  },
+  {
+   "id": 1091,
+   "name": "Mickey \ud83d\udddd\ufe0f",
+   "scene": "NYC",
+   "rating": 0.033,
+   "games": 700,
+   "cluster": 2,
+   "pc": [
+    -0.1402,
+    0.2113,
+    -0.1025,
+    -0.1239
+   ],
+   "wings": 0.532,
+   "speed": 0.276,
+   "inner": 0.582,
+   "sw": 0.195,
+   "role": "Warrior main",
+   "tournaments": 8
+  },
+  {
+   "id": 1166,
+   "name": "Anaphase",
+   "scene": "DFW",
+   "rating": -0.438,
+   "games": 1727,
+   "cluster": 2,
+   "pc": [
+    -0.2569,
+    0.0547,
+    -0.095,
+    -0.0076
+   ],
+   "wings": 0.397,
+   "speed": 0.278,
+   "inner": 0.529,
+   "sw": 0.171,
+   "role": "Warrior main",
+   "tournaments": 14
+  },
+  {
+   "id": 1198,
+   "name": "Bakonfat",
+   "scene": "PDX",
+   "rating": 1.071,
+   "games": 2006,
+   "cluster": 1,
+   "pc": [
+    0.2578,
+    0.2693,
+    0.107,
+    0.0784
+   ],
+   "wings": 0.405,
+   "speed": 0.38,
+   "inner": 0.414,
+   "sw": 0.227,
+   "role": "Speed-warrior main",
+   "tournaments": 10
+  },
+  {
+   "id": 1245,
+   "name": "sammi",
+   "scene": "NYC",
+   "rating": 0.117,
+   "games": 903,
+   "cluster": 2,
+   "pc": [
+    -0.0359,
+    0.0413,
+    -0.0078,
+    0.0008
+   ],
+   "wings": 0.529,
+   "speed": 0.229,
+   "inner": 0.55,
+   "sw": 0.149,
+   "role": "Warrior main",
+   "tournaments": 25
+  },
+  {
+   "id": 1281,
+   "name": "Don",
+   "scene": "DFW",
+   "rating": -0.569,
+   "games": 859,
+   "cluster": 2,
+   "pc": [
+    -0.3169,
+    0.1879,
+    0.0551,
+    -0.2313
+   ],
+   "wings": 0.491,
+   "speed": 0.081,
+   "inner": 0.564,
+   "sw": 0.044,
+   "role": "Warrior main",
+   "tournaments": 4
+  },
+  {
+   "id": 1317,
+   "name": "XanaBanana",
+   "scene": "DFW",
+   "rating": -0.18,
+   "games": 663,
+   "cluster": 0,
+   "pc": [
+    -0.5066,
+    -0.1775,
+    0.2413,
+    0.2264
+   ],
+   "wings": 0.052,
+   "speed": 0.025,
+   "inner": 0.319,
+   "sw": 0.008,
+   "role": "Drone main",
+   "tournaments": 9
+  },
+  {
+   "id": 1331,
+   "name": "Fritz",
+   "scene": "DFW",
+   "rating": 0.293,
+   "games": 1135,
+   "cluster": 1,
+   "pc": [
+    0.0038,
+    0.0437,
+    0.0977,
+    0.0574
+   ],
+   "wings": 0.409,
+   "speed": 0.219,
+   "inner": 0.365,
+   "sw": 0.137,
+   "role": "Warrior main",
+   "tournaments": 10
+  },
+  {
+   "id": 1369,
+   "name": "Phil",
+   "scene": "DFW",
+   "rating": 0.095,
+   "games": 812,
+   "cluster": 0,
+   "pc": [
+    -0.1788,
+    -0.2105,
+    0.2794,
+    0.087
+   ],
+   "wings": 0.302,
+   "speed": 0.316,
+   "inner": 0.38,
+   "sw": 0.195,
+   "role": "Speed-warrior main",
+   "tournaments": 4
+  },
+  {
+   "id": 1392,
+   "name": "Eva",
+   "scene": "SF",
+   "rating": -0.141,
+   "games": 590,
+   "cluster": 0,
+   "pc": [
+    -0.1276,
+    -0.3356,
+    -0.16,
+    -0.0388
+   ],
+   "wings": 0.278,
+   "speed": 0.25,
+   "inner": 0.437,
+   "sw": 0.114,
+   "role": "Drone main",
+   "tournaments": 3
+  },
+  {
+   "id": 1397,
+   "name": "CaptTightpants",
+   "scene": "DFW",
+   "rating": 0.222,
+   "games": 4156,
+   "cluster": 2,
+   "pc": [
+    0.0455,
+    0.1644,
+    0.1106,
+    -0.0174
+   ],
+   "wings": 0.42,
+   "speed": 0.255,
+   "inner": 0.49,
+   "sw": 0.151,
+   "role": "Warrior main",
+   "tournaments": 36
+  },
+  {
+   "id": 1418,
+   "name": "SliceFury",
+   "scene": "DFW",
+   "rating": -0.055,
+   "games": 812,
+   "cluster": 0,
+   "pc": [
+    -0.1698,
+    -0.1536,
+    0.2732,
+    -0.098
+   ],
+   "wings": 0.378,
+   "speed": 0.142,
+   "inner": 0.582,
+   "sw": 0.067,
+   "role": "Warrior main",
+   "tournaments": 5
+  },
+  {
+   "id": 1443,
+   "name": "Leo",
+   "scene": "NYC",
+   "rating": -0.341,
+   "games": 1004,
+   "cluster": 2,
+   "pc": [
+    -0.0124,
+    0.2465,
+    0.2815,
+    -0.0959
+   ],
+   "wings": 0.449,
+   "speed": 0.128,
+   "inner": 0.507,
+   "sw": 0.08,
+   "role": "Warrior main",
+   "tournaments": 9
+  },
+  {
+   "id": 1533,
+   "name": "marnie milky",
+   "scene": "NYC",
+   "rating": 0.43,
+   "games": 1782,
+   "cluster": 1,
+   "pc": [
+    0.1016,
+    -0.0527,
+    -0.2882,
+    0.081
+   ],
+   "wings": 0.532,
+   "speed": 0.541,
+   "inner": 0.598,
+   "sw": 0.367,
+   "role": "Speed-warrior main",
+   "tournaments": 22
+  },
+  {
+   "id": 1552,
+   "name": "Tom",
+   "scene": "PDX",
+   "rating": -0.042,
+   "games": 2431,
+   "cluster": 2,
+   "pc": [
+    -0.2077,
+    -0.033,
+    -0.0395,
+    -0.0296
+   ],
+   "wings": 0.362,
+   "speed": 0.352,
+   "inner": 0.391,
+   "sw": 0.214,
+   "role": "Speed-warrior main",
+   "tournaments": 6
+  },
+  {
+   "id": 1570,
+   "name": "Huge Beenis",
+   "scene": "DFW",
+   "rating": 0.687,
+   "games": 1270,
+   "cluster": 1,
+   "pc": [
+    0.3793,
+    -0.0414,
+    0.049,
+    -0.0332
+   ],
+   "wings": 0.568,
+   "speed": 0.619,
+   "inner": 0.589,
+   "sw": 0.449,
+   "role": "Speed-warrior main",
+   "tournaments": 5
+  },
+  {
+   "id": 1577,
+   "name": "Frank",
+   "scene": "CHA",
+   "rating": 0.199,
+   "games": 610,
+   "cluster": 1,
+   "pc": [
+    0.2265,
+    0.0766,
+    -0.1957,
+    -0.1112
+   ],
+   "wings": 0.605,
+   "speed": 0.55,
+   "inner": 0.488,
+   "sw": 0.416,
+   "role": "Speed-warrior main",
+   "tournaments": 5
+  },
+  {
+   "id": 1580,
+   "name": "Keith",
+   "scene": "CHA",
+   "rating": 0.015,
+   "games": 653,
+   "cluster": 1,
+   "pc": [
+    0.1103,
+    -0.0181,
+    0.0162,
+    0.2244
+   ],
+   "wings": 0.457,
+   "speed": 0.516,
+   "inner": 0.573,
+   "sw": 0.333,
+   "role": "Speed-warrior main",
+   "tournaments": 5
+  },
+  {
+   "id": 1581,
+   "name": "Jonathan",
+   "scene": "SEA",
+   "rating": 0.553,
+   "games": 773,
+   "cluster": 1,
+   "pc": [
+    0.1256,
+    0.1655,
+    -0.0616,
+    -0.07
+   ],
+   "wings": 0.549,
+   "speed": 0.458,
+   "inner": 0.596,
+   "sw": 0.337,
+   "role": "Speed-warrior main",
+   "tournaments": 3
+  },
+  {
+   "id": 1588,
+   "name": "Stehlular",
+   "scene": "DFW",
+   "rating": 0.283,
+   "games": 2771,
+   "cluster": 1,
+   "pc": [
+    0.0752,
+    -0.0972,
+    0.0624,
+    -0.2521
+   ],
+   "wings": 0.474,
+   "speed": 0.224,
+   "inner": 0.518,
+   "sw": 0.131,
+   "role": "Warrior main",
+   "tournaments": 20
+  },
+  {
+   "id": 1601,
+   "name": "Andrew I",
+   "scene": "PDX",
+   "rating": -0.49,
+   "games": 988,
+   "cluster": 2,
+   "pc": [
+    -0.3823,
+    0.0681,
+    -0.3517,
+    -0.1003
+   ],
+   "wings": 0.368,
+   "speed": 0.258,
+   "inner": 0.536,
+   "sw": 0.134,
+   "role": "Warrior main",
+   "tournaments": 16
+  },
+  {
+   "id": 1620,
+   "name": "bl\ud83d\udd25ze",
+   "scene": "NYC",
+   "rating": 0.177,
+   "games": 1040,
+   "cluster": 2,
+   "pc": [
+    -0.1963,
+    0.1414,
+    0.2101,
+    -0.0677
+   ],
+   "wings": 0.259,
+   "speed": 0.065,
+   "inner": 0.382,
+   "sw": 0.012,
+   "role": "Drone main",
+   "tournaments": 14
+  },
+  {
+   "id": 1624,
+   "name": "Michelle",
+   "scene": "SLC",
+   "rating": 0.087,
+   "games": 571,
+   "cluster": 2,
+   "pc": [
+    -0.4009,
+    0.06,
+    -0.1199,
+    0.0179
+   ],
+   "wings": 0.378,
+   "speed": 0.278,
+   "inner": 0.385,
+   "sw": 0.15,
+   "role": "Warrior main",
+   "tournaments": 3
+  },
+  {
+   "id": 1653,
+   "name": "Will",
+   "scene": "NYC",
+   "rating": 0.485,
+   "games": 2179,
+   "cluster": 2,
+   "pc": [
+    -0.2565,
+    0.0965,
+    0.1667,
+    -0.0049
+   ],
+   "wings": 0.236,
+   "speed": 0.081,
+   "inner": 0.441,
+   "sw": 0.03,
+   "role": "Drone main",
+   "tournaments": 29
+  },
+  {
+   "id": 1660,
+   "name": "Linalee",
+   "scene": "NYC",
+   "rating": -0.141,
+   "games": 1801,
+   "cluster": 2,
+   "pc": [
+    -0.2861,
+    -0.0391,
+    0.1511,
+    -0.1717
+   ],
+   "wings": 0.391,
+   "speed": 0.096,
+   "inner": 0.507,
+   "sw": 0.056,
+   "role": "Warrior main",
+   "tournaments": 25
+  },
+  {
+   "id": 1768,
+   "name": "INFURNUS",
+   "scene": "DFW",
+   "rating": 0.389,
+   "games": 570,
+   "cluster": 2,
+   "pc": [
+    -0.0122,
+    -0.047,
+    -0.2215,
+    -0.1769
+   ],
+   "wings": 0.361,
+   "speed": 0.257,
+   "inner": 0.355,
+   "sw": 0.145,
+   "role": "Warrior main",
+   "tournaments": 3
+  },
+  {
+   "id": 1817,
+   "name": "Spoom",
+   "scene": "DFW",
+   "rating": 0.015,
+   "games": 3511,
+   "cluster": 0,
+   "pc": [
+    -0.1837,
+    -0.1975,
+    0.1132,
+    -0.0486
+   ],
+   "wings": 0.253,
+   "speed": 0.128,
+   "inner": 0.513,
+   "sw": 0.063,
+   "role": "Drone main",
+   "tournaments": 15
+  },
+  {
+   "id": 1880,
+   "name": "DairBair",
+   "scene": "DFW",
+   "rating": -0.516,
+   "games": 805,
+   "cluster": 2,
+   "pc": [
+    -0.2351,
+    0.2974,
+    -0.101,
+    0.0459
+   ],
+   "wings": 0.408,
+   "speed": 0.204,
+   "inner": 0.539,
+   "sw": 0.127,
+   "role": "Warrior main",
+   "tournaments": 11
+  },
+  {
+   "id": 1920,
+   "name": "MrsSpoom",
+   "scene": "DFW",
+   "rating": -0.051,
+   "games": 672,
+   "cluster": 0,
+   "pc": [
+    -0.3931,
+    -0.2013,
+    0.0661,
+    0.3244
+   ],
+   "wings": 0.02,
+   "speed": 0.038,
+   "inner": 0.352,
+   "sw": 0.01,
+   "role": "Drone main",
+   "tournaments": 4
+  },
+  {
+   "id": 2143,
+   "name": "Rennbuck",
+   "scene": "DFW",
+   "rating": -0.283,
+   "games": 884,
+   "cluster": 2,
+   "pc": [
+    -0.2057,
+    0.1072,
+    -0.0467,
+    -0.153
+   ],
+   "wings": 0.469,
+   "speed": 0.251,
+   "inner": 0.542,
+   "sw": 0.164,
+   "role": "Warrior main",
+   "tournaments": 20
+  },
+  {
+   "id": 2292,
+   "name": "Connor",
+   "scene": "MPLS",
+   "rating": 0.538,
+   "games": 598,
+   "cluster": 1,
+   "pc": [
+    0.4404,
+    -0.1981,
+    -0.0264,
+    0.0296
+   ],
+   "wings": 0.474,
+   "speed": 0.486,
+   "inner": 0.738,
+   "sw": 0.315,
+   "role": "Speed-warrior main",
+   "tournaments": 9
+  },
+  {
+   "id": 2298,
+   "name": "Don D \ud83e\udd94",
+   "scene": "PDX",
+   "rating": 0.616,
+   "games": 3461,
+   "cluster": 1,
+   "pc": [
+    0.032,
+    -0.002,
+    0.0269,
+    0.0027
+   ],
+   "wings": 0.44,
+   "speed": 0.429,
+   "inner": 0.496,
+   "sw": 0.255,
+   "role": "Speed-warrior main",
+   "tournaments": 21
+  },
+  {
+   "id": 2301,
+   "name": "Belle \ud83e\udd84",
+   "scene": "PDX",
+   "rating": 0.162,
+   "games": 1873,
+   "cluster": 0,
+   "pc": [
+    -0.3985,
+    -0.0584,
+    0.2173,
+    0.2343
+   ],
+   "wings": 0.066,
+   "speed": 0.043,
+   "inner": 0.123,
+   "sw": 0.006,
+   "role": "Drone main",
+   "tournaments": 17
+  },
+  {
+   "id": 2494,
+   "name": "LucyDIEMOND",
+   "scene": "INDY",
+   "rating": -0.9,
+   "games": 694,
+   "cluster": 0,
+   "pc": [
+    -0.5974,
+    -0.6396,
+    0.1408,
+    0.1836
+   ],
+   "wings": 0.096,
+   "speed": 0.097,
+   "inner": 0.368,
+   "sw": 0.017,
+   "role": "Drone main",
+   "tournaments": 6
+  },
+  {
+   "id": 2755,
+   "name": "Brit \ud83d\udc00",
+   "scene": "PDX",
+   "rating": -0.093,
+   "games": 1743,
+   "cluster": 0,
+   "pc": [
+    -0.4911,
+    -0.0884,
+    0.0122,
+    0.2437
+   ],
+   "wings": 0.146,
+   "speed": 0.17,
+   "inner": 0.299,
+   "sw": 0.068,
+   "role": "Drone main",
+   "tournaments": 22
+  },
+  {
+   "id": 3125,
+   "name": "omfgkate",
+   "scene": "MPLS",
+   "rating": 0.347,
+   "games": 1493,
+   "cluster": 0,
+   "pc": [
+    -0.2311,
+    -0.0207,
+    -0.1183,
+    0.2607
+   ],
+   "wings": 0.156,
+   "speed": 0.235,
+   "inner": 0.842,
+   "sw": 0.051,
+   "role": "Drone main",
+   "tournaments": 3
+  }
+ ]
+}

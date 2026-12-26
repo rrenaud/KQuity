@@ -1,0 +1,18 @@
+state_seq/runs/players_skdbg/emb_qw_ctx_time_head_seat_forms_wd8_f0.npz: 164 workers with >= 100 seat-games in the fit (of 531) and >= 3 tournaments as a drone since 2025-12-25, 164 with a drone rating; mains: Speed-warrior main 78, Warrior main 71, Drone main 15
+
+axis 1: 41.4% of variance; Spearman rating +0.48, warrior time +0.09, speed time +0.43, inner seat +0.17, games +0.02
+    lower: kill_worker -0.58, die_by_soldier -0.38, kick_opp -0.35, die_by_speed_soldier -0.31 | higher: kill_queen +0.76, kill_speed_soldier +0.37, die_by_queen +0.31, kill_soldier +0.25
+axis 2: 23.0% of variance; Spearman rating +0.45, warrior time +0.32, speed time +0.31, inner seat +0.18, games -0.02
+    lower: die_by_soldier -0.59, die_by_speed_soldier -0.50, die_by_queen -0.35, kill_soldier -0.01 | higher: kill_speed_worker +0.61, kill_worker +0.47, bump_assist +0.32, kick_own +0.29
+axis 3: 12.1% of variance; Spearman rating +0.06, warrior time +0.46, speed time +0.16, inner seat -0.00, games -0.19
+    lower: die_by_queen -0.29, die_by_soldier -0.21, die_by_speed_soldier -0.17, kick_own -0.07 | higher: kill_soldier +0.37, kill_speed_soldier +0.25, bump_assist +0.16, kill_queen +0.11
+axis 4: 7.5% of variance; Spearman rating +0.02, warrior time -0.03, speed time -0.08, inner seat +0.04, games -0.01
+    lower: bump_assist -0.21, kill_soldier -0.11, die_by_soldier -0.07, die_by_queen -0.06 | higher: kill_speed_worker +0.18, kick_opp +0.14, kill_worker +0.06, kill_speed_soldier +0.02
+CV R^2 from the embedding: drone rating 0.44, warrior time 0.38
+home scene: CV accuracy 0.34 vs shuffled 0.35; 5 scenes with >= 8 workers
+k-means silhouette: k=2 0.240, k=3 0.209, k=4 0.189, k=5 0.165, k=6 0.169, k=7 0.144, k=8 0.157
+group 0 Drone chasers who lose fights: 31 workers, mean rating -0.11, warrior time 0.40, mains [4, 22, 5]; kill_queen -2.2pt, kill_worker +1.8pt, die_by_soldier +1.6pt, die_by_speed_soldier +1.6pt, kill_soldier -1.2pt; e.g. Mikio 🫧, Kevin J 🩺, KatieDFW, Tom, VampDaddy, Carly
+group 1 Queen hunters: 36 workers, mean rating 0.58, warrior time 0.48, mains [27, 8, 1]; kill_worker -2.8pt, kill_queen +2.1pt, die_by_queen +1.3pt, die_by_speed_soldier -0.9pt, die_by_soldier -0.8pt; e.g. Imandra 💋🖕, Mel B, Stehlular, Bueno, Nick, Xanther
+group 2 Survivors: 27 workers, mean rating 0.47, warrior time 0.44, mains [19, 5, 3]; die_by_speed_soldier -0.8pt, die_by_soldier -0.8pt, kill_queen +0.6pt, kill_speed_worker +0.3pt, kill_speed_soldier +0.3pt; e.g. Jason G, Lex 🤘💀, Javan, dnb, David Henry, Don D 🦔
+group 3 Drone hunters: 28 workers, mean rating 0.45, warrior time 0.54, mains [14, 14, 0]; kill_worker +3.5pt, die_by_queen -2.3pt, die_by_soldier -1.3pt, kill_speed_worker +1.1pt, die_by_speed_soldier -1.0pt; e.g. Chris Delp, CaptTightpants, BerryInn, Lev, Joyce, Captain Eric
+group 4 Lose warrior duels: 42 workers, mean rating 0.14, warrior time 0.43, mains [14, 22, 6]; kill_worker -1.3pt, die_by_soldier +0.9pt, kill_speed_worker -0.8pt, die_by_speed_soldier +0.8pt, die_by_queen +0.4pt; e.g. ռǟȶɦǟռ, Stabby McBee, Spoom, Kunal, Omaha Paulie E, Breelzebub 🐌

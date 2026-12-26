@@ -1,0 +1,18 @@
+state_seq/runs/players_skdbg/emb_qw_ctx_time_head_seat_forms_wd8_f0.npz: 204 workers with >= 100 seat-games in the fit (of 531) and >= 3 tournaments as a drone since 2025-12-25, 204 with a drone rating; mains: Speed-warrior main 78, Warrior main 83, Drone main 43
+
+axis 1: 34.7% of variance; Spearman rating +0.57, warrior time +0.72, speed time +0.90, inner seat +0.35, games +0.25
+    lower: die_by_soldier -0.87, die_by_speed_soldier -0.84, snail_on -0.79, die_by_snail -0.79 | higher: speed_opp +0.89, speed_own +0.88, war_opp +0.80, pickup +0.77
+axis 2: 24.4% of variance; Spearman rating +0.05, warrior time -0.34, speed time +0.21, inner seat -0.18, games +0.08
+    lower: war_own -0.39, war_mid -0.38, war_opp -0.29, pickup -0.07 | higher: deposit +0.27, snail_on +0.16, snail_resist +0.16, speed_opp +0.14
+axis 3: 11.6% of variance; Spearman rating +0.32, warrior time -0.02, speed time -0.03, inner seat -0.12, games -0.05
+    lower: pickup -0.12, speed_own -0.09, war_own -0.07, speed_opp -0.07 | higher: bump_assist +0.36, snail_resist +0.18, snail_on +0.11, die_by_snail +0.10
+axis 4: 11.1% of variance; Spearman rating +0.07, warrior time -0.06, speed time +0.00, inner seat -0.02, games +0.09
+    lower: deposit -0.29, pickup -0.29, war_own -0.08, die_by_speed_soldier -0.03 | higher: snail_resist +0.40, bump_assist +0.34, snail_on +0.25, die_by_snail +0.24
+CV R^2 from the embedding: drone rating 0.38, warrior time 0.76
+home scene: CV accuracy 0.33 vs shuffled 0.31; 7 scenes with >= 8 workers
+k-means silhouette: k=2 0.260, k=3 0.193, k=4 0.171, k=5 0.169, k=6 0.156, k=7 0.150, k=8 0.142
+group 0 Snail riders: 24 workers, mean rating -0.02, warrior time 0.13, mains [1, 0, 23]; snail_on +6.9pt, pickup -6.8pt, war_own -4.4pt, die_by_soldier +3.8pt, speed_own -3.7pt; e.g. KatieDFW, Breelzebub 🐌, Carly, Belle 🦄, Brit 🐀, t0uchan
+group 1 Warrior-gate drones: 62 workers, mean rating 0.07, warrior time 0.46, mains [16, 44, 2]; war_own +0.9pt, snail_on -0.8pt, deposit -0.7pt, pickup +0.7pt, war_mid +0.5pt; e.g. Chris Delp, Mikio 🫧, ռǟȶɦǟռ, Kevin J 🩺, CaptTightpants, Stehlular
+group 2 Speed and berry runners: 39 workers, mean rating 0.67, warrior time 0.53, mains [32, 7, 0]; pickup +4.1pt, snail_on -4.0pt, speed_own +3.3pt, die_by_soldier -2.4pt, war_own +2.1pt; e.g. Lev, Don D 🦔, Captain Eric, 🦨 nickyD 🦨, Bueno, Nick
+group 3 Balanced drones: 47 workers, mean rating 0.34, warrior time 0.43, mains [29, 12, 6]; pickup +1.5pt, speed_own +1.2pt, die_by_soldier -1.1pt, snail_on -1.1pt, deposit +0.7pt; e.g. Jason G, Imandra 💋🖕, Lex 🤘💀, Javan, dnb, Mel B
+group 4 Snail-leaning drones without speed: 32 workers, mean rating -0.06, warrior time 0.36, mains [0, 20, 12]; speed_own -3.7pt, pickup -3.4pt, snail_on +2.8pt, die_by_soldier +2.4pt, die_by_speed_soldier +1.6pt; e.g. Spoom, Joyce, callison, Anubees, Will, Linalee

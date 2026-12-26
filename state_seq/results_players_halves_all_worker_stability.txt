@@ -1,0 +1,50 @@
+f0=runs/players_v2/emb_qw_ctx_time_head_seat_f0.npz,f1=runs/players_v2/emb_qw_ctx_time_head_seat_f1.npz,f2=runs/players_v2/emb_qw_ctx_time_head_seat_f2.npz,f3=runs/players_v2/emb_qw_ctx_time_head_seat_f3.npz,f4=runs/players_v2/emb_qw_ctx_time_head_seat_f4.npz,h01=runs/players_half01/emb_qw_ctx_time_head_seat_f4.npz,h23=runs/players_half23/emb_qw_ctx_time_head_seat_f4.npz,h12=runs/players_half12/emb_qw_ctx_time_head_seat_f4.npz: 202 of 204 map workers with an embedding in all of ['f0', 'f1', 'f2', 'f3', 'f4', 'h01', 'h23', 'h12']; 28 pairs. Mean [min, max] over pairs.
+
+  pair ['f0', 'f1']: rsa 0.732, rsa_resid 0.622, cka 0.767, reid 0.792, self_cos 0.795, nn 0.379, nn_resid 0.315, ari5 0.37, pc 0.94, 0.86, 0.46, 0.07
+  pair ['f0', 'f2']: rsa 0.726, rsa_resid 0.607, cka 0.765, reid 0.708, self_cos 0.770, nn 0.345, nn_resid 0.290, ari5 0.41, pc 0.96, 0.80, 0.64, 0.69
+  pair ['f0', 'f3']: rsa 0.717, rsa_resid 0.603, cka 0.749, reid 0.743, self_cos 0.787, nn 0.340, nn_resid 0.293, ari5 0.27, pc 0.94, 0.67, 0.58, 0.63
+  pair ['f0', 'f4']: rsa 0.723, rsa_resid 0.599, cka 0.759, reid 0.767, self_cos 0.780, nn 0.345, nn_resid 0.297, ari5 0.44, pc 0.95, 0.85, 0.47, 0.13
+  pair ['f0', 'h01']: rsa 0.579, rsa_resid 0.438, cka 0.620, reid 0.446, self_cos 0.681, nn 0.241, nn_resid 0.178, ari5 0.33, pc 0.87, 0.72, 0.54, 0.55
+  pair ['f0', 'h23']: rsa 0.618, rsa_resid 0.486, cka 0.672, reid 0.545, self_cos 0.696, nn 0.302, nn_resid 0.222, ari5 0.47, pc 0.92, 0.70, 0.47, 0.67
+  pair ['f0', 'h12']: rsa 0.638, rsa_resid 0.515, cka 0.686, reid 0.569, self_cos 0.700, nn 0.295, nn_resid 0.218, ari5 0.38, pc 0.91, 0.83, 0.28, 0.77
+  pair ['f1', 'f2']: rsa 0.718, rsa_resid 0.593, cka 0.758, reid 0.723, self_cos 0.773, nn 0.358, nn_resid 0.283, ari5 0.31, pc 0.94, 0.85, 0.66, 0.28
+  pair ['f1', 'f3']: rsa 0.717, rsa_resid 0.605, cka 0.744, reid 0.757, self_cos 0.787, nn 0.340, nn_resid 0.292, ari5 0.23, pc 0.94, 0.62, 0.56, 0.19
+  pair ['f1', 'f4']: rsa 0.729, rsa_resid 0.608, cka 0.762, reid 0.787, self_cos 0.797, nn 0.348, nn_resid 0.288, ari5 0.29, pc 0.96, 0.85, 0.77, 0.40
+  pair ['f1', 'h01']: rsa 0.558, rsa_resid 0.413, cka 0.602, reid 0.446, self_cos 0.666, nn 0.239, nn_resid 0.175, ari5 0.25, pc 0.87, 0.74, 0.68, 0.06
+  pair ['f1', 'h23']: rsa 0.618, rsa_resid 0.488, cka 0.661, reid 0.574, self_cos 0.702, nn 0.276, nn_resid 0.228, ari5 0.31, pc 0.90, 0.75, 0.70, 0.18
+  pair ['f1', 'h12']: rsa 0.569, rsa_resid 0.429, cka 0.612, reid 0.500, self_cos 0.670, nn 0.222, nn_resid 0.182, ari5 0.32, pc 0.87, 0.76, 0.07, 0.18
+  pair ['f2', 'f3']: rsa 0.719, rsa_resid 0.599, cka 0.750, reid 0.752, self_cos 0.785, nn 0.347, nn_resid 0.289, ari5 0.25, pc 0.95, 0.62, 0.50, 0.61
+  pair ['f2', 'f4']: rsa 0.734, rsa_resid 0.612, cka 0.767, reid 0.782, self_cos 0.781, nn 0.342, nn_resid 0.304, ari5 0.48, pc 0.95, 0.85, 0.63, 0.17
+  pair ['f2', 'h01']: rsa 0.642, rsa_resid 0.499, cka 0.688, reid 0.550, self_cos 0.692, nn 0.275, nn_resid 0.215, ari5 0.34, pc 0.92, 0.84, 0.67, 0.61
+  pair ['f2', 'h23']: rsa 0.555, rsa_resid 0.402, cka 0.617, reid 0.446, self_cos 0.646, nn 0.246, nn_resid 0.187, ari5 0.43, pc 0.90, 0.68, 0.61, 0.59
+  pair ['f2', 'h12']: rsa 0.580, rsa_resid 0.427, cka 0.626, reid 0.500, self_cos 0.655, nn 0.233, nn_resid 0.184, ari5 0.33, pc 0.88, 0.75, 0.09, 0.53
+  pair ['f3', 'f4']: rsa 0.716, rsa_resid 0.589, cka 0.744, reid 0.767, self_cos 0.761, nn 0.341, nn_resid 0.284, ari5 0.29, pc 0.95, 0.70, 0.56, 0.44
+  pair ['f3', 'h01']: rsa 0.630, rsa_resid 0.487, cka 0.673, reid 0.614, self_cos 0.721, nn 0.284, nn_resid 0.221, ari5 0.24, pc 0.92, 0.62, 0.67, 0.69
+  pair ['f3', 'h23']: rsa 0.542, rsa_resid 0.410, cka 0.585, reid 0.416, self_cos 0.653, nn 0.236, nn_resid 0.184, ari5 0.24, pc 0.85, 0.36, 0.31, 0.49
+  pair ['f3', 'h12']: rsa 0.628, rsa_resid 0.501, cka 0.669, reid 0.619, self_cos 0.709, nn 0.282, nn_resid 0.223, ari5 0.27, pc 0.89, 0.61, 0.43, 0.37
+  pair ['f4', 'h01']: rsa 0.624, rsa_resid 0.489, cka 0.661, reid 0.550, self_cos 0.700, nn 0.269, nn_resid 0.215, ari5 0.35, pc 0.91, 0.79, 0.73, 0.49
+  pair ['f4', 'h23']: rsa 0.595, rsa_resid 0.467, cka 0.648, reid 0.545, self_cos 0.678, nn 0.273, nn_resid 0.202, ari5 0.34, pc 0.90, 0.70, 0.57, 0.18
+  pair ['f4', 'h12']: rsa 0.632, rsa_resid 0.497, cka 0.673, reid 0.569, self_cos 0.715, nn 0.277, nn_resid 0.213, ari5 0.34, pc 0.90, 0.81, 0.16, 0.11
+  pair ['h01', 'h23']: rsa 0.464, rsa_resid 0.311, cka 0.513, reid 0.257, self_cos 0.550, nn 0.196, nn_resid 0.133, ari5 0.33, pc 0.81, 0.64, 0.51, 0.54
+  pair ['h01', 'h12']: rsa 0.565, rsa_resid 0.424, cka 0.601, reid 0.436, self_cos 0.656, nn 0.235, nn_resid 0.177, ari5 0.24, pc 0.86, 0.80, 0.20, 0.33
+  pair ['h23', 'h12']: rsa 0.546, rsa_resid 0.407, cka 0.588, reid 0.436, self_cos 0.635, nn 0.247, nn_resid 0.181, ari5 0.25, pc 0.85, 0.70, 0.02, 0.60
+
+  cosine-matrix Spearman (RSA)                     0.636 [0.464, 0.734]
+  RSA, rating + warrior time regressed out         0.505 [0.311, 0.622]
+  linear CKA                                       0.677 [0.513, 0.767]
+  re-identification after Procrustes (chance 0.005) 0.593 [0.257, 0.792]
+  median self cosine after Procrustes              0.712 [0.550, 0.797]
+  median cosine to other players                   -0.006 [-0.010, -0.003]
+  8-NN overlap (chance 0.040)                      0.290 [0.196, 0.379]
+  8-NN overlap, regressed out                      0.231 [0.133, 0.315]
+  |Spearman| of PC scores: PC1 0.91, PC2 0.73, PC3 0.48, PC4 0.41
+
+  k-means ARI      k=2     k=3     k=4     k=5     k=6     k=7     k=8    
+  across folds     0.65    0.46    0.35    0.32    0.25    0.21    0.22   
+  same fold, seed  0.99    0.93    0.76    0.63    0.45    0.40    0.43   
+
+  seat-games tercile 1 (85-336 games, 67 workers): mean self cosine 0.622
+  seat-games tercile 2 (341-766 games, 67 workers): mean self cosine 0.664
+  seat-games tercile 3 (808-5164 games, 68 workers): mean self cosine 0.753
+  Spearman(self cosine, games) +0.48
+  least stable: Bianca 🦊 0.29 (159g), BrianM 0.34 (188g), Jasmine Deng 0.38 (88g), BecominSomthin 0.39 (142g), LK-Dope 0.40 (299g), Kelly V 0.40 (194g), Red Chris 0.41 (517g), Robe guy 0.41 (1091g)

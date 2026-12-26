@@ -1,0 +1,23 @@
+h01=runs/players_half01/emb_qw_ctx_time_head_seat_f4.npz,h23=runs/players_half23/emb_qw_ctx_time_head_seat_f4.npz: 202 of 204 map workers with an embedding in all of ['h01', 'h23']; 1 pairs. Mean [min, max] over pairs.
+
+  pair ['h01', 'h23']: rsa 0.464, rsa_resid 0.311, cka 0.513, reid 0.257, self_cos 0.550, nn 0.196, nn_resid 0.133, ari5 0.33, pc 0.81, 0.64, 0.51, 0.54
+
+  cosine-matrix Spearman (RSA)                     0.464 [0.464, 0.464]
+  RSA, rating + warrior time regressed out         0.311 [0.311, 0.311]
+  linear CKA                                       0.513 [0.513, 0.513]
+  re-identification after Procrustes (chance 0.005) 0.257 [0.257, 0.257]
+  median self cosine after Procrustes              0.550 [0.550, 0.550]
+  median cosine to other players                   -0.004 [-0.004, -0.004]
+  8-NN overlap (chance 0.040)                      0.196 [0.196, 0.196]
+  8-NN overlap, regressed out                      0.133 [0.133, 0.133]
+  |Spearman| of PC scores: PC1 0.81, PC2 0.64, PC3 0.51, PC4 0.54
+
+  k-means ARI      k=2     k=3     k=4     k=5     k=6     k=7     k=8    
+  across folds     0.48    0.37    0.25    0.33    0.26    0.15    0.17   
+  same fold, seed  0.98    0.93    0.80    0.70    0.58    0.47    0.45   
+
+  seat-games tercile 1 (51-205 games, 67 workers): mean self cosine 0.478
+  seat-games tercile 2 (209-472 games, 67 workers): mean self cosine 0.492
+  seat-games tercile 3 (500-3159 games, 68 workers): mean self cosine 0.593
+  Spearman(self cosine, games) +0.22
+  least stable: Robe guy -0.25 (662g), Kelly V -0.23 (117g), LK-Dope -0.18 (179g), Michael Roman -0.04 (159g), Alice -0.03 (219g), Jasmine Deng -0.03 (56g), Red Chris -0.00 (319g), Jay 0.02 (237g)

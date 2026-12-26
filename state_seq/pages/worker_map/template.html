@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Worker style map</title>
+<meta name="claude:search" content="An interactive scatter map of Killer Queen worker (drone) players placed by learned play-style embeddings, on their principal axes. Each marker is an icon for the player's main role: a lightning bolt for speed-warrior mains, a sword for warrior mains, a berry for drone mains; colour shows drone skill, home scene or time as a warrior. Hover or tap a marker for the name and most distinctive actions; clicking lists the nearest workers. Similar to a PCA or embedding projector plot.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1714);--ink:light-dark(#10201c,#e8f0ec);--mut:light-dark(#56655f,#9fb0a9);--line:light-dark(#dfe6e3,#25332e);--panel:light-dark(#f3f7f5,#15211d);
+--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);--oth:light-dark(#b9c3bf,#4d5a55);--hot:light-dark(#10201c,#ffffff);--k1:light-dark(#9dc8f7,#2a5d96);--k2:light-dark(#338ced,#4a9cf0);--k3:light-dark(#0e3d7e,#c4e2ff);--coral:#ff6f59;--green:#00463c;--lime:#e6f5c8}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--green);color:#fff}
+h1{font:700 clamp(30px,4.4vw,48px)/1.05 "Inter Tight",Inter,sans-serif;margin:0 0 12px;max-width:22ch}
+header p{margin:0;max-width:70ch;color:var(--lime)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 28px;margin-top:22px;border-top:1px solid #ffffff33;padding-top:16px}
+.figs b{display:block;font:700 30px/1.1 "Inter Tight",Inter,sans-serif;color:#fff}
+.figs span{font-size:14px;color:var(--lime)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:end;margin-bottom:12px}
+label{font-size:14px;color:var(--mut);display:flex;flex-direction:column;gap:4px}
+select,input{font:16px Inter,sans-serif;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+select:focus-visible,input:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.leg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mut);margin-bottom:8px;align-items:center}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.leg svg{vertical-align:-3px;margin-right:4px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:24px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+#sc{display:block;width:100%;touch-action:manipulation}
+#sc text{font:13px Inter,sans-serif}
+.card{background:var(--panel);border-radius:12px;padding:18px}
+.card h2{font:700 24px/1.15 "Inter Tight",Inter,sans-serif;margin:0 0 4px;overflow-wrap:anywhere}
+.meta{color:var(--mut);font-size:14px;margin-bottom:12px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 84px 44px 44px;gap:8px;align-items:center;font-size:14px;padding:3px 0}
+.trk{position:relative;height:10px;background:var(--line);border-radius:5px}
+.trk b{position:absolute;top:0;height:10px;border-radius:5px;background:var(--s1)}
+.trk b.n{background:var(--coral)}
+.trk u{position:absolute;left:50%;top:-3px;width:1px;height:16px;background:var(--mut)}
+#tip,#tip2{position:absolute;z-index:2;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:8px;padding:6px 10px;font-size:14px;line-height:1.35;max-width:260px}#tip b,#tip2 b{display:block}#tip[hidden],#tip2[hidden]{display:none}
+h2.sec{font:700 clamp(26px,3.4vw,38px)/1.1 "Inter Tight",Inter,sans-serif;margin:0 0 12px}.lede{max-width:75ch;margin:0 0 18px}
+.figs2{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px 28px;margin:0 0 22px}.figs2 b{display:block;font:700 26px/1.1 "Inter Tight",Inter,sans-serif}.figs2 span{font-size:14px;color:var(--mut)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:24px;align-items:start}@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+#swap .card{background:var(--bg)}#hm{display:block;width:100%}#hm text{font-family:Inter,sans-serif}
+.v{text-align:right;font-variant-numeric:tabular-nums}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.seg button{font:14px Inter,sans-serif;min-height:44px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}.seg button[aria-pressed=true]{background:var(--green);color:#fff;border-color:var(--green)}
+.nbt tbody tr{cursor:pointer}.nbt tbody tr:hover,.nbt tbody tr:focus-visible{background:var(--line)}
+.note{font-size:14px;color:var(--mut)}
+h3{font:600 15px/1.3 Inter,sans-serif;margin:16px 0 6px}
+details{margin-top:28px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+th button{all:unset;cursor:pointer;font-weight:600}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Worker styles: one warrior-and-skill axis, then berries, speed and snail</h1>
+<p>Each marker is a worker (drone seat player), placed by the embedding the sequence model learned for them from their games, given every seat's current upgrades, the skill tiers, scene, date and game version. The model already sees who is a warrior right now, so the embedding is about what a player does next from the same position, and who they tend to become. The main axis is warriors and skill together; the next ones split berry runners, speed takers and snail riders, again with no sharp clusters.</p>
+<div class="figs" id="figs"></div>
+</div></header>
+
+<main class="band"><div class="wrap">
+<div class="ctl">
+<label for="ax">Across<select id="ax"></select></label>
+<label for="ay">Up<select id="ay"></select></label>
+<label for="cm">Colour<select id="cm"><option value="skill">Drone skill</option><option value="scene">Home scene</option><option value="war">Time as a warrior</option></select></label>
+<label for="sh">Highlight a scene<select id="sh"><option value="">All scenes</option></select></label>
+<label for="q">Find a worker<input id="q" type="search" placeholder="Name" autocomplete="off" list="names"></label>
+<datalist id="names"></datalist>
+</div>
+<div class="leg" id="leg"></div>
+<div class="grid">
+<div id="pw" style="position:relative"><div id="tip" role="tooltip" hidden></div><svg id="sc" role="img" aria-label="Scatter of workers on two embedding axes, each an icon for the main role (bolt speed warrior, sword warrior, berry drone), coloured by skill, scene or warrior time"></svg>
+<p class="note">Hover a marker for its name; a click or tap pins it and lists the nearest workers, joined by lines. The icon is the main role: a berry (circle) for a drone main (wings in under 30% of their game moments), otherwise a bolt for a speed-warrior main (at least half of their warrior time also has speed) or a sword for a warrior main. Colour shows the KQTrueSkill drone rating in thirds of these workers, darker for higher, or the three biggest scenes (pick any other scene above to light it up), or the share of game moments with wings.</p></div>
+<div class="card" id="card" aria-live="polite"></div>
+</div>
+
+<details><summary id="tsum">All workers as a table</summary>
+<div class="scroll"><table><thead><tr><th><button data-k="0">Worker</button></th><th><button data-k="1">Scene</button></th><th class="n"><button data-k="2">Rating</button></th><th class="n"><button data-k="3">Seat-games</button></th><th><button data-k="6">Main role</button></th><th class="n"><button data-k="5">Warrior time</button></th><th class="n"><button data-k="7">Tournaments</button></th><th><button data-k="4">Style group</button></th></tr></thead><tbody id="tb"></tbody></table></div>
+</details>
+<p class="note" id="dnote"></p>
+</div></main>
+
+
+
+<script>
+{
+const D=__DATA__;
+const M=D.meta,Q=D.W;Q.forEach(q=>{q[1]=q[1]||'Unknown'});
+const AL={pickup:'Picks up a berry',deposit:'Deposits a berry',kick_own:'Kicks berry into own hive',kick_opp:'Kicks berry into their hive',speed_own:'Takes own-side speed gate',speed_opp:'Takes far speed gate',war_own:'Takes own-side warrior gate',war_mid:'Takes middle warrior gate',war_opp:'Takes far warrior gate',snail_on:'Gets on the snail',snail_eat:'Eats a snail rider',kill_queen:'Kills queen',kill_soldier:'Kills warrior',kill_speed_soldier:'Kills speed warrior',kill_worker:'Kills drone',kill_speed_worker:'Kills speed drone',die_by_soldier:'Killed by warrior',die_by_speed_soldier:'Killed by speed warrior',die_by_queen:'Killed by queen',die_by_snail:'Eaten by the snail',bump_assist:'Bump assist (bumps a player who is then killed)',snail_resist:'Snail resist (bumps a queen or warrior off the snail and survives)',gate_delay:'Gate delay (bumps a drone out of a gate)',snail_repel:'Snail repel'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=i=>document.getElementById(i);
+const TOP=M.top,COL={};TOP.forEach((t,i)=>COL[t]=`var(--s${i+1})`);
+const fr=v=>(v<0?'−':'')+Math.abs(v).toFixed(2),TIERS=[['Lower third','below '+fr(M.cuts[0])],['Middle third',fr(M.cuts[0])+' to '+fr(M.cuts[1])],['Top third','above '+fr(M.cuts[1])]];
+const tier=r=>r==null?0:r<M.cuts[0]?0:r<M.cuts[1]?1:2,rt=r=>r==null?'unrated':(r>0?'+':'')+r.toFixed(2);
+const ICON=[
+[[0.25,-1],[-0.6,0.15],[-0.05,0.15],[-0.25,1],[0.6,-0.15],[0.05,-0.15]],
+[[0,-1.15],[0.17,-0.9],[0.17,0.35],[0.55,0.35],[0.55,0.52],[0.13,0.52],[0.13,1],[-0.13,1],[-0.13,0.52],[-0.55,0.52],[-0.55,0.35],[-0.17,0.35],[-0.17,-0.9]].map(([u,v])=>[u*0.95,v*0.95+0.07])];
+const poly=(P,x,y,s)=>`<path d="M${P.map(([u,v])=>`${(x+u*s).toFixed(1)} ${(y+v*s).toFixed(1)}`).join(' L')}Z"/>`;
+const shape=(t,x,y,s)=>t<2?poly(ICON[t],x,y,s*1.05):`<circle cx="${x}" cy="${y}" r="${(s*0.6).toFixed(1)}"/>`;
+const scenes={};Q.forEach(q=>{const s=q[1];scenes[s]=(scenes[s]||0)+1});
+$('figs').innerHTML=[[Q.length,`workers with ≥ ${M.min_games} seat-games and ≥ ${M.min_t} tournaments as a drone since ${M.since}`],[M.var[0]+'%','of the spread on axis 1, ρ '+M.ax[0].rho_wings.toFixed(2)+' with warrior time, '+M.ax[0].rho_rating.toFixed(2)+' with rating'],[M.r2w.toFixed(2),'R² of warrior time from the embedding (rating: '+M.r2.toFixed(2)+')'],[M.nroles.join(' / '),'speed-warrior / warrior / drone mains']].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('');
+const AXN=['warriors & skill','','',''];const AX=M.var.map((v,i)=>`Axis ${i+1} (${v}%${AXN[i]?', '+AXN[i]:''})`);
+$('ax').innerHTML=AX.map((t,i)=>`<option value="${i}">${t}</option>`).join('');
+$('ay').innerHTML=AX.map((t,i)=>`<option value="${i}"${i===1?' selected':''}>${t}</option>`).join('');
+$('sh').innerHTML+=Object.entries(scenes).sort((a,b)=>b[1]-a[1]).map(([s,n])=>`<option value="${esc(s)}">${esc(s)} (${n})</option>`).join('');
+$('names').innerHTML=Q.map(q=>`<option value="${esc(q[0])}">`).join('');
+const sw=(t,c)=>`<svg width="18" height="18" viewBox="-9 -9 18 18" fill="${c}">${shape(t,0,0,7.5)}</svg>`;
+const RAMPW=['#cce3fd','#9dc8f7','#6aabf1','#338ced','#2370cd','#1757ac','#0e3d7e'],WMX=Math.max(...Q.map(q=>q[10])),wcol=w=>RAMPW[Math.min(RAMPW.length-1,Math.floor(w/WMX*RAMPW.length))];
+let cm='skill';const SKC=['var(--k1)','var(--k2)','var(--k3)'];
+const leg=()=>{$('leg').innerHTML=M.roles.map((r,i)=>`<span>${sw(i,'var(--mut)')} ${r} (${M.nroles[i]})</span>`).join('')+'<span style="flex-basis:100%;height:0"></span>'+(cm==='skill'?TIERS.map((t,i)=>`<span><i style="background:${SKC[i]}"></i>${t[0]} of drone rating (${t[1]})</span>`).join(''):cm==='war'?'<span>Less warrior time</span>'+RAMPW.map(c=>`<i style="background:${c};border-radius:2px;width:22px;margin:0"></i>`).join('')+`<span>more (up to ${(WMX*100).toFixed(0)}% of moments)</span>`:TOP.map(s=>`<span><i style="background:${COL[s]}"></i>${s}</span>`).join('')+`<span><i style="background:var(--oth)"></i>Other scenes</span>`)};leg();
+let pin=-1,hov=-1,hl='',nm='nn';
+const svg=$('sc');let pos=[];
+const draw=()=>{const W=svg.clientWidth||640,H=Math.round(Math.max(320,Math.min(620,W*0.78))),p=34;
+svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.style.height=H+'px';
+const ix=+$('ax').value,iy=+$('ay').value,xs=Q.map(q=>q[5+ix]),ys=Q.map(q=>q[5+iy]);
+const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+const X=v=>p+(v-x0)/(x1-x0||1)*(W-2*p),Y=v=>H-p-(v-y0)/(y1-y0||1)*(H-2*p);
+pos=Q.map((q,i)=>[X(xs[i]),Y(ys[i])]);
+const act=i=>i===pin||i===hov;
+const order=Q.map((q,i)=>i).sort((a,b)=>((Q[a][1]===hl)-(Q[b][1]===hl))||(act(a)-act(b))||(TOP.includes(Q[a][1])-TOP.includes(Q[b][1])));
+const ax=ix===0?' → more warrior time, higher skill':'';
+let h=`<line x1="${p}" x2="${W-p}" y1="${H-p+8}" y2="${H-p+8}" stroke="var(--line)"/><line x1="${p-8}" x2="${p-8}" y1="${p}" y2="${H-p}" stroke="var(--line)"/><text x="${W-p}" y="${H-8}" text-anchor="end" fill="var(--mut)">${AX[ix]}${ax}</text><text x="${p}" y="${p-14}" fill="var(--mut)">${AX[iy]}</text>`;
+if(pin>=0)h+=D[nm][pin].map(([j])=>`<line x1="${pos[pin][0].toFixed(1)}" y1="${pos[pin][1].toFixed(1)}" x2="${pos[j][0].toFixed(1)}" y2="${pos[j][1].toFixed(1)}" stroke="var(--hot)" stroke-opacity="0.45" stroke-width="1.5"/>`).join('');
+const nb=new Set(pin>=0?D[nm][pin].map(x=>x[0]):[]);
+h+=order.map(i=>{const q=Q[i],[x,y]=pos[i],dim=hl&&q[1]!==hl,c=cm==='skill'?(q[2]==null?'var(--oth)':SKC[tier(q[2])]):cm==='war'?wcol(q[10]):COL[q[1]]||(hl&&q[1]===hl?'var(--hot)':'var(--oth)'),s=act(i)?11:8;
+return `<g fill="${c}" fill-opacity="${dim?0.18:0.92}" stroke="${act(i)||nb.has(i)?'var(--hot)':'var(--bg)'}" stroke-width="${act(i)?2.5:1.5}">${shape(q[14],+x,+y,s)}</g>`}).join('');
+const lab=pin>=0?[pin]:[];
+h+=lab.map(i=>{const [x,y]=pos[i],r=x>W*0.65;return `<text x="${r?x-14:x+14}" y="${y+4}" text-anchor="${r?'end':'start'}" font-weight="600" fill="var(--ink)" stroke="var(--bg)" stroke-width="4" paint-order="stroke">${esc(Q[i][0])}</text>`}).join('');
+svg.innerHTML=h};
+const WAVG=Q.reduce((s,q)=>s+q[10],0)/Q.length;const AVG=M.acts.map((x,k)=>Q.reduce((s,q)=>s+q[9][k],0)/Q.length),SC=Math.max(...Q.flatMap(q=>q[9].map((s,k)=>Math.abs(s-AVG[k]))));
+const card=i=>{if(i<0){$('card').innerHTML=`<h2>Pick a worker</h2><div class="meta">Click any marker, or search by name.</div>${M.clusters.map((n,k)=>`<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span>${n}</span><span class="v">${M.cl[k].n} workers (${M.cl[k].roles.map((n,r)=>n+' '+['SW','W','D'][r]).join(', ')}), rating ${rt(M.cl[k].rating)}</span></div>`).join('')}<p class="note">Style groups (k-means on the embeddings), their size and mains (SW speed warrior, W warrior, D drone). Pick a worker to see their own habits.</p>`;return}
+const q=Q[i],sh=q[9],df=sh.map((s,k)=>s-AVG[k]);const ks=M.acts.map((a,k)=>k).sort((a,b)=>Math.abs(df[b])-Math.abs(df[a])).slice(0,6).sort((a,b)=>df[b]-df[a]);
+$('card').innerHTML=`<h2>${esc(q[0])}</h2><div class="meta">${esc(q[1]||'Unknown scene')} · drone rating ${rt(q[2])}${q[2]==null?'':' ('+TIERS[tier(q[2])][0].toLowerCase()+')'} · ${q[3].toLocaleString()} seat-games · ${q[15]} tournaments in the last year · ${M.clusters[q[4]]}</div><div class="meta">${sw(q[14],'var(--ink)')} <b>${M.roles[q[14]]}</b> · warrior ${(q[10]*100).toFixed(0)}% of moments (average ${(WAVG*100).toFixed(0)}%), ${(q[13]*100).toFixed(0)}% as a speed warrior · speed ${(q[11]*100).toFixed(0)}% · inner seat ${(q[12]*100).toFixed(0)}%</div>
+<h3>Biggest differences in their action mix</h3><div class="row note" style="padding-bottom:6px"><span>Action</span><span>vs average</span><span class="v">theirs</span><span class="v">avg</span></div>
+${ks.map(k=>{const v=Math.max(-SC,Math.min(SC,df[k])),w=Math.abs(v)/SC*50;return `<div class="row"><span>${(AL[M.acts[k]]||M.acts[k].replace(/_/g,' '))}</span><span class="trk"><u></u><b class="${v<0?'n':''}" style="left:${v<0?50-w:50}%;width:${w}%"></b></span><span class="v">${(sh[k]*100).toFixed(1)}%</span><span class="v">${(AVG[k]*100).toFixed(1)}%</span></div>`}).join('')}
+<p class="note">Share of their actions minus the average worker's, in percentage points (right is more, coral is less; the bar spans ±${(SC*100).toFixed(0)} points). Ranked by points, so rare actions only show up when the difference is large. Shares are raw: they mix style with skill and with how often the player is a warrior.</p>`+(i===pin?nbr(i):'<p class="note"><b>Click</b> to pin them and list their nearest workers.</p>')};
+const nbr=i=>`<h3>Nearest workers</h3><div class="seg" role="group" aria-label="Distance"><button data-m="nn" aria-pressed="${nm==='nn'}">Whole embedding</button><button data-m="nns" aria-pressed="${nm==='nns'}">Skill & warrior time out</button></div><div class="scroll"><table class="nbt"><thead><tr><th>Worker</th><th>Scene</th><th class="n">Rating</th><th class="n">Similarity</th></tr></thead><tbody>${D[nm][i].map(([j,s])=>`<tr data-i="${j}" tabindex="0"><td>${esc(Q[j][0])}</td><td>${esc(Q[j][1])}</td><td class="n">${rt(Q[j][2])}</td><td class="n">${s.toFixed(2)}</td></tr>`).join('')}</tbody></table></div><p class="note">Cosine similarity of the ${M.dim}-number worker embeddings, centred. “Skill & warrior time out” first removes the part of each number that tracks drone rating and time as a warrior, so neighbours share habits, not level or role. Click a row to jump to that worker.</p>`;
+const nearest=e=>{const r=svg.getBoundingClientRect(),vb=svg.viewBox.baseVal,sx=vb.width/r.width,mx=(e.clientX-r.left)*sx,my=(e.clientY-r.top)*sx;let b=-1,bd=(22*sx)**2;
+pos.forEach(([x,y],i)=>{if(hl&&Q[i][1]!==hl)return;const d=(x-mx)**2+(y-my)**2;if(d<bd){bd=d;b=i}});return b};
+const tip=$('tip');
+svg.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const i=nearest(e);if(i!==hov){hov=i;draw()}
+if(i<0){tip.hidden=true;return}const q=Q[i],r=$('pw').getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+tip.innerHTML=`<b>${esc(q[0])}</b><span>${esc(q[1])} · ${rt(q[2])} · ${q[3].toLocaleString()} games · ${M.roles[q[14]].toLowerCase()}</span>`;tip.hidden=false;
+const w=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(r.width-w,x+(x>r.width*0.6?-w-14:14)))+'px';tip.style.top=Math.max(0,y-tip.offsetHeight-12)+'px'});
+svg.addEventListener('pointerleave',()=>{hov=-1;tip.hidden=true;draw()});
+svg.addEventListener('click',e=>{const i=nearest(e);if(i<0&&e.pointerType==='mouse')return;pin=i;tip.hidden=true;draw();card(pin)});
+['ax','ay'].forEach(k=>$(k).addEventListener('change',draw));
+$('card').addEventListener('keydown',e=>{const r=e.target.closest('[data-i]');if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pin=+r.dataset.i;hov=-1;draw();card(pin)}});
+$('card').addEventListener('click',e=>{const b=e.target.closest('[data-m]'),r=e.target.closest('[data-i]');if(b){nm=b.dataset.m}else if(r){pin=+r.dataset.i}else return;hov=-1;draw();card(pin)});
+$('sh').addEventListener('change',e=>{hl=e.target.value;draw()});
+$('cm').addEventListener('change',e=>{cm=e.target.value;leg();draw()});
+$('q').addEventListener('input',e=>{const t=e.target.value.trim().toLowerCase();if(!t)return;const i=Q.findIndex(q=>q[0].toLowerCase()===t)>=0?Q.findIndex(q=>q[0].toLowerCase()===t):Q.findIndex(q=>q[0].toLowerCase().includes(t));if(i>=0){pin=i;hl='';$('sh').value='';draw();card(i)}});
+let sk=3,sd=-1;
+const tab=()=>{const r=Q.map(q=>[q[0],q[1]||'Unknown',q[2]==null?-9:q[2],q[3],M.clusters[q[4]],q[10],M.roles[q[14]],q[15]]).sort((a,b)=>(a[sk]>b[sk]?1:a[sk]<b[sk]?-1:0)*sd);
+$('tb').innerHTML=r.map(x=>`<tr><td>${esc(x[0])}</td><td>${esc(x[1])}</td><td class="n">${rt(x[2]===-9?null:x[2])}</td><td class="n">${x[3].toLocaleString()}</td><td>${x[6]}</td><td class="n">${(x[5]*100).toFixed(0)}%</td><td class="n">${x[7]}</td><td>${x[4]}</td></tr>`).join('')};
+document.querySelectorAll('th button').forEach(b=>b.addEventListener('click',()=>{const k=+b.dataset.k;sd=k===sk?-sd:(k>=2&&k!==4&&k!==6?-1:1);sk=k;tab()}));
+const ro=new ResizeObserver(draw);ro.observe(svg);
+$('tsum').textContent=`All ${Q.length} workers as a table`;
+$('dnote').textContent=`Data: ${M.fit} Workers with at least ${M.min_games} seat-games in the fit who played drone in at least ${M.min_t} tournaments since ${M.since} (KQTrueSkill corpus), out of ${M.n_all} workers with an embedding; the axes and groups are fitted on these workers only. Axis 1 is flipped so that more warrior time points right; the other axes so that higher rating points right or up. Style groups are k-means with k = ${M.k} (silhouette ${M.sil}): a reading aid, not types. Action shares count a change in the worker's next action, so repeats in a row count once; the side panel compares each share with the average of these ${Q.length} workers, in percentage points. Warrior, speed and inner-seat times are shares of the worker's game moments (inner seats are the two middle seats of each team, mirrored across teams, which play warrior most).`;
+card(-1);tab();
+
+}
+</script>
+</body>
+</html>

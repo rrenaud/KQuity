@@ -1,0 +1,1263 @@
+{
+ "run": "players_v2",
+ "cfg": "qw_ctx_time_head_seat",
+ "folds": [
+  "h01",
+  "h23"
+ ],
+ "n": 202,
+ "pairs": [
+  {
+   "pair": [
+    "h01",
+    "h23"
+   ],
+   "rsa": 0.46361124555086636,
+   "rsa_resid": 0.31137701687641767,
+   "cka": 0.5130561440155192,
+   "reid": 0.25742574257425743,
+   "self_cos": 0.5501570251526446,
+   "other_cos": -0.0037960804605903613,
+   "nn": 0.19616336633663367,
+   "nn_resid": 0.13304455445544555,
+   "ari": {
+    "2": 0.4776784639779857,
+    "3": 0.3711819221008091,
+    "4": 0.24720574902429548,
+    "5": 0.32652492519155246,
+    "6": 0.2565551444467499,
+    "7": 0.15442995095594086,
+    "8": 0.17419980822296582
+   },
+   "pc": [
+    0.8079218112238398,
+    0.6416643796575819,
+    0.5085932091481334,
+    0.5414911978662023
+   ]
+  }
+ ],
+ "ari_seed": {
+  "2": 0.9801736521833762,
+  "3": 0.9320257566368899,
+  "4": 0.7977181759206302,
+  "5": 0.7020570324382204,
+  "6": 0.5811549990818585,
+  "7": 0.4688955376033851,
+  "8": 0.4457466743154528
+ },
+ "players": [
+  {
+   "id": 1,
+   "name": "\u2728Abby \ud83c\udf08\ud83e\udd84\ud83e\udddc\u200d\u2640\ufe0f",
+   "games": 606.0,
+   "self_cos": 0.7624251840753292
+  },
+  {
+   "id": 2,
+   "name": "Blue Chris",
+   "games": 448.5,
+   "self_cos": 0.5002110780252732
+  },
+  {
+   "id": 3,
+   "name": "tyler13",
+   "games": 667.0,
+   "self_cos": 0.6480083293488534
+  },
+  {
+   "id": 7,
+   "name": "Von Ghoul",
+   "games": 339.5,
+   "self_cos": 0.4521139238054722
+  },
+  {
+   "id": 12,
+   "name": "Todd",
+   "games": 740.0,
+   "self_cos": 0.4811413623950742
+  },
+  {
+   "id": 19,
+   "name": "Sam",
+   "games": 118.0,
+   "self_cos": 0.6026242353034951
+  },
+  {
+   "id": 39,
+   "name": "Sejo",
+   "games": 163.5,
+   "self_cos": 0.3244715731280154
+  },
+  {
+   "id": 76,
+   "name": "Matthew \ud83d\udc36",
+   "games": 96.5,
+   "self_cos": 0.7722898063418681
+  },
+  {
+   "id": 77,
+   "name": "BrianM",
+   "games": 117.5,
+   "self_cos": 0.24321196504569426
+  },
+  {
+   "id": 81,
+   "name": "Gino",
+   "games": 904.0,
+   "self_cos": 0.6374980613618961
+  },
+  {
+   "id": 93,
+   "name": "EgoDeath",
+   "games": 89.5,
+   "self_cos": 0.35927866463777347
+  },
+  {
+   "id": 94,
+   "name": "\u3299\ufe0f DRay \ud83d\ude2a",
+   "games": 412.0,
+   "self_cos": 0.30469390248548095
+  },
+  {
+   "id": 95,
+   "name": "DAPH",
+   "games": 344.0,
+   "self_cos": 0.7846813118699627
+  },
+  {
+   "id": 107,
+   "name": "Ryan Piaget",
+   "games": 213.0,
+   "self_cos": 0.653392351423019
+  },
+  {
+   "id": 116,
+   "name": "MasterJoe",
+   "games": 368.5,
+   "self_cos": 0.37765497135595094
+  },
+  {
+   "id": 137,
+   "name": "Javan",
+   "games": 2114.5,
+   "self_cos": 0.2935911454301178
+  },
+  {
+   "id": 139,
+   "name": "Ryan R",
+   "games": 321.5,
+   "self_cos": 0.655018064051832
+  },
+  {
+   "id": 141,
+   "name": "Sam Tregillus",
+   "games": 242.5,
+   "self_cos": 0.16647780300018852
+  },
+  {
+   "id": 145,
+   "name": "Omaha Paulie E",
+   "games": 955.5,
+   "self_cos": 0.5082279525694291
+  },
+  {
+   "id": 146,
+   "name": "JJ",
+   "games": 182.0,
+   "self_cos": 0.4260521498088277
+  },
+  {
+   "id": 156,
+   "name": "Dylan Lee \u2b50\ufe0f",
+   "games": 322.5,
+   "self_cos": 0.6764564255326877
+  },
+  {
+   "id": 160,
+   "name": "Bombshell",
+   "games": 141.0,
+   "self_cos": 0.6174976521478704
+  },
+  {
+   "id": 162,
+   "name": "Matt A",
+   "games": 680.0,
+   "self_cos": 0.7194222212979994
+  },
+  {
+   "id": 163,
+   "name": "Imandra \ud83d\udc8b\ud83d\udd95",
+   "games": 2796.5,
+   "self_cos": 0.7693878111003066
+  },
+  {
+   "id": 164,
+   "name": "Nick",
+   "games": 845.5,
+   "self_cos": 0.712193892816071
+  },
+  {
+   "id": 166,
+   "name": "Jason G",
+   "games": 3159.5,
+   "self_cos": 0.7015335552575214
+  },
+  {
+   "id": 180,
+   "name": "Breelzebub \ud83d\udc0c",
+   "games": 950.5,
+   "self_cos": 0.8484562908723724
+  },
+  {
+   "id": 181,
+   "name": "\u057c\u01df\u0236\u0266\u01df\u057c",
+   "games": 2069.5,
+   "self_cos": 0.18409693202237482
+  },
+  {
+   "id": 189,
+   "name": "Ara",
+   "games": 990.0,
+   "self_cos": 0.5769180185518021
+  },
+  {
+   "id": 192,
+   "name": "Brian Aston",
+   "games": 399.0,
+   "self_cos": 0.28376401387529115
+  },
+  {
+   "id": 201,
+   "name": "Alex Hogan",
+   "games": 95.0,
+   "self_cos": 0.24706467977899144
+  },
+  {
+   "id": 205,
+   "name": "Jay",
+   "games": 237.5,
+   "self_cos": 0.01817945010885463
+  },
+  {
+   "id": 208,
+   "name": "Chris90day",
+   "games": 71.0,
+   "self_cos": 0.6041830544734708
+  },
+  {
+   "id": 213,
+   "name": "Chris Delp",
+   "games": 2550.5,
+   "self_cos": 0.4419712170807456
+  },
+  {
+   "id": 225,
+   "name": "Griner",
+   "games": 365.0,
+   "self_cos": 0.3915879630893524
+  },
+  {
+   "id": 233,
+   "name": "Monica",
+   "games": 141.5,
+   "self_cos": 0.7202407639121691
+  },
+  {
+   "id": 237,
+   "name": "Kevin J \ud83e\ude7a",
+   "games": 1966.0,
+   "self_cos": 0.4604734856963042
+  },
+  {
+   "id": 243,
+   "name": "belia",
+   "games": 91.5,
+   "self_cos": 0.6362169732704507
+  },
+  {
+   "id": 254,
+   "name": "Wyatt Yeong",
+   "games": 100.5,
+   "self_cos": 0.06190335977629341
+  },
+  {
+   "id": 259,
+   "name": "Micah",
+   "games": 146.0,
+   "self_cos": 0.5776832481696706
+  },
+  {
+   "id": 261,
+   "name": "Nick Longer",
+   "games": 212.0,
+   "self_cos": 0.5972394496015714
+  },
+  {
+   "id": 265,
+   "name": "Mel B",
+   "games": 1634.0,
+   "self_cos": 0.569415380935755
+  },
+  {
+   "id": 267,
+   "name": "KatieDFW",
+   "games": 1100.0,
+   "self_cos": 0.5423139201384485
+  },
+  {
+   "id": 268,
+   "name": "Ben",
+   "games": 204.0,
+   "self_cos": 0.7156496983078104
+  },
+  {
+   "id": 269,
+   "name": "VampDaddy",
+   "games": 774.5,
+   "self_cos": 0.5813114908244656
+  },
+  {
+   "id": 275,
+   "name": "Johnmark",
+   "games": 684.0,
+   "self_cos": 0.85615100017553
+  },
+  {
+   "id": 277,
+   "name": "Bueno",
+   "games": 896.5,
+   "self_cos": 0.6425754243555843
+  },
+  {
+   "id": 278,
+   "name": "Bianca \ud83e\udd8a",
+   "games": 98.0,
+   "self_cos": 0.2918679248122933
+  },
+  {
+   "id": 280,
+   "name": "Luna",
+   "games": 510.0,
+   "self_cos": 0.6009643927750157
+  },
+  {
+   "id": 284,
+   "name": "Nathan Kasten",
+   "games": 838.0,
+   "self_cos": 0.7147913229514392
+  },
+  {
+   "id": 287,
+   "name": "Elyse \ud83e\udd5a",
+   "games": 351.0,
+   "self_cos": 0.35105980314807095
+  },
+  {
+   "id": 288,
+   "name": "Jeff C",
+   "games": 641.0,
+   "self_cos": 0.5545252216592679
+  },
+  {
+   "id": 291,
+   "name": "Hondrakar the Emberhand LMT",
+   "games": 613.5,
+   "self_cos": 0.49241325632296873
+  },
+  {
+   "id": 293,
+   "name": "Bearon Von Buzzhousen",
+   "games": 952.0,
+   "self_cos": 0.7034812058339509
+  },
+  {
+   "id": 297,
+   "name": "McKilla",
+   "games": 257.0,
+   "self_cos": 0.26255348741207946
+  },
+  {
+   "id": 299,
+   "name": "Go 'Way...Baitin'",
+   "games": 825.0,
+   "self_cos": 0.3546325106678464
+  },
+  {
+   "id": 304,
+   "name": "Captain Eric",
+   "games": 1009.0,
+   "self_cos": 0.625720074251831
+  },
+  {
+   "id": 305,
+   "name": "Mark",
+   "games": 423.0,
+   "self_cos": 0.6250712478606343
+  },
+  {
+   "id": 309,
+   "name": "DRONE O)))))",
+   "games": 443.0,
+   "self_cos": 0.5104401170288079
+  },
+  {
+   "id": 315,
+   "name": "David Henry",
+   "games": 1435.0,
+   "self_cos": 0.7470245057326046
+  },
+  {
+   "id": 317,
+   "name": "Harambearto",
+   "games": 578.0,
+   "self_cos": 0.7663541776359905
+  },
+  {
+   "id": 318,
+   "name": "Eduardo",
+   "games": 795.5,
+   "self_cos": 0.7556347709062723
+  },
+  {
+   "id": 327,
+   "name": "Stabby McBee",
+   "games": 1553.0,
+   "self_cos": 0.7334910608203539
+  },
+  {
+   "id": 333,
+   "name": "Charlie",
+   "games": 194.0,
+   "self_cos": 0.6851104794285922
+  },
+  {
+   "id": 335,
+   "name": "Cobeed",
+   "games": 505.5,
+   "self_cos": 0.42548291262220267
+  },
+  {
+   "id": 336,
+   "name": "Randmman13",
+   "games": 379.5,
+   "self_cos": 0.2748475323393505
+  },
+  {
+   "id": 337,
+   "name": "Richard S",
+   "games": 472.0,
+   "self_cos": 0.5629559970541899
+  },
+  {
+   "id": 343,
+   "name": "dammitmalloy",
+   "games": 241.0,
+   "self_cos": 0.48175166283173915
+  },
+  {
+   "id": 346,
+   "name": "Cece",
+   "games": 87.5,
+   "self_cos": 0.11952276268822058
+  },
+  {
+   "id": 348,
+   "name": "\ud83e\udda8 nickyD \ud83e\udda8",
+   "games": 900.0,
+   "self_cos": 0.6647277180624367
+  },
+  {
+   "id": 351,
+   "name": "Jc Statt",
+   "games": 253.5,
+   "self_cos": 0.49741553725346827
+  },
+  {
+   "id": 352,
+   "name": "Fez",
+   "games": 371.5,
+   "self_cos": 0.8641451099602881
+  },
+  {
+   "id": 368,
+   "name": "OBDre\ud83e\udd81\ud83d\udc51",
+   "games": 601.0,
+   "self_cos": 0.7995249085892928
+  },
+  {
+   "id": 371,
+   "name": "OppoT@co",
+   "games": 467.0,
+   "self_cos": 0.3842519050895021
+  },
+  {
+   "id": 376,
+   "name": "Megan",
+   "games": 309.5,
+   "self_cos": 0.269785149478701
+  },
+  {
+   "id": 380,
+   "name": "Beedos",
+   "games": 285.5,
+   "self_cos": 0.48198442941261166
+  },
+  {
+   "id": 382,
+   "name": "Lincoln\u2019s Dad",
+   "games": 296.0,
+   "self_cos": 0.5190164343739112
+  },
+  {
+   "id": 386,
+   "name": "Anubees",
+   "games": 807.0,
+   "self_cos": 0.7316610245883407
+  },
+  {
+   "id": 390,
+   "name": "Chacko",
+   "games": 262.0,
+   "self_cos": 0.5207220105912608
+  },
+  {
+   "id": 392,
+   "name": "a cat \ud83d\udc08\u200d\u2b1b",
+   "games": 307.5,
+   "self_cos": 0.7526483328025283
+  },
+  {
+   "id": 393,
+   "name": "Marsh\ud83d\udc0c",
+   "games": 561.0,
+   "self_cos": 0.6171771408909882
+  },
+  {
+   "id": 403,
+   "name": "honeybree",
+   "games": 453.5,
+   "self_cos": 0.2832270566143158
+  },
+  {
+   "id": 429,
+   "name": "Mo",
+   "games": 185.0,
+   "self_cos": 0.21425412817968273
+  },
+  {
+   "id": 430,
+   "name": "Rebecca",
+   "games": 151.0,
+   "self_cos": 0.3816278680861839
+  },
+  {
+   "id": 431,
+   "name": "Rachel",
+   "games": 574.5,
+   "self_cos": 0.47117754603504103
+  },
+  {
+   "id": 433,
+   "name": "Mikio \ud83e\udee7",
+   "games": 2106.0,
+   "self_cos": 0.6464913547396376
+  },
+  {
+   "id": 437,
+   "name": "Lev",
+   "games": 1370.5,
+   "self_cos": 0.8780313610041774
+  },
+  {
+   "id": 456,
+   "name": "KT",
+   "games": 250.5,
+   "self_cos": 0.18767151554109934
+  },
+  {
+   "id": 457,
+   "name": "Matthew",
+   "games": 408.5,
+   "self_cos": 0.5923035570937382
+  },
+  {
+   "id": 458,
+   "name": "Mollifera",
+   "games": 501.0,
+   "self_cos": 0.6730246862901204
+  },
+  {
+   "id": 505,
+   "name": "Joyce",
+   "games": 1247.5,
+   "self_cos": 0.49085024827424345
+  },
+  {
+   "id": 506,
+   "name": "Monopoli",
+   "games": 162.5,
+   "self_cos": 0.22872494567205515
+  },
+  {
+   "id": 507,
+   "name": "Jeff H",
+   "games": 319.5,
+   "self_cos": 0.6491674369238384
+  },
+  {
+   "id": 529,
+   "name": "Anthony",
+   "games": 90.0,
+   "self_cos": 0.3936128829784207
+  },
+  {
+   "id": 531,
+   "name": "\u148bohnny",
+   "games": 653.0,
+   "self_cos": 0.39428835565791787
+  },
+  {
+   "id": 538,
+   "name": "Jablonski",
+   "games": 87.5,
+   "self_cos": 0.6767412151279126
+  },
+  {
+   "id": 552,
+   "name": "Lex \ud83e\udd18\ud83d\udc80",
+   "games": 2473.0,
+   "self_cos": 0.8027767011820048
+  },
+  {
+   "id": 556,
+   "name": "Jasmine Deng",
+   "games": 56.0,
+   "self_cos": -0.029214148542111937
+  },
+  {
+   "id": 563,
+   "name": "dnb",
+   "games": 1652.5,
+   "self_cos": 0.7742357542567281
+  },
+  {
+   "id": 569,
+   "name": "Maya-chan",
+   "games": 113.5,
+   "self_cos": 0.4973377806554565
+  },
+  {
+   "id": 574,
+   "name": "Chloe",
+   "games": 144.0,
+   "self_cos": 0.6831431496058834
+  },
+  {
+   "id": 575,
+   "name": "Parker",
+   "games": 129.5,
+   "self_cos": 0.08161622230987137
+  },
+  {
+   "id": 577,
+   "name": "Carly",
+   "games": 658.5,
+   "self_cos": 0.7178596009588921
+  },
+  {
+   "id": 578,
+   "name": "Meowlanie",
+   "games": 401.5,
+   "self_cos": 0.5092947584420557
+  },
+  {
+   "id": 589,
+   "name": "Joelseph",
+   "games": 508.5,
+   "self_cos": 0.27592830462297463
+  },
+  {
+   "id": 590,
+   "name": "Aaron G",
+   "games": 183.5,
+   "self_cos": 0.49632167935520294
+  },
+  {
+   "id": 592,
+   "name": "Robe guy",
+   "games": 662.5,
+   "self_cos": -0.24883336139819118
+  },
+  {
+   "id": 608,
+   "name": "BerryInn",
+   "games": 1411.5,
+   "self_cos": 0.6379134847640673
+  },
+  {
+   "id": 617,
+   "name": "maddawg",
+   "games": 108.0,
+   "self_cos": 0.5494821509748337
+  },
+  {
+   "id": 638,
+   "name": "Kunal",
+   "games": 988.5,
+   "self_cos": 0.6771543931104377
+  },
+  {
+   "id": 649,
+   "name": "Melski",
+   "games": 500.5,
+   "self_cos": 0.4182155684758443
+  },
+  {
+   "id": 688,
+   "name": "dee",
+   "games": 209.0,
+   "self_cos": 0.27321396328228603
+  },
+  {
+   "id": 691,
+   "name": "Austin",
+   "games": 151.5,
+   "self_cos": 0.44170752536230345
+  },
+  {
+   "id": 693,
+   "name": "Michael Roman",
+   "games": 159.0,
+   "self_cos": -0.037824246179619304
+  },
+  {
+   "id": 699,
+   "name": "Red Chris",
+   "games": 319.5,
+   "self_cos": -0.0031757069528740725
+  },
+  {
+   "id": 713,
+   "name": "TJ",
+   "games": 545.5,
+   "self_cos": 0.6948670899514389
+  },
+  {
+   "id": 725,
+   "name": "Julie",
+   "games": 547.5,
+   "self_cos": 0.3996252293134739
+  },
+  {
+   "id": 755,
+   "name": "David Boring",
+   "games": 107.0,
+   "self_cos": 0.8083264072656224
+  },
+  {
+   "id": 770,
+   "name": "t0uchan",
+   "games": 453.0,
+   "self_cos": 0.5886430162923479
+  },
+  {
+   "id": 781,
+   "name": "Alexander \ud83c\udff3\ufe0f\u200d\u26a7\ufe0f\ud83e\udd9d\ud83c\udff3\ufe0f\u200d\ud83c\udf08\ud83d\udc3c",
+   "games": 201.5,
+   "self_cos": 0.6970759019768017
+  },
+  {
+   "id": 784,
+   "name": "(._. )",
+   "games": 134.0,
+   "self_cos": 0.5815340499373125
+  },
+  {
+   "id": 787,
+   "name": "Jojo",
+   "games": 143.5,
+   "self_cos": 0.28330057760205457
+  },
+  {
+   "id": 823,
+   "name": "BonusBossBrian",
+   "games": 350.5,
+   "self_cos": 0.5023029494902107
+  },
+  {
+   "id": 839,
+   "name": "Insnfox",
+   "games": 167.5,
+   "self_cos": 0.6913588363046752
+  },
+  {
+   "id": 848,
+   "name": "Alice",
+   "games": 219.0,
+   "self_cos": -0.029986523065286715
+  },
+  {
+   "id": 883,
+   "name": "Gab",
+   "games": 167.0,
+   "self_cos": 0.5749974525335926
+  },
+  {
+   "id": 886,
+   "name": "\ud83d\udda4\ud83d\udc80 Dark Sky \ud83d\udc80\ud83d\udda4",
+   "games": 367.5,
+   "self_cos": 0.3269306269986275
+  },
+  {
+   "id": 888,
+   "name": "Khai",
+   "games": 217.5,
+   "self_cos": 0.524203630993165
+  },
+  {
+   "id": 896,
+   "name": "DeGlom Spplomberbat",
+   "games": 305.0,
+   "self_cos": 0.786951545105196
+  },
+  {
+   "id": 908,
+   "name": "Alec",
+   "games": 319.5,
+   "self_cos": 0.3550729458690094
+  },
+  {
+   "id": 910,
+   "name": "Krispy",
+   "games": 284.5,
+   "self_cos": 0.3161524750816843
+  },
+  {
+   "id": 916,
+   "name": "Killj0y",
+   "games": 308.0,
+   "self_cos": 0.5508318993304555
+  },
+  {
+   "id": 921,
+   "name": "Mario",
+   "games": 71.5,
+   "self_cos": 0.6329092893631595
+  },
+  {
+   "id": 923,
+   "name": "Erinini",
+   "games": 343.5,
+   "self_cos": 0.7616485795638596
+  },
+  {
+   "id": 950,
+   "name": "Xanther",
+   "games": 831.0,
+   "self_cos": 0.664253775396673
+  },
+  {
+   "id": 956,
+   "name": "Vispa",
+   "games": 346.0,
+   "self_cos": 0.5210236771344517
+  },
+  {
+   "id": 1044,
+   "name": "bk",
+   "games": 107.5,
+   "self_cos": 0.5617250776059044
+  },
+  {
+   "id": 1061,
+   "name": "Jay Steckey",
+   "games": 647.5,
+   "self_cos": 0.37073841567875304
+  },
+  {
+   "id": 1064,
+   "name": "hp",
+   "games": 466.5,
+   "self_cos": 0.6862082626533283
+  },
+  {
+   "id": 1067,
+   "name": "Kelly V",
+   "games": 117.5,
+   "self_cos": -0.2348801394954353
+  },
+  {
+   "id": 1078,
+   "name": "callison",
+   "games": 850.0,
+   "self_cos": 0.6747672916773199
+  },
+  {
+   "id": 1091,
+   "name": "Mickey \ud83d\udddd\ufe0f",
+   "games": 238.5,
+   "self_cos": 0.07454526345794522
+  },
+  {
+   "id": 1099,
+   "name": "Cork",
+   "games": 135.0,
+   "self_cos": 0.7756551209137086
+  },
+  {
+   "id": 1112,
+   "name": "David",
+   "games": 142.5,
+   "self_cos": 0.41063760959493517
+  },
+  {
+   "id": 1126,
+   "name": "Justin Time",
+   "games": 158.0,
+   "self_cos": 0.588977365869229
+  },
+  {
+   "id": 1140,
+   "name": "Bri",
+   "games": 73.5,
+   "self_cos": 0.5767281240721872
+  },
+  {
+   "id": 1166,
+   "name": "Anaphase",
+   "games": 618.0,
+   "self_cos": 0.5141004156316848
+  },
+  {
+   "id": 1198,
+   "name": "Bakonfat",
+   "games": 733.0,
+   "self_cos": 0.8675302892395957
+  },
+  {
+   "id": 1245,
+   "name": "sammi",
+   "games": 327.5,
+   "self_cos": 0.7254717266138945
+  },
+  {
+   "id": 1279,
+   "name": "Frogilan",
+   "games": 161.0,
+   "self_cos": 0.7317974976665668
+  },
+  {
+   "id": 1281,
+   "name": "Don",
+   "games": 323.5,
+   "self_cos": 0.5332274199738958
+  },
+  {
+   "id": 1292,
+   "name": "Claire",
+   "games": 75.5,
+   "self_cos": 0.5143685727505489
+  },
+  {
+   "id": 1317,
+   "name": "XanaBanana",
+   "games": 234.5,
+   "self_cos": 0.77950652718772
+  },
+  {
+   "id": 1331,
+   "name": "Fritz",
+   "games": 409.5,
+   "self_cos": 0.35523803395109316
+  },
+  {
+   "id": 1369,
+   "name": "Phil",
+   "games": 289.0,
+   "self_cos": 0.8109699497637748
+  },
+  {
+   "id": 1392,
+   "name": "Eva",
+   "games": 210.5,
+   "self_cos": 0.6184231306010094
+  },
+  {
+   "id": 1397,
+   "name": "CaptTightpants",
+   "games": 1488.0,
+   "self_cos": 0.5434974968984319
+  },
+  {
+   "id": 1399,
+   "name": "Mat",
+   "games": 141.0,
+   "self_cos": 0.3634667260671277
+  },
+  {
+   "id": 1418,
+   "name": "SliceFury",
+   "games": 290.0,
+   "self_cos": 0.3762056699814706
+  },
+  {
+   "id": 1443,
+   "name": "Leo",
+   "games": 362.5,
+   "self_cos": 0.5141327017493046
+  },
+  {
+   "id": 1454,
+   "name": "Truett",
+   "games": 184.0,
+   "self_cos": 0.6599547232659608
+  },
+  {
+   "id": 1533,
+   "name": "marnie milky",
+   "games": 640.0,
+   "self_cos": 0.26490821872874554
+  },
+  {
+   "id": 1552,
+   "name": "Tom",
+   "games": 881.5,
+   "self_cos": 0.297586538983889
+  },
+  {
+   "id": 1570,
+   "name": "Huge Beenis",
+   "games": 451.0,
+   "self_cos": 0.5794719868828524
+  },
+  {
+   "id": 1577,
+   "name": "Frank",
+   "games": 216.5,
+   "self_cos": 0.7386380798888893
+  },
+  {
+   "id": 1580,
+   "name": "Keith",
+   "games": 232.5,
+   "self_cos": 0.3382938180467165
+  },
+  {
+   "id": 1581,
+   "name": "Jonathan",
+   "games": 286.0,
+   "self_cos": 0.5735534318187424
+  },
+  {
+   "id": 1588,
+   "name": "Stehlular",
+   "games": 990.0,
+   "self_cos": 0.5470512030078004
+  },
+  {
+   "id": 1601,
+   "name": "Andrew I",
+   "games": 348.5,
+   "self_cos": 0.8867591244789158
+  },
+  {
+   "id": 1620,
+   "name": "bl\ud83d\udd25ze",
+   "games": 363.0,
+   "self_cos": 0.8159721848190541
+  },
+  {
+   "id": 1624,
+   "name": "Michelle",
+   "games": 203.0,
+   "self_cos": 0.6548465746565902
+  },
+  {
+   "id": 1635,
+   "name": "BecominSomthin",
+   "games": 89.0,
+   "self_cos": 0.5062177231786738
+  },
+  {
+   "id": 1653,
+   "name": "Will",
+   "games": 778.0,
+   "self_cos": 0.8023756597916083
+  },
+  {
+   "id": 1660,
+   "name": "Linalee",
+   "games": 642.5,
+   "self_cos": 0.6953202076700894
+  },
+  {
+   "id": 1741,
+   "name": "coreycubed",
+   "games": 75.0,
+   "self_cos": 0.7365948860578103
+  },
+  {
+   "id": 1768,
+   "name": "INFURNUS",
+   "games": 205.0,
+   "self_cos": 0.7540164767454257
+  },
+  {
+   "id": 1817,
+   "name": "Spoom",
+   "games": 1252.5,
+   "self_cos": 0.6866438626954274
+  },
+  {
+   "id": 1859,
+   "name": "Cots",
+   "games": 84.5,
+   "self_cos": 0.33936708059330367
+  },
+  {
+   "id": 1880,
+   "name": "DairBair",
+   "games": 296.0,
+   "self_cos": 0.26412213508725657
+  },
+  {
+   "id": 1920,
+   "name": "MrsSpoom",
+   "games": 250.5,
+   "self_cos": 0.673551547561764
+  },
+  {
+   "id": 1984,
+   "name": "LK-Dope",
+   "games": 179.5,
+   "self_cos": -0.18070402564683136
+  },
+  {
+   "id": 1987,
+   "name": "Chels\ud83e\udd17",
+   "games": 51.5,
+   "self_cos": 0.4304424405929271
+  },
+  {
+   "id": 2020,
+   "name": "Ronnie",
+   "games": 145.5,
+   "self_cos": 0.5359074610483148
+  },
+  {
+   "id": 2143,
+   "name": "Rennbuck",
+   "games": 314.5,
+   "self_cos": 0.1751668441359286
+  },
+  {
+   "id": 2175,
+   "name": "The Drink",
+   "games": 75.0,
+   "self_cos": 0.8393713856357583
+  },
+  {
+   "id": 2292,
+   "name": "Connor",
+   "games": 224.5,
+   "self_cos": 0.6814084856935719
+  },
+  {
+   "id": 2298,
+   "name": "Don D \ud83e\udd94",
+   "games": 1270.5,
+   "self_cos": 0.395559561958404
+  },
+  {
+   "id": 2301,
+   "name": "Belle \ud83e\udd84",
+   "games": 690.5,
+   "self_cos": 0.8273448576613517
+  },
+  {
+   "id": 2408,
+   "name": "Kevin O",
+   "games": 198.0,
+   "self_cos": 0.7108751711110072
+  },
+  {
+   "id": 2446,
+   "name": "Chris Brown",
+   "games": 104.0,
+   "self_cos": 0.4126424604283577
+  },
+  {
+   "id": 2494,
+   "name": "LucyDIEMOND",
+   "games": 250.0,
+   "self_cos": 0.8453016736188782
+  },
+  {
+   "id": 2704,
+   "name": "Miles",
+   "games": 165.5,
+   "self_cos": 0.22900688329735674
+  },
+  {
+   "id": 2738,
+   "name": "Allie",
+   "games": 104.0,
+   "self_cos": 0.5194485067928255
+  },
+  {
+   "id": 2755,
+   "name": "Brit \ud83d\udc00",
+   "games": 618.5,
+   "self_cos": 0.7271850637537498
+  },
+  {
+   "id": 2861,
+   "name": "Josh",
+   "games": 53.5,
+   "self_cos": 0.5194925823220977
+  },
+  {
+   "id": 2881,
+   "name": "Shodaboy",
+   "games": 54.0,
+   "self_cos": 0.4932466580964673
+  },
+  {
+   "id": 2918,
+   "name": "BingBing",
+   "games": 68.5,
+   "self_cos": 0.3843074894362065
+  },
+  {
+   "id": 2959,
+   "name": "spbinxie",
+   "games": 163.5,
+   "self_cos": 0.6785474487625391
+  },
+  {
+   "id": 3006,
+   "name": "DGK",
+   "games": 112.5,
+   "self_cos": 0.5221792824272843
+  },
+  {
+   "id": 3076,
+   "name": "Rachel",
+   "games": 65.0,
+   "self_cos": 0.6765834011648352
+  },
+  {
+   "id": 3125,
+   "name": "omfgkate",
+   "games": 536.0,
+   "self_cos": 0.5433127095874339
+  },
+  {
+   "id": 3300,
+   "name": "seth :)",
+   "games": 58.5,
+   "self_cos": 0.45842099775915596
+  }
+ ]
+}

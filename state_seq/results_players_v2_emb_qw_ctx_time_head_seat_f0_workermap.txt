@@ -1,0 +1,18 @@
+runs/players_v2/emb_qw_ctx_time_head_seat_f0.npz: 204 workers with >= 100 seat-games in the fit (of 531) and >= 3 tournaments as a drone since 2025-12-24, 204 with a drone rating; mains: Speed-warrior main 78, Warrior main 83, Drone main 43
+
+axis 1: 19.9% of variance; Spearman rating +0.74, warrior time +0.66, speed time +0.75, inner seat +0.37, games +0.22
+    lower: die_by_soldier -0.78, die_by_speed_soldier -0.77, die_by_snail -0.65, snail_on -0.64 | higher: kill_queen +0.84, kill_speed_soldier +0.80, kill_speed_worker +0.79, kill_soldier +0.77
+axis 2: 11.5% of variance; Spearman rating +0.09, warrior time -0.36, speed time -0.03, inner seat -0.12, games +0.03
+    lower: kill_worker -0.39, war_own -0.30, kick_opp -0.24, kill_speed_worker -0.22 | higher: pickup +0.24, die_by_queen +0.24, deposit +0.15, snail_on +0.13
+axis 3: 8.6% of variance; Spearman rating +0.08, warrior time -0.06, speed time -0.29, inner seat -0.10, games -0.04
+    lower: speed_own -0.34, speed_opp -0.29, pickup -0.25, kill_speed_soldier -0.20 | higher: die_by_snail +0.31, snail_on +0.28, snail_eat +0.25, deposit +0.19
+axis 4: 8.5% of variance; Spearman rating +0.00, warrior time +0.18, speed time -0.25, inner seat +0.16, games -0.11
+    lower: speed_opp -0.28, speed_own -0.25, pickup -0.23, deposit -0.22 | higher: die_by_queen +0.40, war_mid +0.33, war_own +0.27, kill_soldier +0.22
+CV R^2 from the embedding: drone rating 0.55, warrior time 0.76
+home scene: CV accuracy 0.29 vs shuffled 0.33; 7 scenes with >= 8 workers
+k-means silhouette: k=2 0.130, k=3 0.097, k=4 0.074, k=5 0.078, k=6 0.066, k=7 0.076, k=8 0.066
+group 0 Berry and snail drones: 20 workers, mean rating -0.0, warrior time 0.13, mains [1, 0, 19]; snail_on +7.3pt, deposit +3.7pt, kill_worker -3.6pt, die_by_soldier +3.1pt, war_own -3.1pt; e.g. KatieDFW, Breelzebub 🐌, Carly, Belle 🦄, Brit 🐀, t0uchan
+group 1 Warriors without speed: 20 workers, mean rating -0.2, warrior time 0.33, mains [0, 12, 8]; speed_own -2.9pt, die_by_soldier +2.5pt, snail_on +2.5pt, die_by_speed_soldier +2.0pt, kill_worker -1.7pt; e.g. Spoom, callison, Will, Linalee, Rachel, sammi
+group 2 Speed-warrior fighters: 60 workers, mean rating 0.44, warrior time 0.48, mains [42, 16, 2]; snail_on -2.9pt, speed_own +1.8pt, die_by_soldier -1.7pt, deposit -1.4pt, die_by_snail -1.0pt; e.g. Jason G, Lex 🤘💀, Javan, Mel B, Stabby McBee, David Henry
+group 3 All-rounders: 50 workers, mean rating -0.11, warrior time 0.40, mains [8, 33, 9]; die_by_soldier +0.7pt, kill_queen -0.5pt, snail_on +0.5pt, pickup +0.4pt, deposit +0.4pt; e.g. Mikio 🫧, ռǟȶɦǟռ, Kevin J 🩺, Gino, Tom, VampDaddy
+group 4 Drone hunters: 54 workers, mean rating 0.5, warrior time 0.48, mains [27, 22, 5]; kill_worker +1.5pt, pickup -1.0pt, snail_on -0.8pt, die_by_soldier -0.8pt, die_by_speed_soldier -0.6pt; e.g. Imandra 💋🖕, Chris Delp, dnb, CaptTightpants, BerryInn, Lev

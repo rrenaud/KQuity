@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Worker map stability</title>
+<meta name="claude:search" content="A methods write-up of a stability check for learned per-player style embeddings in an arcade game model, comparing five cross-validation fits and fits on disjoint halves of the data. It explains each measure (representational similarity, CKA, Procrustes re-identification, nearest-neighbour overlap, k-means adjusted Rand index), shows results as bar charts, and lists references. Similar to a technical report or methods appendix.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0b0d14,#e8ebf5);--mute:light-dark(#555b6e,#9aa2b8);--co:#1240e0;--coi:light-dark(#1240e0,#7d9bff);--zone:light-dark(#eef2ff,#141a30);--rule:light-dark(#d5dbee,#262e4a);--gr:light-dark(#b9c4e6,#3a4568);--dk:light-dark(#0b0d14,#e8ebf5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
+h1{font-size:clamp(30px,4.4vw,48px);max-width:22ch}
+h2{font-size:24px;margin-bottom:12px}
+h3{font-size:18px;margin:0 0 4px}
+p{margin:0 0 12px;max-width:70ch}
+a{color:var(--coi)}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+header{background:var(--co);color:#fff}
+header p{color:#dfe6ff;font-size:17px;margin-top:14px}
+header a{color:#fff}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);margin-top:24px}
+.fig{background:var(--bg);padding:16px}
+.fig b{display:block;font:600 36px/1 "Space Grotesk",sans-serif;color:var(--coi)}
+.fig span{font-size:14px;color:var(--mute)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:32px}
+.zone{background:var(--zone)}
+.bars{display:grid;gap:10px;margin:14px 0}
+.row{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:10px;align-items:center;font-size:14px}
+.tr{display:grid;gap:3px}
+.bar{height:16px;display:flex;align-items:center}
+.bar i{display:block;height:100%;background:var(--coi)}
+.bar.g i{background:var(--gr)}
+.bar em{font-style:normal;font-size:13px;margin-left:6px;color:var(--mute)}
+.key{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--mute)}
+.key i{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px;background:var(--coi)}
+.key i.g{background:var(--gr)}.key i.d{background:var(--dk)}.bar.d i{background:var(--dk)}
+.m{border-top:1px solid var(--rule);padding:18px 0;display:grid;grid-template-columns:minmax(0,1fr) 9em;gap:8px 24px}
+.m .v{font:600 26px/1 "Space Grotesk",sans-serif;color:var(--coi);text-align:right}
+.m .v small{display:block;font:13px Inter,sans-serif;color:var(--mute);margin-top:4px}
+.m p{font-size:15px;margin-bottom:6px}
+.m .ref{font-size:14px;color:var(--mute)}
+@media(max-width:600px){.m{grid-template-columns:1fr}.m .v{text-align:left}}
+code{font-size:14px;overflow-wrap:anywhere}
+ul{padding-left:20px;margin:0 0 12px}li{margin-bottom:6px;max-width:70ch}
+.nav{display:flex;gap:18px;flex-wrap:wrap;font-size:15px;margin-top:22px}
+.nav a{color:#fff}
+</style>
+</head>
+<body>
+<header class="band"><div class="in">
+<h1>Worker positions mostly hold up on disjoint data; the five style groups do not</h1>
+<p>We refitted the worker style model on the five cross-validation splits and compared the five embeddings for the 204 workers on the <a href="https://claude.ai/artifact/Toi9pQp3tPMDAApQE8oH45">worker style map</a>. The skill axis and each player's position reproduce well. Because those five fits share most of their games, we also trained fits on two disjoint 40% halves of the data: agreement drops by about a third, but players are still re-identified at 50 times chance. The k = 5 groups do not reproduce in either test: treat them as soft regions of the map, not types of player.</p>
+<nav class="nav"><a href="#disjoint">Disjoint data</a><a href="#setup">Setup</a><a href="#measures">Measures</a><a href="#groups">Groups</a><a href="#data">Data vs stability</a><a href="#caveats">Caveats</a><a href="#refs">References</a></nav>
+</div></header>
+
+<section class="band"><div class="in">
+<div class="figs">
+<div class="fig"><b>76%</b><span>of workers re-identified from another fold's embedding (chance 0.5%)</span></div>
+<div class="fig"><b>0.95</b><span>rank agreement of axis 1, the skill / warrior-time axis</span></div>
+<div class="fig"><b>35%</b><span>of the 8 nearest neighbours shared between folds (chance 4%)</span></div>
+<div class="fig"><b>0.31</b><span>k = 5 group agreement (ARI) across folds, vs 0.59 from k-means seed alone</span></div>
+</div>
+</div></section>
+
+<section class="band" id="disjoint"><div class="in two">
+<div>
+<h2>Shared games inflate agreement, but disjoint fits still agree</h2>
+<p>Three more fits, each on two of the five game parts (40% of the games): parts {0,1}, {2,3} and {1,2}. {0,1} and {2,3} share no games; {1,2} shares half its games with each. All are tested on part 4 and start from the same pretrained GRU. Comparing pairs of the same size separates shared data from the amount of data.</p>
+<div class="key"><span><i></i>80% fits sharing 75% of games</span><span><i class="g"></i>40% fits sharing 50%</span><span><i class="d"></i>40% fits sharing nothing</span></div>
+<div class="bars" id="dis"></div>
+<p style="font-size:15px;color:var(--mute)">Held-out next-action NCE of the 40% fits: workers known 0.553–0.554, queens known 0.758, about 1 point worse than the 80% fits.</p>
+</div>
+<div>
+<h2>What survives on disjoint data</h2>
+<ul>
+<li><b>Identity: yes.</b> 26% of workers are re-identified across disjoint fits (chance 0.5%), and the median self cosine is 0.55 against −0.01 for other players.</li>
+<li><b>Axis 1: yes (0.81).</b> Axis 2 partly (0.64).</li>
+<li><b>Neighbours: weakly.</b> 1.6 of 8 neighbours are shared (chance 0.3); 1.1 of 8 with rating and warrior time regressed out.</li>
+<li><b>Groups: no.</b> k = 5 ARI 0.33 against 0.70 from k-means seed noise alone; even the k = 2 split falls to 0.48.</li>
+<li><b>Shared games matter as much as more games.</b> At the same 40% size, removing the overlap drops re-identification from 44% to 26%. Fits on all the data would sit above the disjoint 40% numbers, but by how much these runs cannot say.</li>
+<li><b>Some players flip.</b> A few workers have negative self cosine across the disjoint fits (Robe guy, about 660 seat-games in each half), worth a look before trusting their map position.</li>
+</ul>
+</div>
+</div></section>
+
+<section class="band zone" id="groups"><div class="in two">
+<div>
+<h2>Group agreement falls fast after two groups</h2>
+<p>Adjusted Rand index between k-means partitions. Blue: fitted on two different folds' embeddings, mean of the 10 fold pairs. Grey: the same fold's embedding, two k-means seeds, which shows how much of the disagreement is k-means itself.</p>
+<div class="key"><span><i></i>across folds</span><span><i class="g"></i>same fold, other seed</span></div>
+<div class="bars" id="ari"></div>
+</div>
+<div>
+<h2>What this means for the map</h2>
+<ul>
+<li><b>Axis 1 is real.</b> Its rank agreement is 0.95; it is the rating and warrior-time direction (Spearman +0.74 with drone rating).</li>
+<li><b>Axis 2 is mostly real (0.78), axes 3 and 4 are not (0.56, 0.36).</b> Read only the first two axes as style.</li>
+<li><b>The split into two halves is stable (ARI 0.72).</b> Beyond that the boundaries move: at k = 5 only half of the agreement that k-means seed noise would allow survives (0.31 vs 0.59). The silhouette of 0.08 already said there are no tight clusters.</li>
+<li><b>Neighbours are partly stable.</b> About 3 of a worker's 8 listed neighbours appear in another fold's list; 2.3 of 8 once rating and warrior time are regressed out.</li>
+</ul>
+</div>
+</div></section>
+
+<section class="band" id="setup"><div class="in">
+<h2>Setup</h2>
+<p>The model is <code>qw+ctx+time+head+seat</code>: the pretrained win-probability GRU with a 16-dimension embedding per queen and per worker (worker embeddings for players with at least 50 seat-games in the fit), trained to predict each player's next action. Five copies were trained, each without one fifth of the games (<code>game_id % 5 == k</code>). Held-out next-action normalized cross-entropy was 0.7456–0.7485 for queens and 0.5420–0.5437 for known workers across folds.</p>
+<p>The players are the 204 workers on the map (at least 100 seat-games and drone play in at least 3 tournaments in the last year); all have an embedding in every fold. Each fold's 204 × 16 embedding is centred. Because every embedding space is only defined up to rotation, each measure is either rotation-free or aligns the spaces first.</p>
+</div></section>
+
+<section class="band zone" id="measures"><div class="in">
+<h2>The measures</h2>
+<p>Each value is the mean over the 10 pairs of folds; the range over pairs is in small type.</p>
+<div id="ms"></div>
+</div></section>
+
+<section class="band" id="data"><div class="in two">
+<div>
+<h2>More games, steadier embedding</h2>
+<p>Each worker's cosine with themselves after Procrustes alignment, averaged over fold pairs, by thirds of seat-games. Spearman with games +0.55.</p>
+<div class="bars" id="terc"></div>
+<p style="font-size:15px;color:var(--mute)">Least stable: BrianM 0.38 (229 games), Bianca 0.38 (196), BecominSomthin 0.41 (173), KT 0.44 (506), Red Chris 0.45 (637). A low value can also mean a player whose style changed over time, since the folds are random games, not time blocks.</p>
+</div>
+<div id="caveats">
+<h2>Caveats</h2>
+<ul>
+<li><b>The five CV fits share most of their data.</b> Any two training sets share 75% of their games, so their agreement is an upper bound; the disjoint-half fits above give the lower reference.</li>
+<li><b>Not independent of initialisation.</b> Each fold starts from the same pretrained GRU and from that fold's queen model; disagreement measures data and training noise, not architecture choices.</li>
+<li><b>Stable is not the same as meaningful.</b> A worker's position could be reproducible because of a confound the model sees (home cabinet, era). The map's other checks cover this: home scene is predicted at chance (0.29 vs 0.33 shuffled).</li>
+<li><b>k-means on 16 dimensions with no cluster gap</b> will always look unstable; the seat-noise reference row separates this from fold noise.</li>
+</ul>
+</div>
+</div></section>
+
+<section class="band zone" id="refs"><div class="in">
+<h2>Where these methods come from</h2>
+<p>None of this is new: each measure is a standard tool, mostly from comparing neural network representations or brain recordings, and from clustering validation. Course material that covers them:</p>
+<ul>
+<li>RSA and CKA side by side as similarity-based comparisons: Stanford CS375 / Psych 249, <a href="https://cs375.stanford.edu/lectures/2026/lecture4_model_brain_mapping.pdf">lecture 4, model–brain mapping methods</a>; Southampton COMP6258, <a href="https://ecs-vlc.github.io/COMP6258/lectures/Looking-at-reps.pdf">Looking inside networks</a>; NIMH <a href="https://fmrif.nimh.nih.gov/images/2/23/MVPA_8.pdf">MVPA course, RSA session</a>; Kriegeskorte's <a href="https://www.mrc-cbu.cam.ac.uk/wp-content/uploads/www/sites/3/2014/10/Kriegeskorte_Intro-talk_RSA-Workshop_16-Feb-2015_saveas_standard.pdf">RSA workshop introduction</a>.</li>
+<li>Clustering stability with the Rand index: EPFL lecture <a href="https://graphsearch.epfl.ch/lecture/0_7tenmevi">Clustering stability: methods and computations</a>; H. U. Simon's <a href="https://conferences.mpi-inf.mpg.de/adfocs07/graphics/simon-adfocs1.pdf">ADFOCS 2007 slides</a>; Zinovyev's <a href="https://www.ihes.fr/~zinovyev/FundamentalsOfAI2020_lectures/Slides/Lecture2_5_Quality.pdf">Fundamentals of AI lecture on cluster quality</a>.</li>
+</ul>
+<p>Papers: Kriegeskorte, Mur and Bandettini 2008 (RSA); Kornblith et al. 2019, <a href="https://arxiv.org/abs/1905.00414">Similarity of neural network representations revisited</a> (CKA); Schönemann 1966 (orthogonal Procrustes); Hamilton, Leskovec and Jurafsky 2016, <a href="https://arxiv.org/abs/1605.09096">Diachronic word embeddings</a> (Procrustes alignment of separately trained embeddings); Hubert and Arabie 1985 (adjusted Rand index); Ben-Hur, Elisseeff and Guyon 2002 and von Luxburg 2010 (resampling stability for choosing k); Klabunde et al. 2023, <a href="https://arxiv.org/abs/2305.06329">a survey of representational similarity measures</a>. Re-identification across fits is the same idea as connectome fingerprinting (Finn et al. 2015).</p>
+<p style="font-size:14px;color:var(--mute)">Code: <code>state_seq/worker_stability.py</code>; results in <code>state_seq/results_players_v2_qw_ctx_time_head_seat_worker_stability.{txt,json}</code> (per-pair values and per-player self cosine).</p>
+</div></section>
+
+<script>
+{
+const K=[2,3,4,5,6,7,8],AF=[.72,.53,.35,.31,.28,.25,.23],AS=[1,.92,.77,.59,.50,.41,.38];
+const bar=(v,c,t)=>`<div class="bar ${c}"><i style="width:${v*85}%"></i><em>${t}</em></div>`;
+document.getElementById('ari').innerHTML=K.map((k,i)=>`<div class="row"><span>k = ${k}</span><div class="tr">${bar(AF[i],'',AF[i].toFixed(2))}${bar(AS[i],'g',AS[i].toFixed(2))}</div></div>`).join('');
+const T=[['97–412 games',.695],['416–944',.741],['994–6,375',.825]];
+document.getElementById('terc').innerHTML=T.map(([l,v])=>`<div class="row" style="grid-template-columns:7.5em minmax(0,1fr)"><span>${l}</span>${bar(v,'',v.toFixed(2))}</div>`).join('');
+const M=[
+['Representational similarity (RSA)','0.72','0.71–0.73','For each fold, the 204 × 204 matrix of cosines between workers. Spearman correlation of the two matrices\' upper triangles. Rotation-free: asks whether the same pairs of workers look alike.','With drone rating, a has-rating flag and warrior time regressed out of the embedding first: 0.60 (0.59–0.62). Most of the shared structure survives removing skill.'],
+['Linear CKA','0.75','0.74–0.76','Centred kernel alignment: ‖AᵀB‖² / (‖AᵀA‖ ‖BᵀB‖) for centred embeddings A and B. Invariant to rotation and overall scale; 1 means the same geometry. Unlike RSA it weights directions by their variance, so it is dominated by axis 1.',''],
+['Re-identification after Procrustes','76%','72–79%','Find the rotation R that best maps fold j\'s embedding onto fold i\'s (orthogonal Procrustes: R = UVᵀ from the SVD of BᵀA). Then, for each worker in fold j, is the closest worker in fold i (by cosine) the same person? Chance is 1 in 204.','Median cosine of a worker with themselves after alignment: 0.78; with other workers: −0.01.'],
+['Nearest-neighbour overlap','35%','34–38%','Share of a worker\'s 8 nearest neighbours (cosine), as listed on the map, that are also in another fold\'s list. Chance 8/203 = 4%.','For the page\'s second neighbour table, with rating and warrior time regressed out: 29% (28–32%).'],
+['Principal axes','0.95 / 0.78','axis 1 / axis 2','PCA per fold; absolute Spearman of each worker\'s score on the same-numbered axis in two folds. Axes can swap or rotate when their variances are close, so a low value can mean mixing rather than noise.','Axes 3 and 4: 0.56 and 0.36.'],
+['k-means agreement (ARI)','0.31','k = 5','k-means (50 starts) on each fold separately, compared by the adjusted Rand index: 0 for chance agreement, 1 for identical partitions, and no need to match group labels. Reference: the same fold with a different k-means seed.','See the chart above for k = 2 to 8.']];
+document.getElementById('ms').innerHTML=M.map(([h,v,s,d,n])=>`<div class="m"><div><h3>${h}</h3><p>${d}</p>${n?`<p class="ref">${n}</p>`:''}</div><div class="v">${v}<small>${s}</small></div></div>`).join('');
+const D=[['Re-identification',.758,.436,.257,'%'],['RSA',.721,.556,.464],['CKA',.754,.595,.513],['8-NN overlap',.346,.241,.196,'%'],['Axis 1 agreement',.95,.855,.81],['k = 2 ARI',.72,.555,.48],['k = 5 ARI',.31,.245,.33]];
+const f=(v,p)=>p?Math.round(v*100)+'%':v.toFixed(2);
+document.getElementById('dis').innerHTML=D.map(([l,a,b,c,p])=>`<div class="row" style="grid-template-columns:8.5em minmax(0,1fr)"><span>${l}</span><div class="tr">${bar(a,'',f(a,p))}${bar(b,'g',f(b,p))}${bar(c,'d',f(c,p))}</div></div>`).join('');
+}
+</script>
+</body>
+</html>
