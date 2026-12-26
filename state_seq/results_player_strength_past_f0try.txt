@@ -1,0 +1,48 @@
+player_strength_past_f0try: pregame held-out log loss, mn per game (folds [0], 30,766 games; tournament 6,778). Deltas: paired game bootstrap 95%.
+
+  model                           all    tourn   casual       qf       li
+  prior                        692.98   693.26   692.90   692.99   692.96
+  ts                           669.63   644.81   676.64   664.81   681.13
+  stats                        663.79   640.22   670.45   659.26   674.60
+  ts+stats                     662.45   634.73   670.28   657.42   674.47
+  id                           661.35   633.89   669.10   656.90   671.96
+  ts+id                        660.91   630.83   669.41   656.26   672.01
+  stats+id                     660.72   631.50   668.98   655.93   672.16
+  ts+stats+id                  661.08   632.28   669.22   656.09   673.00
+  ts+exp                       669.56   644.80   676.55   664.80   680.93
+  ts+exp+military              663.37   637.18   670.77   658.66   674.62
+  ts+stats-military            662.48   634.33   670.43   657.50   674.37
+  ts+exp+uptime                668.77   642.12   676.30   663.65   681.00
+  ts+stats-uptime              662.57   635.31   670.27   657.62   674.38
+  ts+exp+events                666.79   641.12   674.04   661.75   678.84
+  ts+stats-events              662.55   634.88   670.37   657.58   674.44
+  ts+exp+bump                  669.05   643.84   676.18   663.96   681.22
+  ts+stats-bump                662.44   634.67   670.29   657.46   674.33
+  ts+exp+gate                  667.81   641.88   675.14   663.01   679.29
+  ts+stats-gate                662.61   635.02   670.41   657.51   674.82
+  ts+exp+actions               662.95   635.74   670.65   658.17   674.39
+  ts+stats-actions             662.91   636.19   670.47   658.17   674.25
+  ts+stats-exp                 662.43   634.81   670.23   657.42   674.40
+
+  ts - prior                          -23.35 [-25.62, -21.11]   tourn  -48.45 [-53.78, -42.68]   per fold 0:-23.35
+  stats - prior                       -29.19 [-31.70, -26.71]   tourn  -53.04 [-58.91, -46.88]   per fold 0:-29.19
+  id - prior                          -31.63 [-34.16, -29.10]   tourn  -59.37 [-65.46, -52.80]   per fold 0:-31.63
+  ts+stats - ts                        -7.18 [-8.49, -5.84]   tourn  -10.08 [-13.23, -6.89]   per fold 0:-7.18
+  ts+id - ts                           -8.72 [-10.40, -6.97]   tourn  -13.98 [-18.30, -9.67]   per fold 0:-8.72
+  ts+stats+id - ts+id                  +0.17 [-0.81, +1.23]   tourn   +1.44 [-1.10, +4.01]   per fold 0:+0.17
+  ts+stats+id - ts+stats               -1.37 [-1.92, -0.78]   tourn   -2.46 [-3.99, -0.88]   per fold 0:-1.37
+  stats+id - id                        -0.63 [-1.29, +0.07]   tourn   -2.39 [-4.01, -0.81]   per fold 0:-0.63
+  ts+exp - ts                          -0.07 [-0.17, +0.03]   tourn   -0.01 [-0.34, +0.33]   per fold 0:-0.07
+  ts+exp+military - ts+exp             -6.19 [-7.35, -5.01]   tourn   -7.63 [-10.23, -5.02]   per fold 0:-6.19
+  ts+exp+uptime - ts+exp               -0.79 [-1.23, -0.33]   tourn   -2.68 [-3.92, -1.41]   per fold 0:-0.79
+  ts+exp+events - ts+exp               -2.77 [-3.49, -2.07]   tourn   -3.68 [-5.53, -1.92]   per fold 0:-2.77
+  ts+exp+bump - ts+exp                 -0.50 [-0.80, -0.22]   tourn   -0.96 [-1.77, -0.16]   per fold 0:-0.50
+  ts+exp+gate - ts+exp                 -1.74 [-2.38, -1.10]   tourn   -2.92 [-4.59, -1.30]   per fold 0:-1.74
+  ts+exp+actions - ts+exp              -6.60 [-7.81, -5.38]   tourn   -9.06 [-11.98, -6.15]   per fold 0:-6.60
+  ts+stats - ts+stats-military         -0.03 [-0.26, +0.21]   tourn   +0.40 [-0.17, +0.98]   per fold 0:-0.03
+  ts+stats - ts+stats-uptime           -0.12 [-0.28, +0.04]   tourn   -0.58 [-1.07, -0.10]   per fold 0:-0.12
+  ts+stats - ts+stats-events           -0.11 [-0.23, +0.02]   tourn   -0.15 [-0.47, +0.20]   per fold 0:-0.11
+  ts+stats - ts+stats-bump             +0.01 [-0.16, +0.18]   tourn   +0.07 [-0.44, +0.56]   per fold 0:+0.01
+  ts+stats - ts+stats-gate             -0.16 [-0.38, +0.07]   tourn   -0.29 [-0.80, +0.24]   per fold 0:-0.16
+  ts+stats - ts+stats-actions          -0.47 [-0.93, -0.01]   tourn   -1.45 [-2.64, -0.23]   per fold 0:-0.47
+  ts+stats - ts+stats-exp              +0.02 [-0.09, +0.14]   tourn   -0.07 [-0.47, +0.31]   per fold 0:+0.02
