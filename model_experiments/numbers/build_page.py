@@ -100,6 +100,35 @@ fgt = ''.join(f'<tr><td>{e(FG[k][0])}</td><td>{len(COLS[k])}</td>' + ''.join(f'<
 
 MP = S['maps']; mk = list(MP); MR = [('berries_all', 'All berry counts, raw and difficulty-adjusted'), ('berries_adj', 'Berry difficulty, keeping the raw count'), ('eggs', 'Queen lives'), ('workers_all', 'Workers'), ('military', 'Military: wings and speed'), ('snail_pos', 'Snail position'), ('gates', 'Gate control')]
 mapt = '<tr><td>Games that end on berries</td><td></td>' + ''.join(f"<td>{100*MP[x]['berry_end']:.0f}%</td>" for x in mk) + '</tr>' + ''.join(f'<tr><td>{l}</td><td>{len(COLS[k])}</td>' + ''.join(f"<td>{f1(MP[x]['loo_'+k]['d'])} <span class=\"pm\">± {f1(MP[x]['loo_'+k]['h'])}</span></td>" for x in mk) + '</tr>' for k, l in MR)
+# ---- which decisions depend on the map (interactions.py)
+IX = json.load(open(next(H / f for f in ('interactions.json', 'interactions_quick.json') if (H / f).exists()))); IP, IW = IX['pops']['tourn'], IX['pops']['wide']; IR = {(r['a'], r['map']): r for r in IX['rows']}
+IMAPS = IX['maps']; IN = {k: sum(v['n'] for v in IX['info'][k].values()) for k in IX['info']}; sgn = lambda v: ('+' if v > 0 else '−') + f'{abs(v):.1f}'
+def heat_row(a):
+    lab, _ = IX['dec'][a]; p, w = IP[a], IW[a]; o = f'<tr><td>{e(lab)}</td><td class="av">{f1z(p["mean"])}</td>'
+    for i, m in enumerate(IMAPS):
+        r = IR[a, m]; real = abs(r['dev']) > r['dev_h']; mix = min(78, 12 + 17 * math.sqrt(abs(r['dev']))) if real else 0
+        tp = (f"Tournament: {f1z(p['effect'][i])} ± {f1(p['effect_h'][i])} mn here, {f1z(p['mean'])} on the average map\nDifference {sgn(r['dev'])} ± {f1(r['dev_h'])}\nOther competitive: difference {sgn(r['wdev'])} ± {f1(r['wdev_h'])}\n"
+              + ('Found in tournament games and confirmed on the others.' if r['confirmed'] else 'Found in tournament games, not confirmed on the others.' if r['found'] else 'Could be chance, given how many cells there are.' if real else 'No clear difference from the average map.'))
+        o += f'<td class="hc{" conf" if r["confirmed"] else ""}" tabindex="0" data-h="{e(lab)} on {m.capitalize()}" data-tip="{e(tp)}"' + (f' style="background:color-mix(in srgb,var(--{"more" if r["dev"] > 0 else "less"}) {mix:.0f}%,var(--card))"' if real else '') + f'>{("▲ " if r["dev"] > 0 else "▼ ") if real else ""}{f1z(p["effect"][i])}</td>'
+    return o + '</tr>'
+order = lambda kind: sorted((a for a in IX['dec'] if IX['dec'][a][1] == kind and a in IP and a in IW), key=lambda a: -max(abs(v) for v in IP[a]['dev']))
+def heat(kind):
+    return ''.join(heat_row(a) for a in order(kind))
+heatmap = '<tr class="grp"><th colspan="6">Feature groups</th></tr>' + heat('feature') + '<tr class="grp"><th colspan="6">Other decisions</th></tr>' + heat('decision')
+econ = ''.join(f'<td>{100*IX["info"]["tourn"][m]["econ"]:.0f}%</td>' for m in IMAPS); snl = ''.join(f'<td>{100*IX["info"]["tourn"][m]["snail"]:.0f}%</td>' for m in IMAPS)
+# found cells, tournament vs the other games
+FR = [r for r in IX['rows'] if r['found']]; FR.sort(key=lambda r: (not r['confirmed'], -abs(r['dev']))); XW, xl_, xr_, xt = 860, 250, 24, 26; XH = xt + 34 * len(FR) + 44; XM = math.asinh(45)
+ixx = lambda v: xl_ + (math.asinh(max(-45, min(45, v))) + XM) / (2 * XM) * (XW - xl_ - xr_)
+fch = ''.join(f'<line class="grid{" one" if v == 0 else ""}" x1="{ixx(v):.1f}" x2="{ixx(v):.1f}" y1="{xt-8}" y2="{XH-40}"/><text x="{ixx(v):.1f}" y="{XH-24}" text-anchor="middle">{sgn(v)[:-2] if v else 0}</text>' for v in (-30, -10, -3, -1, 0, 1, 3, 10, 30))
+fch += f'<text x="{ixx(-1.2):.1f}" y="{XH-5}" text-anchor="end">← matters less on this map, mn</text><text x="{ixx(1.2):.1f}" y="{XH-5}">matters more on this map, mn →</text>'
+for j, r in enumerate(FR):
+    y = xt + 34 * j + 12; lab = f"{IX['dec'][r['a']][0]} · {r['map'].capitalize()}"
+    fch += f'<g data-h="{e(lab)}" data-tip="Tournament: {sgn(r["dev"])} ± {f1(r["dev_h"])} mn\nOther competitive: {sgn(r["wdev"])} ± {f1(r["wdev_h"])} mn\n{"Confirmed" if r["confirmed"] else "Not confirmed"}" tabindex="0"><rect class="hit" x="0" y="{y-17}" width="{XW}" height="34"/><text class="{"end" if r["confirmed"] else ""}" x="{xl_-10}" y="{y+4}" text-anchor="end">{e(lab)}</text>'
+    for d, h, c, dy in ((r['dev'], r['dev_h'], 's1', -5), (r['wdev'], r['wdev_h'], 's3', 6)):
+        fch += f'<line class="ln {c}" x1="{ixx(d-h):.1f}" x2="{ixx(d+h):.1f}" y1="{y+dy}" y2="{y+dy}"/><circle class="dot {c}" cx="{ixx(d):.1f}" cy="{y+dy}" r="4.5"/>'
+    fch += '</g>'
+nconf = sum(r['confirmed'] for r in FR); idv = lambda a, m: sgn(IR[a, m]['dev']); ief = lambda a, m: f1(IR[a, m]['eff'])
+
 # ---- ladder chart
 curve = lambda suf: [(L[str(i)]['n'], L[str(i)][T][suf], L[str(i)][T]['sd_' + suf]) for i in range(7, -1, -1)]
 W_, H_, ml, mr, mt, mb = 720, 330, 46, 150, 14, 40; c1, c0 = curve('sym'), curve('nosym')
@@ -177,7 +206,7 @@ inv = ''
 for gn in dict.fromkeys(h['group'] for h in HI):
     inv += f'<tr class="grp"><th colspan="6">{gn}</th></tr>' + ''.join(iv(h) for h in sorted((h for h in HI if h['group'] == gn), key=lambda h: h['d']))
 med = lambda a: float(np.median(A[a]['fit_s'])) if a in A else float(np.median([r['fit_seconds'] for r in R if r['arm'] == a]))
-ctx = dict(sksd=f"{ps['skill']:.0f}", skall=f1(-arm('skill')[0]), skn=need(ps['skill'], arm('skill')[0]), skn_real=r2(deff * (1.96 * ps['skill'] / arm('skill')[0]) ** 2), deff=f'{deff:.1f}', mapt=mapt, refbit=f'{ref/COIN:.3f}', boardbit=f'{board/COIN:.2f}', btw=f"{MP['twilight']['loo_berries_all']['d']:.0f}", bday=f"{MP['day']['loo_berries_all']['d']:.0f}", mil=f1(arm('loo_military')[0]), carry=f1(arm('loo_carrying_berry')[0]), bots=f1(max(arm('loo_bots')[0],0)), blend=f1(-_g[0]), blendg=f1(-_g[3]), sheet=axis + sheet, fgs=fgs, fgt=fgt, fleg=fleg, AW=AW, AH=AH, chart=g, W=W_, H=H_, lad=lad, skt=skt, clk=clk, noi=noi, inv=inv, ref=f'{ref:.0f}', board=f'{board:.0f}', dbl=f'{dbl:.1f}',
+ctx = dict(heatmap=heatmap, econ=econ, snl=snl, fch=fch, XW=XW, XH=XH, ncell=len(IX['rows']), nfound=len(FR), nconf=nconf, nwide_ix=f"{IN['wide']:,}", snt=ief('snail_pos', 'twilight'), snn=ief('snail_pos', 'night'), sna=f1(IP['snail_pos']['mean']), spt=ief('speed_all', 'twilight'), spd=ief('speed_all', 'dusk'), bdt=ief('berries_adj', 'twilight'), spa=f1(IP['speed_all']['mean']), cbd=ief('catboost', 'dusk'), cba=f1(IP['catboost']['mean']), bdw=f"{sgn(IR['berries_adj', 'twilight']['wdev'])} ± {f1(IR['berries_adj', 'twilight']['wdev_h'])}", bdd=f1z(IR['berries_adj', 'day']['eff']), sksd=f"{ps['skill']:.0f}", skall=f1(-arm('skill')[0]), skn=need(ps['skill'], arm('skill')[0]), skn_real=r2(deff * (1.96 * ps['skill'] / arm('skill')[0]) ** 2), deff=f'{deff:.1f}', mapt=mapt, refbit=f'{ref/COIN:.3f}', boardbit=f'{board/COIN:.2f}', btw=f"{MP['twilight']['loo_berries_all']['d']:.0f}", bday=f"{MP['day']['loo_berries_all']['d']:.0f}", mil=f1(arm('loo_military')[0]), carry=f1(arm('loo_carrying_berry')[0]), bots=f1(max(arm('loo_bots')[0],0)), blend=f1(-_g[0]), blendg=f1(-_g[3]), sheet=axis + sheet, fgs=fgs, fgt=fgt, fleg=fleg, AW=AW, AH=AH, chart=g, W=W_, H=H_, lad=lad, skt=skt, clk=clk, noi=noi, inv=inv, ref=f'{ref:.0f}', board=f'{board:.0f}', dbl=f'{dbl:.1f}',
     legend=''.join(f'<span class="g-{k}"><u></u>{v}</span>' for k, v in GN.items()), acc=f"{100*S['ref'][T]['acc']:.0f}", mult=f'{math.exp(ref/-1000)*100:.0f}',
     berryloo=f1(arm('loo_berries_all')[0]), eggloo=f1(arm('loo_eggs')[0]), rawloo=f1(arm('loo_berries_raw')[0]), adjloo=f1(arm('loo_berries_adj')[0]), histalone=f1(alone('hist_all')), histloo=f1(arm('loo_hist_all')[0]), gatealone=f1(alone('gates')), gateloo=f1(arm('loo_gates')[0]), workalone=f1(alone('workers_all')), workloo=f1(arm('loo_workers_all')[0]),
     abs_se=f"{N['abs_sd'][T]/10168**.5:.1f}", abs_se693=f"{N['abs_sd'][T]/693**.5:.0f}", seedspread=f"{max(N['ref_seed_means'][T])-min(N['ref_seed_means'][T]):.1f}", unfc=f1(-arm('unfiltered', 'casual')[0]), unft=f1(arm('unfiltered')[0]),

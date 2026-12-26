@@ -7,7 +7,7 @@ search:
 
 How much each modelling choice is worth to the Killer Queen win-probability model, measured on one common setup. Charts and the log of older experiments are on [the interactive sheet](index.html).
 
-[The unit](#the-unit) · [The short version](#the-short-version) · [The sheet](#the-sheet) · [Who is playing](#who-is-playing) · [Feature ablations](#feature-ablations) · [Berries by map](#berries-by-map) · [Doublings and symmetry](#doublings-and-symmetry) · [How many games you need](#how-many-games-you-need) · [Setup](#setup) · [Caveats](#caveats) · [Files](#files) · [Reproduce](#reproduce)
+[The unit](#the-unit) · [The short version](#the-short-version) · [The sheet](#the-sheet) · [Who is playing](#who-is-playing) · [Feature ablations](#feature-ablations) · [Doublings and symmetry](#doublings-and-symmetry) · [What depends on the map](#what-depends-on-the-map) · [How many games you need](#how-many-games-you-need) · [Setup](#setup) · [Caveats](#caveats) · [Files](#files) · [Reproduce](#reproduce)
 
 ## The unit
 
@@ -63,12 +63,6 @@ Late brackets are unsettled. On 525 late-tournament games from 2025 and earlier,
 
 Berry counts are the hardest to replace, because nothing else says a hive is nearly full. Workers, gates and recent history are worth a lot alone and much less on top of the rest, because the other features carry most of the same information.
 
-## Berries by map
-
-Leaving out the berry features hurts four times as much on Twilight as on Day, in line with how often games there end on berries.
-
-{{t_maps}}
-
 ## Doublings and symmetry
 
 {{t_ladder}}
@@ -80,6 +74,24 @@ The ratio columns start from the full recipe at each size and compare two ablati
 - **More runs won't narrow the full-size interval much.** The number of test games is the limit there.
 
 New games beat more states from the same games. With the same number of rows, all 182K games at 5% of states lose 0.4 mn, and half the games at 10% lose {{dbl}}.
+
+## What depends on the map
+
+Each number is what a decision is worth on that map in tournament games, in mn. ▲ and ▼ mark maps that differ from the four-map average with a 95% interval clear of zero; a few of those will be luck. **Bold** ones passed a stricter search and held up on {{nwide_ix}} non-tournament games.
+
+{{t_maps}}
+
+- **Berries are the big one:** {{btw}} mn on Twilight against {{bday}} on Day, in line with how often games end on berries.
+- **The snail hardly matters on Twilight.** Its position is worth {{snt}} mn there and {{snn}} on Night, against {{sna}} on the average map.
+- **Speed on workers matters most on Twilight:** {{spt}} mn, against {{spa}} on the average map. The dip on Dusk didn't hold up.
+- **Berry difficulty does nothing on Day** ({{bdd}} mn). It is the gain on top of the raw berry count. On Twilight it is worth {{bdt}}. That narrowly missed the search, but the other games agree ({{bdw}}).
+- **CatBoost's edge is largest on Dusk:** {{cbd}} mn, against {{cba}} on the average map.
+
+With {{ncell}} combinations, some will look special by luck. So the search used only tournament games (Benjamini-Hochberg, 5% false finds), and the other competitive games were the check. It found {{nfound}}, and {{nconf}} held up:
+
+{{t_found}}
+
+No mark isn't proof of no difference. TrueSkill in particular is too noisy to split by map.
 
 ## How many games you need
 
@@ -123,6 +135,7 @@ Sessions matter for TrueSkill too. The same players stay for a whole session, so
 - `prep.py`, `prep_wide.py`: build `cache/` (about 8 GB, git-ignored).
 - `run.py`: the arms and the run queue. It writes one JSON and one per-game NPZ for each run to `runs*/` (not in the repo).
 - `analyze.py`: writes `summary.json`.
+- `interactions.py`: finds and checks the map differences, writes `interactions.json` (`--quick` uses the runs in `runs/`).
 - `gru_blend.py`: writes `gru_blend.json`.
 - `history.json`: the older experiments, with sources.
 - `build_page.py`, `build_doc.py`, `template.html`, `writeup_template.txt`: write `index.html` and this file.
@@ -140,6 +153,8 @@ python model_experiments/numbers/run.py --out runs_clock --only '^skill$'
 python model_experiments/numbers/prep_wide.py
 python model_experiments/numbers/run.py --out runs_wideskill --evals wide --lean --only '^(ref|skill)$'
 python model_experiments/numbers/run.py --out runs_ratio --evals tourn,wide --lean --stride 3 --only '^(ref|nosym|n[1-7](_nosym)?)$' --seeds $(seq -s, 0 39)
+python model_experiments/numbers/run.py --out runs_maps --evals tourn,wide --lean --stride 3 --only '^(ref|loo_.*|feat52|catboost|unfiltered|skill)$'
 python model_experiments/numbers/analyze.py
+python model_experiments/numbers/interactions.py
 python model_experiments/numbers/build_page.py
 ```

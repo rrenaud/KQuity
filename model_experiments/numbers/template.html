@@ -11,19 +11,20 @@
 :root{
   color-scheme:light;
   --page:#f4f6f9; --card:#ffffff; --ink:#171b22; --soft:#5b6470; --rule:#dfe3e9; --grid:#e8ebf0; --base:#bcc3cd;
-  --s1:#257de0; --s2:#f47230; --s3:#00b894; --board:#171b22;
+  /* no gold/orange or blue anywhere: on a Killer Queen page those are the teams */
+  --s1:#6331a0; --s2:#ed5c9e; --s3:#1d7a3c; --more:#ed5c9e; --less:#8a8f98; --board:#171b22;
   --good:#006c10; --bad:#b32b2c;
   --display:"Archivo","Arial Narrow",system-ui,sans-serif; --body:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   color-scheme:dark;
   --page:#0d0f13; --card:#17191e; --ink:#eceef2; --soft:#9ba4b0; --rule:#2b3038; --grid:#262a31; --base:#4a515c;
-  --s1:#338ced; --s2:#e76624; --s3:#00a888; --board:#eceef2; --good:#53c556; --bad:#f08384;
+  --s1:#a97cf0; --s2:#ed5c9e; --s3:#218a45; --more:#c3337a; --less:#7d838d; --board:#eceef2; --good:#53c556; --bad:#f08384;
 }}
 :root[data-theme="dark"]{
   color-scheme:dark;
   --page:#0d0f13; --card:#17191e; --ink:#eceef2; --soft:#9ba4b0; --rule:#2b3038; --grid:#262a31; --base:#4a515c;
-  --s1:#338ced; --s2:#e76624; --s3:#00a888; --board:#eceef2; --good:#53c556; --bad:#f08384;
+  --s1:#a97cf0; --s2:#ed5c9e; --s3:#218a45; --more:#c3337a; --less:#7d838d; --board:#eceef2; --good:#53c556; --bad:#f08384;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--page);color:var(--ink);font:16px/1.55 var(--body)}
@@ -33,7 +34,14 @@ h1{font:800 clamp(30px,5.4vw,46px)/1.05 var(--display);font-stretch:80%;margin:0
 h2{font:750 24px/1.2 var(--display);font-stretch:85%;margin:0 0 8px;text-wrap:balance}
 p{margin:0 0 12px;max-width:66ch}
 .lede{font-size:18px}
-nav{font-size:14px;color:var(--soft)} nav a{color:inherit;white-space:nowrap}
+html{scroll-padding-top:62px}
+.bar{position:sticky;top:0;z-index:5;background:var(--page);box-shadow:0 0 0 100vmax var(--page);clip-path:inset(0 -100vmax);margin:-24px 0 -20px;border-bottom:1px solid var(--rule)}
+.bar div{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.bar a{flex:none;padding:12px 10px 10px;font-size:14px;color:var(--soft);text-decoration:none;border-bottom:3px solid transparent}
+.bar a:first-child{margin-left:-10px}.bar a:hover{color:var(--ink)}
+.bar a[aria-current]{color:var(--ink);font-weight:650;border-color:var(--s1)}
+.bar a:focus-visible{outline-offset:-3px}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 a{color:var(--s1)}
 code{font:13px var(--mono)}
 .card{background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:18px 20px}
@@ -70,6 +78,10 @@ small{display:block;color:var(--soft);font-size:13px;line-height:1.35}
 #abl.on .pt:not(.hot){opacity:.3}
 .pt.hot .wh{opacity:1;stroke-width:2.5}.pt.hot text{font-weight:650}
 details{margin-top:10px}summary{cursor:pointer;color:var(--soft);font-size:14px}
+/* map heatmap */
+.heat{min-width:620px}.heat td,.heat thead th{padding:7px 10px}.heat td:first-child,.heat thead th:first-child{padding-left:0}.heat td:not(:first-child),.heat thead th:not(:first-child){text-align:center;font-variant-numeric:tabular-nums}
+.heat td:not(:first-child){font:14px var(--mono);width:13%}.heat td.av,.heat .ref td{color:var(--soft)}.heat .hc{border:2px solid var(--card)}
+.heat .conf{box-shadow:inset 0 0 0 2px var(--ink);font-weight:600}.legend .ring u{box-shadow:inset 0 0 0 2px var(--ink)}
 /* chart */
 svg{display:block;width:100%;height:auto;min-width:560px}
 svg text{fill:var(--soft);font:13px var(--body);font-variant-numeric:tabular-nums}
@@ -102,8 +114,9 @@ ul{margin:0;padding-left:20px;max-width:68ch;display:grid;gap:7px}
 <header>
   <h1>Modelling decision ablations</h1>
   <p class="lede">What each modelling choice is worth to a Killer Queen win-probability model, in milli-nats (mn): thousandths of a nat of log loss per game. A coin flip costs exactly 1 bit (log₂ 2), which is 693 mn. The board-only reference model costs {{refbit}} bits ({{ref}} mn) on fresh 2026 tournament games. So reading the board is worth {{boardbit}} bits, or {{board}} mn, and most of our experiments fight over the last 2 mn.</p>
-  <nav><a href="#sheet">The sheet</a> · <a href="#features">Feature ablations</a> · <a href="#doublings">Doublings and symmetry</a> · <a href="#skill">TrueSkill</a> · <a href="#noise">Can you see it?</a> · <a href="#cost">What it costs</a> · <a href="#log">Experiment log</a> · <a href="#method">Method</a></nav>
 </header>
+
+<nav class="bar" aria-label="Sections"><div><a href="#sheet">Sheet</a><a href="#features">Features</a><a href="#doublings">Doublings</a><a href="#maps">Maps</a><a href="#skill">TrueSkill</a><a href="#noise">Sample size</a><a href="#cost">Cost</a><a href="#log">Log</a><a href="#method">Method</a></div></nav>
 
 <section id="sheet">
   <h2>The sheet</h2>
@@ -136,9 +149,6 @@ ul{margin:0;padding-left:20px;max-width:68ch;display:grid;gap:7px}
     <li><strong>The difficulty-adjusted count can replace the raw count.</strong> Dropping the raw count costs {{rawloo}} mn; dropping the adjusted one costs {{adjloo}}.</li>
     <li><strong>History is mostly a summary of the board.</strong> It is worth {{histalone}} mn alone and {{histloo}} on top of everything else.</li>
   </ul>
-  <h2 style="margin-top:30px;font-size:19px">By map</h2>
-  <p>Berry counts are worth {{btw}} mn on Twilight and {{bday}} on Day, which matches how often each map ends on berries. Table shows mn lost when a group is left out.</p>
-  <div class="card scroll"><table class="num"><thead><tr><th>Left out</th><th>Features</th><th>Day</th><th>Night</th><th>Dusk</th><th>Twilight</th></tr></thead><tbody>{{mapt}}</tbody></table></div>
 </section>
 
 <section id="doublings">
@@ -158,6 +168,30 @@ ul{margin:0;padding-left:20px;max-width:68ch;display:grid;gap:7px}
   </div>
   <p style="margin:10px 0"><small>Above 1×, symmetry augmentation is worth more than a doubling of real games. Bands are 95% intervals. The vertical axis is logarithmic. More runs won't narrow the right-hand side much, because the number of test games is the limit there.</small></p>
   <p style="margin-top:12px">More games beat more states from the same games. At the same number of rows, all {{n0}} games at 5% of states lose {{halfstates}} mn, against {{dbl}} for half the games at 10%. Which half barely matters: the newest half and a random half differ by {{half_new}} mn.</p>
+</section>
+
+<section id="maps">
+  <h2>What depends on the map</h2>
+  <p>Each number is what a decision is worth on that map, in mn. Colour marks maps that differ from the four-map average with a 95% interval clear of zero; a few of those will be luck. Outlined cells passed a stricter search and held up on {{nwide_ix}} non-tournament games.</p>
+  <div class="card">
+    <div class="legend"><span class="sq" style="--c:color-mix(in srgb,var(--more) 65%,var(--card))"><u></u>▲ Matters more on this map</span><span class="sq" style="--c:color-mix(in srgb,var(--less) 65%,var(--card))"><u></u>▼ Matters less</span><span class="sq ring" style="--c:var(--card)"><u></u>Confirmed on other games</span></div>
+    <div class="scroll"><table class="heat"><thead><tr><th>Decision</th><th>Average map</th><th>Day</th><th>Night</th><th>Dusk</th><th>Twilight</th></tr></thead><tbody>{{heatmap}}
+      <tr class="grp"><th colspan="6">For reference</th></tr><tr class="ref"><td>Games that end on berries</td><td></td>{{econ}}</tr><tr class="ref"><td>Games that end on the snail</td><td></td>{{snl}}</tr></tbody></table></div>
+  </div>
+  <ul style="margin-top:14px">
+    <li><strong>Berries are the big one:</strong> {{btw}} mn on Twilight against {{bday}} on Day, in line with how often games end on berries.</li>
+    <li><strong>The snail hardly matters on Twilight.</strong> Its position is worth {{snt}} mn there and {{snn}} on Night, against {{sna}} on the average map.</li>
+    <li><strong>Speed on workers matters most on Twilight:</strong> {{spt}} mn, against {{spa}} on the average map. The dip on Dusk didn't hold up.</li>
+    <li><strong>Berry difficulty does nothing on Day</strong> ({{bdd}} mn). On Twilight it is worth {{bdt}}. That narrowly missed the search, but the other games agree ({{bdw}}).</li>
+    <li><strong>CatBoost's edge is largest on Dusk:</strong> {{cbd}} mn, against {{cba}} on the average map.</li>
+  </ul>
+  <h2 style="margin-top:30px;font-size:19px">Did they hold up?</h2>
+  <p>With {{ncell}} cells, some will look special by luck. So the search used only tournament games, allowing 5% false finds, and the other competitive games were the check. It found {{nfound}} and {{nconf}} held up.</p>
+  <div class="card">
+    <div class="legend"><span class="g-data"><u></u>Tournament (search)</span><span class="g-model"><u></u>Other competitive (check)</span></div>
+    <div class="scroll"><svg viewBox="0 0 {{XW}} {{XH}}" role="group" aria-label="Map differences found in tournament games, with the same difference in other competitive games">{{fch}}</svg></div>
+  </div>
+  <p style="margin:10px 0"><small>Difference from the average map, with 95% intervals. The axis is stretched near zero. Bold rows held up. An uncoloured cell isn't proof of no difference: TrueSkill in particular is too noisy to split by map.</small></p>
 </section>
 
 <section id="skill">
@@ -237,6 +271,13 @@ const tip=document.getElementById('tip');
 function show(el,x,y){tip.textContent=el.dataset.tip;if(el.dataset.h){const b=document.createElement('b');b.textContent=el.dataset.h;tip.prepend(b);}
   tip.style.display='block';const w=tip.offsetWidth,h=tip.offsetHeight;
   tip.style.left=Math.max(8,Math.min(x+12,innerWidth-w-8))+'px';tip.style.top=(y-h-12<8?y+16:y-h-12)+'px';}
+// section bar: jump to a section, and mark the one on screen
+const bar=document.querySelector('.bar div'),tabs=[...bar.children],secs=tabs.map(a=>document.querySelector(a.hash));let cur;
+function spy(){const end=innerHeight+scrollY>=document.documentElement.scrollHeight-4;let i=end?secs.length-1:Math.max(0,secs.findLastIndex(s=>s.getBoundingClientRect().top<120));
+  if(i===cur)return;cur=i;tabs.forEach((a,k)=>k===i?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current'));
+  bar.scrollLeft=tabs[i].offsetLeft-bar.clientWidth/2+tabs[i].offsetWidth/2;}
+bar.addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();document.querySelector(a.hash).scrollIntoView();try{history.replaceState(null,'',a.hash)}catch{}});
+addEventListener('scroll',spy,{passive:true});addEventListener('resize',spy);spy();
 const abl=document.getElementById('abl'),pts=[...abl.querySelectorAll('.pt')];
 function hot(p){abl.classList.toggle('on',!!p);pts.forEach(q=>q.classList.toggle('hot',q===p));}
 // scatter: the nearest dot within reach, so crowded dots near zero can all be picked

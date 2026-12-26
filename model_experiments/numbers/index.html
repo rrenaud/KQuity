@@ -11,19 +11,20 @@
 :root{
   color-scheme:light;
   --page:#f4f6f9; --card:#ffffff; --ink:#171b22; --soft:#5b6470; --rule:#dfe3e9; --grid:#e8ebf0; --base:#bcc3cd;
-  --s1:#257de0; --s2:#f47230; --s3:#00b894; --board:#171b22;
+  /* no gold/orange or blue anywhere: on a Killer Queen page those are the teams */
+  --s1:#6331a0; --s2:#ed5c9e; --s3:#1d7a3c; --more:#ed5c9e; --less:#8a8f98; --board:#171b22;
   --good:#006c10; --bad:#b32b2c;
   --display:"Archivo","Arial Narrow",system-ui,sans-serif; --body:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   color-scheme:dark;
   --page:#0d0f13; --card:#17191e; --ink:#eceef2; --soft:#9ba4b0; --rule:#2b3038; --grid:#262a31; --base:#4a515c;
-  --s1:#338ced; --s2:#e76624; --s3:#00a888; --board:#eceef2; --good:#53c556; --bad:#f08384;
+  --s1:#a97cf0; --s2:#ed5c9e; --s3:#218a45; --more:#c3337a; --less:#7d838d; --board:#eceef2; --good:#53c556; --bad:#f08384;
 }}
 :root[data-theme="dark"]{
   color-scheme:dark;
   --page:#0d0f13; --card:#17191e; --ink:#eceef2; --soft:#9ba4b0; --rule:#2b3038; --grid:#262a31; --base:#4a515c;
-  --s1:#338ced; --s2:#e76624; --s3:#00a888; --board:#eceef2; --good:#53c556; --bad:#f08384;
+  --s1:#a97cf0; --s2:#ed5c9e; --s3:#218a45; --more:#c3337a; --less:#7d838d; --board:#eceef2; --good:#53c556; --bad:#f08384;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--page);color:var(--ink);font:16px/1.55 var(--body)}
@@ -33,7 +34,14 @@ h1{font:800 clamp(30px,5.4vw,46px)/1.05 var(--display);font-stretch:80%;margin:0
 h2{font:750 24px/1.2 var(--display);font-stretch:85%;margin:0 0 8px;text-wrap:balance}
 p{margin:0 0 12px;max-width:66ch}
 .lede{font-size:18px}
-nav{font-size:14px;color:var(--soft)} nav a{color:inherit;white-space:nowrap}
+html{scroll-padding-top:62px}
+.bar{position:sticky;top:0;z-index:5;background:var(--page);box-shadow:0 0 0 100vmax var(--page);clip-path:inset(0 -100vmax);margin:-24px 0 -20px;border-bottom:1px solid var(--rule)}
+.bar div{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.bar a{flex:none;padding:12px 10px 10px;font-size:14px;color:var(--soft);text-decoration:none;border-bottom:3px solid transparent}
+.bar a:first-child{margin-left:-10px}.bar a:hover{color:var(--ink)}
+.bar a[aria-current]{color:var(--ink);font-weight:650;border-color:var(--s1)}
+.bar a:focus-visible{outline-offset:-3px}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 a{color:var(--s1)}
 code{font:13px var(--mono)}
 .card{background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:18px 20px}
@@ -70,6 +78,10 @@ small{display:block;color:var(--soft);font-size:13px;line-height:1.35}
 #abl.on .pt:not(.hot){opacity:.3}
 .pt.hot .wh{opacity:1;stroke-width:2.5}.pt.hot text{font-weight:650}
 details{margin-top:10px}summary{cursor:pointer;color:var(--soft);font-size:14px}
+/* map heatmap */
+.heat{min-width:620px}.heat td,.heat thead th{padding:7px 10px}.heat td:first-child,.heat thead th:first-child{padding-left:0}.heat td:not(:first-child),.heat thead th:not(:first-child){text-align:center;font-variant-numeric:tabular-nums}
+.heat td:not(:first-child){font:14px var(--mono);width:13%}.heat td.av,.heat .ref td{color:var(--soft)}.heat .hc{border:2px solid var(--card)}
+.heat .conf{box-shadow:inset 0 0 0 2px var(--ink);font-weight:600}.legend .ring u{box-shadow:inset 0 0 0 2px var(--ink)}
 /* chart */
 svg{display:block;width:100%;height:auto;min-width:560px}
 svg text{fill:var(--soft);font:13px var(--body);font-variant-numeric:tabular-nums}
@@ -102,15 +114,16 @@ ul{margin:0;padding-left:20px;max-width:68ch;display:grid;gap:7px}
 <header>
   <h1>Modelling decision ablations</h1>
   <p class="lede">What each modelling choice is worth to a Killer Queen win-probability model, in milli-nats (mn): thousandths of a nat of log loss per game. A coin flip costs exactly 1 bit (log₂ 2), which is 693 mn. The board-only reference model costs 0.731 bits (507 mn) on fresh 2026 tournament games. So reading the board is worth 0.27 bits, or 186 mn, and most of our experiments fight over the last 2 mn.</p>
-  <nav><a href="#sheet">The sheet</a> · <a href="#features">Feature ablations</a> · <a href="#doublings">Doublings and symmetry</a> · <a href="#skill">TrueSkill</a> · <a href="#noise">Can you see it?</a> · <a href="#cost">What it costs</a> · <a href="#log">Experiment log</a> · <a href="#method">Method</a></nav>
 </header>
+
+<nav class="bar" aria-label="Sections"><div><a href="#sheet">Sheet</a><a href="#features">Features</a><a href="#doublings">Doublings</a><a href="#maps">Maps</a><a href="#skill">TrueSkill</a><a href="#noise">Sample size</a><a href="#cost">Cost</a><a href="#log">Log</a><a href="#method">Method</a></div></nav>
 
 <section id="sheet">
   <h2>The sheet</h2>
-  <p>Improvement from each change, on a log scale. The last doubling of training games (91,223 → 182,447) was worth 1.0 mn, so at this data size you can read mn as doublings.</p>
+  <p>Improvement from each change, on a log scale. The last doubling of training games (91,223 → 182,447) was worth 1.1 mn, so at this data size you can read mn as doublings.</p>
   <div class="card">
     <div class="legend"><span class="g-board"><u></u>The board</span><span class="g-who"><u></u>Who is playing</span><span class="g-data"><u></u>Data</span><span class="g-model"><u></u>Features and model</span></div>
-    <div class="row head"><div class="lab">Change</div><div class="val">mn</div><div class="trk"><span style="left:0.00%">0.1</span><span style="left:14.04%">0.3</span><span style="left:29.43%">1</span><span style="left:43.47%">3</span><span style="left:58.86%">10</span><span style="left:72.90%">30</span><span style="left:88.29%">100</span></div></div><div class="row g-board" data-tip="Everything on the board: coin flip → full model: 186.45 mn" tabindex="0"><div class="lab">Everything on the board: coin flip → full model<small>ln 2 = 693 mn down to 507</small></div><div class="val">186</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><u style="left:96.25%"></u></div></div><div class="row g-who" data-tip="TrueSkill, all ten players known: 61.10 mn [49.54, 72.67]" tabindex="0"><div class="lab">TrueSkill, all ten players known<small>3,275 tournament games</small></div><div class="val">61</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><i class="ci" style="left:79.31%;width:4.90%"></i><u style="left:81.99%"></u></div></div><div class="row g-who" data-tip="TrueSkill, any rated tournament game: 45.11 mn [37.77, 52.45]" tabindex="0"><div class="lab">TrueSkill, any rated tournament game<small>5,594 games, 5+ known seats or an inferred lineup</small></div><div class="val">45</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><i class="ci" style="left:75.84%;width:4.20%"></i><u style="left:78.11%"></u></div></div><div class="row g-who" data-tip="TrueSkill, averaged over every tournament game: 24.60 mn [19.43, 29.76]" tabindex="0"><div class="lab">TrueSkill, averaged over every tournament game<small>a little under half have no rating</small></div><div class="val">25</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><i class="ci" style="left:67.35%;width:5.45%"></i><u style="left:70.36%"></u></div></div><div class="row g-data" data-tip="128× the games: 1,425 → 182,447: 22.16 mn [18.81, 25.50]" tabindex="0"><div class="lab">128× the games: 1,425 → 182,447<small>seven doublings</small></div><div class="val">22</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><i class="ci" style="left:66.94%;width:3.89%"></i><u style="left:69.03%"></u></div></div><div class="row g-who" data-tip="Memory of the last few games on the cabinet, no logins: 10.28 mn [9.59, 10.97]" tabindex="0"><div class="lab">Memory of the last few games on the cabinet, no logins<small>from the log: GRU, 5-fold CV, per state</small></div><div class="val">10</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><i class="ci" style="left:58.32%;width:1.72%"></i><u style="left:59.21%"></u></div></div><div class="row g-data" data-tip="Symmetry augmentation at 1,425 games: 9.11 mn [7.94, 10.28]" tabindex="0"><div class="lab">Symmetry augmentation at 1,425 games</div><div class="val">9.1</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><i class="ci" style="left:55.92%;width:3.30%"></i><u style="left:57.67%"></u></div></div><div class="row g-data" data-tip="Doubling the games at 5,701: 3.58 mn [3.12, 4.05]" tabindex="0"><div class="lab">Doubling the games at 5,701</div><div class="val">3.6</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><i class="ci" style="left:43.96%;width:3.34%"></i><u style="left:45.74%"></u></div></div><div class="row g-model" data-tip="Averaging a GRU into CatBoost: 2.58 mn [2.44, 2.73]" tabindex="0"><div class="lab">Averaging a GRU into CatBoost<small>5-fold CV on 211,896 mostly non-tournament games</small></div><div class="val">2.6</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><i class="ci" style="left:40.81%;width:1.45%"></i><u style="left:41.55%"></u></div></div><div class="row g-model" data-tip="Early-stopped LightGBM, not 100 leaves × 100 trees: 2.55 mn [2.15, 2.95]" tabindex="0"><div class="lab">Early-stopped LightGBM, not 100 leaves × 100 trees<small>learning rate 0.05, 43 leaves</small></div><div class="val">2.6</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><i class="ci" style="left:39.19%;width:4.09%"></i><u style="left:41.40%"></u></div></div><div class="row g-model" data-tip="Berry difficulty + game history, 52 → 60 features: 2.36 mn [1.29, 3.43]" tabindex="0"><div class="lab">Berry difficulty + game history, 52 → 60 features</div><div class="val">2.4</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><i class="ci" style="left:32.67%;width:12.50%"></i><u style="left:40.39%"></u></div></div><div class="row g-data unsure" data-tip="Quality filter, same number of games: 1.46 mn [-0.46, 3.38]" tabindex="0"><div class="lab">Quality filter, same number of games<small>tournament play only; it costs on casual games</small></div><div class="val">1.5</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><i class="ci" style="left:0.00%;width:45.00%"></i><u style="left:34.26%"></u></div></div><div class="row g-model" data-tip="Game history alone, 54 → 60 features: 1.46 mn [0.83, 2.08]" tabindex="0"><div class="lab">Game history alone, 54 → 60 features</div><div class="val">1.5</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><i class="ci" style="left:27.11%;width:11.67%"></i><u style="left:34.23%"></u></div></div><div class="row g-model" data-tip="CatBoost instead of LightGBM: 1.02 mn [0.52, 1.53]" tabindex="0"><div class="lab">CatBoost instead of LightGBM</div><div class="val">1.0</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><i class="ci" style="left:20.96%;width:13.90%"></i><u style="left:29.71%"></u></div></div><div class="row g-data" data-tip="Doubling the games at 91,223: 1.01 mn [0.76, 1.26]" tabindex="0"><div class="lab">Doubling the games at 91,223<small>the last doubling we have</small></div><div class="val">1.0</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><i class="ci" style="left:25.86%;width:6.53%"></i><u style="left:29.54%"></u></div></div><div class="row g-model" data-tip="Berry difficulty alone, 52 → 54 features: 0.90 mn [0.01, 1.79]" tabindex="0"><div class="lab">Berry difficulty alone, 52 → 54 features</div><div class="val">0.9</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><i class="ci" style="left:0.00%;width:36.90%"></i><u style="left:28.10%"></u></div></div><div class="row g-data" data-tip="Symmetry augmentation at 182,447 games: 0.82 mn [0.42, 1.21]" tabindex="0"><div class="lab">Symmetry augmentation at 182,447 games</div><div class="val">0.8</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><i class="ci" style="left:18.24%;width:13.66%"></i><u style="left:26.82%"></u></div></div><div class="row g-data" data-tip="Doubling states per game, 5% → 10%: 0.38 mn [0.16, 0.60]" tabindex="0"><div class="lab">Doubling states per game, 5% → 10%<small>half the rows, same games</small></div><div class="val">0.4</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><i class="ci" style="left:5.87%;width:16.99%"></i><u style="left:17.00%"></u></div></div><div class="row g-model" data-tip="Averaging 3 LightGBM seeds: 0.33 mn [0.25, 0.41]" tabindex="0"><div class="lab">Averaging 3 LightGBM seeds</div><div class="val">0.3</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><i class="ci" style="left:11.51%;width:6.49%"></i><u style="left:15.17%"></u></div></div><div class="row g-data unsure" data-tip="Doubling states per game, 10% → 20%: 0.20 mn [-0.28, 0.68]" tabindex="0"><div class="lab">Doubling states per game, 10% → 20%</div><div class="val">0.2</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><i class="ci" style="left:0.00%;width:24.57%"></i><u style="left:8.84%"></u></div></div><div class="row g-model" data-tip="Averaging P over the colour-swapped state at inference: 0.11 mn [0.06, 0.16]" tabindex="0"><div class="lab">Averaging P over the colour-swapped state at inference<small>model already trained with augmentation</small></div><div class="val">0.1</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><i class="ci" style="left:0.00%;width:5.66%"></i><u style="left:0.94%"></u></div></div>
+    <div class="row head"><div class="lab">Change</div><div class="val">mn</div><div class="trk"><span style="left:0.00%">0.1</span><span style="left:14.04%">0.3</span><span style="left:29.43%">1</span><span style="left:43.47%">3</span><span style="left:58.86%">10</span><span style="left:72.90%">30</span><span style="left:88.29%">100</span></div></div><div class="row g-board" data-tip="Everything on the board: coin flip → full model: 186.45 mn" tabindex="0"><div class="lab">Everything on the board: coin flip → full model<small>ln 2 = 693 mn down to 507</small></div><div class="val">186</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><u style="left:96.25%"></u></div></div><div class="row g-who" data-tip="TrueSkill, all ten players known: 61.10 mn [49.54, 72.67]" tabindex="0"><div class="lab">TrueSkill, all ten players known<small>3,275 tournament games</small></div><div class="val">61</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><i class="ci" style="left:79.31%;width:4.90%"></i><u style="left:81.99%"></u></div></div><div class="row g-who" data-tip="TrueSkill, any rated tournament game: 45.11 mn [37.77, 52.45]" tabindex="0"><div class="lab">TrueSkill, any rated tournament game<small>5,594 games, 5+ known seats or an inferred lineup</small></div><div class="val">45</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><i class="ci" style="left:75.84%;width:4.20%"></i><u style="left:78.11%"></u></div></div><div class="row g-who" data-tip="TrueSkill, averaged over every tournament game: 24.60 mn [19.43, 29.76]" tabindex="0"><div class="lab">TrueSkill, averaged over every tournament game<small>a little under half have no rating</small></div><div class="val">25</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><i class="ci" style="left:67.35%;width:5.45%"></i><u style="left:70.36%"></u></div></div><div class="row g-data" data-tip="128× the games: 1,425 → 182,447: 21.96 mn [19.17, 24.74]" tabindex="0"><div class="lab">128× the games: 1,425 → 182,447<small>seven doublings</small></div><div class="val">22</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><i class="ci" style="left:67.18%;width:3.26%"></i><u style="left:68.91%"></u></div></div><div class="row g-who" data-tip="Memory of the last few games on the cabinet, no logins: 10.28 mn [9.59, 10.97]" tabindex="0"><div class="lab">Memory of the last few games on the cabinet, no logins<small>from the log: GRU, 5-fold CV, per state</small></div><div class="val">10</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><i class="ci" style="left:58.32%;width:1.72%"></i><u style="left:59.21%"></u></div></div><div class="row g-data" data-tip="Symmetry augmentation at 1,425 games: 9.54 mn [8.32, 10.77]" tabindex="0"><div class="lab">Symmetry augmentation at 1,425 games</div><div class="val">9.5</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><i class="ci" style="left:56.50%;width:3.30%"></i><u style="left:58.26%"></u></div></div><div class="row g-data" data-tip="Doubling the games at 5,701: 3.59 mn [3.14, 4.05]" tabindex="0"><div class="lab">Doubling the games at 5,701</div><div class="val">3.6</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><i class="ci" style="left:44.04%;width:3.28%"></i><u style="left:45.78%"></u></div></div><div class="row g-model" data-tip="Averaging a GRU into CatBoost: 2.58 mn [2.44, 2.73]" tabindex="0"><div class="lab">Averaging a GRU into CatBoost<small>5-fold CV on 211,896 mostly non-tournament games</small></div><div class="val">2.6</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><i class="ci" style="left:40.81%;width:1.45%"></i><u style="left:41.55%"></u></div></div><div class="row g-model" data-tip="Early-stopped LightGBM, not 100 leaves × 100 trees: 2.55 mn [2.15, 2.95]" tabindex="0"><div class="lab">Early-stopped LightGBM, not 100 leaves × 100 trees<small>learning rate 0.05, 43 leaves</small></div><div class="val">2.6</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><i class="ci" style="left:39.19%;width:4.09%"></i><u style="left:41.40%"></u></div></div><div class="row g-model" data-tip="Berry difficulty + game history, 52 → 60 features: 2.36 mn [1.29, 3.43]" tabindex="0"><div class="lab">Berry difficulty + game history, 52 → 60 features</div><div class="val">2.4</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><i class="ci" style="left:32.67%;width:12.50%"></i><u style="left:40.39%"></u></div></div><div class="row g-data unsure" data-tip="Quality filter, same number of games: 1.46 mn [-0.46, 3.38]" tabindex="0"><div class="lab">Quality filter, same number of games<small>tournament play only; it costs on casual games</small></div><div class="val">1.5</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><i class="ci" style="left:0.00%;width:45.00%"></i><u style="left:34.26%"></u></div></div><div class="row g-model" data-tip="Game history alone, 54 → 60 features: 1.46 mn [0.83, 2.08]" tabindex="0"><div class="lab">Game history alone, 54 → 60 features</div><div class="val">1.5</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><i class="ci" style="left:27.11%;width:11.67%"></i><u style="left:34.23%"></u></div></div><div class="row g-data" data-tip="Doubling the games at 91,223: 1.06 mn [0.82, 1.30]" tabindex="0"><div class="lab">Doubling the games at 91,223<small>the last doubling we have</small></div><div class="val">1.1</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><i class="ci" style="left:26.97%;width:5.79%"></i><u style="left:30.19%"></u></div></div><div class="row g-model" data-tip="CatBoost instead of LightGBM: 1.02 mn [0.52, 1.53]" tabindex="0"><div class="lab">CatBoost instead of LightGBM</div><div class="val">1.0</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><i class="ci" style="left:20.96%;width:13.90%"></i><u style="left:29.71%"></u></div></div><div class="row g-model" data-tip="Berry difficulty alone, 52 → 54 features: 0.90 mn [0.01, 1.79]" tabindex="0"><div class="lab">Berry difficulty alone, 52 → 54 features</div><div class="val">0.9</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><i class="ci" style="left:0.00%;width:36.90%"></i><u style="left:28.10%"></u></div></div><div class="row g-data" data-tip="Symmetry augmentation at 182,447 games: 0.82 mn [0.42, 1.21]" tabindex="0"><div class="lab">Symmetry augmentation at 182,447 games</div><div class="val">0.8</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><i class="ci" style="left:18.24%;width:13.66%"></i><u style="left:26.82%"></u></div></div><div class="row g-data" data-tip="Doubling states per game, 5% → 10%: 0.38 mn [0.16, 0.60]" tabindex="0"><div class="lab">Doubling states per game, 5% → 10%<small>half the rows, same games</small></div><div class="val">0.4</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><i class="ci" style="left:5.87%;width:16.99%"></i><u style="left:17.00%"></u></div></div><div class="row g-model" data-tip="Averaging 3 LightGBM seeds: 0.33 mn [0.25, 0.41]" tabindex="0"><div class="lab">Averaging 3 LightGBM seeds</div><div class="val">0.3</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><i class="ci" style="left:11.51%;width:6.49%"></i><u style="left:15.17%"></u></div></div><div class="row g-data unsure" data-tip="Doubling states per game, 10% → 20%: 0.20 mn [-0.28, 0.68]" tabindex="0"><div class="lab">Doubling states per game, 10% → 20%</div><div class="val">0.2</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><i class="ci" style="left:0.00%;width:24.57%"></i><u style="left:8.84%"></u></div></div><div class="row g-model" data-tip="Averaging P over the colour-swapped state at inference: 0.11 mn [0.06, 0.16]" tabindex="0"><div class="lab">Averaging P over the colour-swapped state at inference<small>model already trained with augmentation</small></div><div class="val">0.1</div><div class="trk"><b style=left:0.00%></b><b style=left:14.04%></b><b style=left:29.43%></b><b style=left:43.47%></b><b style=left:58.86%></b><b style=left:72.90%></b><b style=left:88.29%></b><i class="ci" style="left:0.00%;width:5.66%"></i><u style="left:0.94%"></u></div></div>
   </div>
   <p style="margin-top:14px"><small>Lines are 95% intervals. Hollow dots have intervals that include zero. Hover or tab to a row for exact values.</small></p>
   <ul>
@@ -210,56 +223,337 @@ Left out: 35.4 mn, 95% interval 32.0 to 38.7"><path class="wh" d="M417.1 49.0H47
     <li><strong>The difficulty-adjusted count can replace the raw count.</strong> Dropping the raw count costs 0.2 mn; dropping the adjusted one costs 1.0.</li>
     <li><strong>History is mostly a summary of the board.</strong> It is worth 78 mn alone and 1.5 on top of everything else.</li>
   </ul>
-  <h2 style="margin-top:30px;font-size:19px">By map</h2>
-  <p>Berry counts are worth 68 mn on Twilight and 17 on Day, which matches how often each map ends on berries. Table shows mn lost when a group is left out.</p>
-  <div class="card scroll"><table class="num"><thead><tr><th>Left out</th><th>Features</th><th>Day</th><th>Night</th><th>Dusk</th><th>Twilight</th></tr></thead><tbody><tr><td>Games that end on berries</td><td></td><td>9%</td><td>24%</td><td>20%</td><td>48%</td></tr><tr><td>All berry counts, raw and difficulty-adjusted</td><td>4</td><td>17 <span class="pm">± 4.4</span></td><td>40 <span class="pm">± 5.7</span></td><td>32 <span class="pm">± 7.4</span></td><td>68 <span class="pm">± 9.9</span></td></tr><tr><td>Berry difficulty, keeping the raw count</td><td>2</td><td>−0.1 <span class="pm">± 0.4</span></td><td>0.1 <span class="pm">± 0.7</span></td><td>1.5 <span class="pm">± 2.7</span></td><td>4.3 <span class="pm">± 3.0</span></td></tr><tr><td>Queen lives</td><td>2</td><td>20 <span class="pm">± 3.8</span></td><td>17 <span class="pm">± 3.6</span></td><td>21 <span class="pm">± 4.5</span></td><td>13 <span class="pm">± 5.1</span></td></tr><tr><td>Workers</td><td>36</td><td>21 <span class="pm">± 3.1</span></td><td>20 <span class="pm">± 3.0</span></td><td>17 <span class="pm">± 3.5</span></td><td>19 <span class="pm">± 4.6</span></td></tr><tr><td>Military: wings and speed</td><td>20</td><td>12 <span class="pm">± 2.1</span></td><td>11 <span class="pm">± 2.2</span></td><td>9.8 <span class="pm">± 2.6</span></td><td>11 <span class="pm">± 3.4</span></td></tr><tr><td>Snail position</td><td>1</td><td>9.3 <span class="pm">± 2.8</span></td><td>14 <span class="pm">± 3.5</span></td><td>13 <span class="pm">± 3.7</span></td><td>3.1 <span class="pm">± 2.0</span></td></tr><tr><td>Gate control</td><td>5</td><td>3.3 <span class="pm">± 0.8</span></td><td>1.9 <span class="pm">± 1.0</span></td><td>4.0 <span class="pm">± 1.0</span></td><td>2.1 <span class="pm">± 1.2</span></td></tr></tbody></table></div>
 </section>
 
 <section id="doublings">
   <h2>Doublings and symmetry</h2>
-  <p>Swapping blue and gold gives every state a free twin. That is worth 9.1 mn at 1,425 games and 0.8 at 182,447.</p>
+  <p>Swapping blue and gold gives every state a free twin. That is worth 9.5 mn at 1,425 games and 0.8 at 182,447.</p>
   <div class="card scroll">
     <div class="legend"><span class="g-data"><u></u>With symmetry augmentation</span><span class="g-who"><u></u>Without</span></div>
-    <svg viewBox="0 0 720 330" role="img" aria-label="Log loss against training games, with and without symmetry augmentation. Values are in the table below."><line class="grid" x1="46" x2="570" y1="290.0" y2="290.0"/><text x="38" y="294.0" text-anchor="end">500</text><line class="grid" x1="46" x2="570" y1="234.8" y2="234.8"/><text x="38" y="238.8" text-anchor="end">510</text><line class="grid" x1="46" x2="570" y1="179.6" y2="179.6"/><text x="38" y="183.6" text-anchor="end">520</text><line class="grid" x1="46" x2="570" y1="124.4" y2="124.4"/><text x="38" y="128.4" text-anchor="end">530</text><line class="grid" x1="46" x2="570" y1="69.2" y2="69.2"/><text x="38" y="73.2" text-anchor="end">540</text><line class="grid" x1="46" x2="570" y1="14.0" y2="14.0"/><text x="38" y="18.0" text-anchor="end">550</text><text x="46.0" y="312" text-anchor="middle">1.4K</text><text x="120.9" y="312" text-anchor="middle">2.9K</text><text x="195.7" y="312" text-anchor="middle">5.7K</text><text x="270.6" y="312" text-anchor="middle">11K</text><text x="345.5" y="312" text-anchor="middle">23K</text><text x="420.3" y="312" text-anchor="middle">46K</text><text x="495.2" y="312" text-anchor="middle">91K</text><text x="570.0" y="312" text-anchor="middle">182K</text><text x="308.0" y="325" text-anchor="middle">training games</text><polygon class="band s2" points="46.0,38.3 120.9,104.9 195.7,155.9 270.6,187.6 345.5,210.5 420.3,227.4 495.2,237.5 570.0,246.7 570.0,249.5 495.2,242.5 420.3,233.7 345.5,221.2 270.6,206.7 195.7,182.5 120.9,158.9 46.0,118.8"/><polyline class="ln s2" points="46.0,78.5 120.9,131.9 195.7,169.2 270.6,197.1 345.5,215.8 420.3,230.5 495.2,240.0 570.0,248.1"/><g data-tip="No augmentation, 1,425 games: 538.3 mn (SD over runs 7.3)" tabindex="0"><circle class="hit" cx="46.0" cy="78.5" r="13"/><circle class="dot s2" cx="46.0" cy="78.5" r="4.5"/></g><g data-tip="No augmentation, 2,850 games: 528.6 mn (SD over runs 4.9)" tabindex="0"><circle class="hit" cx="120.9" cy="131.9" r="13"/><circle class="dot s2" cx="120.9" cy="131.9" r="4.5"/></g><g data-tip="No augmentation, 5,701 games: 521.9 mn (SD over runs 2.4)" tabindex="0"><circle class="hit" cx="195.7" cy="169.2" r="13"/><circle class="dot s2" cx="195.7" cy="169.2" r="4.5"/></g><g data-tip="No augmentation, 11,402 games: 516.8 mn (SD over runs 1.7)" tabindex="0"><circle class="hit" cx="270.6" cy="197.1" r="13"/><circle class="dot s2" cx="270.6" cy="197.1" r="4.5"/></g><g data-tip="No augmentation, 22,805 games: 513.4 mn (SD over runs 1.0)" tabindex="0"><circle class="hit" cx="345.5" cy="215.8" r="13"/><circle class="dot s2" cx="345.5" cy="215.8" r="4.5"/></g><g data-tip="No augmentation, 45,611 games: 510.8 mn (SD over runs 0.6)" tabindex="0"><circle class="hit" cx="420.3" cy="230.5" r="13"/><circle class="dot s2" cx="420.3" cy="230.5" r="4.5"/></g><g data-tip="No augmentation, 91,223 games: 509.1 mn (SD over runs 0.5)" tabindex="0"><circle class="hit" cx="495.2" cy="240.0" r="13"/><circle class="dot s2" cx="495.2" cy="240.0" r="4.5"/></g><g data-tip="No augmentation, 182,447 games: 507.6 mn (SD over runs 0.2)" tabindex="0"><circle class="hit" cx="570.0" cy="248.1" r="13"/><circle class="dot s2" cx="570.0" cy="248.1" r="4.5"/></g><text class="end" x="582.0" y="240.1">No augmentation 507.6</text><polygon class="band s1" points="46.0,91.0 120.9,150.3 195.7,184.6 270.6,206.9 345.5,224.8 420.3,237.0 495.2,244.7 570.0,251.7 570.0,253.5 495.2,248.9 420.3,242.8 345.5,234.3 270.6,225.7 195.7,208.4 120.9,189.4 46.0,166.7"/><polyline class="ln s1" points="46.0,128.9 120.9,169.8 195.7,196.5 270.6,216.3 345.5,229.5 420.3,239.9 495.2,246.8 570.0,252.6"/><g data-tip="Augmented, 1,425 games: 529.2 mn (SD over runs 6.9)" tabindex="0"><circle class="hit" cx="46.0" cy="128.9" r="13"/><circle class="dot s1" cx="46.0" cy="128.9" r="4.5"/></g><g data-tip="Augmented, 2,850 games: 521.8 mn (SD over runs 3.5)" tabindex="0"><circle class="hit" cx="120.9" cy="169.8" r="13"/><circle class="dot s1" cx="120.9" cy="169.8" r="4.5"/></g><g data-tip="Augmented, 5,701 games: 516.9 mn (SD over runs 2.2)" tabindex="0"><circle class="hit" cx="195.7" cy="196.5" r="13"/><circle class="dot s1" cx="195.7" cy="196.5" r="4.5"/></g><g data-tip="Augmented, 11,402 games: 513.4 mn (SD over runs 1.7)" tabindex="0"><circle class="hit" cx="270.6" cy="216.3" r="13"/><circle class="dot s1" cx="270.6" cy="216.3" r="4.5"/></g><g data-tip="Augmented, 22,805 games: 511.0 mn (SD over runs 0.9)" tabindex="0"><circle class="hit" cx="345.5" cy="229.5" r="13"/><circle class="dot s1" cx="345.5" cy="229.5" r="4.5"/></g><g data-tip="Augmented, 45,611 games: 509.1 mn (SD over runs 0.5)" tabindex="0"><circle class="hit" cx="420.3" cy="239.9" r="13"/><circle class="dot s1" cx="420.3" cy="239.9" r="4.5"/></g><g data-tip="Augmented, 91,223 games: 507.8 mn (SD over runs 0.4)" tabindex="0"><circle class="hit" cx="495.2" cy="246.8" r="13"/><circle class="dot s1" cx="495.2" cy="246.8" r="4.5"/></g><g data-tip="Augmented, 182,447 games: 506.8 mn (SD over runs 0.2)" tabindex="0"><circle class="hit" cx="570.0" cy="252.6" r="13"/><circle class="dot s1" cx="570.0" cy="252.6" r="4.5"/></g><text class="end" x="582.0" y="268.6">Augmented 506.8</text></svg>
+    <svg viewBox="0 0 720 330" role="img" aria-label="Log loss against training games, with and without symmetry augmentation. Values are in the table below."><line class="grid" x1="46" x2="570" y1="290.0" y2="290.0"/><text x="38" y="294.0" text-anchor="end">500</text><line class="grid" x1="46" x2="570" y1="234.8" y2="234.8"/><text x="38" y="238.8" text-anchor="end">510</text><line class="grid" x1="46" x2="570" y1="179.6" y2="179.6"/><text x="38" y="183.6" text-anchor="end">520</text><line class="grid" x1="46" x2="570" y1="124.4" y2="124.4"/><text x="38" y="128.4" text-anchor="end">530</text><line class="grid" x1="46" x2="570" y1="69.2" y2="69.2"/><text x="38" y="73.2" text-anchor="end">540</text><line class="grid" x1="46" x2="570" y1="14.0" y2="14.0"/><text x="38" y="18.0" text-anchor="end">550</text><text x="46.0" y="312" text-anchor="middle">1.4K</text><text x="120.9" y="312" text-anchor="middle">2.9K</text><text x="195.7" y="312" text-anchor="middle">5.7K</text><text x="270.6" y="312" text-anchor="middle">11K</text><text x="345.5" y="312" text-anchor="middle">23K</text><text x="420.3" y="312" text-anchor="middle">46K</text><text x="495.2" y="312" text-anchor="middle">91K</text><text x="570.0" y="312" text-anchor="middle">182K</text><text x="308.0" y="325" text-anchor="middle">training games</text><polygon class="band s2" points="46.0,34.8 120.9,105.4 195.7,156.2 270.6,187.3 345.5,210.4 420.3,226.6 495.2,237.4 570.0,246.5 570.0,249.5 495.2,242.5 420.3,233.4 345.5,220.9 270.6,206.3 195.7,182.5 120.9,158.5 46.0,118.1"/><polyline class="ln s2" points="46.0,76.5 120.9,132.0 195.7,169.3 270.6,196.8 345.5,215.6 420.3,230.0 495.2,239.9 570.0,248.0"/><g data-tip="No augmentation, 1,425 games: 538.7 mn (SD over runs 7.5)" tabindex="0"><circle class="hit" cx="46.0" cy="76.5" r="13"/><circle class="dot s2" cx="46.0" cy="76.5" r="4.5"/></g><g data-tip="No augmentation, 2,850 games: 528.6 mn (SD over runs 4.8)" tabindex="0"><circle class="hit" cx="120.9" cy="132.0" r="13"/><circle class="dot s2" cx="120.9" cy="132.0" r="4.5"/></g><g data-tip="No augmentation, 5,701 games: 521.9 mn (SD over runs 2.4)" tabindex="0"><circle class="hit" cx="195.7" cy="169.3" r="13"/><circle class="dot s2" cx="195.7" cy="169.3" r="4.5"/></g><g data-tip="No augmentation, 11,402 games: 516.9 mn (SD over runs 1.7)" tabindex="0"><circle class="hit" cx="270.6" cy="196.8" r="13"/><circle class="dot s2" cx="270.6" cy="196.8" r="4.5"/></g><g data-tip="No augmentation, 22,805 games: 513.5 mn (SD over runs 1.0)" tabindex="0"><circle class="hit" cx="345.5" cy="215.6" r="13"/><circle class="dot s2" cx="345.5" cy="215.6" r="4.5"/></g><g data-tip="No augmentation, 45,611 games: 510.9 mn (SD over runs 0.6)" tabindex="0"><circle class="hit" cx="420.3" cy="230.0" r="13"/><circle class="dot s2" cx="420.3" cy="230.0" r="4.5"/></g><g data-tip="No augmentation, 91,223 games: 509.1 mn (SD over runs 0.5)" tabindex="0"><circle class="hit" cx="495.2" cy="239.9" r="13"/><circle class="dot s2" cx="495.2" cy="239.9" r="4.5"/></g><g data-tip="No augmentation, 182,447 games: 507.6 mn (SD over runs 0.3)" tabindex="0"><circle class="hit" cx="570.0" cy="248.0" r="13"/><circle class="dot s2" cx="570.0" cy="248.0" r="4.5"/></g><text class="end" x="582.0" y="240.0">No augmentation 507.6</text><polygon class="band s1" points="46.0,92.2 120.9,150.5 195.7,184.4 270.6,207.0 345.5,224.6 420.3,236.6 495.2,244.6 570.0,251.7 570.0,253.6 495.2,248.7 420.3,242.7 345.5,234.1 270.6,225.3 195.7,208.3 120.9,189.3 46.0,166.1"/><polyline class="ln s1" points="46.0,129.2 120.9,169.9 195.7,196.3 270.6,216.2 345.5,229.3 420.3,239.6 495.2,246.7 570.0,252.7"/><g data-tip="Augmented, 1,425 games: 529.1 mn (SD over runs 6.7)" tabindex="0"><circle class="hit" cx="46.0" cy="129.2" r="13"/><circle class="dot s1" cx="46.0" cy="129.2" r="4.5"/></g><g data-tip="Augmented, 2,850 games: 521.8 mn (SD over runs 3.5)" tabindex="0"><circle class="hit" cx="120.9" cy="169.9" r="13"/><circle class="dot s1" cx="120.9" cy="169.9" r="4.5"/></g><g data-tip="Augmented, 5,701 games: 517.0 mn (SD over runs 2.2)" tabindex="0"><circle class="hit" cx="195.7" cy="196.3" r="13"/><circle class="dot s1" cx="195.7" cy="196.3" r="4.5"/></g><g data-tip="Augmented, 11,402 games: 513.4 mn (SD over runs 1.7)" tabindex="0"><circle class="hit" cx="270.6" cy="216.2" r="13"/><circle class="dot s1" cx="270.6" cy="216.2" r="4.5"/></g><g data-tip="Augmented, 22,805 games: 511.0 mn (SD over runs 0.9)" tabindex="0"><circle class="hit" cx="345.5" cy="229.3" r="13"/><circle class="dot s1" cx="345.5" cy="229.3" r="4.5"/></g><g data-tip="Augmented, 45,611 games: 509.1 mn (SD over runs 0.6)" tabindex="0"><circle class="hit" cx="420.3" cy="239.6" r="13"/><circle class="dot s1" cx="420.3" cy="239.6" r="4.5"/></g><g data-tip="Augmented, 91,223 games: 507.9 mn (SD over runs 0.4)" tabindex="0"><circle class="hit" cx="495.2" cy="246.7" r="13"/><circle class="dot s1" cx="495.2" cy="246.7" r="4.5"/></g><g data-tip="Augmented, 182,447 games: 506.8 mn (SD over runs 0.2)" tabindex="0"><circle class="hit" cx="570.0" cy="252.7" r="13"/><circle class="dot s1" cx="570.0" cy="252.7" r="4.5"/></g><text class="end" x="582.0" y="268.7">Augmented 506.8</text></svg>
   </div>
-  <p style="margin:10px 0"><small>Tournament log loss in mn per game, lower is better; the axis starts at 500. Bands are ±1 SD over 18 to 113 runs, each with its own random subset of games.</small></p>
-  <div class="card scroll"><table class="num"><thead><tr><th>Training games</th><th>Runs</th><th>Log loss</th><th>Cost of halving the games</th><th>Cost of no symmetry</th><th>Symmetry ÷ doubling</th><th>Same, other competitive</th></tr></thead><tbody><tr><td>1,425</td><td>113</td><td>529.2</td><td>–</td><td>9.1 <span class="pm">± 1.2</span></td><td>–</td><td>–</td></tr><tr><td>2,850</td><td>113</td><td>521.8</td><td>7.4 <span class="pm">± 1.2</span></td><td>6.9 <span class="pm">± 0.8</span></td><td>0.93 <span class="pm">[0.78, 1.11]</span></td><td>0.94 <span class="pm">[0.82, 1.11]</span></td></tr><tr><td>5,701</td><td>113</td><td>516.9</td><td>4.8 <span class="pm">± 0.7</span></td><td>4.9 <span class="pm">± 0.6</span></td><td>1.02 <span class="pm">[0.88, 1.19]</span></td><td>1.01 <span class="pm">[0.89, 1.14]</span></td></tr><tr><td>11,402</td><td>113</td><td>513.4</td><td>3.6 <span class="pm">± 0.5</span></td><td>3.5 <span class="pm">± 0.5</span></td><td>0.97 <span class="pm">[0.84, 1.11]</span></td><td>0.96 <span class="pm">[0.87, 1.07]</span></td></tr><tr><td>22,805</td><td>113</td><td>511.0</td><td>2.4 <span class="pm">± 0.4</span></td><td>2.5 <span class="pm">± 0.4</span></td><td>1.03 <span class="pm">[0.86, 1.23]</span></td><td>0.97 <span class="pm">[0.84, 1.11]</span></td></tr><tr><td>45,611</td><td>28</td><td>509.1</td><td>1.9 <span class="pm">± 0.4</span></td><td>1.7 <span class="pm">± 0.4</span></td><td>0.89 <span class="pm">[0.68, 1.17]</span></td><td>0.83 <span class="pm">[0.67, 1.01]</span></td></tr><tr><td>91,223</td><td>28</td><td>507.8</td><td>1.3 <span class="pm">± 0.2</span></td><td>1.2 <span class="pm">± 0.4</span></td><td>0.98 <span class="pm">[0.69, 1.30]</span></td><td>0.78 <span class="pm">[0.57, 1.02]</span></td></tr><tr><td>182,447</td><td>18</td><td>506.8</td><td>1.0 <span class="pm">± 0.3</span></td><td>0.8 <span class="pm">± 0.4</span></td><td>0.81 <span class="pm">[0.43, 1.28]</span></td><td>0.63 <span class="pm">[0.37, 0.92]</span></td></tr></tbody></table></div>
+  <p style="margin:10px 0"><small>Tournament log loss in mn per game, lower is better; the axis starts at 500. Bands are ±1 SD over 23 to 120 runs, each with its own random subset of games.</small></p>
+  <div class="card scroll"><table class="num"><thead><tr><th>Training games</th><th>Runs</th><th>Log loss</th><th>Cost of halving the games</th><th>Cost of no symmetry</th><th>Symmetry ÷ doubling</th><th>Same, other competitive</th></tr></thead><tbody><tr><td>1,425</td><td>120</td><td>529.1</td><td>–</td><td>9.5 <span class="pm">± 1.2</span></td><td>–</td><td>–</td></tr><tr><td>2,850</td><td>120</td><td>521.8</td><td>7.4 <span class="pm">± 1.1</span></td><td>6.9 <span class="pm">± 0.8</span></td><td>0.93 <span class="pm">[0.79, 1.11]</span></td><td>0.95 <span class="pm">[0.82, 1.10]</span></td></tr><tr><td>5,701</td><td>120</td><td>517.0</td><td>4.8 <span class="pm">± 0.6</span></td><td>4.9 <span class="pm">± 0.5</span></td><td>1.02 <span class="pm">[0.89, 1.18]</span></td><td>1.01 <span class="pm">[0.89, 1.14]</span></td></tr><tr><td>11,402</td><td>120</td><td>513.4</td><td>3.6 <span class="pm">± 0.5</span></td><td>3.5 <span class="pm">± 0.5</span></td><td>0.98 <span class="pm">[0.85, 1.12]</span></td><td>0.97 <span class="pm">[0.87, 1.07]</span></td></tr><tr><td>22,805</td><td>120</td><td>511.0</td><td>2.4 <span class="pm">± 0.4</span></td><td>2.5 <span class="pm">± 0.4</span></td><td>1.04 <span class="pm">[0.87, 1.24]</span></td><td>0.96 <span class="pm">[0.84, 1.11]</span></td></tr><tr><td>45,611</td><td>32</td><td>509.1</td><td>1.9 <span class="pm">± 0.4</span></td><td>1.7 <span class="pm">± 0.4</span></td><td>0.93 <span class="pm">[0.71, 1.20]</span></td><td>0.86 <span class="pm">[0.71, 1.04]</span></td></tr><tr><td>91,223</td><td>32</td><td>507.9</td><td>1.3 <span class="pm">± 0.2</span></td><td>1.2 <span class="pm">± 0.4</span></td><td>0.96 <span class="pm">[0.68, 1.27]</span></td><td>0.78 <span class="pm">[0.57, 1.01]</span></td></tr><tr><td>182,447</td><td>23</td><td>506.8</td><td>1.1 <span class="pm">± 0.2</span></td><td>0.8 <span class="pm">± 0.4</span></td><td>0.80 <span class="pm">[0.44, 1.21]</span></td><td>0.62 <span class="pm">[0.37, 0.89]</span></td></tr></tbody></table></div>
   <h2 style="margin-top:30px;font-size:19px">How many doublings is symmetry worth?</h2>
-  <p>About one, up to 23K games. Start from the full recipe at some number of games, then take away either symmetry augmentation or half the games, and divide the two losses. With more data symmetry seems to be worth less than a doubling: at 182,447 games the ratio is 0.63 [0.37, 0.92] on other competitive games. On tournament games it is 0.81 there, and every interval includes 1.</p>
+  <p>About one, up to 23K games. Start from the full recipe at some number of games, then take away either symmetry augmentation or half the games, and divide the two losses. With more data symmetry seems to be worth less than a doubling: at 182,447 games the ratio is 0.62 [0.37, 0.89] on other competitive games. On tournament games it is 0.80 there, and every interval includes 1.</p>
   <div class="card scroll">
     <div class="legend"><span class="g-data"><u></u>Tournament</span><span class="g-model"><u></u>Other competitive</span></div>
-    <svg viewBox="0 0 720 300" role="group" aria-label="Loss without symmetry augmentation divided by loss with half the games, against training games"><line class="grid" x1="46" x2="570" y1="260.0" y2="260.0"/><text x="38" y="264.0" text-anchor="end">0.25×</text><line class="grid" x1="46" x2="570" y1="178.0" y2="178.0"/><text x="38" y="182.0" text-anchor="end">0.5×</text><line class="grid one" x1="46" x2="570" y1="96.0" y2="96.0"/><text x="38" y="100.0" text-anchor="end">1×</text><line class="grid" x1="46" x2="570" y1="14.0" y2="14.0"/><text x="38" y="18.0" text-anchor="end">2×</text><text x="46.0" y="282" text-anchor="middle">2.9K</text><text x="133.4" y="282" text-anchor="middle">5.7K</text><text x="220.7" y="282" text-anchor="middle">11K</text><text x="308.0" y="282" text-anchor="middle">23K</text><text x="395.4" y="282" text-anchor="middle">46K</text><text x="482.7" y="282" text-anchor="middle">91K</text><text x="570.0" y="282" text-anchor="middle">182K</text><text x="308.0" y="295" text-anchor="middle">training games before the ablation</text><polygon class="band s3" points="46.0,84.1 133.4,80.0 220.7,88.2 308.0,83.5 395.4,94.8 482.7,93.3 570.0,105.6 570.0,214.1 482.7,162.5 395.4,142.5 308.0,116.7 220.7,113.0 133.4,109.6 46.0,120.2"/><polyline class="ln s3" points="46.0,102.7 133.4,95.2 220.7,100.7 308.0,100.2 395.4,118.6 482.7,125.0 570.0,151.0"/><polygon class="band s1" points="46.0,83.4 133.4,75.3 220.7,83.6 308.0,71.0 395.4,76.9 482.7,65.2 570.0,66.4 570.0,197.1 482.7,139.9 395.4,141.5 308.0,113.3 220.7,116.1 133.4,110.6 46.0,125.5"/><polyline class="ln s1" points="46.0,105.1 133.4,93.3 220.7,99.8 308.0,91.9 395.4,109.1 482.7,98.8 570.0,120.5"/><g data-h="Other competitive, 2,850 games" data-tip="No symmetry augmentation: 5.6 mn worse
+    <svg viewBox="0 0 720 300" role="group" aria-label="Loss without symmetry augmentation divided by loss with half the games, against training games"><line class="grid" x1="46" x2="570" y1="260.0" y2="260.0"/><text x="38" y="264.0" text-anchor="end">0.25×</text><line class="grid" x1="46" x2="570" y1="178.0" y2="178.0"/><text x="38" y="182.0" text-anchor="end">0.5×</text><line class="grid one" x1="46" x2="570" y1="96.0" y2="96.0"/><text x="38" y="100.0" text-anchor="end">1×</text><line class="grid" x1="46" x2="570" y1="14.0" y2="14.0"/><text x="38" y="18.0" text-anchor="end">2×</text><text x="46.0" y="282" text-anchor="middle">2.9K</text><text x="133.4" y="282" text-anchor="middle">5.7K</text><text x="220.7" y="282" text-anchor="middle">11K</text><text x="308.0" y="282" text-anchor="middle">23K</text><text x="395.4" y="282" text-anchor="middle">46K</text><text x="482.7" y="282" text-anchor="middle">91K</text><text x="570.0" y="282" text-anchor="middle">182K</text><text x="308.0" y="295" text-anchor="middle">training games before the ablation</text><polygon class="band s3" points="46.0,84.3 133.4,80.6 220.7,87.6 308.0,84.1 395.4,91.7 482.7,95.3 570.0,110.0 570.0,212.7 482.7,162.7 395.4,137.3 308.0,116.8 220.7,112.0 133.4,109.5 46.0,118.8"/><polyline class="ln s3" points="46.0,102.1 133.4,95.4 220.7,99.9 308.0,100.5 395.4,114.4 482.7,126.1 570.0,152.6"/><polygon class="band s1" points="46.0,83.7 133.4,75.9 220.7,82.9 308.0,70.6 395.4,74.1 482.7,67.5 570.0,73.0 570.0,194.3 482.7,142.5 395.4,135.9 308.0,112.5 220.7,115.0 133.4,110.4 46.0,124.0"/><polyline class="ln s1" points="46.0,104.5 133.4,93.5 220.7,98.8 308.0,91.2 395.4,104.6 482.7,101.2 570.0,122.9"/><g data-h="Other competitive, 2,850 games" data-tip="No symmetry augmentation: 5.6 mn worse
 Half the games: 5.9 mn worse
-Ratio: 0.94, 95% interval 0.82 to 1.11" tabindex="0"><circle class="hit" cx="46.0" cy="102.7" r="11"/><circle class="dot s3" cx="46.0" cy="102.7" r="4.5"/></g><g data-h="Other competitive, 5,701 games" data-tip="No symmetry augmentation: 3.9 mn worse
+Ratio: 0.95, 95% interval 0.82 to 1.10" tabindex="0"><circle class="hit" cx="46.0" cy="102.1" r="11"/><circle class="dot s3" cx="46.0" cy="102.1" r="4.5"/></g><g data-h="Other competitive, 5,701 games" data-tip="No symmetry augmentation: 3.9 mn worse
 Half the games: 3.9 mn worse
-Ratio: 1.01, 95% interval 0.89 to 1.14" tabindex="0"><circle class="hit" cx="133.4" cy="95.2" r="11"/><circle class="dot s3" cx="133.4" cy="95.2" r="4.5"/></g><g data-h="Other competitive, 11,402 games" data-tip="No symmetry augmentation: 2.7 mn worse
+Ratio: 1.01, 95% interval 0.89 to 1.14" tabindex="0"><circle class="hit" cx="133.4" cy="95.4" r="11"/><circle class="dot s3" cx="133.4" cy="95.4" r="4.5"/></g><g data-h="Other competitive, 11,402 games" data-tip="No symmetry augmentation: 2.7 mn worse
 Half the games: 2.8 mn worse
-Ratio: 0.96, 95% interval 0.87 to 1.07" tabindex="0"><circle class="hit" cx="220.7" cy="100.7" r="11"/><circle class="dot s3" cx="220.7" cy="100.7" r="4.5"/></g><g data-h="Other competitive, 22,805 games" data-tip="No symmetry augmentation: 1.8 mn worse
+Ratio: 0.97, 95% interval 0.87 to 1.07" tabindex="0"><circle class="hit" cx="220.7" cy="99.9" r="11"/><circle class="dot s3" cx="220.7" cy="99.9" r="4.5"/></g><g data-h="Other competitive, 22,805 games" data-tip="No symmetry augmentation: 1.8 mn worse
 Half the games: 1.9 mn worse
-Ratio: 0.97, 95% interval 0.84 to 1.11" tabindex="0"><circle class="hit" cx="308.0" cy="100.2" r="11"/><circle class="dot s3" cx="308.0" cy="100.2" r="4.5"/></g><g data-h="Other competitive, 45,611 games" data-tip="No symmetry augmentation: 1.1 mn worse
-Half the games: 1.4 mn worse
-Ratio: 0.83, 95% interval 0.67 to 1.01" tabindex="0"><circle class="hit" cx="395.4" cy="118.6" r="11"/><circle class="dot s3" cx="395.4" cy="118.6" r="4.5"/></g><g data-h="Other competitive, 91,223 games" data-tip="No symmetry augmentation: 0.7 mn worse
-Half the games: 0.9 mn worse
-Ratio: 0.78, 95% interval 0.57 to 1.02" tabindex="0"><circle class="hit" cx="482.7" cy="125.0" r="11"/><circle class="dot s3" cx="482.7" cy="125.0" r="4.5"/></g><g data-h="Other competitive, 182,447 games" data-tip="No symmetry augmentation: 0.5 mn worse
-Half the games: 0.8 mn worse
-Ratio: 0.63, 95% interval 0.37 to 0.92" tabindex="0"><circle class="hit" cx="570.0" cy="151.0" r="11"/><circle class="dot s3" cx="570.0" cy="151.0" r="4.5"/></g><text class="end" x="582.0" y="155.0">Other competitive 0.63</text><g data-h="Tournament, 2,850 games" data-tip="No symmetry augmentation: 6.9 mn worse
-Half the games: 7.4 mn worse
-Ratio: 0.93, 95% interval 0.78 to 1.11" tabindex="0"><circle class="hit" cx="46.0" cy="105.1" r="11"/><circle class="dot s1" cx="46.0" cy="105.1" r="4.5"/></g><g data-h="Tournament, 5,701 games" data-tip="No symmetry augmentation: 4.9 mn worse
-Half the games: 4.8 mn worse
-Ratio: 1.02, 95% interval 0.88 to 1.19" tabindex="0"><circle class="hit" cx="133.4" cy="93.3" r="11"/><circle class="dot s1" cx="133.4" cy="93.3" r="4.5"/></g><g data-h="Tournament, 11,402 games" data-tip="No symmetry augmentation: 3.5 mn worse
-Half the games: 3.6 mn worse
-Ratio: 0.97, 95% interval 0.84 to 1.11" tabindex="0"><circle class="hit" cx="220.7" cy="99.8" r="11"/><circle class="dot s1" cx="220.7" cy="99.8" r="4.5"/></g><g data-h="Tournament, 22,805 games" data-tip="No symmetry augmentation: 2.5 mn worse
-Half the games: 2.4 mn worse
-Ratio: 1.03, 95% interval 0.86 to 1.23" tabindex="0"><circle class="hit" cx="308.0" cy="91.9" r="11"/><circle class="dot s1" cx="308.0" cy="91.9" r="4.5"/></g><g data-h="Tournament, 45,611 games" data-tip="No symmetry augmentation: 1.7 mn worse
-Half the games: 1.9 mn worse
-Ratio: 0.89, 95% interval 0.68 to 1.17" tabindex="0"><circle class="hit" cx="395.4" cy="109.1" r="11"/><circle class="dot s1" cx="395.4" cy="109.1" r="4.5"/></g><g data-h="Tournament, 91,223 games" data-tip="No symmetry augmentation: 1.2 mn worse
+Ratio: 0.96, 95% interval 0.84 to 1.11" tabindex="0"><circle class="hit" cx="308.0" cy="100.5" r="11"/><circle class="dot s3" cx="308.0" cy="100.5" r="4.5"/></g><g data-h="Other competitive, 45,611 games" data-tip="No symmetry augmentation: 1.1 mn worse
 Half the games: 1.3 mn worse
-Ratio: 0.98, 95% interval 0.69 to 1.30" tabindex="0"><circle class="hit" cx="482.7" cy="98.8" r="11"/><circle class="dot s1" cx="482.7" cy="98.8" r="4.5"/></g><g data-h="Tournament, 182,447 games" data-tip="No symmetry augmentation: 0.8 mn worse
-Half the games: 1.0 mn worse
-Ratio: 0.81, 95% interval 0.43 to 1.28" tabindex="0"><circle class="hit" cx="570.0" cy="120.5" r="11"/><circle class="dot s1" cx="570.0" cy="120.5" r="4.5"/></g><text class="end" x="582.0" y="124.5">Tournament 0.81</text></svg>
+Ratio: 0.86, 95% interval 0.71 to 1.04" tabindex="0"><circle class="hit" cx="395.4" cy="114.4" r="11"/><circle class="dot s3" cx="395.4" cy="114.4" r="4.5"/></g><g data-h="Other competitive, 91,223 games" data-tip="No symmetry augmentation: 0.7 mn worse
+Half the games: 0.9 mn worse
+Ratio: 0.78, 95% interval 0.57 to 1.01" tabindex="0"><circle class="hit" cx="482.7" cy="126.1" r="11"/><circle class="dot s3" cx="482.7" cy="126.1" r="4.5"/></g><g data-h="Other competitive, 182,447 games" data-tip="No symmetry augmentation: 0.5 mn worse
+Half the games: 0.8 mn worse
+Ratio: 0.62, 95% interval 0.37 to 0.89" tabindex="0"><circle class="hit" cx="570.0" cy="152.6" r="11"/><circle class="dot s3" cx="570.0" cy="152.6" r="4.5"/></g><text class="end" x="582.0" y="156.6">Other competitive 0.62</text><g data-h="Tournament, 2,850 games" data-tip="No symmetry augmentation: 6.9 mn worse
+Half the games: 7.4 mn worse
+Ratio: 0.93, 95% interval 0.79 to 1.11" tabindex="0"><circle class="hit" cx="46.0" cy="104.5" r="11"/><circle class="dot s1" cx="46.0" cy="104.5" r="4.5"/></g><g data-h="Tournament, 5,701 games" data-tip="No symmetry augmentation: 4.9 mn worse
+Half the games: 4.8 mn worse
+Ratio: 1.02, 95% interval 0.89 to 1.18" tabindex="0"><circle class="hit" cx="133.4" cy="93.5" r="11"/><circle class="dot s1" cx="133.4" cy="93.5" r="4.5"/></g><g data-h="Tournament, 11,402 games" data-tip="No symmetry augmentation: 3.5 mn worse
+Half the games: 3.6 mn worse
+Ratio: 0.98, 95% interval 0.85 to 1.12" tabindex="0"><circle class="hit" cx="220.7" cy="98.8" r="11"/><circle class="dot s1" cx="220.7" cy="98.8" r="4.5"/></g><g data-h="Tournament, 22,805 games" data-tip="No symmetry augmentation: 2.5 mn worse
+Half the games: 2.4 mn worse
+Ratio: 1.04, 95% interval 0.87 to 1.24" tabindex="0"><circle class="hit" cx="308.0" cy="91.2" r="11"/><circle class="dot s1" cx="308.0" cy="91.2" r="4.5"/></g><g data-h="Tournament, 45,611 games" data-tip="No symmetry augmentation: 1.7 mn worse
+Half the games: 1.9 mn worse
+Ratio: 0.93, 95% interval 0.71 to 1.20" tabindex="0"><circle class="hit" cx="395.4" cy="104.6" r="11"/><circle class="dot s1" cx="395.4" cy="104.6" r="4.5"/></g><g data-h="Tournament, 91,223 games" data-tip="No symmetry augmentation: 1.2 mn worse
+Half the games: 1.3 mn worse
+Ratio: 0.96, 95% interval 0.68 to 1.27" tabindex="0"><circle class="hit" cx="482.7" cy="101.2" r="11"/><circle class="dot s1" cx="482.7" cy="101.2" r="4.5"/></g><g data-h="Tournament, 182,447 games" data-tip="No symmetry augmentation: 0.8 mn worse
+Half the games: 1.1 mn worse
+Ratio: 0.80, 95% interval 0.44 to 1.21" tabindex="0"><circle class="hit" cx="570.0" cy="122.9" r="11"/><circle class="dot s1" cx="570.0" cy="122.9" r="4.5"/></g><text class="end" x="582.0" y="126.9">Tournament 0.80</text></svg>
   </div>
   <p style="margin:10px 0"><small>Above 1×, symmetry augmentation is worth more than a doubling of real games. Bands are 95% intervals. The vertical axis is logarithmic. More runs won't narrow the right-hand side much, because the number of test games is the limit there.</small></p>
-  <p style="margin-top:12px">More games beat more states from the same games. At the same number of rows, all 182,447 games at 5% of states lose 0.4 mn, against 1.0 for half the games at 10%. Which half barely matters: the newest half and a random half differ by 0.0 ± 1.5 mn.</p>
+  <p style="margin-top:12px">More games beat more states from the same games. At the same number of rows, all 182,447 games at 5% of states lose 0.4 mn, against 1.1 for half the games at 10%. Which half barely matters: the newest half and a random half differ by 0.0 ± 1.5 mn.</p>
+</section>
+
+<section id="maps">
+  <h2>What depends on the map</h2>
+  <p>Each number is what a decision is worth on that map, in mn. Colour marks maps that differ from the four-map average with a 95% interval clear of zero; a few of those will be luck. Outlined cells passed a stricter search and held up on 42,755 non-tournament games.</p>
+  <div class="card">
+    <div class="legend"><span class="sq" style="--c:color-mix(in srgb,var(--more) 65%,var(--card))"><u></u>▲ Matters more on this map</span><span class="sq" style="--c:color-mix(in srgb,var(--less) 65%,var(--card))"><u></u>▼ Matters less</span><span class="sq ring" style="--c:var(--card)"><u></u>Confirmed on other games</span></div>
+    <div class="scroll"><table class="heat"><thead><tr><th>Decision</th><th>Average map</th><th>Day</th><th>Night</th><th>Dusk</th><th>Twilight</th></tr></thead><tbody><tr class="grp"><th colspan="6">Feature groups</th></tr><tr><td>All berry counts</td><td class="av">39</td><td class="hc conf" tabindex="0" data-h="All berry counts on Day" data-tip="Tournament: 17 ± 4.4 mn here, 39 on the average map
+Difference −22.1 ± 4.4
+Other competitive: difference −15.6 ± 2.1
+Found in tournament games and confirmed on the others." style="background:color-mix(in srgb,var(--less) 78%,var(--card))">▼ 17</td><td class="hc" tabindex="0" data-h="All berry counts on Night" data-tip="Tournament: 40 ± 5.5 mn here, 39 on the average map
+Difference +0.3 ± 5.2
+Other competitive: difference −3.0 ± 2.5
+No clear difference from the average map.">40</td><td class="hc" tabindex="0" data-h="All berry counts on Dusk" data-tip="Tournament: 32 ± 7.1 mn here, 39 on the average map
+Difference −7.1 ± 6.1
+Other competitive: difference −6.5 ± 2.6
+Could be chance, given how many cells there are." style="background:color-mix(in srgb,var(--less) 57%,var(--card))">▼ 32</td><td class="hc conf" tabindex="0" data-h="All berry counts on Twilight" data-tip="Tournament: 68 ± 10 mn here, 39 on the average map
+Difference +28.8 ± 7.8
+Other competitive: difference +25.1 ± 3.2
+Found in tournament games and confirmed on the others." style="background:color-mix(in srgb,var(--more) 78%,var(--card))">▲ 68</td></tr><tr><td>Snail position</td><td class="av">9.8</td><td class="hc" tabindex="0" data-h="Snail position on Day" data-tip="Tournament: 9.3 ± 2.7 mn here, 9.8 on the average map
+Difference −0.5 ± 2.4
+Other competitive: difference −0.5 ± 1.3
+No clear difference from the average map.">9.3</td><td class="hc conf" tabindex="0" data-h="Snail position on Night" data-tip="Tournament: 14 ± 3.5 mn here, 9.8 on the average map
+Difference +4.2 ± 2.9
+Other competitive: difference +3.1 ± 1.6
+Found in tournament games and confirmed on the others." style="background:color-mix(in srgb,var(--more) 47%,var(--card))">▲ 14</td><td class="hc" tabindex="0" data-h="Snail position on Dusk" data-tip="Tournament: 13 ± 3.8 mn here, 9.8 on the average map
+Difference +3.0 ± 3.1
+Other competitive: difference +2.4 ± 1.6
+No clear difference from the average map.">13</td><td class="hc conf" tabindex="0" data-h="Snail position on Twilight" data-tip="Tournament: 3.1 ± 1.9 mn here, 9.8 on the average map
+Difference −6.7 ± 2.0
+Other competitive: difference −4.9 ± 1.1
+Found in tournament games and confirmed on the others." style="background:color-mix(in srgb,var(--less) 56%,var(--card))">▼ 3.1</td></tr><tr><td>Queen lives</td><td class="av">18</td><td class="hc" tabindex="0" data-h="Queen lives on Day" data-tip="Tournament: 20 ± 3.8 mn here, 18 on the average map
+Difference +2.1 ± 3.3
+Other competitive: difference +0.8 ± 1.9
+No clear difference from the average map.">20</td><td class="hc" tabindex="0" data-h="Queen lives on Night" data-tip="Tournament: 17 ± 3.5 mn here, 18 on the average map
+Difference −0.3 ± 3.2
+Other competitive: difference +0.6 ± 1.9
+No clear difference from the average map.">17</td><td class="hc" tabindex="0" data-h="Queen lives on Dusk" data-tip="Tournament: 21 ± 4.3 mn here, 18 on the average map
+Difference +2.9 ± 3.6
+Other competitive: difference +2.0 ± 1.9
+No clear difference from the average map.">21</td><td class="hc" tabindex="0" data-h="Queen lives on Twilight" data-tip="Tournament: 13 ± 4.9 mn here, 18 on the average map
+Difference −4.7 ± 4.0
+Other competitive: difference −3.4 ± 1.8
+Could be chance, given how many cells there are." style="background:color-mix(in srgb,var(--less) 49%,var(--card))">▼ 13</td></tr><tr><td>Berry difficulty</td><td class="av">1.4</td><td class="hc conf" tabindex="0" data-h="Berry difficulty on Day" data-tip="Tournament: 0.0 ± 0.4 mn here, 1.4 on the average map
+Difference −1.5 ± 1.0
+Other competitive: difference −1.0 ± 0.5
+Found in tournament games and confirmed on the others." style="background:color-mix(in srgb,var(--less) 33%,var(--card))">▼ 0.0</td><td class="hc" tabindex="0" data-h="Berry difficulty on Night" data-tip="Tournament: 0.1 ± 0.6 mn here, 1.4 on the average map
+Difference −1.4 ± 1.1
+Other competitive: difference −1.0 ± 0.5
+Could be chance, given how many cells there are." style="background:color-mix(in srgb,var(--less) 32%,var(--card))">▼ 0.1</td><td class="hc" tabindex="0" data-h="Berry difficulty on Dusk" data-tip="Tournament: 1.5 ± 2.6 mn here, 1.4 on the average map
+Difference +0.0 ± 2.1
+Other competitive: difference −0.0 ± 1.0
+No clear difference from the average map.">1.5</td><td class="hc" tabindex="0" data-h="Berry difficulty on Twilight" data-tip="Tournament: 4.3 ± 3.0 mn here, 1.4 on the average map
+Difference +2.8 ± 2.3
+Other competitive: difference +2.0 ± 1.0
+Could be chance, given how many cells there are." style="background:color-mix(in srgb,var(--more) 41%,var(--card))">▲ 4.3</td></tr><tr><td>Workers</td><td class="av">19</td><td class="hc" tabindex="0" data-h="Workers on Day" data-tip="Tournament: 21 ± 2.9 mn here, 19 on the average map
+Difference +1.9 ± 2.5
+Other competitive: difference +0.6 ± 1.6
+No clear difference from the average map.">21</td><td class="hc" tabindex="0" data-h="Workers on Night" data-tip="Tournament: 20 ± 3.0 mn here, 19 on the average map
+Difference +0.5 ± 2.5
+Other competitive: difference −0.4 ± 1.6
+No clear difference from the average map.">20</td><td class="hc" tabindex="0" data-h="Workers on Dusk" data-tip="Tournament: 17 ± 3.4 mn here, 19 on the average map
+Difference −2.3 ± 2.8
+Other competitive: difference −0.6 ± 1.5
+No clear difference from the average map.">17</td><td class="hc" tabindex="0" data-h="Workers on Twilight" data-tip="Tournament: 19 ± 4.5 mn here, 19 on the average map
+Difference −0.1 ± 3.4
+Other competitive: difference +0.4 ± 1.7
+No clear difference from the average map.">19</td></tr><tr><td>Speed on workers</td><td class="av">3.2</td><td class="hc" tabindex="0" data-h="Speed on workers on Day" data-tip="Tournament: 2.7 ± 0.9 mn here, 3.2 on the average map
+Difference −0.4 ± 0.8
+Other competitive: difference −0.5 ± 0.5
+No clear difference from the average map.">2.7</td><td class="hc" tabindex="0" data-h="Speed on workers on Night" data-tip="Tournament: 3.2 ± 1.0 mn here, 3.2 on the average map
+Difference +0.0 ± 0.9
+Other competitive: difference −0.5 ± 0.6
+No clear difference from the average map.">3.2</td><td class="hc" tabindex="0" data-h="Speed on workers on Dusk" data-tip="Tournament: 1.5 ± 1.0 mn here, 3.2 on the average map
+Difference −1.7 ± 0.9
+Other competitive: difference −0.2 ± 0.5
+Found in tournament games, not confirmed on the others." style="background:color-mix(in srgb,var(--less) 34%,var(--card))">▼ 1.5</td><td class="hc conf" tabindex="0" data-h="Speed on workers on Twilight" data-tip="Tournament: 5.2 ± 1.9 mn here, 3.2 on the average map
+Difference +2.1 ± 1.4
+Other competitive: difference +1.2 ± 0.7
+Found in tournament games and confirmed on the others." style="background:color-mix(in srgb,var(--more) 36%,var(--card))">▲ 5.2</td></tr><tr><td>Military: wings and speed</td><td class="av">11</td><td class="hc" tabindex="0" data-h="Military: wings and speed on Day" data-tip="Tournament: 12 ± 2.1 mn here, 11 on the average map
+Difference +1.2 ± 1.9
+Other competitive: difference −0.1 ± 1.1
+No clear difference from the average map.">12</td><td class="hc" tabindex="0" data-h="Military: wings and speed on Night" data-tip="Tournament: 11 ± 2.2 mn here, 11 on the average map
+Difference −0.1 ± 1.9
+Other competitive: difference −1.0 ± 1.1
+No clear difference from the average map.">11</td><td class="hc" tabindex="0" data-h="Military: wings and speed on Dusk" data-tip="Tournament: 9.9 ± 2.5 mn here, 11 on the average map
+Difference −1.0 ± 2.1
+Other competitive: difference +0.6 ± 1.0
+No clear difference from the average map.">9.9</td><td class="hc" tabindex="0" data-h="Military: wings and speed on Twilight" data-tip="Tournament: 11 ± 3.4 mn here, 11 on the average map
+Difference −0.1 ± 2.6
+Other competitive: difference +0.6 ± 1.2
+No clear difference from the average map.">11</td></tr><tr><td>Gate control</td><td class="av">2.8</td><td class="hc" tabindex="0" data-h="Gate control on Day" data-tip="Tournament: 3.3 ± 0.8 mn here, 2.8 on the average map
+Difference +0.5 ± 0.7
+Other competitive: difference +0.3 ± 0.5
+No clear difference from the average map.">3.3</td><td class="hc" tabindex="0" data-h="Gate control on Night" data-tip="Tournament: 1.9 ± 0.8 mn here, 2.8 on the average map
+Difference −1.0 ± 0.7
+Other competitive: difference −0.1 ± 0.4
+Found in tournament games, not confirmed on the others." style="background:color-mix(in srgb,var(--less) 29%,var(--card))">▼ 1.9</td><td class="hc" tabindex="0" data-h="Gate control on Dusk" data-tip="Tournament: 4.0 ± 1.0 mn here, 2.8 on the average map
+Difference +1.2 ± 0.7
+Other competitive: difference +0.5 ± 0.5
+Found in tournament games, not confirmed on the others." style="background:color-mix(in srgb,var(--more) 31%,var(--card))">▲ 4.0</td><td class="hc" tabindex="0" data-h="Gate control on Twilight" data-tip="Tournament: 2.1 ± 1.1 mn here, 2.8 on the average map
+Difference −0.7 ± 0.8
+Other competitive: difference −0.6 ± 0.4
+No clear difference from the average map.">2.1</td></tr><tr><td>Wings on workers</td><td class="av">2.0</td><td class="hc" tabindex="0" data-h="Wings on workers on Day" data-tip="Tournament: 1.8 ± 0.6 mn here, 2.0 on the average map
+Difference −0.2 ± 0.6
+Other competitive: difference −0.3 ± 0.4
+No clear difference from the average map.">1.8</td><td class="hc" tabindex="0" data-h="Wings on workers on Night" data-tip="Tournament: 2.8 ± 0.8 mn here, 2.0 on the average map
+Difference +0.8 ± 0.7
+Other competitive: difference +0.3 ± 0.4
+Could be chance, given how many cells there are." style="background:color-mix(in srgb,var(--more) 27%,var(--card))">▲ 2.8</td><td class="hc" tabindex="0" data-h="Wings on workers on Dusk" data-tip="Tournament: 1.9 ± 0.7 mn here, 2.0 on the average map
+Difference −0.1 ± 0.6
+Other competitive: difference −0.1 ± 0.4
+No clear difference from the average map.">1.9</td><td class="hc" tabindex="0" data-h="Wings on workers on Twilight" data-tip="Tournament: 1.5 ± 0.9 mn here, 2.0 on the average map
+Difference −0.5 ± 0.7
+Other competitive: difference +0.0 ± 0.4
+No clear difference from the average map.">1.5</td></tr><tr><td>Recent history</td><td class="av">1.4</td><td class="hc" tabindex="0" data-h="Recent history on Day" data-tip="Tournament: 2.0 ± 1.0 mn here, 1.4 on the average map
+Difference +0.6 ± 0.9
+Other competitive: difference −0.0 ± 0.5
+No clear difference from the average map.">2.0</td><td class="hc" tabindex="0" data-h="Recent history on Night" data-tip="Tournament: 1.1 ± 1.2 mn here, 1.4 on the average map
+Difference −0.3 ± 1.0
+Other competitive: difference +0.6 ± 0.6
+No clear difference from the average map.">1.1</td><td class="hc" tabindex="0" data-h="Recent history on Dusk" data-tip="Tournament: 1.3 ± 1.3 mn here, 1.4 on the average map
+Difference −0.1 ± 1.1
+Other competitive: difference −0.3 ± 0.5
+No clear difference from the average map.">1.3</td><td class="hc" tabindex="0" data-h="Recent history on Twilight" data-tip="Tournament: 1.3 ± 1.1 mn here, 1.4 on the average map
+Difference −0.1 ± 0.9
+Other competitive: difference −0.3 ± 0.5
+No clear difference from the average map.">1.3</td></tr><tr><td>Who carries a berry</td><td class="av">1.0</td><td class="hc" tabindex="0" data-h="Who carries a berry on Day" data-tip="Tournament: 0.5 ± 0.4 mn here, 1.0 on the average map
+Difference −0.5 ± 0.4
+Other competitive: difference −0.4 ± 0.2
+Could be chance, given how many cells there are." style="background:color-mix(in srgb,var(--less) 24%,var(--card))">▼ 0.5</td><td class="hc" tabindex="0" data-h="Who carries a berry on Night" data-tip="Tournament: 1.0 ± 0.5 mn here, 1.0 on the average map
+Difference +0.0 ± 0.4
+Other competitive: difference +0.1 ± 0.2
+No clear difference from the average map.">1.0</td><td class="hc" tabindex="0" data-h="Who carries a berry on Dusk" data-tip="Tournament: 1.2 ± 0.5 mn here, 1.0 on the average map
+Difference +0.2 ± 0.4
+Other competitive: difference −0.2 ± 0.2
+No clear difference from the average map.">1.2</td><td class="hc" tabindex="0" data-h="Who carries a berry on Twilight" data-tip="Tournament: 1.3 ± 0.6 mn here, 1.0 on the average map
+Difference +0.3 ± 0.4
+Other competitive: difference +0.5 ± 0.2
+No clear difference from the average map.">1.3</td></tr><tr><td>Raw berry count</td><td class="av">0.2</td><td class="hc" tabindex="0" data-h="Raw berry count on Day" data-tip="Tournament: 0.0 ± 0.3 mn here, 0.2 on the average map
+Difference −0.2 ± 0.3
+Other competitive: difference −0.1 ± 0.2
+No clear difference from the average map.">0.0</td><td class="hc" tabindex="0" data-h="Raw berry count on Night" data-tip="Tournament: −0.1 ± 0.3 mn here, 0.2 on the average map
+Difference −0.3 ± 0.3
+Other competitive: difference −0.2 ± 0.2
+No clear difference from the average map.">−0.1</td><td class="hc" tabindex="0" data-h="Raw berry count on Dusk" data-tip="Tournament: 0.7 ± 0.4 mn here, 0.2 on the average map
+Difference +0.5 ± 0.4
+Other competitive: difference +0.3 ± 0.2
+Could be chance, given how many cells there are." style="background:color-mix(in srgb,var(--more) 24%,var(--card))">▲ 0.7</td><td class="hc" tabindex="0" data-h="Raw berry count on Twilight" data-tip="Tournament: 0.2 ± 0.5 mn here, 0.2 on the average map
+Difference +0.0 ± 0.4
+Other competitive: difference +0.1 ± 0.2
+No clear difference from the average map.">0.2</td></tr><tr><td>Which map</td><td class="av">0.4</td><td class="hc" tabindex="0" data-h="Which map on Day" data-tip="Tournament: 0.3 ± 0.5 mn here, 0.4 on the average map
+Difference −0.0 ± 0.4
+Other competitive: difference −0.2 ± 0.3
+No clear difference from the average map.">0.3</td><td class="hc" tabindex="0" data-h="Which map on Night" data-tip="Tournament: 0.5 ± 0.7 mn here, 0.4 on the average map
+Difference +0.1 ± 0.5
+Other competitive: difference +0.5 ± 0.3
+No clear difference from the average map.">0.5</td><td class="hc" tabindex="0" data-h="Which map on Dusk" data-tip="Tournament: 0.3 ± 0.5 mn here, 0.4 on the average map
+Difference −0.0 ± 0.4
+Other competitive: difference +0.1 ± 0.2
+No clear difference from the average map.">0.3</td><td class="hc" tabindex="0" data-h="Which map on Twilight" data-tip="Tournament: 0.3 ± 0.6 mn here, 0.4 on the average map
+Difference −0.0 ± 0.5
+Other competitive: difference −0.3 ± 0.3
+No clear difference from the average map.">0.3</td></tr><tr><td>Snail velocity</td><td class="av">0.0</td><td class="hc" tabindex="0" data-h="Snail velocity on Day" data-tip="Tournament: 0.0 ± 0.2 mn here, 0.0 on the average map
+Difference −0.0 ± 0.1
+Other competitive: difference +0.0 ± 0.1
+No clear difference from the average map.">0.0</td><td class="hc" tabindex="0" data-h="Snail velocity on Night" data-tip="Tournament: 0.0 ± 0.3 mn here, 0.0 on the average map
+Difference −0.0 ± 0.2
+Other competitive: difference −0.0 ± 0.1
+No clear difference from the average map.">0.0</td><td class="hc" tabindex="0" data-h="Snail velocity on Dusk" data-tip="Tournament: 0.1 ± 0.3 mn here, 0.0 on the average map
+Difference +0.1 ± 0.2
+Other competitive: difference −0.0 ± 0.1
+No clear difference from the average map.">0.1</td><td class="hc" tabindex="0" data-h="Snail velocity on Twilight" data-tip="Tournament: 0.0 ± 0.3 mn here, 0.0 on the average map
+Difference −0.0 ± 0.2
+Other competitive: difference +0.0 ± 0.1
+No clear difference from the average map.">0.0</td></tr><tr class="grp"><th colspan="6">Other decisions</th></tr><tr><td>TrueSkill</td><td class="av">24</td><td class="hc" tabindex="0" data-h="TrueSkill on Day" data-tip="Tournament: 22 ± 6.5 mn here, 24 on the average map
+Difference −2.4 ± 5.2
+Other competitive: difference +0.6 ± 0.7
+No clear difference from the average map.">22</td><td class="hc" tabindex="0" data-h="TrueSkill on Night" data-tip="Tournament: 29 ± 7.5 mn here, 24 on the average map
+Difference +4.7 ± 5.3
+Other competitive: difference −0.3 ± 0.7
+No clear difference from the average map.">29</td><td class="hc" tabindex="0" data-h="TrueSkill on Dusk" data-tip="Tournament: 24 ± 7.1 mn here, 24 on the average map
+Difference −0.7 ± 5.2
+Other competitive: difference −0.3 ± 0.7
+No clear difference from the average map.">24</td><td class="hc" tabindex="0" data-h="TrueSkill on Twilight" data-tip="Tournament: 23 ± 8.9 mn here, 24 on the average map
+Difference −1.6 ± 6.7
+Other competitive: difference −0.0 ± 0.7
+No clear difference from the average map.">23</td></tr><tr><td>Berry difficulty + history</td><td class="av">2.7</td><td class="hc" tabindex="0" data-h="Berry difficulty + history on Day" data-tip="Tournament: 1.7 ± 1.0 mn here, 2.7 on the average map
+Difference −1.0 ± 1.3
+Other competitive: difference −1.0 ± 0.7
+No clear difference from the average map.">1.7</td><td class="hc" tabindex="0" data-h="Berry difficulty + history on Night" data-tip="Tournament: 1.1 ± 1.3 mn here, 2.7 on the average map
+Difference −1.6 ± 1.4
+Other competitive: difference −0.4 ± 0.7
+Could be chance, given how many cells there are." style="background:color-mix(in srgb,var(--less) 34%,var(--card))">▼ 1.1</td><td class="hc" tabindex="0" data-h="Berry difficulty + history on Dusk" data-tip="Tournament: 2.5 ± 2.8 mn here, 2.7 on the average map
+Difference −0.2 ± 2.3
+Other competitive: difference −0.4 ± 1.1
+No clear difference from the average map.">2.5</td><td class="hc" tabindex="0" data-h="Berry difficulty + history on Twilight" data-tip="Tournament: 5.6 ± 3.2 mn here, 2.7 on the average map
+Difference +2.9 ± 2.5
+Other competitive: difference +1.8 ± 1.1
+Could be chance, given how many cells there are." style="background:color-mix(in srgb,var(--more) 41%,var(--card))">▲ 5.6</td></tr><tr><td>CatBoost, not LightGBM</td><td class="av">1.0</td><td class="hc" tabindex="0" data-h="CatBoost, not LightGBM on Day" data-tip="Tournament: 1.2 ± 0.5 mn here, 1.0 on the average map
+Difference +0.2 ± 0.5
+Other competitive: difference +0.0 ± 0.3
+No clear difference from the average map.">1.2</td><td class="hc" tabindex="0" data-h="CatBoost, not LightGBM on Night" data-tip="Tournament: 0.3 ± 0.7 mn here, 1.0 on the average map
+Difference −0.7 ± 0.6
+Other competitive: difference −0.1 ± 0.4
+Could be chance, given how many cells there are." style="background:color-mix(in srgb,var(--less) 27%,var(--card))">▼ 0.3</td><td class="hc conf" tabindex="0" data-h="CatBoost, not LightGBM on Dusk" data-tip="Tournament: 2.0 ± 0.7 mn here, 1.0 on the average map
+Difference +1.0 ± 0.6
+Other competitive: difference +0.5 ± 0.4
+Found in tournament games and confirmed on the others." style="background:color-mix(in srgb,var(--more) 29%,var(--card))">▲ 2.0</td><td class="hc" tabindex="0" data-h="CatBoost, not LightGBM on Twilight" data-tip="Tournament: 0.5 ± 1.0 mn here, 1.0 on the average map
+Difference −0.5 ± 0.8
+Other competitive: difference −0.5 ± 0.4
+No clear difference from the average map.">0.5</td></tr><tr><td>Quality filter</td><td class="av">1.6</td><td class="hc" tabindex="0" data-h="Quality filter on Day" data-tip="Tournament: 1.0 ± 1.5 mn here, 1.6 on the average map
+Difference −0.5 ± 1.1
+Other competitive: difference +0.4 ± 0.6
+No clear difference from the average map.">1.0</td><td class="hc" tabindex="0" data-h="Quality filter on Night" data-tip="Tournament: 1.4 ± 1.5 mn here, 1.6 on the average map
+Difference −0.2 ± 1.1
+Other competitive: difference +0.1 ± 0.6
+No clear difference from the average map.">1.4</td><td class="hc" tabindex="0" data-h="Quality filter on Dusk" data-tip="Tournament: 1.7 ± 1.7 mn here, 1.6 on the average map
+Difference +0.1 ± 1.3
+Other competitive: difference −0.0 ± 0.7
+No clear difference from the average map.">1.7</td><td class="hc" tabindex="0" data-h="Quality filter on Twilight" data-tip="Tournament: 2.2 ± 1.9 mn here, 1.6 on the average map
+Difference +0.6 ± 1.4
+Other competitive: difference −0.4 ± 0.7
+No clear difference from the average map.">2.2</td></tr><tr><td>Symmetry augmentation</td><td class="av">0.9</td><td class="hc" tabindex="0" data-h="Symmetry augmentation on Day" data-tip="Tournament: 0.7 ± 0.6 mn here, 0.9 on the average map
+Difference −0.2 ± 0.5
+Other competitive: difference −0.0 ± 0.3
+No clear difference from the average map.">0.7</td><td class="hc" tabindex="0" data-h="Symmetry augmentation on Night" data-tip="Tournament: 0.7 ± 0.7 mn here, 0.9 on the average map
+Difference −0.1 ± 0.6
+Other competitive: difference +0.2 ± 0.3
+No clear difference from the average map.">0.7</td><td class="hc" tabindex="0" data-h="Symmetry augmentation on Dusk" data-tip="Tournament: 1.2 ± 0.7 mn here, 0.9 on the average map
+Difference +0.3 ± 0.6
+Other competitive: difference +0.0 ± 0.3
+No clear difference from the average map.">1.2</td><td class="hc" tabindex="0" data-h="Symmetry augmentation on Twilight" data-tip="Tournament: 0.8 ± 0.8 mn here, 0.9 on the average map
+Difference −0.0 ± 0.6
+Other competitive: difference −0.1 ± 0.3
+No clear difference from the average map.">0.8</td></tr><tr><td>Last doubling of games</td><td class="av">1.1</td><td class="hc" tabindex="0" data-h="Last doubling of games on Day" data-tip="Tournament: 1.2 ± 0.3 mn here, 1.1 on the average map
+Difference +0.1 ± 0.3
+Other competitive: difference +0.2 ± 0.2
+No clear difference from the average map.">1.2</td><td class="hc" tabindex="0" data-h="Last doubling of games on Night" data-tip="Tournament: 0.9 ± 0.4 mn here, 1.1 on the average map
+Difference −0.2 ± 0.3
+Other competitive: difference −0.0 ± 0.2
+No clear difference from the average map.">0.9</td><td class="hc" tabindex="0" data-h="Last doubling of games on Dusk" data-tip="Tournament: 1.2 ± 0.4 mn here, 1.1 on the average map
+Difference +0.1 ± 0.3
+Other competitive: difference +0.1 ± 0.2
+No clear difference from the average map.">1.2</td><td class="hc" tabindex="0" data-h="Last doubling of games on Twilight" data-tip="Tournament: 1.0 ± 0.5 mn here, 1.1 on the average map
+Difference −0.1 ± 0.4
+Other competitive: difference −0.2 ± 0.2
+No clear difference from the average map.">1.0</td></tr>
+      <tr class="grp"><th colspan="6">For reference</th></tr><tr class="ref"><td>Games that end on berries</td><td></td><td>9%</td><td>24%</td><td>20%</td><td>48%</td></tr><tr class="ref"><td>Games that end on the snail</td><td></td><td>8%</td><td>10%</td><td>6%</td><td>1%</td></tr></tbody></table></div>
+  </div>
+  <ul style="margin-top:14px">
+    <li><strong>Berries are the big one:</strong> 68 mn on Twilight against 17 on Day, in line with how often games end on berries.</li>
+    <li><strong>The snail hardly matters on Twilight.</strong> Its position is worth 3.1 mn there and 14 on Night, against 9.8 on the average map.</li>
+    <li><strong>Speed on workers matters most on Twilight:</strong> 5.2 mn, against 3.2 on the average map. The dip on Dusk didn't hold up.</li>
+    <li><strong>Berry difficulty does nothing on Day</strong> (0.0 mn). On Twilight it is worth 4.3. That narrowly missed the search, but the other games agree (+2.0 ± 1.0).</li>
+    <li><strong>CatBoost's edge is largest on Dusk:</strong> 2.0 mn, against 1.0 on the average map.</li>
+  </ul>
+  <h2 style="margin-top:30px;font-size:19px">Did they hold up?</h2>
+  <p>With 80 cells, some will look special by luck. So the search used only tournament games, allowing 5% false finds, and the other competitive games were the check. It found 10 and 7 held up.</p>
+  <div class="card">
+    <div class="legend"><span class="g-data"><u></u>Tournament (search)</span><span class="g-model"><u></u>Other competitive (check)</span></div>
+    <div class="scroll"><svg viewBox="0 0 860 410" role="group" aria-label="Map differences found in tournament games, with the same difference in other competitive games"><line class="grid" x1="276.4" x2="276.4" y1="18" y2="370"/><text x="276.4" y="386" text-anchor="middle">−30</text><line class="grid" x1="347.8" x2="347.8" y1="18" y2="370"/><text x="347.8" y="386" text-anchor="middle">−10</text><line class="grid" x1="424.6" x2="424.6" y1="18" y2="370"/><text x="424.6" y="386" text-anchor="middle">−3</text><line class="grid" x1="485.6" x2="485.6" y1="18" y2="370"/><text x="485.6" y="386" text-anchor="middle">−1</text><line class="grid one" x1="543.0" x2="543.0" y1="18" y2="370"/><text x="543.0" y="386" text-anchor="middle">0</text><line class="grid" x1="600.4" x2="600.4" y1="18" y2="370"/><text x="600.4" y="386" text-anchor="middle">+1</text><line class="grid" x1="661.4" x2="661.4" y1="18" y2="370"/><text x="661.4" y="386" text-anchor="middle">+3</text><line class="grid" x1="738.2" x2="738.2" y1="18" y2="370"/><text x="738.2" y="386" text-anchor="middle">+10</text><line class="grid" x1="809.6" x2="809.6" y1="18" y2="370"/><text x="809.6" y="386" text-anchor="middle">+30</text><text x="476.8" y="405" text-anchor="end">← matters less on this map, mn</text><text x="609.2" y="405">matters more on this map, mn →</text><g data-h="All berry counts · Twilight" data-tip="Tournament: +28.8 ± 7.8 mn
+Other competitive: +25.1 ± 3.2 mn
+Confirmed" tabindex="0"><rect class="hit" x="0" y="21" width="860" height="34"/><text class="end" x="240" y="42" text-anchor="end">All berry counts · Twilight</text><line class="ln s1" x1="786.4" x2="822.7" y1="33" y2="33"/><circle class="dot s1" cx="807.0" cy="33" r="4.5"/><line class="ln s3" x1="789.0" x2="805.9" y1="44" y2="44"/><circle class="dot s3" cx="798.0" cy="44" r="4.5"/></g><g data-h="All berry counts · Day" data-tip="Tournament: −22.1 ± 4.4 mn
+Other competitive: −15.6 ± 2.1 mn
+Confirmed" tabindex="0"><rect class="hit" x="0" y="55" width="860" height="34"/><text class="end" x="240" y="76" text-anchor="end">All berry counts · Day</text><line class="ln s1" x1="284.3" x2="310.9" y1="67" y2="67"/><circle class="dot s1" cx="296.3" cy="67" r="4.5"/><line class="ln s3" x1="310.9" x2="328.2" y1="78" y2="78"/><circle class="dot s3" cx="319.0" cy="78" r="4.5"/></g><g data-h="Snail position · Twilight" data-tip="Tournament: −6.7 ± 2.0 mn
+Other competitive: −4.9 ± 1.1 mn
+Confirmed" tabindex="0"><rect class="hit" x="0" y="89" width="860" height="34"/><text class="end" x="240" y="110" text-anchor="end">Snail position · Twilight</text><line class="ln s1" x1="356.9" x2="396.3" y1="101" y2="101"/><circle class="dot s1" cx="373.7" cy="101" r="4.5"/><line class="ln s3" x1="380.2" x2="409.9" y1="112" y2="112"/><circle class="dot s3" cx="393.4" cy="112" r="4.5"/></g><g data-h="Snail position · Night" data-tip="Tournament: +4.2 ± 2.9 mn
+Other competitive: +3.1 ± 1.6 mn
+Confirmed" tabindex="0"><rect class="hit" x="0" y="123" width="860" height="34"/><text class="end" x="240" y="144" text-anchor="end">Snail position · Night</text><line class="ln s1" x1="613.6" x2="715.6" y1="135" y2="135"/><circle class="dot s1" cx="682.2" cy="135" r="4.5"/><line class="ln s3" x1="620.8" x2="688.5" y1="146" y2="146"/><circle class="dot s3" cx="662.6" cy="146" r="4.5"/></g><g data-h="Speed on workers · Twilight" data-tip="Tournament: +2.1 ± 1.4 mn
+Other competitive: +1.2 ± 0.7 mn
+Confirmed" tabindex="0"><rect class="hit" x="0" y="157" width="860" height="34"/><text class="end" x="240" y="178" text-anchor="end">Speed on workers · Twilight</text><line class="ln s1" x1="584.1" x2="670.1" y1="169" y2="169"/><circle class="dot s1" cx="638.8" cy="169" r="4.5"/><line class="ln s3" x1="577.9" x2="634.4" y1="180" y2="180"/><circle class="dot s3" cx="610.7" cy="180" r="4.5"/></g><g data-h="Berry difficulty · Day" data-tip="Tournament: −1.5 ± 1.0 mn
+Other competitive: −1.0 ± 0.5 mn
+Confirmed" tabindex="0"><rect class="hit" x="0" y="191" width="860" height="34"/><text class="end" x="240" y="212" text-anchor="end">Berry difficulty · Day</text><line class="ln s1" x1="435.3" x2="513.1" y1="203" y2="203"/><circle class="dot s1" cx="465.3" cy="203" r="4.5"/><line class="ln s3" x1="465.0" x2="508.5" y1="214" y2="214"/><circle class="dot s3" cx="484.2" cy="214" r="4.5"/></g><g data-h="CatBoost, not LightGBM · Dusk" data-tip="Tournament: +1.0 ± 0.6 mn
+Other competitive: +0.5 ± 0.4 mn
+Confirmed" tabindex="0"><rect class="hit" x="0" y="225" width="860" height="34"/><text class="end" x="240" y="246" text-anchor="end">CatBoost, not LightGBM · Dusk</text><line class="ln s1" x1="570.8" x2="625.0" y1="237" y2="237"/><circle class="dot s1" cx="601.7" cy="237" r="4.5"/><line class="ln s3" x1="553.2" x2="595.8" y1="248" y2="248"/><circle class="dot s3" cx="576.1" cy="248" r="4.5"/></g><g data-h="Speed on workers · Dusk" data-tip="Tournament: −1.7 ± 0.9 mn
+Other competitive: −0.2 ± 0.5 mn
+Not confirmed" tabindex="0"><rect class="hit" x="0" y="259" width="860" height="34"/><text class="" x="240" y="280" text-anchor="end">Speed on workers · Dusk</text><line class="ln s1" x1="435.0" x2="494.7" y1="271" y2="271"/><circle class="dot s1" cx="459.2" cy="271" r="4.5"/><line class="ln s3" x1="499.4" x2="563.7" y1="282" y2="282"/><circle class="dot s3" cx="530.1" cy="282" r="4.5"/></g><g data-h="Gate control · Dusk" data-tip="Tournament: +1.2 ± 0.7 mn
+Other competitive: +0.5 ± 0.5 mn
+Not confirmed" tabindex="0"><rect class="hit" x="0" y="293" width="860" height="34"/><text class="" x="240" y="314" text-anchor="end">Gate control · Dusk</text><line class="ln s1" x1="574.2" x2="635.0" y1="305" y2="305"/><circle class="dot s1" cx="609.8" cy="305" r="4.5"/><line class="ln s3" x1="542.5" x2="596.4" y1="316" y2="316"/><circle class="dot s3" cx="571.6" cy="316" r="4.5"/></g><g data-h="Gate control · Night" data-tip="Tournament: −1.0 ± 0.7 mn
+Other competitive: −0.1 ± 0.4 mn
+Not confirmed" tabindex="0"><rect class="hit" x="0" y="327" width="860" height="34"/><text class="" x="240" y="348" text-anchor="end">Gate control · Night</text><line class="ln s1" x1="460.9" x2="523.7" y1="339" y2="339"/><circle class="dot s1" cx="487.4" cy="339" r="4.5"/><line class="ln s3" x1="511.2" x2="566.2" y1="350" y2="350"/><circle class="dot s3" cx="538.3" cy="350" r="4.5"/></g></svg></div>
+  </div>
+  <p style="margin:10px 0"><small>Difference from the average map, with 95% intervals. The axis is stretched near zero. Bold rows held up. An uncoloured cell isn't proof of no difference: TrueSkill in particular is too noisy to split by map.</small></p>
 </section>
 
 <section id="skill">
@@ -357,10 +651,10 @@ Rating worth: 4.8 mn, 95% interval 1.8 to 7.7" tabindex="0"><rect class="hit" x=
 <section id="method">
   <h2>Method</h2>
   <ul>
-    <li><strong>Everything outside the log was re-measured on one setup</strong> on 26 December 2026: 302 training runs that each change one thing, plus 1,280 for the learning curve and symmetry. Two rows on the sheet are exceptions, cabinet memory and the GRU average: both come from 5-fold cross-validation on 211,896 pooled games.</li>
+    <li><strong>Everything outside the log was re-measured on one setup</strong> on 26 December 2026: 302 training runs that each change one thing, plus 1,378 for the learning curve and symmetry. Two rows on the sheet are exceptions, cabinet memory and the GRU average: both come from 5-fold cross-validation on 211,896 pooled games.</li>
     <li><strong>Reference:</strong> LightGBM on 60 features, 182,447 quality-filtered games from before 16 January 2026, 10% of states, symmetry augmentation, early stopping on 10% of games.</li>
     <li><strong>Test games:</strong> 10,168 tournament games played after that date. “Other competitive” is the 42,755 non-tournament games since then that pass the quality filter. “Casual” is 10,000 that don’t. Log loss is averaged within each game, then over games.</li>
-    <li><strong>Intervals</strong> combine a bootstrap over cabinet-days with the spread over training runs: 18 to 113 per size for the learning curve and symmetry, 3 for everything else.</li>
+    <li><strong>Intervals</strong> combine a bootstrap over cabinet-days with the spread over training runs: 23 to 120 per size for the learning curve and symmetry, 3 for everything else.</li>
     <li><strong>Reused test set.</strong> These 2026 games have been looked at in earlier experiments, and berry difficulty and history were partly chosen on them or on overlapping data, so gains for those features may be slightly flattering.</li>
     <li><strong>One pool of training games.</strong> The full-size runs all train on the same 182,447 games, so their intervals don't cover having drawn a different pool.</li>
     <li><strong>Effects don't add up.</strong> Each number is for one change to the full recipe.</li>
@@ -373,6 +667,13 @@ const tip=document.getElementById('tip');
 function show(el,x,y){tip.textContent=el.dataset.tip;if(el.dataset.h){const b=document.createElement('b');b.textContent=el.dataset.h;tip.prepend(b);}
   tip.style.display='block';const w=tip.offsetWidth,h=tip.offsetHeight;
   tip.style.left=Math.max(8,Math.min(x+12,innerWidth-w-8))+'px';tip.style.top=(y-h-12<8?y+16:y-h-12)+'px';}
+// section bar: jump to a section, and mark the one on screen
+const bar=document.querySelector('.bar div'),tabs=[...bar.children],secs=tabs.map(a=>document.querySelector(a.hash));let cur;
+function spy(){const end=innerHeight+scrollY>=document.documentElement.scrollHeight-4;let i=end?secs.length-1:Math.max(0,secs.findLastIndex(s=>s.getBoundingClientRect().top<120));
+  if(i===cur)return;cur=i;tabs.forEach((a,k)=>k===i?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current'));
+  bar.scrollLeft=tabs[i].offsetLeft-bar.clientWidth/2+tabs[i].offsetWidth/2;}
+bar.addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();document.querySelector(a.hash).scrollIntoView();try{history.replaceState(null,'',a.hash)}catch{}});
+addEventListener('scroll',spy,{passive:true});addEventListener('resize',spy);spy();
 const abl=document.getElementById('abl'),pts=[...abl.querySelectorAll('.pt')];
 function hot(p){abl.classList.toggle('on',!!p);pts.forEach(q=>q.classList.toggle('hot',q===p));}
 // scatter: the nearest dot within reach, so crowded dots near zero can all be picked
