@@ -22,11 +22,20 @@ three forms too. '+wdN' sets the size of each.
 prior (the team's own view of the context); '+time' (with '+ctx') also the era trend and the game version group.
 
 Configs: '<who>[+ctx[+time]]', who = anon (nobody known), q (queens known), w (workers known), qw (both).
-Objective: --w-queen * CE(queen slots) + --w-workers * CE(worker slots) + --w-players * CE(all slots) + next event,
-game end, win. Early stopping: the mean of the known-queen and the known-worker CE.
+Loss: --w-queen * CE(queen slots) + --w-workers * CE(worker slots) + --w-players * CE(all slots) + --w-ne * next
+event + --w-end * game end + --w-wp * win (BCE).
+--objective picks the default weights and the early-stopping score (explicit --w-* flags and --hp-from override the
+weights):
+  intent  (default) player intent: queen 1, workers 1, players 0.3, ne 0.3, end 0.1, wp 0.1. Early stopping: the
+          mean of the known-queen and the known-worker CE.
+  wp      win probability: wp 1, players 1, ne 0.3, end 0.3, queen 0, workers 0 -- the loss the pretrained GRU
+          (cv_wp.py ne+in+end) was trained with, so the identity and context inputs are fitted for game outcome
+          log loss and the next-action terms stay auxiliaries. Early stopping: WP log loss of the early-stopping set.
 
 Report: held-out normalized CE (CE / entropy of the base-rate action mix of that role), separately for queen
 slots and worker slots with an embedding, and for all worker slots; identity gains with paired game bootstraps.
+Held-out WP log loss (mn per state) of every config, against the pretrained GRU it started from ('base', the
+model at step 0: every new input is zero-initialised) and between configs, paired game bootstraps.
 
 usage: python state_seq/player_style.py --tag players_v1 --folds 0 --configs anon+ctx+time,qw+ctx+time
 """
@@ -65,6 +74,11 @@ W_TEAM = np.array([0] * 4 + [1] * 4)
 N_FLAG = 4                           # build_seat_state.FLAGS: is_bot, has_food, has_speed, has_wings
 N_FORM = 3                           # '+forms': 0 drone (incl. speed drone), 1 warrior, 2 speed warrior
 FORMS = ('drone', 'warrior', 'speed warrior')
+W_TERMS = ('queen', 'workers', 'players', 'ne', 'end', 'wp')
+# Default loss weights per --objective. 'wp' is the pretrained GRU's own loss (cv_wp.py ne+in+end: WP + intent_next 1
+# (= 'players', the CE over all 10 slots) + next_event 0.3 + game_end 0.3).
+OBJECTIVES = {'intent': dict(queen=1.0, workers=1.0, players=0.3, ne=0.3, end=0.1, wp=0.1),
+              'wp': dict(queen=0.0, workers=0.0, players=1.0, ne=0.3, end=0.3, wp=1.0)}
 
 
 def worker_form(seat):
@@ -309,13 +323,15 @@ def new_actions():
 
 @torch.no_grad()
 def predict(model, games, pl, I, mask, pool, batch_games=128, p_new=None):
-    """Per state of the view (games.rows order): next-action CE of all 10 slots (float16), the true actions. p_new:
-    a dict that gets 'p' (n, 10, len(new_actions())) float16, the predicted probability of each new action."""
+    """Per state of the view (games.rows order): next-action CE of all 10 slots (float16), the true actions, the WP
+    logit (float32). p_new: a dict that gets 'p' (n, 10, len(new_actions())) float16, the predicted probability of
+    each new action."""
     model.eval()
     dev = next(model.parameters()).device
     n = games.n
     vs = np.r_[0, np.cumsum(games.lengths)]                    # view position of each game's first state
     ce = np.zeros((vs[-1], N_PLAYERS), np.float16); act = np.zeros((vs[-1], N_PLAYERS), np.int8)
+    wp = np.zeros(vs[-1], np.float32)
     new = new_actions() if p_new is not None else []
     if new:
         p_new['p'] = np.zeros((vs[-1], N_PLAYERS, len(new)), np.float16)
@@ -329,9 +345,19 @@ def predict(model, games, pl, I, mask, pool, batch_games=128, p_new=None):
         nxt = b['int_next'].to(dev).long()
         c = F.cross_entropy(out['intent'].reshape(-1, SC.N_ACT), nxt.reshape(-1), reduction='none')
         ce[pos] = c.view(-1, N_PLAYERS).cpu().numpy(); act[pos] = nxt.cpu().numpy()
+        wp[pos] = out['wp'].float().cpu().numpy()
         if new:
             p_new['p'][pos] = F.softmax(out['intent'].float(), -1)[..., new].cpu().numpy()
-    return ce, act
+    return ce, act, wp
+
+
+def bce(logit, y):
+    return np.logaddexp(0, logit) - y * logit
+
+
+def wp_score(logit, y):
+    """WP log loss (nats x 1000, mean over states)."""
+    return float(1000 * bce(logit.astype(np.float64), y).mean())
 
 
 def es_score(ce, known):
@@ -340,7 +366,8 @@ def es_score(ce, known):
     return float(500 * (c[:, QSLOT][known[:, QSLOT]].mean() + c[:, WSLOT][known[:, WSLOT]].mean()))
 
 
-def train(cfg, k, a, pool, pl, I, nq, nw, tr, es, w_dims=None):
+def train(cfg, k, a, pool, pl, I, nq, nw, tr, es, w_dims=None, te=None):
+    """te: also return the held-out WP logits of the model at step 0 (the pretrained GRU), as info['_wp0']."""
     seed = k if k >= 0 else SC.FOLDS
     torch.manual_seed(seed); rng = np.random.default_rng(seed)
     dev = device()
@@ -366,14 +393,18 @@ def train(cfg, k, a, pool, pl, I, nq, nw, tr, es, w_dims=None):
         opt, lambda s: min(1.0, (s + 1) / a.warmup) * 0.5 * (1 + math.cos(math.pi * min(s, total) / total)))
     eval_steps = max(5, math.ceil(steps_per_epoch / a.evals_per_epoch))
     es_known = pl.batch(I, es.rows, es.n).numpy() > 0
+    es_y = np.asarray(es.states.d['labels'], np.float64)[es.rows]
     t0, step, bad, hist = time.time(), 0, 0, []
+    what = 'WP' if a.objective == 'wp' else 'CE'
 
     def score():
-        return es_score(predict(model, es, pl, I, mask, pool)[0], es_known)
+        ce, _, wp = predict(model, es, pl, I, mask, pool)
+        return wp_score(wp, es_y) if a.objective == 'wp' else es_score(ce, es_known)
 
+    wp0 = predict(model, te, pl, I, mask, pool)[2] if te is not None and te.G else None
     best = score(); best_state = {kk: t.detach().clone() for kk, t in model.state_dict().items()}
     hist.append((0, best))
-    print(f'  {cfg} f{k} step 0 es CE {best:.2f}', flush=True)
+    print(f'  {cfg} f{k} step 0 es {what} {best:.2f}', flush=True)
     for ep in range(math.ceil(a.epochs)):
         order = epoch_order(tr.size, seed, ep)
         for s in range(0, tr.size, a.batch_games):
@@ -394,7 +425,7 @@ def train(cfg, k, a, pool, pl, I, nq, nw, tr, es, w_dims=None):
                     best_state = {kk: t.detach().clone() for kk, t in model.state_dict().items()}
                 else:
                     bad += 1
-                print(f'  {cfg} f{k} step {step}/{total} es CE {v:.2f} (best {best:.2f}) '
+                print(f'  {cfg} f{k} step {step}/{total} es {what} {v:.2f} (best {best:.2f}) '
                       + ' '.join(f'{kk} {float(t.detach()):.3f}' for kk, t in terms.items()) + f' {time.time() - t0:.0f}s',
                       flush=True)
                 if bad >= a.patience:
@@ -402,8 +433,10 @@ def train(cfg, k, a, pool, pl, I, nq, nw, tr, es, w_dims=None):
         if bad >= a.patience or step >= total:
             break
     model.load_state_dict(best_state)
-    return model, dict(cfg=cfg, fold=k, es_best=best, steps=step, total=total, history=hist, seconds=time.time() - t0,
-                       intents=a.intents, actions=list(SC.ACTIONS), n_queens=nq - 1, n_workers=nw - 1,
+    return model, dict(cfg=cfg, fold=k, es_best=best, es_metric=what, steps=step, total=total, history=hist,
+                       seconds=time.time() - t0, objective=a.objective,
+                       weights={w: getattr(a, 'w_' + w) for w in W_TERMS}, lr=a.lr, lr_emb=a.lr_emb,
+                       epochs=a.epochs, init_tag=a.init_tag, _wp0=wp0, intents=a.intents, actions=list(SC.ACTIONS), n_queens=nq - 1, n_workers=nw - 1,
                        emb_dim=a.emb_dim, emb_dim_w=cfg_wd(cfg, a.emb_dim),
                        min_games_w=cfg_mw(cfg, a.min_games), forms='+forms' in cfg, anon_scene='+anonsc' in cfg,
                        w_dims=None if w_dims is None else np.bincount(w_dims[1:], minlength=cfg_wd(cfg, a.emb_dim) + 1).tolist())
@@ -456,11 +489,16 @@ def run_fold(a, k, pool, pl):
             inv = {i: u for u, i in vw.items()}
             w_dims = np.r_[cfg_wd(c, a.emb_dim), ladder_dims([cw[inv[i]] for i in range(1, len(vw) + 1)], cfg_wd(c, a.emb_dim))]
             print(f'  {c}: ladder dims per worker ' + str(dict(zip(*np.unique(w_dims[1:], return_counts=True)))), flush=True)
-        model, info = train(c, k, a, pool, pl, I, len(vq) + 1, len(vw) + 1, tr, es, w_dims=w_dims)
+        model, info = train(c, k, a, pool, pl, I, len(vq) + 1, len(vw) + 1, tr, es, w_dims=w_dims, te=te)
+        wp0 = info.pop('_wp0')
         if te.G:
             pn = {}
-            ce, act = predict(model, te, pl, I, masked_roles(parse_cfg(c)[0]), pool, p_new=pn)
+            ce, act, wp = predict(model, te, pl, I, masked_roles(parse_cfg(c)[0]), pool, p_new=pn)
+            y = np.asarray(te.states.d['labels'], np.float32)[te.rows]
+            info.update(test_wp=wp_score(wp, y), test_wp_base=wp_score(wp0, y))
+            print(f'  {c}_f{k} held-out WP {info["test_wp"]:.2f} mn (base GRU {info["test_wp_base"]:.2f})', flush=True)
             np.savez(os.path.join(d, f'{c}_f{k}.npz'), rows=te.rows, act=act, known=te_known, games=te_g, ce=ce,
+                     wp=wp, wp0=wp0, y=y,
                      **({'p_new': pn['p'], 'new_actions': np.array([SC.ACTIONS[j] for j in new_actions()])} if pn else {}))
         json.dump(info, open(os.path.join(d, f'{c}_f{k}.json'), 'w'), indent=1)
         torch.save(RN.checkpoint(model, info), os.path.join(d, f'{c}_f{k}.pt'))
@@ -531,10 +569,63 @@ def report(a, pool):
             lines.append(f'  {c1 + " - " + c0:42s}' + '  '.join(
                 f'{g} {r["d"]:+.3f} [{r["ci"][0]:+.3f}, {r["ci"][1]:+.3f}]' for g, r in row.items()))
         lines.append('')
+    wp_lines, out['wp'] = wp_report(a, pool, d, cfgs)
+    lines += wp_lines
     txt = '\n'.join(lines)
     print(txt)
     open(os.path.join(HERE, f'results_{a.tag}.txt'), 'w').write(txt + '\n')
     json.dump(out, open(os.path.join(HERE, f'results_{a.tag}.json'), 'w'), indent=1)
+
+
+def wp_report(a, pool, d, cfgs):
+    """Held-out WP log loss (mn per state) of each config with saved WP logits, pooled over the folds every such
+    config has: vs 'base' (the pretrained GRU at step 0) and between configs, paired game bootstrap 95%, with the
+    delta per fold and per data source."""
+    folds = [k for k in range(SC.FOLDS) if all(os.path.exists(os.path.join(d, f'{c}_f{k}.npz')) for c in cfgs)]
+    Z = {k: {c: np.load(os.path.join(d, f'{c}_f{k}.npz')) for c in cfgs} for k in folds}
+    cw = [c for c in cfgs if folds and all('wp' in Z[k][c].files for k in folds)]
+    if not cw:
+        return [], {}
+    rows = np.concatenate([Z[k][cw[0]]['rows'] for k in folds])
+    y = np.concatenate([Z[k][cw[0]]['y'] for k in folds]).astype(np.float64)
+    fk = np.concatenate([np.full(len(Z[k][cw[0]]['rows']), k) for k in folds])
+    loss = {'base': bce(np.concatenate([Z[k][cw[0]]['wp0'] for k in folds]).astype(np.float64), y)}
+    for c in cw:
+        loss[c] = bce(np.concatenate([Z[k][c]['wp'] for k in folds]).astype(np.float64), y)
+    sp = os.path.join(a.cache, SC.SPLIT, 'source.npy')                     # per game
+    src = (np.load(sp)[np.searchsorted(pool.off, rows, side='right') - 1] if os.path.exists(sp)
+           else np.zeros(len(rows), np.int64))
+    names = json.load(open(os.path.join(a.cache, 'meta.json'))).get('sources_order', [])
+    one = np.ones((len(rows), 1), bool)
+    lines = [f'Held-out WP log loss, mn per state (folds {folds}, {len(rows):,} states). base = the pretrained GRU '
+             f'({a.init_tag}) the configs start from. Deltas: paired game bootstrap 95%; per fold; per source.']
+    out = {'folds': folds, 'states': int(len(rows)), 'mn': {}, 'delta': {}}
+    for c, L in loss.items():
+        out['mn'][c] = float(1000 * L.mean())
+        lines.append(f'  {c:44s}{out["mn"][c]:9.2f}')
+
+    def delta(c1, c0):
+        dl = loss[c1] - loss[c0]
+        r = dict(d=float(1000 * dl.mean()), ci=SC.boot(pool, rows, one, dl[:, None], 1000),
+                 fold={int(k): float(1000 * dl[fk == k].mean()) for k in folds},
+                 source={(names[s] if s < len(names) else str(s)): float(1000 * dl[src == s].mean()) for s in np.unique(src)})
+        out['delta'][f'{c1} - {c0}'] = r
+        lines.append(f'  {c1 + " - " + c0:56s}{r["d"]:+7.2f} [{r["ci"][0]:+.2f}, {r["ci"][1]:+.2f}]   per fold '
+                     + ' '.join(f'{k}:{v:+.2f}' for k, v in r['fold'].items()) + '   by source '
+                     + ' '.join(f'{k}:{v:+.2f}' for k, v in r['source'].items()))
+
+    for c in cw:
+        delta(c, 'base')
+    ctx = lambda c: c[len(c.split('+')[0]):]
+    for c1 in cw:
+        for c0 in cw:
+            if c1 != c0 and ctx(c1) == ctx(c0) and (c0.split('+')[0], c1.split('+')[0]) in (
+                    ('anon', 'q'), ('anon', 'w'), ('anon', 'qw'), ('q', 'qw'), ('w', 'qw')):
+                delta(c1, c0)
+            elif c0 == 'anon' and c1.startswith('anon+'):
+                delta(c1, c0)   # what the context adds with nobody known
+    lines.append('')
+    return lines, out
 
 
 def parse_args(argv=None):
@@ -556,12 +647,11 @@ def parse_args(argv=None):
     ap.add_argument('--batch-games', type=int, default=256)
     ap.add_argument('--evals-per-epoch', type=int, default=4)
     ap.add_argument('--patience', type=int, default=3)
-    ap.add_argument('--w-queen', type=float, default=1.0)
-    ap.add_argument('--w-workers', type=float, default=1.0)
-    ap.add_argument('--w-players', type=float, default=0.3)
-    ap.add_argument('--w-ne', type=float, default=0.3)
-    ap.add_argument('--w-end', type=float, default=0.1)
-    ap.add_argument('--w-wp', type=float, default=0.1)
+    ap.add_argument('--objective', default='intent', choices=tuple(OBJECTIVES),
+                    help='default loss weights and early-stopping score (see the docstring)')
+    for w in W_TERMS:
+        ap.add_argument(f'--w-{w}', type=float, default=None,
+                        help='loss weight; default: ' + ', '.join(f'{o} {v[w]}' for o, v in OBJECTIVES.items()))
     ap.add_argument('--scene-dim', type=int, default=8)
     ap.add_argument('--head-hidden', type=int, default=128)
     ap.add_argument('--lr-head', type=float, default=1e-3, help="'+head': the shared worker head")
@@ -576,8 +666,13 @@ def parse_args(argv=None):
     if a.hp_from:
         hp = json.load(open(a.hp_from))['best']['hp']
         for k, v in hp.items():
-            setattr(a, k, v)
+            if not (k.startswith('w_') and getattr(a, k, None) is not None):   # explicit --w-* flags win
+                setattr(a, k, v)
         print(f'hyperparameters from {a.hp_from}:', hp, flush=True)
+    for w in W_TERMS:
+        if getattr(a, 'w_' + w) is None:
+            setattr(a, 'w_' + w, OBJECTIVES[a.objective][w])
+    print(f'objective {a.objective}; loss weights ' + ', '.join(f'{w} {getattr(a, "w_" + w)}' for w in W_TERMS), flush=True)
     return a
 
 
