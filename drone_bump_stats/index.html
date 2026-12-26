@@ -59,6 +59,7 @@ ol{margin:0;padding-left:22px;font-size:15px}ol li{margin-bottom:3px}ol span{col
 .br{display:grid;grid-template-columns:15em minmax(0,1fr);gap:12px;align-items:start;font-size:14px}
 @media(max-width:600px){.br{grid-template-columns:minmax(0,1fr)}}
 .tr{display:grid;gap:3px}
+.picked{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.chip{font:14px Inter,sans-serif;min-height:32px;padding:3px 10px;border-radius:16px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px}.chip i{width:10px;height:10px;border-radius:50%;display:inline-block}
 .bar{display:grid;grid-template-columns:9em minmax(0,1fr);align-items:center;gap:8px;color:var(--mute)}
 .bar div{height:14px;position:relative;background:var(--rule);border-radius:3px}
 .bar i{position:absolute;top:0;bottom:0;background:var(--coi);border-radius:3px}
@@ -101,7 +102,7 @@ ul{padding-left:20px;margin:0}li{max-width:72ch;margin-bottom:6px}
 <h2 style="margin-top:40px">Snail riding</h2>
 <p>How each worker's snail rides go, against the share of their game time spent on the snail; the last two panels show how often a drone picks the snail over a warrior gate, against time as a drone.</p>
 <div class="mult" id="mult2"></div>
-<p class="note" style="margin-top:16px">One dot per worker, against the share of their game time spent as a drone (no wings), or on the snail for snail resists. Rates are shrunk toward the population average, so players with few games sit nearer the middle. Hover a dot for the player; click it to see the 90% interval for their rates (orange lines); click it to pick them out in every plot and see their numbers. Names link to HiveMind player pages. Scene is each player's home scene. <span id="trvnote"></span></p>
+<p class="note" style="margin-top:16px">One dot per worker, against the share of their game time spent as a drone (no wings), or on the snail for snail resists. Rates are shrunk toward the population average, so players with few games sit nearer the middle. Hover a dot for the player and their 90% intervals in every plot. Click dots, or search names, to mark several players in every plot; click a marked dot again to unmark it. Names link to HiveMind player pages. Scene is each player's home scene. <span id="trvnote"></span></p>
 </div></section>
 
 <section class="band zone"><div class="in">
@@ -147,7 +148,8 @@ const P=[['Bump assists as a drone',['bump_assist_drone_per_10_drone_min','bump_
  ['Snail rider to warrior',Array(3).fill('ride_to_warrior_share'),...SN,Array(3).fill('share of rides followed by a warrior gate')]];
 const NZ=['Per time in the role','Per game','Per opportunity'];
 const MAPS=[['','All maps'],['map_day','Day'],['map_night','Night'],['map_dusk','Dusk'],['map_twilight','Twilight']],MINMAP=D.min_map_games;
-let nz=0,hlId=null,mp='',scn='',topHalf=true,travel=true,R=[],V=[];
+const HC=['#ff5a36','#0f9d76','#c23ccf','#d49a00','#2b8cff','#8a5a2b'];
+let nz=0,hl=[],hov=null,mp='',scn='',topHalf=true,travel=true,R=[],V=[];
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const W=D.workers,S=D.stats;
@@ -200,10 +202,12 @@ function scatter(id,xf,yf,xl,ylab,colf,xs_,ye,xe){
  const bar=(p,wd,op)=>{let s='';if(ye){const e=ye(p.w),v=yf(p.w);s+=`<line x1="${p.x.toFixed(1)}" x2="${p.x.toFixed(1)}" y1="${Y(Math.max(y0,v-e)).toFixed(1)}" y2="${Y(v+e).toFixed(1)}" stroke="currentColor" stroke-width="${wd}" stroke-opacity="${op}"/>`}
   if(xe){const e=xe(p.w),v=xf(p.w);s+=`<line y1="${p.y.toFixed(1)}" y2="${p.y.toFixed(1)}" x1="${X(Math.max(xa,v-e)).toFixed(1)}" x2="${X(v+e).toFixed(1)}" stroke="currentColor" stroke-width="${wd}" stroke-opacity="${op}"/>`}return s};
  g+=pts.map(p=>`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" fill="${colf(p.w)}" fill-opacity="0.85"/>`).join('');
- if(hlId!=null){const p=pts.find(p=>p.w.id===hlId);if(p)g+=`<g style="color:#ff5a36">${bar(p,2.5,1)}</g><circle cx="${p.x}" cy="${p.y}" r="9" fill="none" stroke="#ff5a36" stroke-width="2.5"/><text x="${Math.min(p.x+12,w-90)}" y="${Math.max(p.y-10,14)}" style="fill:var(--ink);font-weight:600">${esc(p.w.name)}</text>`}
- svg.innerHTML=g;plots[id]={pts,lab:p=>`${f2(yf(p))}${ye?' ± '+f2(ye(p)):''} ${ylab||''} · ${share?Math.round(xf(p)*100)+'% '+xs_:f2(xf(p))+' '+xl}`};
+ hl.forEach((id,n)=>{const p=pts.find(p=>p.w.id===id);if(p)g+=`<circle cx="${p.x}" cy="${p.y}" r="9" fill="none" stroke="${HC[n%HC.length]}" stroke-width="2.5"/><text x="${Math.min(p.x+12,w-90)}" y="${Math.max(p.y-10,14)}" style="fill:var(--ink);font-weight:600">${esc(p.w.name)}</text>`});
+ g+='<g class="hv"></g>';
+ svg.innerHTML=g;plots[id]={pts,hv:p=>`<g style="color:var(--ink)">${bar(p,2,0.9)}</g><circle cx="${p.x}" cy="${p.y}" r="7" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`,lab:p=>`${f2(yf(p))}${ye?' ± '+f2(ye(p)):''} ${ylab||''} · ${share?Math.round(xf(p)*100)+'% '+xs_:f2(xf(p))+' '+xl}`};
 }
 function draw(){
+ hov=null;
  R=view();
  if(R.length<3){document.querySelectorAll('svg.sc').forEach(v=>{v.setAttribute('viewBox','0 0 400 60');v.setAttribute('height',60);v.innerHTML='<text x="10" y="34">Too few players for this choice</text>'});for(const k in plots)delete plots[k];return}
  const dts=R.map(x=>x.drone_frac),d0=Math.min(...dts),d1=Math.max(...dts),E=ends('var(--r0)','var(--r1)');
@@ -220,14 +224,15 @@ function text(){
   $('st'+j).innerHTML=`${yl(j)}${mp?' · '+ml+' only':''} · repeatable <b>${s.reliability.toFixed(2)}</b> · vs ${p[4]} <b>${sg(s[p[5]])}</b> · embedding R² <b>${s.heldout_r2.drone.toFixed(2)}</b>${mp?' (all maps)':''}`;
   $('top'+j).innerHTML=top.length?'Top five shown: '+top.map(w=>`${hm(w)} ${f2(w[k])}${rk(w,k)}`).join(' · '):''});
  const ka=key(0),kb=key(1),r=R.length>2?rho(R.map(w=>w[ka]),R.map(w=>w[kb])):NaN;
- const inView=hlId==null||R.some(w=>w.id===hlId);
- $('pairlede').textContent=`Counted ${NZ[nz].toLowerCase()}${mp?' on '+ml:''}, the two drone stats have a rank correlation of ${isNaN(r)?'–':sg(r)} across the ${R.length} workers shown.${inView?'':' The picked worker is outside the current filter.'} Players who hold the snail against warriors also set up kills with bumps, and many of those kills are snail eats.`;
+ const inView=hl.every(id=>R.some(w=>w.id===id));
+ $('pairlede').textContent=`Counted ${NZ[nz].toLowerCase()}${mp?' on '+ml:''}, the two drone stats have a rank correlation of ${isNaN(r)?'–':sg(r)} across the ${R.length} workers shown.${inView?'':' A picked worker is outside the current filter.'} Players who hold the snail against warriors also set up kills with bumps, and many of those kills are snail eats.`;
  let h='';
- const w=hlId==null?null:VW[mp].find(x=>x.id===hlId);
- if(w){h=`<h3 style="font-size:20px;margin:0 0 8px">${hm(w)}</h3><div class="kv">`+P.map((p,j)=>{const k=key(j);return `<span>${p[0]}</span><b>${f2(w[k])} <span class="note">± ${f2(w['e_'+k])}</span> ${rk(w,k)}</b>`}).join('')+
+ const cur=hl.length?hl[hl.length-1]:null,w=cur==null?null:VW[mp].find(x=>x.id===cur),nm=id=>(W.find(x=>x.id===id)||{}).name;
+ if(hl.length)h+=`<p class="picked">${hl.map((id,n)=>`<button type="button" class="chip" data-id="${id}" title="Remove"><i style="background:${HC[n%HC.length]}"></i>${esc(nm(id))} ×</button>`).join('')}${hl.length>1?'<button type="button" class="chip" data-id="all">Clear</button>':''}</p>`;
+ if(w){h+=`<h3 style="font-size:20px;margin:0 0 8px">${hm(w)}</h3><div class="kv">`+P.map((p,j)=>{const k=key(j);return `<span>${p[0]}</span><b>${f2(w[k])} <span class="note">± ${f2(w['e_'+k])}</span> ${rk(w,k)}</b>`}).join('')+
  `<span>Worker-seat games${mp?' on '+ml:''}</span><b>${w.games}</b><span>Time as a drone / on the snail</span><b>${Math.round(w.drone_frac*100)}% / ${Math.round(w.snail_frac*100)}%</b><span>Home scene</span><b>${esc(w.scene||'–')}</b></div><p class="note">Rates ${NZ[nz].toLowerCase()}${mp?', '+ml+' games only':''}, shrunk. # is rank among the ${VW[mp].length} workers${mp?' with at least '+MINMAP+' games on '+ml:''}, shown for the top 50.</p>`}
- else if(hlId!=null)h=`<p class="note" style="margin:0">That worker has fewer than ${MINMAP} games on ${ml}.</p>`;
- else h='<p class="note" style="margin:0">Click a dot in any plot, or search for a name, to see that worker\'s numbers here, marked in every plot.</p>';
+ else if(cur!=null)h+=`<p class="note" style="margin:0">That worker has fewer than ${MINMAP} games on ${ml}.</p>`;
+ else h='<p class="note" style="margin:0">Hover a dot to see that worker\'s 90% intervals in every plot. Click dots, or search for names, to mark several workers in every plot; the last one picked is shown here.</p>';
  $('side').innerHTML=h;
 }
 function bars(){
@@ -248,17 +253,20 @@ $('trvnote').textContent=`Travel players: played drone in at least ${D.travel_mi
 $('trv').addEventListener('change',e=>{travel=e.target.checked;all()});
 $('dt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;topHalf=b.dataset.t==='1';all()});
 $('nz').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;nz=+b.dataset.n;all()});
-$('q').addEventListener('input',e=>{const t=e.target.value.trim().toLowerCase();if(!t){hlId=null;all();return}
- let w=W.find(w=>w.name.toLowerCase()===t)||W.find(w=>w.name.toLowerCase().includes(t));hlId=w?w.id:null;all()});
+const pick=id=>{const i=hl.indexOf(id);if(i>=0)hl.splice(i,1);else hl.push(id);all()};
+$('q').addEventListener('change',e=>{const t=e.target.value.trim().toLowerCase();if(!t)return;
+ let w=W.find(w=>w.name.toLowerCase()===t)||W.find(w=>w.name.toLowerCase().includes(t));if(w&&!hl.includes(w.id)){hl.push(w.id);all()}e.target.value=''});
+$('side').addEventListener('click',e=>{const b=e.target.closest('button.chip');if(!b)return;if(b.dataset.id==='all'){hl=[];all()}else pick(+b.dataset.id)});
+function hover(id){if(id===hov)return;hov=id;for(const sid in plots){const g=$(sid).querySelector('g.hv');if(!g)continue;const p=id==null?null:plots[sid].pts.find(p=>p.w.id===id);g.innerHTML=p?plots[sid].hv(p):''}}
 document.querySelectorAll('svg.sc').forEach(svg=>{
  const tip=svg.parentNode.querySelector('.tip');
  const near=e=>{const pl=plots[svg.id];if(!pl)return -1;const r=svg.getBoundingClientRect(),vb=svg.viewBox.baseVal,sx=vb.width/r.width,x=(e.clientX-r.left)*sx,y=(e.clientY-r.top)*sx;
   let bi=-1,bd=196;pl.pts.forEach((p,i)=>{const d=(p.x-x)**2+(p.y-y)**2;if(d<bd){bd=d;bi=i}});return bi};
- svg.addEventListener('pointermove',e=>{const i=near(e);if(i<0){tip.hidden=true;return}const pl=plots[svg.id],p=pl.pts[i],r=svg.getBoundingClientRect(),s=r.width/svg.viewBox.baseVal.width;
+ svg.addEventListener('pointermove',e=>{const i=near(e);if(i<0){tip.hidden=true;hover(null);return}const pl=plots[svg.id],p=pl.pts[i];hover(p.w.id),r=svg.getBoundingClientRect(),s=r.width/svg.viewBox.baseVal.width;
   tip.innerHTML=`<b>${esc(p.w.name)}</b><br>${esc(pl.lab(p.w))} · ${p.w.games} games`;tip.hidden=false;
   tip.style.left=Math.min(p.x*s+12,r.width-240)+'px';tip.style.top=(p.y*s+12)+'px'});
- svg.addEventListener('pointerleave',()=>{tip.hidden=true});
- svg.addEventListener('click',e=>{const i=near(e);if(i<0)return;const w=plots[svg.id].pts[i].w;hlId=w.id;$('q').value=w.name;tip.hidden=true;all()});
+ svg.addEventListener('pointerleave',()=>{tip.hidden=true;hover(null)});
+ svg.addEventListener('click',e=>{const i=near(e);if(i<0)return;tip.hidden=true;pick(plots[svg.id].pts[i].w.id)});
 });
 let raf=0;const ro=new ResizeObserver(()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(draw)});document.querySelectorAll('svg.sc').forEach(s=>ro.observe(s));
 bars();all();
