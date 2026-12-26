@@ -1,0 +1,145 @@
+---
+search:
+  exclude: true
+---
+
+# Modelling decision ablations
+
+How much each modelling choice is worth to the Killer Queen win-probability model, measured on one common setup. Charts and the log of older experiments are on [the interactive sheet](index.html).
+
+[The unit](#the-unit) · [The short version](#the-short-version) · [The sheet](#the-sheet) · [Who is playing](#who-is-playing) · [Feature ablations](#feature-ablations) · [Berries by map](#berries-by-map) · [Doublings and symmetry](#doublings-and-symmetry) · [How many games you need](#how-many-games-you-need) · [Setup](#setup) · [Caveats](#caveats) · [Files](#files) · [Reproduce](#reproduce)
+
+## The unit
+
+Everything is in milli-nats (mn): 0.001 nat of log loss, averaged within a game and then over games. Lower log loss is better, so a gain is a drop.
+
+- A coin flip costs 1 bit, which is 693 mn.
+- The reference model, LightGBM on 60 board features, costs 507 mn (0.731 bits) on 2026 tournament games.
+- At today's data size, 1 mn is about what one more doubling of training games buys.
+
+## The short version
+
+- **Reading the board is most of it.** It takes a coin flip down by 186 mn.
+- **Who is playing is the biggest thing the board leaves out.** TrueSkill is worth 61 mn when all ten players are known.
+- **More games now buy little.** The last doubling, 91K to 182K games, was worth {{dbl}} mn.
+- **Symmetry augmentation matters most when data is scarce.** It is worth {{sym7}} mn at {{n7}} games and {{sym0}} at {{n0}}.
+- **Feature and model tweaks are worth 1 to 3 mn each.** You need thousands of shared test games to see most of them.
+
+## The sheet
+
+Gain on 10,168 fresh 2026 tournament games, ± 95% interval. The two GRU rows are the exception: they come from 5-fold cross-validation on 211,896 mostly non-tournament games.
+
+{{t_sheet}}
+
+The quality filter's tournament gain is not clearly real, and on casual games the filter hurts: training on unfiltered data is 21 ± 2 mn better there.
+
+## Who is playing
+
+The rating enters as one number per game: the pregame blue-minus-gold skill logit, plus how many seats are known.
+
+{{t_skill}}
+
+It helps most before the board has said much. By game clock, over all tournament games, rated or not, in mn per state:
+
+{{t_clock}}
+
+Past 3 minutes there are too few states to tell the gain from zero.
+
+By share of the game still to play, it fades steadily and stays above zero throughout. You only know this share after the game ends, so it describes games and can't be used live.
+
+{{t_left}}
+
+Outside tournaments the rating is worth less: {{sw5}} ± {{sw5h}} mn with 5–9 players known, against {{st5}} in tournaments. Only {{sw10}} of the {{nwide}} non-tournament games had all ten known.
+
+When the rating is missing, a model trained this way loses 0.9 mn.
+
+Late brackets are unsettled. On 525 late-tournament games from 2025 and earlier, ratings showed no gain, give or take 17 mn. On 1,238 late games from 2026 they gained 17 ± 9.
+
+## Feature ablations
+
+"Alone" is the gain over a coin flip with only that group. "Left out" is the loss when a retrained model lacks it.
+
+{{t_groups}}
+
+Berry counts are the hardest to replace, because nothing else says a hive is nearly full. Workers, gates and recent history are worth a lot alone and much less on top of the rest, because the other features carry most of the same information.
+
+## Berries by map
+
+Leaving out the berry features hurts four times as much on Twilight as on Day, in line with how often games there end on berries.
+
+{{t_maps}}
+
+## Doublings and symmetry
+
+{{t_ladder}}
+
+The ratio columns start from the full recipe at each size and compare two ablations: dropping symmetry augmentation, and dropping half the games.
+
+- **Up to 23K games, symmetry is worth about one doubling.**
+- **With more data it seems to be worth less.** At {{n0}} games the ratio is {{rc0}} {{rc0i}} on other competitive games. On tournament games it is {{r0}}, and every interval includes 1.
+- **More runs won't narrow the full-size interval much.** The number of test games is the limit there.
+
+New games beat more states from the same games. With the same number of rows, all 182K games at 5% of states lose 0.4 mn, and half the games at 10% lose {{dbl}}.
+
+## How many games you need
+
+One model's log loss on 10,168 games has a standard error of 2.7 mn, so always compare two models on the same games. Then two different questions need two different counts:
+
+| Comparison | SD per game, mn | Actual effect, mn | Games to see it isn't zero | Games to measure it to ±1 mn |
+|---|---|---|---|---|
+| LightGBM → CatBoost | 18 | 1.0 | 1,200 | 1,300 |
+| Drop the history columns | 30 | 1.5 | 1,600 | 3,400 |
+| Drop berry difficulty | 43 | 1.0 | 6,600 | 7,100 |
+| Add TrueSkill | 168 | 25 | 180 | 108,600 |
+
+The counts are (1.96 × SD / effect)² and (1.96 × SD / 1 mn)². They treat games as independent. At the "isn't zero" count you detect the effect about half the time; double it for 80%.
+
+**TrueSkill is the easiest to see and the hardest to measure exactly.** A strong feature moves predictions a lot, and each game has only one outcome. Suppose the board says 50% and the rating correctly moves it to 70%:
+
+- The favourite wins 70% of the time, and you gain ln(0.7/0.5) = 336 mn.
+- The other 30% is an upset, and you lose 511 mn.
+- The average is +82 mn, with an SD of about 390.
+
+Switching to CatBoost barely moves any prediction, so both its benefit and its noise are small.
+
+Sessions matter for TrueSkill too. The same players stay for a whole session, so its gains are correlated between games, and it needs about 2.5 times as many games: roughly 450, not 180. The other three comparisons show little or no such effect.
+
+## Setup
+
+- Train: 182,447 quality-filtered games from before 2026-01-16. Test, all from after it: 10,168 tournament games, {{nwide}} other competitive games (every loadable non-tournament game passing the quality filter) and 10,000 casual ones.
+- Reference: LightGBM, 60 features, 10% of states, symmetry augmentation, learning rate 0.05, leaves = 8·(n/5000)^0.47 (43 at full size), early stopping on 10% of games.
+- {{runs}} runs at 3 or more seeds per arm, plus {{reps}} for the learning curve and symmetry ({{rmin}} to {{rmax}} per size). Arms are paired by seed.
+- Intervals combine a cabinet-day bootstrap with a t interval over seeds.
+
+## Caveats
+
+- The 2026 games were used in earlier experiments. Berry difficulty and history were partly chosen on them or on overlapping data, so those gains may be flattering.
+- The full-size runs all train on the same {{n0}} games, so their intervals don't cover having drawn a different pool.
+- Effects don't add up: each is one change to the full recipe.
+- Rows in the experiment log (`history.json`) use different holdouts and baselines, and many are per state, so compare them loosely.
+
+## Files
+
+- `prep.py`, `prep_wide.py`: build `cache/` (about 8 GB, git-ignored).
+- `run.py`: the arms and the run queue. It writes one JSON and one per-game NPZ for each run to `runs*/` (not in the repo).
+- `analyze.py`: writes `summary.json`.
+- `gru_blend.py`: writes `gru_blend.json`.
+- `history.json`: the older experiments, with sources.
+- `build_page.py`, `build_doc.py`, `template.html`, `writeup_template.txt`: write `index.html` and this file.
+
+## Reproduce
+
+The TrueSkill arm also needs the pregame ratings file named in `run.py`, which is not in the repo.
+
+From the repo root, with `~/envs/kquity/bin/python`. `run.py`'s docstring has the arm and seed options.
+
+```
+python model_experiments/numbers/prep.py
+python model_experiments/numbers/run.py
+python model_experiments/numbers/run.py --out runs_clock --only '^skill$'
+python model_experiments/numbers/prep_wide.py
+python model_experiments/numbers/run.py --out runs_wideskill --evals wide --lean --only '^(ref|skill)$'
+python model_experiments/numbers/run.py --out runs_ratio --evals tourn,wide --lean --stride 3 --only '^(ref|nosym|n[1-7](_nosym)?)$' --seeds $(seq -s, 0 39)
+python model_experiments/numbers/analyze.py
+python model_experiments/numbers/build_page.py
+```
