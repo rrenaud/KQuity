@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Killer Queen modelling numbers</title>
+<meta name="claude:search" content="A reference sheet of effect sizes for Killer Queen win-probability models, in the spirit of latency numbers every programmer should know. Shows in milli-nats what more games, symmetry augmentation, berry difficulty, CatBoost and TrueSkill are worth, with feature ablations, a learning curve and a log of past experiments.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one ruled reference card (the sheet) first, then the evidence behind it in plain sections. */
+:root{
+  color-scheme:light;
+  --page:#f4f6f9; --card:#ffffff; --ink:#171b22; --soft:#5b6470; --rule:#dfe3e9; --grid:#e8ebf0; --base:#bcc3cd;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --board:#171b22;
+  --good:#006c10; --bad:#b32b2c;
+  --display:"Archivo","Arial Narrow",system-ui,sans-serif; --body:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  color-scheme:dark;
+  --page:#0d0f13; --card:#17191e; --ink:#eceef2; --soft:#9ba4b0; --rule:#2b3038; --grid:#262a31; --base:#4a515c;
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --board:#eceef2; --good:#53c556; --bad:#f08384;
+}}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --page:#0d0f13; --card:#17191e; --ink:#eceef2; --soft:#9ba4b0; --rule:#2b3038; --grid:#262a31; --base:#4a515c;
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --board:#eceef2; --good:#53c556; --bad:#f08384;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.55 var(--body)}
+main{max-width:960px;margin:0 auto;padding:40px 20px 72px;display:grid;gap:52px}
+main>*{min-width:0}
+h1{font:800 clamp(30px,5.4vw,46px)/1.05 var(--display);font-stretch:80%;margin:0 0 14px;text-wrap:balance;letter-spacing:-.01em}
+h2{font:750 24px/1.2 var(--display);font-stretch:85%;margin:0 0 8px;text-wrap:balance}
+p{margin:0 0 12px;max-width:66ch}
+.lede{font-size:18px}
+nav{font-size:14px;color:var(--soft)} nav a{color:inherit;white-space:nowrap}
+a{color:var(--s1)}
+code{font:13px var(--mono)}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:18px 20px}
+.scroll{overflow-x:auto}
+small{display:block;color:var(--soft);font-size:13px;line-height:1.35}
+:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--soft);margin:0 0 10px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend u{width:11px;height:11px;border-radius:50%;background:var(--c);display:block}
+.legend .sq u{border-radius:2px}
+.g-board{--c:var(--board)} .g-who{--c:var(--s2)} .g-data{--c:var(--s1)} .g-model{--c:var(--s3)}
+/* sheet */
+.row{display:grid;grid-template-columns:minmax(0,1.15fr) 56px minmax(0,1.15fr);gap:0 14px;align-items:center;padding:7px 0;border-top:1px solid var(--rule)}
+.row .lab{line-height:1.3;font-weight:550}
+.row .lab small{font-weight:400}
+.val,.dbl{font-family:var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+.val{font-weight:600;font-size:18px}.dbl{color:var(--soft);font-size:14px}
+.trk{position:relative;min-height:26px;align-self:stretch;margin:0 6px 0 8px}
+.trk b{position:absolute;top:-8px;bottom:-8px;width:1px;background:var(--grid)}
+.trk .ci{position:absolute;top:calc(50% - 1px);height:2px;background:var(--c);opacity:.55}
+.trk u{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--card)}
+.unsure .trk u{background:var(--card);border:2px solid var(--c)}
+.head{border-top:0;color:var(--soft);font-size:13px;padding:0 0 6px}
+.head .lab,.head .val,.head .dbl{font:400 13px var(--body);color:var(--soft)}
+.head .trk{height:18px}.head span{position:absolute;transform:translateX(-50%);font-variant-numeric:tabular-nums}
+/* features */
+.fg{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:0 18px;align-items:center;padding:7px 0;border-top:1px solid var(--rule)}
+.fg .lab{font-weight:550;line-height:1.3}.fg .lab small{font-weight:400}
+.bar{display:flex;align-items:center;gap:8px;min-height:24px}
+.bar s{display:block;height:14px;min-width:1px;border-radius:0 4px 4px 0;text-decoration:none}
+.bar em{font:400 14px var(--mono);font-style:normal}
+s.s1{background:var(--s1)}s.s2{background:var(--s2)}
+.fghead{border-top:0;font-size:13px;color:var(--soft)}
+/* chart */
+svg{display:block;width:100%;height:auto;min-width:560px}
+svg text{fill:var(--soft);font:13px var(--body);font-variant-numeric:tabular-nums}
+svg text.end{fill:var(--ink);font-weight:600}
+.grid{stroke:var(--grid)}.ln{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.ln.s1{stroke:var(--s1)}.ln.s2{stroke:var(--s2)}.dot{stroke:var(--card);stroke-width:2}.dot.s1,.band.s1{fill:var(--s1)}.dot.s2,.band.s2{fill:var(--s2)}.band{opacity:.16}.hit{fill:transparent}
+/* tables */
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 14px 7px 0;border-top:1px solid var(--rule);vertical-align:top}
+thead th{border-top:0;color:var(--soft);font-weight:500;font-size:13px;vertical-align:bottom}
+.num td:not(:first-child),.num thead th:not(:first-child),td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.num td:not(:first-child),td.n{font-family:var(--mono);font-size:14px}
+.pm{color:var(--soft)}
+.grp th{padding-top:22px;font-weight:700;border-top:0}
+.inv{min-width:800px}.inv td:nth-child(5),.inv td:nth-child(6){font-size:13px;color:var(--soft)}
+.tag{font-size:13px;white-space:nowrap}.tag::before{content:"○ "}.tag.better{color:var(--good)}.tag.better::before{content:"▲ "}.tag.worse{color:var(--bad)}.tag.worse::before{content:"▼ "}.tag.unclear{color:var(--soft)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;align-items:start}
+ul{margin:0;padding-left:20px;max-width:68ch;display:grid;gap:7px}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--page);font-size:13px;padding:6px 9px;border-radius:4px;max-width:280px;display:none}
+@media (max-width:640px){
+  main{padding-top:26px;gap:42px}.card{padding:14px}
+  .row{grid-template-columns:minmax(0,1fr) 52px;gap:0 8px}.row .trk{grid-column:1/-1;margin:2px 8px 0}
+  .fg{grid-template-columns:1fr 1fr;gap:2px 12px}.fg .lab{grid-column:1/-1}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Numbers every Killer Queen modeller should know</h1>
+  <p class="lede">What each modelling choice is worth to a win-probability model, in milli-nats (mn): thousandths of a nat of log loss per game. A coin flip costs exactly 1 bit (log₂ 2), which is 693 mn. The board-only reference model costs {{refbit}} bits ({{ref}} mn) on fresh 2026 tournament games. So reading the board is worth {{boardbit}} bits, or {{board}} mn, and most of our experiments fight over the last 2 mn.</p>
+  <nav><a href="#sheet">The sheet</a> · <a href="#features">Feature ablations</a> · <a href="#doublings">Doublings and symmetry</a> · <a href="#skill">TrueSkill</a> · <a href="#noise">Can you see it?</a> · <a href="#cost">What it costs</a> · <a href="#log">Experiment log</a> · <a href="#method">Method</a></nav>
+</header>
+
+<section id="sheet">
+  <h2>The sheet</h2>
+  <p>Improvement from each change, on a log scale. The last doubling of training games ({{n1}} → {{n0}}) was worth {{dbl}} mn, so at this data size you can read mn as doublings.</p>
+  <div class="card">
+    <div class="legend">{{legend}}</div>
+    {{sheet}}
+  </div>
+  <p style="margin-top:14px"><small>Lines are 95% intervals. Hollow dots have intervals that include zero. Hover or tab to a row for exact values.</small></p>
+  <ul>
+    <li><strong>1 mn</strong> is 1.44 thousandths of a bit. It multiplies the probability given to the actual winner by 1.001, on average. The model at {{ref}} mn gives the winner {{mult}}% (geometric mean) and picks the right side in {{acc}}% of states.</li>
+    <li><strong>Knowing who is playing beats everything else.</strong> With all ten players known, TrueSkill is worth {{sk10}} mn.</li>
+    <li><strong>The quality filter depends on whom you serve.</strong> On tournament games it gained {{unft}} mn, but the interval includes zero. On casual games, training on unfiltered data is {{unfc}} mn <em>better</em>.</li>
+  </ul>
+</section>
+
+<section id="features">
+  <h2>Feature ablations</h2>
+  <p>Two retrains per group: one with only that group, one with everything except it. A big first bar with a small second bar means the other features already carry the same information.</p>
+  <div class="card">
+    <div class="fg fghead"><div class="lab">Feature group</div>
+      <div class="legend" style="margin:0"><span class="sq" style="--c:var(--s1)"><u></u>On its own: mn better than a coin flip</span></div>
+      <div class="legend" style="margin:0"><span class="sq" style="--c:var(--s2)"><u></u>Left out: mn lost</span></div></div>
+    {{fg}}
+  </div>
+  <ul style="margin-top:14px">
+    <li><strong>Berries are the hardest to replace</strong> ({{berryloo}} mn). Nothing else on the board tells you a hive is nearly full.</li>
+    <li><strong>“Workers” is more than military.</strong> It covers wings and speed ({{mil}} mn to lose together), who carries a berry ({{carry}}) and bot flags ({{bots}}). Losing all of them costs {{workloo}}.</li>
+    <li><strong>Workers and gates overlap with the rest.</strong> Workers alone are worth {{workalone}} mn but cost {{workloo}} to lose. Gates go from {{gatealone}} to {{gateloo}}.</li>
+    <li><strong>The difficulty-adjusted count can replace the raw count.</strong> Dropping the raw count costs {{rawloo}} mn; dropping the adjusted one costs {{adjloo}}.</li>
+    <li><strong>History is mostly a summary of the board.</strong> It is worth {{histalone}} mn alone and {{histloo}} on top of everything else.</li>
+  </ul>
+  <h2 style="margin-top:30px;font-size:19px">By map</h2>
+  <p>Berry counts are worth {{btw}} mn on Twilight and {{bday}} on Day, which matches how often each map ends on berries. Table shows mn lost when a group is left out.</p>
+  <div class="card scroll"><table class="num"><thead><tr><th>Left out</th><th>Day</th><th>Night</th><th>Dusk</th><th>Twilight</th></tr></thead><tbody>{{mapt}}</tbody></table></div>
+</section>
+
+<section id="doublings">
+  <h2>Doublings and symmetry</h2>
+  <p>Swapping blue and gold gives every state a free twin. That is worth {{sym7}} mn at {{n7}} games and {{sym0}} at {{n0}}, about the same as one more doubling of real games.</p>
+  <div class="card scroll">
+    <div class="legend"><span class="g-data"><u></u>With symmetry augmentation</span><span class="g-who"><u></u>Without</span></div>
+    <svg viewBox="0 0 {{W}} {{H}}" role="img" aria-label="Log loss against training games, with and without symmetry augmentation. Values are in the table below.">{{chart}}</svg>
+  </div>
+  <p style="margin:10px 0"><small>Tournament log loss in mn per game, lower is better; the axis starts at 500. Bands are ±1 SD over 8 seeds, each with its own random subset of games.</small></p>
+  <div class="card scroll"><table class="num"><thead><tr><th>Training games</th><th>Log loss</th><th>Next doubling</th><th>Symmetry</th></tr></thead><tbody>{{lad}}</tbody></table></div>
+  <p style="margin-top:12px">More games beat more states from the same games. At the same number of rows, all {{n0}} games at 5% of states lose {{halfstates}} mn, against {{dbl}} for half the games at 10%. Which half barely matters: the newest half and a random half differ by {{half_new}} mn.</p>
+</section>
+
+<section id="skill">
+  <h2>TrueSkill</h2>
+  <p>One pregame number per game, the blue-minus-gold skill logit, plus how many seats are known. In log loss, mn per game:</p>
+  <div class="card scroll"><table class="num"><thead><tr><th>Fresh 2026 games</th><th>Games</th><th>Ratings only, before the game</th><th>Board only</th><th>Board + rating</th><th>Worth</th></tr></thead><tbody>{{skt}}</tbody></table></div>
+  <div class="two" style="margin-top:20px">
+    <div class="card scroll"><table class="num"><thead><tr><th>Game clock</th><th>States</th><th>Board only</th><th>Rating worth</th></tr></thead><tbody>{{clk}}</tbody></table><small style="margin-top:8px">All tournament games, rated or not, mn per state.</small></div>
+    <ul>
+      <li><strong>It helps most early,</strong> {{sk0}} mn in the first 30 seconds, and still {{sk5}} at 3–5 minutes.</li>
+      <li><strong>It costs {{hidden}} mn when the rating is missing</strong> in this training setup, which never hides ratings. An earlier CatBoost run that hid them on half the training games lost 0.4.</li>
+      <li><strong>Late brackets are the open question.</strong> On 525 late-tournament games from 2025 and earlier, ratings showed no gain, give or take 17 mn. On the 1,238 late games of 2026 they gained 17 ± 9.</li>
+      <li><strong>The form matters.</strong> Ten raw per-player ratings made an early model 20 mn <em>worse</em>. One combined logit works.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="noise">
+  <h2>Can you see it?</h2>
+  <p>A single log loss on 10,168 games has a standard error of {{abs_se}} mn, and on the old 693-game holdout about {{abs_se693}}. Always compare two models on the same games. How many games you then need depends on the size of the effect and on how much it varies from game to game:</p>
+  <div class="card scroll"><table class="num"><thead><tr><th>Comparison</th><th>SD of per-game difference, mn</th><th>Actual effect, mn</th><th>Games to see it isn’t zero</th><th>Games to measure it to ±1 mn</th></tr></thead><tbody>{{noi}}</tbody></table></div>
+  <p style="margin-top:12px"><strong>TrueSkill is the easiest to see and the hardest to measure exactly.</strong> It moves predictions a lot, so each game swings by {{sksd}} mn, but the average gain is {{skall}} mn. If a rating correctly moves 50% to 70%, the favourite winning gains 336 mn and an upset loses 511. The average is +82.</p>
+  <p>The counts use 95% intervals and treat games as independent. At the “isn’t zero” count you would detect the effect about half the time; double it for 80%. TrueSkill needs {{deff}}× more, about {{skn_real}} games, because the same players stay for a whole session.</p>
+  <p>Changing only the seed moved the reference by up to {{seedspread}} mn. A 1 mn claim on 693 games can't be trusted.</p>
+</section>
+
+<section id="cost">
+  <h2>What it costs</h2>
+  <div class="card scroll"><table class="num"><thead><tr><th>Operation</th><th>Time</th></tr></thead><tbody>
+    <tr><td>Score one state, LightGBM, 100 trees</td><td>12 µs</td></tr>
+    <tr><td>Score one state, CatBoost, 599 trees</td><td>59 µs</td></tr>
+    <tr><td>Score one state, 512×5 MLP, one core</td><td>83 µs</td></tr>
+    <tr><td>Score 20,000 states, CatBoost / LightGBM, one thread</td><td>15 ms / 85 ms</td></tr>
+    <tr><td>Decode 182K games into 60 features, half the states, 16 processes</td><td>16 s</td></tr>
+    <tr><td>Fit the reference LightGBM, 5.4M rows, 14 threads</td><td>{{t_lgb}} s</td></tr>
+    <tr><td>Train one GRU fold on 200K games, RTX 4090</td><td>53 s</td></tr>
+    <tr><td>Fit CatBoost on the same rows, 14 threads</td><td>{{t_cat}} min</td></tr>
+    <tr><td>Fit an EBM, 12M rows, 64 interactions</td><td>3 h</td></tr>
+  </tbody></table></div>
+</section>
+
+<section id="log">
+  <h2>Experiment log</h2>
+  <p>Earlier experiments, as first reported. Positive means it helped. Yardsticks differ (holdout, per game or per state, baseline), so compare sizes loosely across rows. “Unclear” means the interval includes zero, or no interval was reported and the effect is under 1 mn.</p>
+  <div class="card scroll"><table class="inv"><thead><tr><th>Change</th><th class="n">mn gained</th><th class="n">95% interval</th><th>Verdict</th><th>Measured on</th><th>Source in the repo</th></tr></thead><tbody>{{inv}}</tbody></table></div>
+</section>
+
+<section id="method">
+  <h2>Method</h2>
+  <ul>
+    <li><strong>Everything outside the log was re-measured on one setup</strong> on 26 December 2026: {{runs}} training runs that each change one thing. Two rows on the sheet are exceptions, cabinet memory and the GRU average: both come from 5-fold cross-validation on 211,896 pooled games.</li>
+    <li><strong>Reference:</strong> LightGBM on 60 features, {{n0}} quality-filtered games from before 16 January 2026, 10% of states, symmetry augmentation, early stopping on 10% of games.</li>
+    <li><strong>Test games:</strong> 10,168 tournament games played after that date. Log loss is averaged within each game, then over games.</li>
+    <li><strong>Intervals</strong> combine a bootstrap over cabinet-days with the spread over seeds: 8 for the learning curve and symmetry, 3 for everything else. The “on its own” bars use one seed.</li>
+    <li><strong>Reused test set.</strong> These 2026 games have been looked at in earlier experiments, and berry difficulty and history were partly chosen on them or on overlapping data, so gains for those features may be slightly flattering.</li>
+    <li><strong>Effects don't add up.</strong> Each number is for one change to the full recipe.</li>
+  </ul>
+</section>
+</main>
+<div id="tip" role="status"></div>
+<script>
+const tip=document.getElementById('tip');
+function show(el,x,y){tip.textContent=el.dataset.tip;tip.style.display='block';const w=tip.offsetWidth,h=tip.offsetHeight;
+  tip.style.left=Math.max(8,Math.min(x+12,innerWidth-w-8))+'px';tip.style.top=(y-h-12<8?y+16:y-h-12)+'px';}
+addEventListener('pointermove',e=>{const t=e.target.closest?.('[data-tip]');t?show(t,e.clientX,e.clientY):tip.style.display='none';});
+addEventListener('focusin',e=>{const t=e.target.closest?.('[data-tip]');if(t&&t.matches(':focus-visible')){const r=t.getBoundingClientRect();show(t,r.left+r.width/2,r.top);}});
+addEventListener('focusout',()=>tip.style.display='none');
+</script>
+</body>
+</html>
