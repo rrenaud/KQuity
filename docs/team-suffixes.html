@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Failed experiment: Team and scene win probability · KQuity</title>
+<style>
+:root{color-scheme:dark;--bg:#101521;--panel:#192233;--ink:#f0f4fb;--muted:#b7c5d8;--blue:#83c8ff;--gold:#ffd47b;--line:#40516a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+main,header>div{width:min(100% - 2.5rem,980px);margin:auto}
+header{background:linear-gradient(130deg,#263950,#151a2a 75%);padding:2rem 0 2.6rem;border-bottom:1px solid var(--line)}
+h1{font-size:clamp(2.2rem,6vw,4.2rem);letter-spacing:-.05em;line-height:1.02;margin:.8rem 0 1rem;max-width:15ch}
+h2{font-size:1.5rem;line-height:1.2;margin-top:0}h3{margin-bottom:.2rem}
+header p,section p{max-width:78ch}a{color:var(--blue)}nav{display:flex;gap:1rem;flex-wrap:wrap}
+section{margin:3rem 0}small,.muted{color:var(--muted)}
+.flow{display:grid;grid-template-columns:repeat(3,1fr);gap:.75rem}
+.card,.plot{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1rem}
+.gold{color:var(--gold)}.blue{color:var(--blue)}
+code{font-size:.96em;overflow-wrap:anywhere}.formula{padding:1rem;border-left:3px solid var(--gold);background:var(--panel)}
+label{display:block}select{font:inherit;padding:.35rem .7rem;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:.4rem;margin:.3rem 0 .8rem}
+.axis,.track{position:relative;margin:0 1rem}.axis{height:2rem;color:var(--muted);font-size:.8em}.tick{position:absolute;transform:translateX(-50%)}
+.track{height:28px;background:linear-gradient(90deg,#1d3345 50%,#3b302c 50%);border-radius:5px}
+.interval{position:absolute;top:13px;height:2px;background:var(--ink)}.dot{position:absolute;top:8px;width:12px;height:12px;border-radius:50%;background:var(--gold);transform:translateX(-50%)}
+.measure{margin:.8rem 0 .3rem;color:var(--muted)}.value{color:var(--ink);font-variant-numeric:tabular-nums}
+.coverage{height:14px;display:flex;border-radius:7px;overflow:hidden;margin:.75rem 0 .25rem}.coverage span:nth-child(1){background:#526984}.coverage span:nth-child(2){background:var(--blue)}.coverage span:nth-child(3){background:var(--gold)}
+@media(max-width:580px){.flow{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div>
+<a href="../">KQuity</a>
+<h1>Team and scene win probability</h1>
+<p><strong>Closed as a failed experiment.</strong> A shared suffix improved the frozen model in this evaluation. Routing games to team or scene suffixes produced no repeatable improvement over the relevant shared or intercept control.</p>
+<nav aria-label="On this page"><a href="#outcome">Outcome</a><a href="#architecture">Architecture</a><a href="#pilot">Pilot results</a><a href="#scene-transfer">Scene transfer</a><a href="#validation">Evaluation</a><a href="#limitations">Limitations</a></nav>
+</div></header>
+<main>
+<section id="outcome">
+<h2>Why we closed the experiment</h2>
+<p>Our deployment criterion was lower held-out log loss than the simplest comparable correction. The team trees missed it in the pilot. Scene weighting was sensitive to training sample size, and selecting a scene model from the actual players in a game was effectively tied with the shared suffix. All changes below are in milli-nats of log loss per game. Positive means the experimental variant scored worse.</p>
+<ul>
+<li><strong>Team trees.</strong> Across 1,473 later games, trees raised loss by 1.92 versus team intercepts (95% tournament-bootstrap interval −1.90 to +5.72). Only 268 games had at least one fitted team.</li>
+<li><strong>Learned scene affinity at scale.</strong> Against uniform borrowing, learned weights raised loss by 0.25 and 0.12 in two roughly 24,000-game samples, then lowered it by 0.08 and 0.04 in roughly 96,000-game samples. At 220,723 usable training games the difference was +0.001 with 240 games per donor fit and +0.027 with 960. All runs used the same 692 evaluation games.</li>
+<li><strong>Visiting tournament fields.</strong> Routing to the visiting scene raised loss by 0.18 versus a shared suffix across 154 games at four tournaments where a modeled visiting scene accounted for at least 10 players and at least 20% of identifiable attendees.</li>
+<li><strong>Actual game lineups.</strong> We used a scene suffix only when at least three logged players in the game came from that scene and it had the most identified players. We used the shared suffix in every other game. The gate switched 615 of 1,238 games and raised pooled loss by 0.003. On the 36 away games it switched, the change was +0.067. Allowing corroborated roster fills raised away coverage to 55 games and the change to +0.199. The intervals for the away comparisons spanned zero.</li>
+</ul>
+<p>The shared suffix reduced loss by about 1 milli-nat per game versus frozen CatBoost-60 at full corpus size in the five-scene tournament evaluation. These results establish a stronger shared control for future experiments.</p>
+</section>
+<section id="architecture">
+<h2>One base, up to two suffixes per prediction</h2>
+<div class="flow">
+<div class="card"><strong>Shared base</strong><br>Compute a raw Blue-win margin from the 60 existing features.</div>
+<div class="card"><strong class="blue">Blue suffix</strong><br>Look up Blue’s team ID and add its correction in Blue’s perspective.</div>
+<div class="card"><strong class="gold">Gold suffix</strong><br>Swap the feature vector, look up Gold’s team ID, and subtract its correction.</div>
+</div>
+<p class="formula"><code>P(Blue wins) = sigmoid(base(x) + suffix[Blue](x) − suffix[Gold](swap(x)))</code></p>
+<p>The experiment antisymmetrizes the base by averaging its margin with the negated margin from the swapped state, so the experiment evaluates two base passes per state. Feature width stays at 60. With <var>T</var> base trees, <var>N</var> teams and at most <var>k</var> trees in each suffix, model storage is O(<var>T</var> + <var>Nk</var>). A single-view base needs at most <var>T</var> + 2<var>k</var> tree evaluations per prediction. Missing suffixes contribute zero.</p>
+<p>Fit a ridge-regularized intercept for every eligible team first. Then fit shallow regression trees to signed Newton updates under the joint logistic loss. Both sides train against the same matchup margin, so the trees account for what the opposing suffix already predicts. Each game has total training weight one by default, divided across sampled states. The prototype accepts game-level weight overrides via a CSV. A future team-specific game picker would apply separate training weights to each team’s update, with explicit handling for games selected by both teams.</p>
+</section>
+<section id="pilot">
+<h2>Quick tournament pilot</h2>
+<p>The pilot evaluated 1,473 games in two forward windows. The trees did not improve on the intercept in the pooled result. Only 268 games had a fitted team on either side.</p>
+<div class="plot">
+<label for="coverage">Games by fitted-team coverage</label>
+<select id="coverage"><option value="all">All evaluation games</option><option value="0">Neither team</option><option value="1">One team</option><option value="2">Both teams</option></select>
+<div id="summary" aria-live="polite"></div>
+<p class="muted">Difference in log loss (milli-nats per game). Negative favors the first model. Lines show 95% tournament-cluster bootstrap intervals.</p>
+<div id="chart" aria-live="polite"></div>
+<div class="axis" id="axis" aria-hidden="true"></div>
+<div class="coverage" aria-hidden="true"><span style="width:81.81%"></span><span style="width:6.79%"></span><span style="width:11.40%"></span></div>
+<small>Coverage across all games · 1,205 neither · 100 one · 168 both</small>
+</div>
+<noscript><p>Across all games, change from the base was −0.11 milli-nats for intercepts and +1.81 for trees. Trees were +1.92 versus intercepts (95% interval −1.90 to +5.72).</p></noscript>
+</section>
+<section id="scene-transfer">
+<h2>Learning which scenes to borrow from</h2>
+<p id="transfer-takeaway">Learned donor weights raised log loss by <strong>0.25 and 0.12 milli-nats per game</strong> versus uniform borrowing across 692 games from 18 tournament clusters. Metadata affinity changed loss by +0.06 and −0.03. Uniform borrowing improved on training only on local games in both samples.</p>
+<p>We froze CatBoost-60 and fit 24-tree suffixes in five target scenes. Each outer fit used a 24,000-game sample from the quality-filtered corpus. Uniform borrowing, metadata affinity, and learned transfer all assigned 35% of the training weight to local games and 65% to donors. Test games came from later tournaments, starting January 16, 2026.</p>
+<div class="plot">
+<label for="transfer-seed">Training sample</label>
+<select id="transfer-seed"><option value="0">Seed 42</option><option value="1">Seed 43</option></select>
+<p class="muted">Learned transfer minus uniform borrowing, in milli-nats per game. Negative favors learned transfer. Lines show 95% tournament-cluster bootstrap intervals where at least two clusters were available.</p>
+<div id="transfer-chart" aria-live="polite"></div>
+<div class="axis" id="transfer-axis" aria-hidden="true"></div>
+<p id="transfer-donors" class="muted"></p>
+</div>
+<h3>How the weights were learned</h3>
+<ol>
+<li>For each of two historical windows, train one small suffix per donor scene on 240 games that finished before the window. Keep tournaments on one side of the split.</li>
+<li>Apply each donor suffix to games in the target scene during the window. Score its paired log-loss gain over the frozen base. Exclude the target scene from its own donor list.</li>
+<li>Shrink each score toward the median measured donor with a 250-game prior. Exponentiate the centered score with a 3 milli-nat temperature and cap the multiplier between 0.5× and 2×. Give unmeasured donors 1×, then normalize to the fixed 65% donor share.</li>
+<li>Refit the suffix on the weighted sample and score the later tournaments. Neither the donor scores nor their mapping to weights used those tournament outcomes.</li>
+</ol>
+<p>The two samples share the same test games. A donor-only fit measures how well the donor transfers on its own. Its score may differ from the effect of adding that donor to an already mixed corpus. Some scenes have only one or two test tournaments. Game-ID-fold predictions for historical training games keep each game out of its own base fit. Those base folds were trained retrospectively and can include other games from later dates.</p>
+</section>
+<section id="validation">
+<h2>Forward evaluation</h2>
+<ol>
+<li>Join packed games to tournament metadata. Normalize name strings for the pilot. A team name can combine different rosters or miss a rename, so verified roster IDs are needed before rollout.</li>
+<li>Split by tournament cluster in time order. Train suffixes only on complete tournaments that ended before the evaluation window. Score the same states for all variants and average losses within each game before aggregating.</li>
+<li>Freeze CatBoost-60 and score evaluation games using the released model, whose training recipe excluded the packed tournament holdouts. For the larger sweep, use the matching game-ID fold for additional training games from the quality-filtered and logged-in pools. Those fold models can still have seen other games from the same series or from later dates. The sweep measures suffix adaptation with a frozen retrospective base. A prospective confirmation should freeze the base before the evaluation period.</li>
+<li>Compare the shared base, joint intercepts, and joint intercepts plus suffixes. Report pooled results and coverage for zero, one, and two fitted teams. We stopped the separate team hyperparameter sweep when closing this experiment. Its results are omitted from the evaluation.</li>
+</ol>
+</section>
+<section id="limitations">
+<h2>Limitations</h2>
+<p>Team names served as roster proxies. Scene labels came from historical casual play, and many tournament seats lacked an identified player and home scene. Raising the lineup gate to five same-scene players left zero directly logged away games and ten with corroborated roster fills. The available sample therefore gives limited information about player-specific transfer at away events.</p>
+<p>The CatBoost fold models can include other games from the same series and from later dates. A prospective test would freeze the base and the player-scene mapping before the tournament.</p>
+</section>
+</main>
+<script type="application/json" id="pilot-data">{"games":1473,"events":47,"delta_mn":{"intercept_vs_base":{"mean":-0.11438182654474224,"event_bootstrap_95":[-5.121236575649737,4.254000506517196]},"suffix_vs_base":{"mean":1.8104686220756046,"event_bootstrap_95":[-5.156507914511151,7.876183663283525]},"suffix_vs_intercept":{"mean":1.9248504486203466,"event_bootstrap_95":[-1.898301109311479,5.7173079891959695]}},"by_coverage":{"0":{"games":1205,"events":42,"coverage":[1205,0,0],"loss":{"base":0.5153975737933679,"intercept":0.5153975737933679,"suffix":0.5153975737933679},"delta_mn":{"intercept_vs_base":{"mean":0.0,"event_bootstrap_95":[0.0,0.0]},"suffix_vs_base":{"mean":0.0,"event_bootstrap_95":[0.0,0.0]},"suffix_vs_intercept":{"mean":0.0,"event_bootstrap_95":[0.0,0.0]}}},"1":{"games":100,"events":11,"coverage":[0,100,0],"loss":{"base":0.5633553577905764,"intercept":0.5689817677326368,"suffix":0.5899736223197042},"delta_mn":{"intercept_vs_base":{"mean":5.626409942060304,"event_bootstrap_95":[-20.68726736787222,36.410436359635376]},"suffix_vs_base":{"mean":26.618264529127796,"event_bootstrap_95":[-20.913327485836565,80.20110679947527]},"suffix_vs_intercept":{"mean":20.9918545870675,"event_bootstrap_95":[-10.236993287265351,52.47595686048155]}}},"2":{"games":168,"events":8,"coverage":[0,0,168],"loss":{"base":0.4863966462629042,"intercept":0.4820447092110803,"suffix":0.48642637142602674},"delta_mn":{"intercept_vs_base":{"mean":-4.351937051824019,"event_bootstrap_95":[-34.96901520318451,31.687231244777823]},"suffix_vs_base":{"mean":0.029725163122528948,"event_bootstrap_95":[-39.79145105916411,45.47159577824173]},"suffix_vs_intercept":{"mean":4.381662214946555,"event_bootstrap_95":[-17.437480173740216,19.774707306119392]}}}}}</script>
+<script type="application/json" id="transfer-data">[{"seed":42,"cutoff":"2026-01-16","train_games":23881,"target_share":0.35,"donor_floor":0.25,"pooled":{"games":692,"events":18,"transfer_vs_uniform_mn":0.24544059943323118,"transfer_event_bootstrap_95":[0.07404429022372441,0.43365445716328027]},"scenes":{"fpkql":{"train_local":3636,"test_games":423,"test_events":11,"base_loss":0.5139684178102285,"delta_vs_base_mn":{"global":-1.9291033248846443,"local":-1.702399027799317,"uniform":-2.2025301804809025,"affinity":-2.1754342988031103,"transfer":-2.0246041247144406},"affinity_vs_uniform_mn":0.027095881677792696,"transfer_vs_uniform_mn":0.1779260557664618,"transfer_event_bootstrap_95":[-0.05290092912433538,0.398126365627579],"effective_games":{"local":3636.000000000006,"uniform":18328.371996322297,"affinity":18076.827482066994,"transfer":16870.01913214112},"nearest_donors":[["mpls",0.07843166321188091],["sfl",0.08048630461335525],["mke",0.10099304280753489],["jax",0.10647347435085876],["bmore",0.1267095881534246]],"transfer_donors":{"bmore":{"validation_games":538,"gain_mn":-5.025792696686969,"multiplier":0.5206453695810709},"bumblebear":{"validation_games":538,"gain_mn":0.38914544650207256,"multiplier":1.7854089573674916},"cbus":{"validation_games":538,"gain_mn":-3.3733467849179775,"multiplier":0.7583411824338276},"cha":{"validation_games":538,"gain_mn":-0.1170659543264871,"multiplier":1.5911288258851797},"chi":{"validation_games":538,"gain_mn":-4.308630641966222,"multiplier":0.6129486381723181},"dfw":{"validation_games":538,"gain_mn":-2.3882132155278164,"multiplier":0.9489256572592749},"jax":{"validation_games":538,"gain_mn":-4.021448341019016,"multiplier":0.6543472669366007},"kqpdx":{"validation_games":538,"gain_mn":-1.2784684633718562,"multiplier":1.2215631417786885},"mpls":{"validation_games":538,"gain_mn":-2.1578558217861286,"multiplier":1.0},"nyc":{"validation_games":538,"gain_mn":-4.912446957519435,"multiplier":0.5342502717810463},"sea":{"validation_games":538,"gain_mn":0.5125910497077956,"multiplier":1.83627909484716},"sf":{"validation_games":538,"gain_mn":-4.9743258181099606,"multiplier":0.5267794651659692},"sfl":{"validation_games":538,"gain_mn":2.8570534336835367,"multiplier":2.0},"slc":{"validation_games":538,"gain_mn":-2.09543115245372,"multiplier":1.0143080232304063},"indy":{"validation_games":304,"gain_mn":0.6640603661829213,"multiplier":1.6755856876664137}}},"kqpdx":{"train_local":3119,"test_games":72,"test_events":2,"base_loss":0.48528735368116355,"delta_vs_base_mn":{"global":-0.6674909037949821,"local":0.24658194600557304,"uniform":-0.7235040786541128,"affinity":-0.48906089190587504,"transfer":-0.26207328635732347},"affinity_vs_uniform_mn":0.2344431867482377,"transfer_vs_uniform_mn":0.4614307922967892,"transfer_event_bootstrap_95":[0.1437535419128705,0.8815845750626173],"effective_games":{"local":3119.0000000000023,"uniform":16771.46425683212,"affinity":16449.671627005195,"transfer":15892.627217020618},"nearest_donors":[["sf",0.06672641373781239],["sea",0.0812740315695823],["bmore",0.09899825713644149],["dc",0.10839175235816244],["phil",0.10869203771730124]],"transfer_donors":{"bmore":{"validation_games":394,"gain_mn":3.1774000661561925,"multiplier":1.2907236074286492},"bumblebear":{"validation_games":394,"gain_mn":3.3674343704872576,"multiplier":1.3417267514888644},"cbus":{"validation_games":394,"gain_mn":1.608282810229736,"multiplier":0.9372614891950689},"cha":{"validation_games":394,"gain_mn":1.4945491811251688,"multiplier":0.9157726990701773},"chi":{"validation_games":394,"gain_mn":-1.6135847958235239,"multiplier":0.5},"dfw":{"validation_games":394,"gain_mn":8.321173317934097,"multiplier":2.0},"fpkql":{"validation_games":394,"gain_mn":0.2521097128089576,"multiplier":0.7108012480054948},"jax":{"validation_games":394,"gain_mn":1.9259985676910627,"multiplier":1.0},"mpls":{"validation_games":394,"gain_mn":1.0209400893311713,"multiplier":0.8314600999582661},"nyc":{"validation_games":394,"gain_mn":3.71827180460712,"multiplier":1.4412416479651873},"sea":{"validation_games":394,"gain_mn":4.416680765412161,"multiplier":1.6618545111660596},"sf":{"validation_games":394,"gain_mn":4.323896703081483,"multiplier":1.6307048630438414},"sfl":{"validation_games":394,"gain_mn":1.1210174298267472,"multiplier":0.848603840919321},"slc":{"validation_games":394,"gain_mn":6.114069289073973,"multiplier":2.0},"indy":{"validation_games":169,"gain_mn":-5.544307195773894,"multiplier":0.5}}},"sf":{"train_local":2552,"test_games":39,"test_events":1,"base_loss":0.510278771126542,"delta_vs_base_mn":{"global":2.482060377389116,"local":3.5970811305804857,"uniform":3.0692528500060354,"affinity":3.6342615111914656,"transfer":3.5123093094771507},"affinity_vs_uniform_mn":0.5650086611854306,"transfer_vs_uniform_mn":0.4430564594711158,"transfer_event_bootstrap_95":null,"effective_games":{"local":2551.999999999998,"uniform":14747.026873989566,"affinity":14442.527752769549,"transfer":13773.213945238082},"nearest_donors":[["kqpdx",0.06672641373781239],["sea",0.0737711812286196],["bumblebear",0.08350902881793572],["phil",0.11473312417266184],["dc",0.11761414563135361]],"transfer_donors":{"bmore":{"validation_games":341,"gain_mn":2.8731048660751988,"multiplier":1.6447522809427555},"bumblebear":{"validation_games":341,"gain_mn":0.28592983190804555,"multiplier":1.0},"cbus":{"validation_games":341,"gain_mn":3.975986892908513,"multiplier":2.0},"cha":{"validation_games":341,"gain_mn":1.2057609218011731,"multiplier":1.193524325247329},"chi":{"validation_games":341,"gain_mn":-2.3447775369226056,"multiplier":0.6029250826922247},"dfw":{"validation_games":341,"gain_mn":2.480540050958059,"multiplier":1.525142783549483},"fpkql":{"validation_games":341,"gain_mn":0.10365489160983332,"multiplier":0.9655505451557932},"jax":{"validation_games":341,"gain_mn":1.7597684011521872,"multiplier":1.3277190446927887},"kqpdx":{"validation_games":341,"gain_mn":-7.119808915183909,"multiplier":0.5},"mpls":{"validation_games":341,"gain_mn":-1.6833793490393718,"multiplier":0.6847126456835351},"nyc":{"validation_games":341,"gain_mn":-4.213931072542195,"multiplier":0.5},"sea":{"validation_games":341,"gain_mn":-0.2622644740157175,"multiplier":0.8999339800567704},"sfl":{"validation_games":341,"gain_mn":-1.3453889223180633,"multiplier":0.7307012912081452},"slc":{"validation_games":341,"gain_mn":4.685701716028684,"multiplier":2.0},"indy":{"validation_games":81,"gain_mn":6.88844668776613,"multiplier":1.7135613789597213}}},"chi":{"train_local":1928,"test_games":117,"test_events":3,"base_loss":0.5792105978752108,"delta_vs_base_mn":{"global":1.4839546727623332,"local":2.4453496181512673,"uniform":1.6892935829680753,"affinity":1.6496897661718204,"transfer":2.0340201938251345},"affinity_vs_uniform_mn":-0.0396038167962548,"transfer_vs_uniform_mn":0.3447266108570592,"transfer_event_bootstrap_95":[0.10408447257281588,0.8074122513301304],"effective_games":{"local":1928.0000000000007,"uniform":12079.774018232889,"affinity":12014.945651472339,"transfer":11540.365959925748},"nearest_donors":[["dfw",0.08159898175720401],["slc",0.08835767827471737],["nyc",0.09342112794523223],["clt",0.1051342529441145],["mke",0.1100752817461853]],"transfer_donors":{"bmore":{"validation_games":154,"gain_mn":6.383313276536786,"multiplier":1.8276089010944483},"bumblebear":{"validation_games":154,"gain_mn":5.201651661774167,"multiplier":1.5728092921139774},"cbus":{"validation_games":154,"gain_mn":3.8193978623270817,"multiplier":1.3194704342008325},"cha":{"validation_games":154,"gain_mn":7.213982637740793,"multiplier":2.0},"dfw":{"validation_games":154,"gain_mn":2.8796974572105554,"multiplier":1.1709666371826262},"fpkql":{"validation_games":154,"gain_mn":-2.142738603013602,"multiplier":0.6185763044737503},"jax":{"validation_games":154,"gain_mn":-5.533931358563015,"multiplier":0.5},"kqpdx":{"validation_games":154,"gain_mn":-1.5041156396571673,"multiplier":0.6708635187065126},"mpls":{"validation_games":154,"gain_mn":-3.877661859130199,"multiplier":0.5},"nyc":{"validation_games":154,"gain_mn":-5.39890566382626,"multiplier":0.5},"sea":{"validation_games":154,"gain_mn":-0.7092238927862141,"multiplier":0.7421614543726412},"sf":{"validation_games":154,"gain_mn":0.9214587329177547,"multiplier":0.9130272807443517},"sfl":{"validation_games":154,"gain_mn":2.5329261260654814,"multiplier":1.1204920167809729},"slc":{"validation_games":154,"gain_mn":1.6375580603350972,"multiplier":1.0},"indy":{"validation_games":79,"gain_mn":2.0427106249597755,"multiplier":1.032960162698919}}},"bmore":{"train_local":1183,"test_games":41,"test_events":1,"base_loss":0.50531072142333,"delta_vs_base_mn":{"global":-1.4224127675279499,"local":-0.9833982638655622,"uniform":-3.0344000897512307,"affinity":-3.197924338242525,"transfer":-2.9430112901521004},"affinity_vs_uniform_mn":-0.1635242484912942,"transfer_vs_uniform_mn":0.09138879959913065,"transfer_event_bootstrap_95":null,"effective_games":{"local":1182.9999999999998,"uniform":8185.699424370604,"affinity":8172.907599304225,"transfer":8028.2722633819285},"nearest_donors":[["dc",0.07485547473921346],["sea",0.08394647500795306],["phil",0.0865048670580568],["sfl",0.08762367746300859],["slc",0.08825665649251037]],"transfer_donors":{"bumblebear":{"validation_games":153,"gain_mn":4.031314055339237,"multiplier":1.8440156459997024},"cbus":{"validation_games":153,"gain_mn":-3.618914655901451,"multiplier":0.7003343062317336},"cha":{"validation_games":153,"gain_mn":1.1308965083387348,"multiplier":1.277487489851453},"chi":{"validation_games":153,"gain_mn":-1.3975566679208424,"multiplier":0.9276667697392741},"dfw":{"validation_games":153,"gain_mn":-2.361106916238414,"multiplier":0.8211735397754951},"fpkql":{"validation_games":153,"gain_mn":-3.6400917612777053,"multiplier":0.6984599363030115},"jax":{"validation_games":153,"gain_mn":2.716062243376749,"multiplier":1.561269622497392},"kqpdx":{"validation_games":153,"gain_mn":-5.2122823237683065,"multiplier":0.5724444723423352},"mpls":{"validation_games":153,"gain_mn":-0.39200219511959356,"multiplier":1.0535559871813358},"nyc":{"validation_games":153,"gain_mn":-1.1653558189491053,"multiplier":0.9553309290947566},"sea":{"validation_games":153,"gain_mn":-0.24753136376305399,"multiplier":1.072995216961928},"sf":{"validation_games":153,"gain_mn":-0.8042561563330523,"multiplier":1.0},"sfl":{"validation_games":153,"gain_mn":5.315652012136307,"multiplier":2.0},"slc":{"validation_games":153,"gain_mn":2.4338290500473567,"multiplier":1.5064900805015327},"indy":{"validation_games":142,"gain_mn":-2.7927793979590274,"multiplier":0.7865407078550736}}}}},{"seed":43,"cutoff":"2026-01-16","train_games":23899,"target_share":0.35,"donor_floor":0.25,"pooled":{"games":692,"events":18,"transfer_vs_uniform_mn":0.11944343641921534,"transfer_event_bootstrap_95":[-0.0037549728164174984,0.26726182218852546]},"scenes":{"fpkql":{"train_local":3543,"test_games":423,"test_events":11,"base_loss":0.5139684178102285,"delta_vs_base_mn":{"global":-1.834542780401527,"local":-1.0147501565592383,"uniform":-1.7579584189257293,"affinity":-1.8187059906758518,"transfer":-1.669125297457418},"affinity_vs_uniform_mn":-0.060747571750121715,"transfer_vs_uniform_mn":0.08883312146831192,"transfer_event_bootstrap_95":[-0.09647666543879899,0.32450397161338296],"effective_games":{"local":3543.0000000000014,"uniform":18073.1264225092,"affinity":17834.082381958033,"transfer":17230.582248098068},"nearest_donors":[["mpls",0.07843166321188091],["sfl",0.08048630461335525],["mke",0.10099304280753489],["jax",0.10647347435085876],["bmore",0.1267095881534246]],"transfer_donors":{"bmore":{"validation_games":574,"gain_mn":-3.050240103375941,"multiplier":0.8127092275232567},"cbus":{"validation_games":574,"gain_mn":-3.545864332271411,"multiplier":0.7243604481880962},"cha":{"validation_games":574,"gain_mn":-2.2857749245129217,"multiplier":0.9705691977328186},"chi":{"validation_games":574,"gain_mn":-1.4047885011523342,"multiplier":1.1908806076984444},"dfw":{"validation_games":574,"gain_mn":-2.8048166663114094,"multiplier":0.8603685748032956},"jax":{"validation_games":574,"gain_mn":-4.031775664116605,"multiplier":0.6470737006343632},"kqpdx":{"validation_games":574,"gain_mn":-1.7798531257962182,"multiplier":1.0915544610007173},"mpls":{"validation_games":574,"gain_mn":-4.591214022435507,"multiplier":0.5682481746243252},"nyc":{"validation_games":574,"gain_mn":-3.661655309142792,"multiplier":0.7051442454326976},"sea":{"validation_games":574,"gain_mn":-2.028475230019954,"multiplier":1.030323239534007},"sf":{"validation_games":574,"gain_mn":-1.932149142016923,"multiplier":1.05362811709614},"sfl":{"validation_games":574,"gain_mn":1.3227227041047847,"multiplier":2.0},"slc":{"validation_games":574,"gain_mn":0.3790556783029844,"multiplier":1.8020101881728252},"indy":{"validation_games":356,"gain_mn":-1.8252534348130982,"multiplier":1.067145115432513}}},"kqpdx":{"train_local":3148,"test_games":72,"test_events":2,"base_loss":0.48528735368116355,"delta_vs_base_mn":{"global":-0.9614441813232806,"local":-0.5601115924805307,"uniform":-1.2388013673688467,"affinity":-1.46215672512607,"transfer":-1.0707423414406048},"affinity_vs_uniform_mn":-0.2233553577572233,"transfer_vs_uniform_mn":0.16805902592824212,"transfer_event_bootstrap_95":[0.16512087090769012,0.17194497289090763],"effective_games":{"local":3148.000000000001,"uniform":16870.786170811163,"affinity":16544.471092651154,"transfer":16141.429179103941},"nearest_donors":[["sf",0.06672641373781239],["sea",0.0812740315695823],["bmore",0.09899825713644149],["dc",0.10839175235816244],["phil",0.10869203771730124]],"transfer_donors":{"bmore":{"validation_games":391,"gain_mn":-0.09573677146110897,"multiplier":1.1642252476273336},"cbus":{"validation_games":391,"gain_mn":-1.7472913541759203,"multiplier":0.8321424259608023},"cha":{"validation_games":391,"gain_mn":-3.805465862959665,"multiplier":0.5475856187279391},"chi":{"validation_games":391,"gain_mn":-0.7819988441921696,"multiplier":1.0125981526737937},"dfw":{"validation_games":391,"gain_mn":-4.842299363376772,"multiplier":0.5},"fpkql":{"validation_games":391,"gain_mn":-0.5090876158347628,"multiplier":1.0703759980385714},"jax":{"validation_games":391,"gain_mn":-0.7700861733506036,"multiplier":1.0150538216410325},"mpls":{"validation_games":391,"gain_mn":1.3333974315702113,"multiplier":1.5568102738769252},"nyc":{"validation_games":391,"gain_mn":0.7614331779039188,"multiplier":1.3858901044023553},"sea":{"validation_games":391,"gain_mn":-7.862586727838493,"multiplier":0.5},"sf":{"validation_games":391,"gain_mn":-4.8729114789364845,"multiplier":0.5},"sfl":{"validation_games":391,"gain_mn":2.2496879428627454,"multiplier":1.8756338785406133},"slc":{"validation_games":391,"gain_mn":-0.9051441858627474,"multiplier":0.9875585861572748},"indy":{"validation_games":181,"gain_mn":-12.125791773022446,"multiplier":0.5}}},"sf":{"train_local":2625,"test_games":39,"test_events":1,"base_loss":0.510278771126542,"delta_vs_base_mn":{"global":1.8007201112047833,"local":1.1255341244192285,"uniform":1.750261094538106,"affinity":1.5253488295991398,"transfer":1.9432912019361803},"affinity_vs_uniform_mn":-0.22491226493896624,"transfer_vs_uniform_mn":0.19303010739807408,"transfer_event_bootstrap_95":null,"effective_games":{"local":2624.999999999999,"uniform":15031.583707423219,"affinity":14716.875796971117,"transfer":14490.012831708455},"nearest_donors":[["kqpdx",0.06672641373781239],["sea",0.0737711812286196],["bumblebear",0.08350902881793572],["phil",0.11473312417266184],["dc",0.11761414563135361]],"transfer_donors":{"bmore":{"validation_games":341,"gain_mn":-0.36674276893331753,"multiplier":1.2679456545141279},"cbus":{"validation_games":341,"gain_mn":-3.007429361130319,"multiplier":0.7630103881134751},"cha":{"validation_games":341,"gain_mn":-0.3283524657893883,"multiplier":1.2773422847151965},"chi":{"validation_games":341,"gain_mn":-1.5793093928506547,"multiplier":1.0041945752684158},"dfw":{"validation_games":341,"gain_mn":-2.1768006362534686,"multiplier":0.8951810228792957},"fpkql":{"validation_games":341,"gain_mn":-1.991439541067283,"multiplier":0.9276702573437692},"jax":{"validation_games":341,"gain_mn":1.392860545252086,"multiplier":1.7785908963488708},"kqpdx":{"validation_games":341,"gain_mn":-1.6228368294514075,"multiplier":0.9958229457002449},"mpls":{"validation_games":341,"gain_mn":4.437019291072359,"multiplier":2.0},"nyc":{"validation_games":341,"gain_mn":0.7642936186577245,"multiplier":1.576062312386775},"sea":{"validation_games":341,"gain_mn":-6.193552918958094,"multiplier":0.5},"sfl":{"validation_games":341,"gain_mn":-4.866222874487428,"multiplier":0.5336664574750937},"slc":{"validation_games":341,"gain_mn":0.3157711249535134,"multiplier":1.4458038630580876},"indy":{"validation_games":56,"gain_mn":-12.420420827199639,"multiplier":0.5168493796382524}}},"chi":{"train_local":1956,"test_games":117,"test_events":3,"base_loss":0.5792105978752108,"delta_vs_base_mn":{"global":1.5883918186421941,"local":0.5219918021826654,"uniform":1.5191066808889309,"affinity":1.8966346403829009,"transfer":1.7384193768368732},"affinity_vs_uniform_mn":0.37752795949397006,"transfer_vs_uniform_mn":0.21931269594794256,"transfer_event_bootstrap_95":[0.05500241258763159,0.46694529537917506],"effective_games":{"local":1955.9999999999993,"uniform":12212.6599567071,"affinity":12144.648473434823,"transfer":11864.865181496594},"nearest_donors":[["dfw",0.08159898175720401],["slc",0.08835767827471737],["nyc",0.09342112794523223],["clt",0.1051342529441145],["mke",0.1100752817461853]],"transfer_donors":{"bmore":{"validation_games":154,"gain_mn":1.236857709125377,"multiplier":1.1408583927895104},"cbus":{"validation_games":154,"gain_mn":0.4995634626926837,"multiplier":1.038833400156386},"cha":{"validation_games":154,"gain_mn":-1.1567504593227371,"multiplier":0.8416783234095011},"dfw":{"validation_games":154,"gain_mn":-0.5076356453483547,"multiplier":0.9140416940029938},"fpkql":{"validation_games":154,"gain_mn":-4.759623923351363,"multiplier":0.5325128612376009},"jax":{"validation_games":154,"gain_mn":3.2292974961909353,"multiplier":1.469534592058362},"kqpdx":{"validation_games":154,"gain_mn":-0.08834942554730249,"multiplier":0.9640583571825769},"mpls":{"validation_games":154,"gain_mn":-2.6863212023850798,"multiplier":0.6930114382708399},"nyc":{"validation_games":154,"gain_mn":2.7719685565506933,"multiplier":1.3865744678905196},"sea":{"validation_games":154,"gain_mn":1.9269933659517928,"multiplier":1.2454183025170182},"sf":{"validation_games":154,"gain_mn":-0.8418269479333761,"multiplier":0.876041037382572},"sfl":{"validation_games":154,"gain_mn":-3.6787862272253,"multiplier":0.6109048462303691},"slc":{"validation_games":154,"gain_mn":5.012700505665592,"multiplier":1.8432858358683069},"indy":{"validation_games":70,"gain_mn":0.48779838023674094,"multiplier":1.021227554765284}}},"bmore":{"train_local":1198,"test_games":41,"test_events":1,"base_loss":0.50531072142333,"delta_vs_base_mn":{"global":-0.022386144370687748,"local":-0.5780070958400895,"uniform":0.316980229090793,"affinity":-0.07587645192596594,"transfer":0.31186896420624366},"affinity_vs_uniform_mn":-0.3928566810167589,"transfer_vs_uniform_mn":-0.0051112648845493035,"transfer_event_bootstrap_95":null,"effective_games":{"local":1198.0000000000002,"uniform":8273.67522784639,"affinity":8260.525178874632,"transfer":8026.555250872601},"nearest_donors":[["dc",0.07485547473921346],["sea",0.08394647500795306],["phil",0.0865048670580568],["sfl",0.08762367746300859],["slc",0.08825665649251037]],"transfer_donors":{"cbus":{"validation_games":150,"gain_mn":-5.142459352232609,"multiplier":0.7553452833624148},"cha":{"validation_games":150,"gain_mn":-1.1813686056445885,"multiplier":1.2393115675754949},"chi":{"validation_games":150,"gain_mn":-7.051504895897388,"multiplier":0.5949898108069228},"dfw":{"validation_games":150,"gain_mn":-14.393484287972873,"multiplier":0.5},"fpkql":{"validation_games":150,"gain_mn":2.881576095176195,"multiplier":2.0},"jax":{"validation_games":150,"gain_mn":0.4015791059828807,"multiplier":1.510475500059471},"kqpdx":{"validation_games":150,"gain_mn":-5.205258929055275,"multiplier":0.7494390748848797},"mpls":{"validation_games":150,"gain_mn":-1.6867257222230618,"multiplier":1.1634461249978796},"nyc":{"validation_games":150,"gain_mn":0.4234968283439529,"multiplier":1.5146194469151482},"sea":{"validation_games":150,"gain_mn":-2.6784029865737886,"multiplier":1.0278063156572537},"sf":{"validation_games":150,"gain_mn":-6.94873465764453,"multiplier":0.602682521951843},"sfl":{"validation_games":150,"gain_mn":-3.1172308327828446,"multiplier":0.9729459575859171},"slc":{"validation_games":150,"gain_mn":-5.584324618163881,"multiplier":0.7147564214993909},"indy":{"validation_games":140,"gain_mn":0.6267936320065837,"multiplier":1.5246246825181247}}}}}]</script>
+<script>
+const data = JSON.parse(document.querySelector('#pilot-data').textContent);
+const select = document.querySelector('#coverage');
+const chart = document.querySelector('#chart');
+const axis = document.querySelector('#axis');
+const comparisons = [
+  ['intercept_vs_base', 'Intercept vs. shared base'],
+  ['suffix_vs_base', 'Trees vs. shared base'],
+  ['suffix_vs_intercept', 'Trees vs. intercept']
+];
+function format(value) {
+  return (Math.abs(value) < .005 ? 0 : value).toFixed(2);
+}
+function draw() {
+  const group = select.value === 'all' ? data : data.by_coverage[select.value];
+  document.querySelector('#summary').textContent = group.games.toLocaleString() + ' games across ' + group.events + ' tournament clusters';
+  chart.replaceChildren();
+  axis.replaceChildren();
+  const bounds = comparisons.flatMap(([key]) => {
+    const item = group.delta_mn[key];
+    return item.event_bootstrap_95 || [item.mean];
+  });
+  const magnitude = Math.max(5, Math.ceil(Math.max(...bounds.map(Math.abs)) / 5) * 5);
+  const position = value => (50 + 50 * value / magnitude) + '%';
+  for (const [key, label] of comparisons) {
+    const {mean, event_bootstrap_95: interval} = group.delta_mn[key];
+    const heading = document.createElement('div');
+    heading.className = 'measure';
+    heading.textContent = label + ' · ';
+    const value = document.createElement('strong');
+    value.className = 'value';
+    value.textContent = format(mean) + (interval ? ' [' + interval.map(format).join(', ') + ']' : '');
+    heading.append(value);
+    const track = document.createElement('div');
+    track.className = 'track';
+    track.setAttribute('aria-hidden', 'true');
+    if (interval) {
+      const line = document.createElement('span');
+      line.className = 'interval';
+      line.style.left = position(interval[0]);
+      line.style.width = (50 * (interval[1] - interval[0]) / magnitude) + '%';
+      track.append(line);
+    }
+    const dot = document.createElement('span');
+    dot.className = 'dot';
+    dot.style.left = position(mean);
+    track.append(dot);
+    chart.append(heading, track);
+  }
+  for (const value of [-magnitude, 0, magnitude]) {
+    const tick = document.createElement('span');
+    tick.className = 'tick';
+    tick.style.left = position(value);
+    tick.textContent = value;
+    axis.append(tick);
+  }
+}
+select.addEventListener('change', draw);
+draw();
+const transferData = JSON.parse(document.querySelector('#transfer-data').textContent);
+const transferSeed = document.querySelector('#transfer-seed');
+const transferChart = document.querySelector('#transfer-chart');
+const transferAxis = document.querySelector('#transfer-axis');
+const sceneLabels = {fpkql: 'FPKQL', kqpdx: 'Portland', sf: 'San Francisco', chi: 'Chicago', bmore: 'Baltimore'};
+const transferScale = Math.max(1, ...transferData.flatMap(sample =>
+  [sample.pooled, ...Object.values(sample.scenes)].flatMap(row =>
+    [row.transfer_vs_uniform_mn, ...(row.transfer_event_bootstrap_95 || [])].map(Math.abs))));
+const transferLimit = Math.ceil(transferScale);
+function drawTransfer() {
+  const {pooled, scenes} = transferData[Number(transferSeed.value)];
+  const position = value => (50 + 50 * value / transferLimit) + '%';
+  transferChart.replaceChildren();
+  transferAxis.replaceChildren();
+  for (const [label, row] of [['All five scenes', pooled], ...Object.entries(scenes).map(([key, value]) => [sceneLabels[key], value])]) {
+    const delta = row.transfer_vs_uniform_mn;
+    const interval = row.transfer_event_bootstrap_95;
+    const heading = document.createElement('div');
+    heading.className = 'measure';
+    heading.textContent = label + ' · ' + (row.games ?? row.test_games) + ' games · ';
+    const value = document.createElement('strong');
+    value.className = 'value';
+    value.textContent = format(delta) + (interval ? ' [' + interval.map(format).join(', ') + ']' : '');
+    heading.append(value);
+    const track = document.createElement('div');
+    track.className = 'track';
+    track.setAttribute('aria-hidden', 'true');
+    if (interval) {
+      const line = document.createElement('span');
+      line.className = 'interval';
+      line.style.left = position(interval[0]);
+      line.style.width = (50 * (interval[1] - interval[0]) / transferLimit) + '%';
+      track.append(line);
+    }
+    const dot = document.createElement('span');
+    dot.className = 'dot';
+    dot.style.left = position(delta);
+    track.append(dot);
+    transferChart.append(heading, track);
+  }
+  for (const x of [-transferLimit, 0, transferLimit]) {
+    const tick = document.createElement('span');
+    tick.className = 'tick';
+    tick.style.left = position(x);
+    tick.textContent = x;
+    transferAxis.append(tick);
+  }
+  const topDonors = Object.entries(scenes.fpkql.transfer_donors)
+    .sort((a, b) => b[1].multiplier - a[1].multiplier).slice(0, 3)
+    .map(([name, donor]) => name + ' ' + donor.multiplier.toFixed(2) + '×');
+  document.querySelector('#transfer-donors').textContent = 'Highest learned FPKQL donor multipliers before normalization · ' + topDonors.join(' · ');
+}
+transferSeed.addEventListener('change', drawTransfer);
+drawTransfer();
+</script>
+</body>
+</html>
