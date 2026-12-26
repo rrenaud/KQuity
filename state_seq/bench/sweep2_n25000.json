@@ -1,0 +1,185 @@
+{
+ "args": {
+  "cache": "state_seq/cache_scale/n25000",
+  "arm": "2b",
+  "hidden": 256,
+  "layers": 2,
+  "batch_games": 256,
+  "extras": "wp",
+  "steps": 40,
+  "warmup": 5,
+  "val": 0,
+  "configs": "gpu:packed:none:0,cpu:orig:none:0,gpu:orig:none:0,cpu:orig:none:0,gpu:packed:none:0,gpu:padded:fp16:4,gpu:padded:fp16:16,gpu:padded:fp16:64,gpu:padded:none:64,gpu:packed:fp16:64,gpu:padded:bf16:64,cpu:orig:none:16",
+  "out": "state_seq/bench/sweep2_n25000.json"
+ },
+ "results": [
+  {
+   "cfg": "gpu:packed:none:0",
+   "per_step_ms": {
+    "batch": 0.4,
+    "fwd": 56.8,
+    "bwd": 241.2
+   },
+   "step_ms": 298.4,
+   "states_per_s": 146736,
+   "pad_fill": 0.266,
+   "maxdiff_fp32": 0.0,
+   "maxdiff_amp": 0.0,
+   "peak_mem_gb": 2.87
+  },
+  {
+   "cfg": "cpu:orig:none:0",
+   "per_step_ms": {
+    "batch": 3.1,
+    "fwd": 58.5,
+    "bwd": 241.6
+   },
+   "step_ms": 303.3,
+   "states_per_s": 144372,
+   "pad_fill": 0.266,
+   "maxdiff_fp32": 0.0,
+   "maxdiff_amp": 0.0,
+   "peak_mem_gb": 2.85
+  },
+  {
+   "cfg": "gpu:orig:none:0",
+   "per_step_ms": {
+    "batch": 0.4,
+    "fwd": 57.8,
+    "bwd": 242.0
+   },
+   "step_ms": 300.1,
+   "states_per_s": 145868,
+   "pad_fill": 0.266,
+   "maxdiff_fp32": 0.0,
+   "maxdiff_amp": 0.0,
+   "peak_mem_gb": 2.86
+  },
+  {
+   "cfg": "cpu:orig:none:0",
+   "per_step_ms": {
+    "batch": 3.2,
+    "fwd": 58.7,
+    "bwd": 241.8
+   },
+   "step_ms": 303.7,
+   "states_per_s": 144148,
+   "pad_fill": 0.266,
+   "maxdiff_fp32": 0.0,
+   "maxdiff_amp": 0.0,
+   "peak_mem_gb": 2.85
+  },
+  {
+   "cfg": "gpu:packed:none:0",
+   "per_step_ms": {
+    "batch": 0.3,
+    "fwd": 57.1,
+    "bwd": 241.5
+   },
+   "step_ms": 298.9,
+   "states_per_s": 146460,
+   "pad_fill": 0.266,
+   "maxdiff_fp32": 0.0,
+   "maxdiff_amp": 0.0,
+   "peak_mem_gb": 2.87
+  },
+  {
+   "cfg": "gpu:padded:fp16:4",
+   "per_step_ms": {
+    "batch": 0.3,
+    "fwd": 26.8,
+    "bwd": 133.1
+   },
+   "step_ms": 160.2,
+   "states_per_s": 257428,
+   "pad_fill": 0.556,
+   "maxdiff_fp32": 9.5367431640625e-07,
+   "maxdiff_amp": 0.0002478659152984619,
+   "peak_mem_gb": 5.16
+  },
+  {
+   "cfg": "gpu:padded:fp16:16",
+   "per_step_ms": {
+    "batch": 0.3,
+    "fwd": 18.0,
+    "bwd": 67.2
+   },
+   "step_ms": 85.6,
+   "states_per_s": 500387,
+   "pad_fill": 0.853,
+   "maxdiff_fp32": 4.76837158203125e-07,
+   "maxdiff_amp": 0.00022864341735839844,
+   "peak_mem_gb": 4.91
+  },
+  {
+   "cfg": "gpu:padded:fp16:64",
+   "per_step_ms": {
+    "batch": 0.3,
+    "fwd": 15.3,
+    "bwd": 49.7
+   },
+   "step_ms": 65.3,
+   "states_per_s": 633355,
+   "pad_fill": 0.967,
+   "maxdiff_fp32": 9.5367431640625e-07,
+   "maxdiff_amp": 0.000263214111328125,
+   "peak_mem_gb": 2.83
+  },
+  {
+   "cfg": "gpu:padded:none:64",
+   "per_step_ms": {
+    "batch": 0.4,
+    "fwd": 22.5,
+    "bwd": 81.3
+   },
+   "step_ms": 104.1,
+   "states_per_s": 397294,
+   "pad_fill": 0.967,
+   "maxdiff_fp32": 9.5367431640625e-07,
+   "maxdiff_amp": 9.5367431640625e-07,
+   "peak_mem_gb": 4.3
+  },
+  {
+   "cfg": "gpu:packed:fp16:64",
+   "per_step_ms": {
+    "batch": 0.3,
+    "fwd": 15.5,
+    "bwd": 73.5
+   },
+   "step_ms": 89.4,
+   "states_per_s": 462917,
+   "pad_fill": 0.967,
+   "maxdiff_fp32": 0.0,
+   "maxdiff_amp": 0.000263214111328125,
+   "peak_mem_gb": 2.66
+  },
+  {
+   "cfg": "gpu:padded:bf16:64",
+   "per_step_ms": {
+    "batch": 0.3,
+    "fwd": 15.4,
+    "bwd": 49.6
+   },
+   "step_ms": 65.3,
+   "states_per_s": 633693,
+   "pad_fill": 0.967,
+   "maxdiff_fp32": 9.5367431640625e-07,
+   "maxdiff_amp": 0.0011436939239501953,
+   "peak_mem_gb": 2.83
+  },
+  {
+   "cfg": "cpu:orig:none:16",
+   "per_step_ms": {
+    "batch": 2.9,
+    "fwd": 26.8,
+    "bwd": 95.5
+   },
+   "step_ms": 125.3,
+   "states_per_s": 341797,
+   "pad_fill": 0.853,
+   "maxdiff_fp32": 0.0,
+   "maxdiff_amp": 0.0,
+   "peak_mem_gb": 4.06
+  }
+ ]
+}
