@@ -1,4 +1,4 @@
-"""gru_fast.py against train_rnn.py on the real pool cache (needs a GPU and cache_scale/cv_n25000)."""
+"""train_gru_fast.py against train_rnn.py on the real pool cache (needs a GPU and cache_scale/cv_n25000)."""
 import os
 import sys
 
@@ -14,12 +14,12 @@ pytestmark = pytest.mark.skipif(not (torch.cuda.is_available() and os.path.isdir
 
 @pytest.fixture(scope='module')
 def data():
-    import gru_fast as GF
+    import train_gru_fast as GF
     return GF.GpuGames(CACHE)
 
 
 def test_batches_cover_every_game_once(data):
-    import gru_fast as GF
+    import train_gru_fast as GF
     games = np.arange(2 * data.G)
     bs = GF.batches(data.len_np, games, 45_000, 48, np.random.default_rng(0))
     assert np.array_equal(np.sort(np.concatenate(bs)), games)
@@ -29,7 +29,7 @@ def test_batches_cover_every_game_once(data):
 
 
 def test_inputs_targets_and_model_match_train_rnn(data):
-    import gru_fast as GF
+    import train_gru_fast as GF
     import train_mlp as M
     import train_rnn as RN
     states = M.TrainStates(CACHE, split='all')

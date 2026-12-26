@@ -21,7 +21,7 @@ So fp16 costs nothing and the default is about 0.25 mn worse than train_rnn; --m
 
 Checkpoints convert to and from train_rnn.SeqModel (to_seqmodel_state / from_seqmodel_state).
 
-usage: python state_seq/gru_fast.py --cache state_seq/cache_scale/cv_n200000 --tag fast_n200000 --folds 0
+usage: python state_seq/train_gru_fast.py --cache state_seq/cache_scale/cv_n200000 --tag fast_n200000 --folds 0
            [--configs control=,ne+in+end=next_event:0.3+intent_next:1+game_end:0.3]
 """
 import argparse
