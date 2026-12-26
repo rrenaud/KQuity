@@ -21,8 +21,10 @@ So fp16 costs nothing and the default is about 0.25 mn worse than train_rnn; --m
 
 Checkpoints convert to and from train_rnn.SeqModel (to_seqmodel_state / from_seqmodel_state).
 
+Memory across games (--memory, see SESSION_MEMORY.md) adds a slow per-cabinet state built from the previous games.
+
 usage: python state_seq/train_gru_fast.py --cache state_seq/cache_scale/cv_n200000 --tag fast_n200000 --folds 0
-           [--configs control=,ne+in+end=next_event:0.3+intent_next:1+game_end:0.3]
+           [--configs control=,ne+in+end=next_event:0.3+intent_next:1+game_end:0.3] [--fold-by game|session]
 """
 import argparse
 import json
@@ -140,10 +142,12 @@ def cut(L, g, cells):
 
 
 class FastGRU(nn.Module):
-    def __init__(self, mu, sd, hidden=512, layers=3, terms=None, n_cls=0):
+    def __init__(self, mu, sd, hidden=512, layers=3, terms=None, n_cls=0, memory=None):
         super().__init__()
         self.register_buffer('mu', mu); self.register_buffer('sd', sd)
-        self.gru = nn.GRU(len(mu) + 2, hidden, layers)
+        self.memory = memory
+        d_mem = memory.d_step if memory is not None else 0
+        self.gru = nn.GRU(len(mu) + 2 + d_mem, hidden, layers)
         self.head = nn.Linear(hidden, 1)
         terms = terms or {}
         self.ne = nn.ModuleList([nn.Linear(hidden, n_cls), nn.Linear(hidden, BE.N_DT)]) if 'next_event' in terms else None
@@ -152,7 +156,11 @@ class FastGRU(nn.Module):
 
     def forward(self, b):
         z = torch.cat([(b['x'] - self.mu) / self.sd, b['e']], -1)
-        h, _ = self.gru(z)
+        h0 = None
+        if self.memory is not None:
+            h0, step = self.memory(b)
+            z = torch.cat([z, step.expand(len(z), -1, -1)], -1)
+        h, _ = self.gru(z, h0)
         return self.head(h).squeeze(-1), h
 
 
@@ -204,7 +212,10 @@ def train(model, data, tr, es, terms, a, seed, log=print):
         bs = batches(data.len_np, both, cells // a.micro, a.pool * a.micro, rng)
         plan.append([bs[i:i + a.micro] for i in range(0, len(bs), a.micro)])
     total = sum(map(len, plan))
-    opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=a.wd, fused=True)
+    decay = [p for n, p in model.named_parameters() if not n.startswith('memory.gate')]
+    gate = [p for n, p in model.named_parameters() if n.startswith('memory.gate')]
+    opt = torch.optim.AdamW([dict(params=decay, weight_decay=a.wd)] + ([dict(params=gate, weight_decay=0.0)] if gate else []),
+                            lr=a.lr, fused=True)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: 0.5 * (1 + math.cos(math.pi * min(s, total) / total)))
     scaler = torch.amp.GradScaler('cuda', enabled=a.amp)
     every = max(1, math.ceil(len(plan[0]) / a.evals_per_epoch))
@@ -254,7 +265,7 @@ def from_seqmodel_state(sd):
 
 
 def to_seqmodel_state(sd):
-    """Inverse of from_seqmodel_state."""
+    """Inverse of from_seqmodel_state (models without --memory)."""
     out = {}
     for k, v in sd.items():
         if k.startswith('gru.'):
@@ -274,6 +285,17 @@ def parse_terms(spec):
     return out
 
 
+def folds_of(data, by, cache):
+    """Fold of every game: game_id % 5 (as cv_wp.py), or by cabinet session (session_memory.py), so that no
+    session is split between training and test."""
+    if by == 'game':
+        return data.gid % 5, (data.gid // 5) % 10 == 0
+    import session_memory as SM
+    s = SM.load_index(cache)['session']
+    h = np.random.default_rng(0).integers(0, 50, s.max() + 1)[s]
+    return h % 5, h // 5 == 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--cache', required=True)
@@ -281,6 +303,8 @@ def main(argv=None):
     ap.add_argument('--folds', default='0')
     ap.add_argument('--seeds', default='0')
     ap.add_argument('--configs', default='control=', help='name=aux spec, comma separated; empty spec = WP only')
+    ap.add_argument('--fold-by', default='game', choices=['game', 'session'])
+    ap.add_argument('--memory', default='none', help='none, or a comma list of session_memory.py kinds: one arm each')
     ap.add_argument('--epochs', type=int, default=2)
     ap.add_argument('--evals-per-epoch', type=int, default=4)
     ap.add_argument('--batch-games', type=int, default=256, help='average games per batch')
@@ -295,7 +319,7 @@ def main(argv=None):
         a.tag += f'_limit{a.limit_games}'
     configs = dict(p.split('=', 1) for p in a.configs.split(','))
     data = GpuGames(a.cache, aux=any(configs.values()))
-    fold, is_es = data.gid % 5, (data.gid // 5) % 10 == 0  # as cv_wp.fold_games
+    fold, is_es = folds_of(data, a.fold_by, a.cache)
     d = run_dir(a.tag)
     now = lambda: subprocess.check_output(['date'], env={**os.environ, 'TZ': 'America/Los_Angeles'}, text=True).strip()  # noqa: E731
     git = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=REPO, capture_output=True, text=True).stdout.strip()
@@ -304,26 +328,31 @@ def main(argv=None):
         if a.limit_games:
             tr = np.random.default_rng(0).choice(tr, a.limit_games, replace=False)
         mu, sd = data.standardizer(tr)
-        for c, spec in configs.items():
-            for seed in map(int, a.seeds.split(',')):
-                name = f'{c}_f{k}_s{seed}'
-                if os.path.exists(os.path.join(d, name + '.npz')):
-                    continue
-                start = now()
-                print(f'== {name}: train {len(tr)}, early-stop {len(es)}, test {len(te)} games', flush=True)
-                torch.manual_seed(seed)
-                terms = parse_terms(spec)
-                model = FastGRU(mu, sd, a.hidden, a.layers, terms, getattr(data, 'C', 0)).to(data.dev)
-                info = train(model, data, tr, es, terms, a, seed, lambda s: print(s, flush=True))
-                rows, z = predict(model, data, te, a.amp)
-                info.update(test_logloss=float(1000 * bce(z, data.y_np[rows]).mean()), config=c, aux=spec,
-                            fold=k, seed=seed, args=vars(a), git=git, start=start, end=now(),
-                            peak_gb=torch.cuda.max_memory_allocated() / 1e9)
-                print(f'   {name}: test {info["test_logloss"]:.2f} mn, {info["seconds"]:.0f}s, '
-                      f'{info["ms_per_step"]:.1f} ms/step, peak {info["peak_gb"]:.1f} GB', flush=True)
-                np.savez(os.path.join(d, name + '.npz'), rows=rows, logit=z)
-                json.dump(info, open(os.path.join(d, name + '.json'), 'w'), indent=1)
-                torch.save(dict(state_dict=model.state_dict(), info=info), os.path.join(d, name + '.pt'))
+        for mem in a.memory.split(','):
+            for c, spec in configs.items():
+                for seed in map(int, a.seeds.split(',')):
+                    name = f'{c}{"" if mem == "none" else "@" + mem}_f{k}_s{seed}'
+                    if os.path.exists(os.path.join(d, name + '.npz')):
+                        continue
+                    start = now()
+                    print(f'== {name}: train {len(tr)}, early-stop {len(es)}, test {len(te)} games', flush=True)
+                    torch.manual_seed(seed)
+                    memory = None
+                    if mem != 'none':
+                        import session_memory as SM
+                        memory = SM.make(mem, a.cache, data, a.hidden, a.layers)
+                    terms = parse_terms(spec)
+                    model = FastGRU(mu, sd, a.hidden, a.layers, terms, getattr(data, 'C', 0), memory).to(data.dev)
+                    info = train(model, data, tr, es, terms, a, seed, lambda s: print(s, flush=True))
+                    rows, z = predict(model, data, te, a.amp)
+                    info.update(test_logloss=float(1000 * bce(z, data.y_np[rows]).mean()), config=c, aux=spec, memory=mem,
+                                fold=k, seed=seed, args=vars(a), git=git, start=start, end=now(),
+                                peak_gb=torch.cuda.max_memory_allocated() / 1e9)
+                    print(f'   {name}: test {info["test_logloss"]:.2f} mn, {info["seconds"]:.0f}s, '
+                          f'{info["ms_per_step"]:.1f} ms/step, peak {info["peak_gb"]:.1f} GB', flush=True)
+                    np.savez(os.path.join(d, name + '.npz'), rows=rows, logit=z)
+                    json.dump(info, open(os.path.join(d, name + '.json'), 'w'), indent=1)
+                    torch.save(dict(state_dict=model.state_dict(), info=info), os.path.join(d, name + '.pt'))
 
 
 if __name__ == '__main__':

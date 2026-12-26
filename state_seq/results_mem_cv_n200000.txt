@@ -1,0 +1,51 @@
+mem_cv_n200000: held-out WP log loss (mn per state), delta vs ne+in+end, 95% CI from a session bootstrap; arms are the mean logit of their seeds
+
+== all, all states: 211896 games, 5509 sessions
+ne+in+end                    565.71   single runs 561.58 568.22 565.62 564.71 568.37
+ne+in+end@seat               555.44   -10.28 [-10.98, -9.60]   single runs 552.03 557.01 554.22 554.63 559.23
+catboost60                   565.43    -0.28 [-0.59, -0.01]
+
+== no previous game, all states: 446 games, 445 sessions
+ne+in+end                    554.14
+ne+in+end@seat               556.67    +2.53 [-1.49, +6.27]
+catboost60                   564.65   +10.51 [+4.53, +16.81]
+
+== has previous game, all states: 211450 games, 5499 sessions
+ne+in+end                    565.74
+ne+in+end@seat               555.43   -10.30 [-10.89, -9.58]
+catboost60                   565.43    -0.30 [-0.62, -0.00]
+
+== gap < 90 s, all states: 178831 games, 5472 sessions
+ne+in+end                    566.55
+ne+in+end@seat               554.44   -12.11 [-13.03, -11.38]
+catboost60                   565.98    -0.57 [-0.88, -0.24]
+
+== gap 90 s - 2 h, all states: 32619 games, 3928 sessions
+ne+in+end                    561.59
+ne+in+end@seat               560.47    -1.11 [-1.96, -0.27]
+catboost60                   562.66    +1.07 [+0.19, +1.93]
+
+== 16 previous games, all states: 190078 games, 5321 sessions
+ne+in+end                    564.98
+ne+in+end@seat               554.52   -10.46 [-11.11, -9.63]
+catboost60                   564.69    -0.29 [-0.62, +0.04]
+
+== val, all states: 10000 games, 3820 sessions
+ne+in+end                    558.71
+ne+in+end@seat               549.69    -9.01 [-12.17, -5.97]
+catboost60                   560.07    +1.36 [-0.03, +2.81]
+
+== tourn_old, all states: 693 games, 55 sessions
+ne+in+end                    567.78
+ne+in+end@seat               573.07    +5.29 [-4.29, +14.05]
+catboost60                   566.60    -1.17 [-6.57, +4.93]
+
+== tourn2026, all states: 1203 games, 61 sessions
+ne+in+end                    557.73
+ne+in+end@seat               551.47    -6.26 [-13.23, +1.23]
+catboost60                   558.20    +0.48 [-3.54, +4.39]
+
+== all, first 30 s: 211896 games, 5509 sessions
+ne+in+end                    645.33
+ne+in+end@seat               626.56   -18.77 [-19.80, -17.83]
+catboost60                   647.44    +2.11 [+1.81, +2.43]
