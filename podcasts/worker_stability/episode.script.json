@@ -1,0 +1,262 @@
+[
+ {
+  "speaker": "A",
+  "text": "This episode is AI-generated."
+ },
+ {
+  "speaker": "A",
+  "text": "Welcome back to Win Probability Added. Today is a methods episode. Suppose you train a model that gives every player their own little vector, you plot those vectors, and you get a pretty map with five style groups. The question is: if you trained the whole thing again, would you get the same map? We'll walk through how to check that, using a stability check we just ran on Killer Queen workers."
+ },
+ {
+  "speaker": "B",
+  "text": "Quick primer for anyone new. Killer Queen is a five-versus-five arcade game. Each team has a queen, who does most of the fighting, and four workers. A worker can gather berries, ride the giant snail, or pick up wings at a gate and become a warrior. Some warriors also pick up speed, and the community calls those speed warriors. You win by killing the enemy queen three times, filling your berries, or riding the snail home."
+ },
+ {
+  "speaker": "A",
+  "text": "And the model?"
+ },
+ {
+  "speaker": "B",
+  "text": "It starts from the recurrent win-probability model from earlier episodes, a G R U that reads the game event by event. We bolted on a sixteen-number vector for each queen and each worker who has at least fifty games, and trained it to predict each player's next action: kill a worker, tag a gate, deposit a berry, ride the snail, and so on. The win probability isn't the target here. The target is what this particular player does next."
+ },
+ {
+  "speaker": "A",
+  "text": "And identity helps?"
+ },
+ {
+  "speaker": "B",
+  "text": "Modestly. Knowing which worker is in the seat cuts the next-action loss for known workers by about half a point of normalized cross-entropy, on top of a model that already knows each worker's food, speed and wings. That's small, but it's very consistent across games."
+ },
+ {
+  "speaker": "A",
+  "text": "So then you took the worker vectors and drew a map."
+ },
+ {
+  "speaker": "B",
+  "text": "Right. Two hundred and four workers who've played at least a hundred games and played drone in at least three tournaments in the last year. Principal component analysis puts them on a plane. The first axis lines up strongly with skill and with how much of the game a player spends as a warrior. Then k-means split them into five groups with names like berry and snail drones, speed-warrior fighters, and drone hunters."
+ },
+ {
+  "speaker": "A",
+  "text": "Here's my worry, and it's why we're doing this episode. Those vectors are just parameters. Gradient descent put them wherever was convenient. Why should I believe that a cluster is a property of the players and not of one training run?"
+ },
+ {
+  "speaker": "B",
+  "text": "That is exactly the right worry, and it has a precise form. The vector enters the network through a linear layer. If you rotate every player's vector by the same rotation and rotate that layer's weights the opposite way, the network computes exactly the same thing. So the coordinates themselves mean nothing. Any honest comparison either ignores rotations or lines the two spaces up first."
+ },
+ {
+  "speaker": "A",
+  "text": "And where did you get a second training run?"
+ },
+ {
+  "speaker": "B",
+  "text": "For free, from cross-validation. We train five copies of the model, each one without a different fifth of the games. That was for honest held-out losses, and the five copies agree closely there: queen normalized cross-entropy between 0.746 and 0.749, worker between 0.542 and 0.544. But it also gives us five independently trained embedding tables for the same players. So we can ask how much of the map survives."
+ },
+ {
+  "speaker": "A",
+  "text": "Not quite independent though. Each pair of copies shares a lot of training data."
+ },
+ {
+  "speaker": "B",
+  "text": "A lot. Any two folds share three of the five parts, so seventy-five percent of each fit's games are in common. Keep that in mind, because it means every number we're about to give is optimistic. We'll come back to it."
+ },
+ {
+  "speaker": "A",
+  "text": "Okay. What's the first measure?"
+ },
+ {
+  "speaker": "B",
+  "text": "The first one comes from neuroscience. It's called representational similarity analysis, R S A, from Kriegeskorte and colleagues in 2008. The idea: you can't compare two brains neuron by neuron, but you can compare which stimuli each brain treats as similar. Here, the players are the stimuli. For each fold, build the two hundred and four by two hundred and four table of cosine similarities between players. Then rank-correlate the two tables."
+ },
+ {
+  "speaker": "A",
+  "text": "And rotations don't matter, because cosine between two players doesn't change if you rotate both of them."
+ },
+ {
+  "speaker": "B",
+  "text": "Exactly. The answer is 0.72, and it barely varies across the ten pairs of folds, from 0.71 to 0.73. So which workers look alike is largely the same from fit to fit."
+ },
+ {
+  "speaker": "A",
+  "text": "But my next worry is that the map's first axis is basically skill. Couldn't all of that agreement just be \"good players look like good players\"?"
+ },
+ {
+  "speaker": "B",
+  "text": "We checked. Regress each worker's drone rating and warrior time out of their vector, then redo the comparison. It drops to 0.60. So skill and warrior time are part of it, but most of the shared structure survives once you take them out."
+ },
+ {
+  "speaker": "A",
+  "text": "Second measure?"
+ },
+ {
+  "speaker": "B",
+  "text": "Centered kernel alignment, C K A, from Kornblith and colleagues at Google in 2019. It's the standard tool for comparing the layers of two neural networks. It's a cousin of the previous one: it compares the two similarity structures directly, and it's unchanged by rotation and overall scale. One difference: it weights directions by how much variance they carry, so here it's dominated by the big first axis. It comes out at 0.75."
+ },
+ {
+  "speaker": "A",
+  "text": "Those numbers sound decent, but I have no feel for them. Is 0.75 good?"
+ },
+ {
+  "speaker": "B",
+  "text": "That's the weakness of these whole-space scores. So the third measure is the one I'd actually lead with, because anyone can read it. Take fold two's vectors and find the single rotation that best lines them up with fold one's vectors. That's the orthogonal Procrustes problem, solved in one line with a singular value decomposition. Then for each worker in fold two, ask: which worker in fold one is their closest match? Is it the same person?"
+ },
+ {
+  "speaker": "A",
+  "text": "A re-identification test."
+ },
+ {
+  "speaker": "B",
+  "text": "Yes. The same trick is used to line up word embeddings trained on books from different decades, in Hamilton, Leskovec and Jurafsky's 2016 paper on how word meanings drift. And brain researchers do a version called connectome fingerprinting, where you identify a person from one brain scan using another. Chance here is one in two hundred and four, about half a percent. The answer is seventy-six percent."
+ },
+ {
+  "speaker": "A",
+  "text": "So three times out of four, the player's own vector from a different training run is their closest match."
+ },
+ {
+  "speaker": "B",
+  "text": "Right. And the median cosine between a player and themselves after alignment is 0.78, while between two different players it's about zero. So individual players have a real, reproducible location."
+ },
+ {
+  "speaker": "A",
+  "text": "Now the things people actually look at on the map. The neighbour table, and the axes."
+ },
+ {
+  "speaker": "B",
+  "text": "The page lists each worker's eight nearest neighbours. Between folds, about thirty-five percent of those neighbours are shared, so roughly three of the eight. Chance is four percent. With rating and warrior time regressed out, it's twenty-nine percent."
+ },
+ {
+  "speaker": "A",
+  "text": "So the neighbour list is real, but if you're telling a player \"you play like these eight people,\" maybe five of those names would change next time."
+ },
+ {
+  "speaker": "B",
+  "text": "That's a fair reading. The top two or three are more trustworthy than the tail of the list. For the axes, we did the principal component analysis separately in each fold and rank-correlated each player's score on axis one between folds. Axis one comes out at 0.95. Axis two, 0.78. Axis three, 0.56, and axis four, 0.36."
+ },
+ {
+  "speaker": "A",
+  "text": "Is that because the third and fourth axes are noise, or because they're swapping places?"
+ },
+ {
+  "speaker": "B",
+  "text": "Could be either. When two directions carry similar variance, the principal components can mix and rotate between fits, so a low number there doesn't prove the direction is noise. But in practice it means you shouldn't name axes three and four. Axis one, the skill and warrior-time axis, is about as solid as anything gets."
+ },
+ {
+  "speaker": "A",
+  "text": "Okay. The groups. This is the part I care about, because names like \"drone hunters\" are what people will repeat."
+ },
+ {
+  "speaker": "B",
+  "text": "For that we use the adjusted Rand index, from Hubert and Arabie in 1985. It compares two ways of splitting the same people into groups, and it doesn't care what the groups are called. Zero means the agreement you'd get by chance, and one means the same partition. Using resampling to check clustering stability goes back at least to Ben-Hur, Elisseeff and Guyon in 2002, and Ulrike von Luxburg wrote a good overview in 2010."
+ },
+ {
+  "speaker": "A",
+  "text": "And?"
+ },
+ {
+  "speaker": "B",
+  "text": "With five groups, k-means fitted separately in two folds agrees at 0.31."
+ },
+ {
+  "speaker": "A",
+  "text": "That's low."
+ },
+ {
+  "speaker": "B",
+  "text": "It's low, but you need a reference. K-means itself is not deterministic. Run it twice on the very same vectors with a different random seed and you get 0.59 at five groups. So that's the ceiling the folds could have reached, and they get about half of it."
+ },
+ {
+  "speaker": "A",
+  "text": "What about fewer groups?"
+ },
+ {
+  "speaker": "B",
+  "text": "Two groups, 0.72 across folds. Three groups, 0.53. Then it slides: 0.35 at four, 0.31 at five, down to 0.23 at eight. The split into two halves reproduces well. The finer boundaries move."
+ },
+ {
+  "speaker": "A",
+  "text": "Which matches what the silhouette score already hinted at, right? You said 0.08 earlier."
+ },
+ {
+  "speaker": "B",
+  "text": "Yes. A silhouette of 0.08 means there are no tight clusters with gaps between them. This is a continuum, and k-means is cutting it with a knife. Where the knife lands depends on small things."
+ },
+ {
+  "speaker": "A",
+  "text": "So what changes on the map?"
+ },
+ {
+  "speaker": "B",
+  "text": "Three things. Treat the five groups as soft regions of the plane, not player types. Read only the first two axes as style. And trust a player's position and their closest neighbours more than their group label."
+ },
+ {
+  "speaker": "A",
+  "text": "Let me push back on the whole exercise for a minute. You said the folds share seventy-five percent of their games. So every number you gave is inflated."
+ },
+ {
+  "speaker": "B",
+  "text": "It's an upper bound. Fits on disjoint halves of the games would agree less, and that's the next experiment worth running. The cleaner version also splits by time: fit on the first half of each player's games and on the second half. Then the gap between a player's two vectors measures style drift as well as noise, which is interesting in itself."
+ },
+ {
+  "speaker": "A",
+  "text": "Second objection. Stable doesn't mean meaningful. A player could be reproducibly placed because the model recognises their home cabinet or their era, not their decisions."
+ },
+ {
+  "speaker": "B",
+  "text": "True, stability is necessary, not sufficient. The map has one check for that: home scene is predicted from the vectors at chance level, twenty-nine percent against thirty-three for shuffled labels. So the vectors aren't obviously encoding where someone plays. But era and teammates are still possible confounds."
+ },
+ {
+  "speaker": "A",
+  "text": "Third. Does stability depend on how much data a player has?"
+ },
+ {
+  "speaker": "B",
+  "text": "Strongly. Split the two hundred and four workers into thirds by games played. The least-played third, roughly a hundred to four hundred games, has an average self-similarity across folds of 0.70. The middle third, 0.74. The most-played third, a thousand games or more, 0.83. The rank correlation with games played is 0.55. A few players with around two hundred games come out below 0.4."
+ },
+ {
+  "speaker": "A",
+  "text": "So the map should show uncertainty. Something like a confidence ring for each player."
+ },
+ {
+  "speaker": "B",
+  "text": "That's the practical takeaway. We now have a per-player stability score, and the map could draw low-stability players fainter. Another option is consensus clustering: for each pair of players, count how often they land in the same group across the five folds, and show that co-assignment instead of one hard label."
+ },
+ {
+  "speaker": "A",
+  "text": "Last question from me. Were we even measuring the right thing? These are all comparisons of vectors. A standard argument is that you should compare players by their behaviour: run both players' vectors through the model on the same game states and measure how different their predicted actions are."
+ },
+ {
+  "speaker": "B",
+  "text": "That's the stronger test, and it's next. Vector space can stretch or shrink directions the network barely uses, so two players can sit far apart in vector space and still act almost identically. A behaviour-space distance, like the Jensen-Shannon divergence between their action distributions averaged over a shared set of states, only counts directions that change decisions. Running the same fold-stability check on that distance would tell us whether the groups are any sharper when measured by behaviour."
+ },
+ {
+  "speaker": "A",
+  "text": "Let me summarise. Five cross-validation fits gave us five maps for free. Individual players have reproducible positions: seventy-six percent re-identification against half a percent chance. The skill axis is rock solid. Neighbours are partly stable, about three in eight. And the five named groups mostly aren't. They reproduce at about half the level k-means noise alone allows."
+ },
+ {
+  "speaker": "B",
+  "text": "And every one of those tools has been in standard use for years: R S A from neuroscience, C K A from deep learning, Procrustes from word embeddings, and the adjusted Rand index from clustering validation. None of it needs a G P U. The whole check runs in about two seconds on embeddings you already have."
+ },
+ {
+  "speaker": "A",
+  "text": "Before we sign off, we have a few questions to check your understanding. Pause the episode if you want more time."
+ },
+ {
+  "speaker": "B",
+  "text": "First question. Why can't you compare two players' embedding coordinates from two different training runs directly, and what are two ways around it?"
+ },
+ {
+  "speaker": "A",
+  "text": "Second question. Why do we compare the fold-to-fold group agreement with the agreement between two k-means seeds on the same fold?"
+ },
+ {
+  "speaker": "B",
+  "text": "Third question. Why does the seventy-five percent overlap between folds make these stability numbers an upper bound, and what experiment would remove it?"
+ },
+ {
+  "speaker": "A",
+  "text": "We don't give the answers here. Think them through, and check them against the episode's notes."
+ },
+ {
+  "speaker": "A",
+  "text": "That's our time. Thanks for listening, and see you next time."
+ }
+]

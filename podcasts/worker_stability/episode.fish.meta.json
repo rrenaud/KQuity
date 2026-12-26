@@ -1,0 +1,7 @@
+{
+ "duration": 850.25,
+ "tts_model": "fishaudio/s2-pro (local)",
+ "synth_seconds": 604.7,
+ "voices": "zero-shot clones of the hosts from episode 9's opening turns",
+ "seed": 7
+}
