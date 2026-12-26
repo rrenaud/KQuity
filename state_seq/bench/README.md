@@ -58,11 +58,13 @@ same option code).
 
 fp16 matched fp32 (seed 0: 565.318 vs 565.317). Bucketing made validation loss noisier between checks, and early
 stopping ended most bucketed runs after 300-600 steps instead of ~2000. Padded + fp16 with random batches (the 4090
-setting) has not had a quality run.
+setting) was checked later on the 200K pool: same loss as the original path on all 3 seeds, while bucket 64 cost about
+2.4 mn there (`cuda_quality_cv_n200000_f0.json`). Picks per card: [GPU_CONFIGS.md](../GPU_CONFIGS.md).
 
 ## Files
 
 - `sweep1_n25000.json`, `sweep2_n25000.json`: W7900 timings; `cuda_n10000.json`: RTX 4090 timings
+- `cuda_quality_cv_n200000_f0.json`: RTX 4090 loss and time per fold, 3 seeds
 - `gpuq/`: gpuq manifests (command, git commit, times) and stdout of the W7900 sweeps and quality run, and the 4090
   test + benchmark run
 - `../run_evals/gruopt_*`: per-seed configs and validation curves of the quality check
