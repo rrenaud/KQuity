@@ -1,0 +1,5 @@
+queens_half12: queen next-action normalized CE (CE / entropy of the base-rate action mix; per queen-state, sides whose queen has an embedding), held-out folds. Differences: points of NCE (x 100). Next-event CE: raw nats x 1000.
+
+fold 4: base-rate entropy 2.3228 nats
+  ids+ctx+time         NCE 0.8068 [CE 1874.09]   queens hidden 0.8094   next-event CE 3940.7
+

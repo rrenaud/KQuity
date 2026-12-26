@@ -1,0 +1,22 @@
+{
+ "4": {
+  "entropy": {
+   "queens known": 2.322787481369098,
+   "workers known": 2.634674053558762,
+   "workers all": 2.6036058722174484
+  },
+  "nce": {
+   "qw+ctx+time+head+seat+forms+wd8": {
+    "queens known": 0.7567891238543233,
+    "workers known": 0.551808390485111,
+    "workers all": 0.5502285201262869
+   },
+   "qonly:q+ctx+time": {
+    "queens known": 0.8068286578243938,
+    "workers known": NaN,
+    "workers all": NaN
+   }
+  },
+  "gain": {}
+ }
+}

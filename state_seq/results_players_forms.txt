@@ -1,0 +1,24 @@
+players_forms: held-out next-action normalized CE (CE / entropy of the role's base-rate action mix). Queens / workers known: slots whose player has an embedding. Differences: points of NCE (x 100), paired game bootstrap 95%.
+
+fold 0: base-rate entropy queens known 2.3238, workers known 2.6327, workers all 2.6033; known share: queen slots 64.5%, worker slots 35.3%
+                              queens known   workers known     workers all
+  qw+ctx+time+head+seat             0.7479          0.5430          0.5391
+  qw+ctx+time+head+seat+forms          0.7470          0.5415          0.5387
+  qw+ctx+time+head+seat+wd32          0.7481          0.5429          0.5390
+  qw+ctx+time+head+seat+wd8          0.7476          0.5432          0.5395
+  qw+ctx+time+head+seat+forms+wd8          0.7469          0.5417          0.5388
+  qonly:anon+ctx+time               0.7799          0.7646          0.7615
+  qonly:anon+ctx                    0.7802             nan             nan
+  qonly:anon                        0.7812             nan             nan
+  qonly:q+ctx+time                  0.7781          0.7643          0.7612
+  qonly:q+ctx                       0.7783             nan             nan
+  qonly:q                           0.7775             nan             nan
+  qonly:q - qonly:anon                      queens known -0.373 [-0.395, -0.351]
+  qonly:q+ctx - qonly:anon+ctx              queens known -0.191 [-0.209, -0.173]
+  qonly:q+ctx+time - qonly:anon+ctx+time    queens known -0.177 [-0.195, -0.158]  workers known -0.022 [-0.029, -0.015]  workers all -0.029 [-0.033, -0.024]
+  qw+ctx+time+head+seat+forms - qw+ctx+time+head+seatqueens known -0.084 [-0.093, -0.075]  workers known -0.143 [-0.155, -0.130]  workers all -0.040 [-0.047, -0.031]
+  qw+ctx+time+head+seat+wd32 - qw+ctx+time+head+seatqueens known +0.023 [+0.019, +0.028]  workers known -0.005 [-0.010, +0.000]  workers all -0.015 [-0.018, -0.012]
+  qw+ctx+time+head+seat+wd8 - qw+ctx+time+head+seatqueens known -0.024 [-0.028, -0.020]  workers known +0.023 [+0.018, +0.028]  workers all +0.044 [+0.041, +0.047]
+  qw+ctx+time+head+seat+forms+wd8 - qw+ctx+time+head+seatqueens known -0.091 [-0.099, -0.083]  workers known -0.128 [-0.140, -0.116]  workers all -0.029 [-0.037, -0.020]
+  qw+ctx+time+head+seat+forms+wd8 - qw+ctx+time+head+seat+wd8queens known -0.067 [-0.075, -0.059]  workers known -0.151 [-0.163, -0.141]  workers all -0.073 [-0.080, -0.066]
+

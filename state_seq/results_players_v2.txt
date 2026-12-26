@@ -1,0 +1,46 @@
+players_v2: held-out next-action normalized CE (CE / entropy of the role's base-rate action mix). Queens / workers known: slots whose player has an embedding. Differences: points of NCE (x 100), paired game bootstrap 95%.
+
+fold 0: base-rate entropy queens known 2.3238, workers known 2.6327, workers all 2.6033; known share: queen slots 64.5%, worker slots 35.3%
+                              queens known   workers known     workers all
+  q+ctx+time                        0.7781          0.7643          0.7612
+  qw+ctx+time                       0.7781          0.7518          0.7565
+  q+ctx+time+head                   0.7781          0.5680          0.5646
+  qw+ctx+time+head                  0.7781          0.5613          0.5621
+  qw+ctx+time+head+seat             0.7479          0.5430          0.5391
+  qonly:anon+ctx+time               0.7799          0.7646          0.7615
+  qonly:anon+ctx                    0.7802             nan             nan
+  qonly:anon                        0.7812             nan             nan
+  qonly:q+ctx+time                  0.7781          0.7643          0.7612
+  qonly:q+ctx                       0.7783             nan             nan
+  qonly:q                           0.7775             nan             nan
+  qonly:q - qonly:anon                      queens known -0.373 [-0.395, -0.351]
+  qw+ctx+time+head - q+ctx+time+head        queens known +0.000 [+0.000, +0.000]  workers known -0.668 [-0.689, -0.647]  workers all -0.243 [-0.251, -0.235]
+  qw+ctx+time - q+ctx+time                  queens known +0.000 [+0.000, +0.000]  workers known -1.258 [-1.296, -1.216]  workers all -0.474 [-0.491, -0.458]
+  q+ctx+time - qonly:q+ctx+time             queens known +0.000 [-0.000, +0.000]  workers known +0.000 [-0.000, +0.000]  workers all +0.000 [-0.000, +0.000]
+  qw+ctx+time - qonly:q+ctx+time            queens known +0.000 [-0.000, +0.000]  workers known -1.258 [-1.296, -1.216]  workers all -0.474 [-0.491, -0.458]
+  qonly:q+ctx+time - qonly:anon+ctx+time    queens known -0.177 [-0.195, -0.158]  workers known -0.022 [-0.029, -0.015]  workers all -0.029 [-0.033, -0.024]
+  qonly:q+ctx - qonly:anon+ctx              queens known -0.191 [-0.209, -0.173]
+  q+ctx+time+head - q+ctx+time              queens known +0.000 [+0.000, +0.000]  workers known -19.639 [-19.702, -19.572]  workers all -19.667 [-19.708, -19.625]
+  qw+ctx+time+head - qw+ctx+time            queens known +0.000 [+0.000, +0.000]  workers known -19.049 [-19.115, -18.978]  workers all -19.435 [-19.478, -19.394]
+  qw+ctx+time+head+seat - qw+ctx+time+head  queens known -3.025 [-3.072, -2.979]  workers known -1.830 [-1.856, -1.804]  workers all -2.303 [-2.323, -2.283]
+
+fold 1: base-rate entropy queens known 2.3238, workers known 2.6332, workers all 2.6025; known share: queen slots 64.8%, worker slots 35.5%
+                              queens known   workers known     workers all
+  qw+ctx+time+head+seat             0.7485          0.5437          0.5389
+  qonly:q+ctx+time                  0.7740             nan             nan
+
+fold 2: base-rate entropy queens known 2.3239, workers known 2.6341, workers all 2.6039; known share: queen slots 64.5%, worker slots 35.3%
+                              queens known   workers known     workers all
+  qw+ctx+time+head+seat             0.7459          0.5423          0.5388
+  qonly:q+ctx+time                  0.7857             nan             nan
+
+fold 3: base-rate entropy queens known 2.3227, workers known 2.6333, workers all 2.6034; known share: queen slots 64.4%, worker slots 35.4%
+                              queens known   workers known     workers all
+  qw+ctx+time+head+seat             0.7473          0.5420          0.5381
+  qonly:q+ctx+time                  0.7672             nan             nan
+
+fold 4: base-rate entropy queens known 2.3232, workers known 2.6339, workers all 2.6036; known share: queen slots 64.3%, worker slots 35.5%
+                              queens known   workers known     workers all
+  qw+ctx+time+head+seat             0.7456          0.5434          0.5395
+  qonly:q+ctx+time                  0.7806             nan             nan
+

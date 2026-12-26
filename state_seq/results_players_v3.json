@@ -1,0 +1,229 @@
+{
+ "0": {
+  "entropy": {
+   "queens known": 2.323792684288872,
+   "workers known": 2.6326980786731897,
+   "workers all": 2.6032712897085357
+  },
+  "nce": {
+   "q+ctx+time+head+seat": {
+    "queens known": 0.748040082594278,
+    "workers known": 0.5473411563481024,
+    "workers all": 0.540510715840715
+   },
+   "qw+ctx+time+head+seat": {
+    "queens known": 0.747850377223511,
+    "workers known": 0.5429712929749064,
+    "workers all": 0.5391060428158841
+   },
+   "qw+ctx+time+head+seat+wd32": {
+    "queens known": 0.7480846618174247,
+    "workers known": 0.5429245637324563,
+    "workers all": 0.5389531429550883
+   },
+   "qw+ctx+time+head+seat+wd4": {
+    "queens known": 0.7476661095945777,
+    "workers known": 0.5435461260494266,
+    "workers all": 0.5395956062815228
+   },
+   "qw+ctx+time+head+seat+wd64": {
+    "queens known": 0.7483220756778655,
+    "workers known": 0.5431610626019497,
+    "workers all": 0.5392256976036227
+   },
+   "qw+ctx+time+head+seat+wd8": {
+    "queens known": 0.7476100905937996,
+    "workers known": 0.5432008186822513,
+    "workers all": 0.5395444107006993
+   },
+   "qonly:anon+ctx+time": {
+    "queens known": 0.7798645692753611,
+    "workers known": 0.7645605003483945,
+    "workers all": 0.7615138414677843
+   },
+   "qonly:anon+ctx": {
+    "queens known": 0.780220638766571,
+    "workers known": NaN,
+    "workers all": NaN
+   },
+   "qonly:anon": {
+    "queens known": 0.781184196359626,
+    "workers known": NaN,
+    "workers all": NaN
+   },
+   "qonly:q+ctx+time": {
+    "queens known": 0.7780955589980406,
+    "workers known": 0.7643427927924833,
+    "workers all": 0.7612283734437649
+   },
+   "qonly:q+ctx": {
+    "queens known": 0.7783069640366915,
+    "workers known": NaN,
+    "workers all": NaN
+   },
+   "qonly:q": {
+    "queens known": 0.7774589841073298,
+    "workers known": NaN,
+    "workers all": NaN
+   }
+  },
+  "gain": {
+   "qonly:q - qonly:anon": {
+    "queens known": {
+     "d": -0.3725212252296157,
+     "ci": [
+      -0.39500052605367214,
+      -0.3506515523833383
+     ]
+    }
+   },
+   "qw+ctx+time+head+seat - q+ctx+time+head+seat": {
+    "queens known": {
+     "d": -0.018970537076705443,
+     "ci": [
+      -0.023866004972656917,
+      -0.014004086683133781
+     ]
+    },
+    "workers known": {
+     "d": -0.43698633731959213,
+     "ci": [
+      -0.4535867781563197,
+      -0.4220646371709709
+     ]
+    },
+    "workers all": {
+     "d": -0.1404673024830857,
+     "ci": [
+      -0.1467807932815411,
+      -0.13445968326736593
+     ]
+    }
+   },
+   "qonly:q+ctx - qonly:anon+ctx": {
+    "queens known": {
+     "d": -0.19136747298794476,
+     "ci": [
+      -0.20930019634081537,
+      -0.17284445310582963
+     ]
+    }
+   },
+   "qonly:q+ctx+time - qonly:anon+ctx+time": {
+    "queens known": {
+     "d": -0.17690102773204716,
+     "ci": [
+      -0.1947896482349654,
+      -0.15801690542968264
+     ]
+    },
+    "workers known": {
+     "d": -0.02177075559112395,
+     "ci": [
+      -0.029340202385008184,
+      -0.014565301037818291
+     ]
+    },
+    "workers all": {
+     "d": -0.02854680240194152,
+     "ci": [
+      -0.033201107189730336,
+      -0.02396272240585772
+     ]
+    }
+   },
+   "qw+ctx+time+head+seat+wd32 - qw+ctx+time+head+seat": {
+    "queens known": {
+     "d": 0.023428459391377433,
+     "ci": [
+      0.019180532914994664,
+      0.027678700341104593
+     ]
+    },
+    "workers known": {
+     "d": -0.004672924245016622,
+     "ci": [
+      -0.009818287681185875,
+      0.00036771171578456487
+     ]
+    },
+    "workers all": {
+     "d": -0.015289986079576956,
+     "ci": [
+      -0.018325695598909134,
+      -0.012354572301337807
+     ]
+    }
+   },
+   "qw+ctx+time+head+seat+wd4 - qw+ctx+time+head+seat": {
+    "queens known": {
+     "d": -0.01842676289332773,
+     "ci": [
+      -0.02325137983100629,
+      -0.01401625916329985
+     ]
+    },
+    "workers known": {
+     "d": 0.05748330745202133,
+     "ci": [
+      0.05012444603844389,
+      0.06522826534955664
+     ]
+    },
+    "workers all": {
+     "d": 0.048956346563868595,
+     "ci": [
+      0.045308861335225936,
+      0.05286473042914199
+     ]
+    }
+   },
+   "qw+ctx+time+head+seat+wd64 - qw+ctx+time+head+seat": {
+    "queens known": {
+     "d": 0.04716984543545336,
+     "ci": [
+      0.041695238759312116,
+      0.05270012206569199
+     ]
+    },
+    "workers known": {
+     "d": 0.018976962704326222,
+     "ci": [
+      0.012431192086625369,
+      0.025429462605656174
+     ]
+    },
+    "workers all": {
+     "d": 0.011965478773864805,
+     "ci": [
+      0.008186479463117194,
+      0.015475971696314107
+     ]
+    }
+   },
+   "qw+ctx+time+head+seat+wd8 - qw+ctx+time+head+seat": {
+    "queens known": {
+     "d": -0.024028662971143398,
+     "ci": [
+      -0.028213133324375847,
+      -0.020079508726237125
+     ]
+    },
+    "workers known": {
+     "d": 0.02295257073448571,
+     "ci": [
+      0.017510993239233167,
+      0.028189320633929003
+     ]
+    },
+    "workers all": {
+     "d": 0.04383678848151848,
+     "ci": [
+      0.04085733215782661,
+      0.0470897824789871
+     ]
+    }
+   }
+  }
+ }
+}

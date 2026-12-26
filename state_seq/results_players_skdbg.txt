@@ -1,0 +1,18 @@
+players_skdbg: held-out next-action normalized CE (CE / entropy of the role's base-rate action mix). Queens / workers known: slots whose player has an embedding. Differences: points of NCE (x 100), paired game bootstrap 95%.
+
+fold 0: base-rate entropy queens known 2.3442, workers known 2.6936, workers all 2.6617; known share: queen slots 64.5%, worker slots 35.3%
+                              queens known   workers known     workers all
+  q+ctx+time+head+seat              0.7504          0.5613          0.5538
+  qw+ctx+time+head+seat             0.7502          0.5570          0.5524
+  qw+ctx+time+head+seat+anonsc          0.7503          0.5570          0.5522
+  qw+ctx+time+head+seat+wd24          0.7504          0.5570          0.5524
+  qw+ctx+time+head+seat+forms+wd8          0.7494          0.5558          0.5520
+  qw+ctx+time+head+seat+forms+wd8+anonsc          0.7494          0.5556          0.5518
+  qonly:q+ctx+time                  0.7795             nan             nan
+  qw+ctx+time+head+seat - q+ctx+time+head+seatqueens known -0.019 [-0.024, -0.014]  workers known -0.427 [-0.442, -0.413]  workers all -0.141 [-0.147, -0.135]
+  qw+ctx+time+head+seat+anonsc - qw+ctx+time+head+seatqueens known +0.011 [+0.007, +0.014]  workers known -0.007 [-0.012, -0.002]  workers all -0.015 [-0.018, -0.012]
+  qw+ctx+time+head+seat+wd24 - qw+ctx+time+head+seatqueens known +0.012 [+0.008, +0.016]  workers known -0.001 [-0.006, +0.003]  workers all -0.003 [-0.005, -0.001]
+  qw+ctx+time+head+seat+forms+wd8 - qw+ctx+time+head+seatqueens known -0.084 [-0.093, -0.076]  workers known -0.125 [-0.136, -0.113]  workers all -0.039 [-0.046, -0.031]
+  qw+ctx+time+head+seat+forms+wd8+anonsc - qw+ctx+time+head+seatqueens known -0.087 [-0.096, -0.079]  workers known -0.140 [-0.153, -0.129]  workers all -0.056 [-0.063, -0.047]
+  qw+ctx+time+head+seat+forms+wd8+anonsc - qw+ctx+time+head+seat+forms+wd8queens known -0.003 [-0.006, +0.001]  workers known -0.015 [-0.020, -0.011]  workers all -0.017 [-0.020, -0.014]
+

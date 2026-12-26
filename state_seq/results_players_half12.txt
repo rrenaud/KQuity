@@ -1,0 +1,7 @@
+players_half12: held-out next-action normalized CE (CE / entropy of the role's base-rate action mix). Queens / workers known: slots whose player has an embedding. Differences: points of NCE (x 100), paired game bootstrap 95%.
+
+fold 4: base-rate entropy queens known 2.3228, workers known 2.6347, workers all 2.6036; known share: queen slots 62.4%, worker slots 34.3%
+                              queens known   workers known     workers all
+  qw+ctx+time+head+seat             0.7581          0.5533          0.5514
+  qonly:q+ctx+time                  0.8068             nan             nan
+

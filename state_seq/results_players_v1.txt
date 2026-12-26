@@ -1,0 +1,26 @@
+players_v1: held-out next-action normalized CE (CE / entropy of the role's base-rate action mix). Queens / workers known: slots whose player has an embedding. Differences: points of NCE (x 100), paired game bootstrap 95%.
+
+fold 0: base-rate entropy queens known 2.3238, workers known 2.6327, workers all 2.6033; known share: queen slots 64.5%, worker slots 35.3%
+                              queens known   workers known     workers all
+  anon+ctx+time                     0.7822          0.7613          0.7577
+  q+ctx+time                        0.7803          0.7608          0.7571
+  w+ctx+time                        0.7833          0.7448          0.7504
+  qw+ctx+time                       0.7804          0.7445          0.7501
+  qonly:anon+ctx+time               0.7799          0.7646          0.7615
+  qonly:anon+ctx                    0.7802             nan             nan
+  qonly:anon                        0.7812             nan             nan
+  qonly:q+ctx+time                  0.7781          0.7643          0.7612
+  qonly:q+ctx                       0.7783             nan             nan
+  qonly:q                           0.7775             nan             nan
+  qonly:q - qonly:anon                      queens known -0.373 [-0.395, -0.351]
+  q+ctx+time - anon+ctx+time                queens known -0.196 [-0.217, -0.175]  workers known -0.045 [-0.053, -0.035]  workers all -0.054 [-0.060, -0.048]
+  w+ctx+time - anon+ctx+time                queens known +0.108 [+0.056, +0.156]  workers known -1.650 [-1.702, -1.596]  workers all -0.727 [-0.754, -0.702]
+  qw+ctx+time - anon+ctx+time               queens known -0.183 [-0.238, -0.132]  workers known -1.675 [-1.727, -1.620]  workers all -0.759 [-0.787, -0.733]
+  qw+ctx+time - q+ctx+time                  queens known +0.013 [-0.038, +0.062]  workers known -1.631 [-1.681, -1.576]  workers all -0.705 [-0.731, -0.679]
+  qw+ctx+time - w+ctx+time                  queens known -0.292 [-0.312, -0.271]  workers known -0.025 [-0.033, -0.017]  workers all -0.032 [-0.038, -0.027]
+  q+ctx+time - qonly:q+ctx+time             queens known +0.218 [+0.196, +0.239]  workers known -0.353 [-0.363, -0.342]  workers all -0.411 [-0.418, -0.402]
+  qw+ctx+time - qonly:q+ctx+time            queens known +0.231 [+0.181, +0.279]  workers known -1.984 [-2.036, -1.928]  workers all -1.115 [-1.142, -1.089]
+  anon+ctx+time - qonly:anon+ctx+time       queens known +0.238 [+0.218, +0.255]  workers known -0.330 [-0.340, -0.322]  workers all -0.385 [-0.391, -0.378]
+  qonly:q+ctx+time - qonly:anon+ctx+time    queens known -0.177 [-0.195, -0.158]  workers known -0.022 [-0.029, -0.015]  workers all -0.029 [-0.033, -0.024]
+  qonly:q+ctx - qonly:anon+ctx              queens known -0.191 [-0.209, -0.173]
+
