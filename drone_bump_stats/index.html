@@ -209,9 +209,9 @@ function scatter(id,xf,yf,xl,ylab,colf,xs_,ye,xe){
  svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.setAttribute('height',h);
  const share=xl.startsWith('Share');
  const xs=RP.map(xf),ys=RP.map(yf);
- const yhi=ye?RP.map(x=>yf(x)+ye(x)):ys,xhi=xe?RP.map(x=>xf(x)+xe(x)):xs;
- const x0=Math.min(...xs),x1=Math.max(...xhi),y1=Math.max(...yhi)*1.02||1,y0=Math.min(0,...ys);
- const xa=share?x0:Math.min(0,x0),xb=share?(x1>x0?x1:x0+0.01):x1*1.05||1;
+ // axes fit the dots only (4% margin), not the intervals, which are clipped at the plot edge
+ const pad=(a,b)=>{const d=(b-a)||Math.abs(b)||1;return [a>=0?Math.max(0,a-d*0.04):a-d*0.04,b+d*0.04]};
+ let [xa,xb]=pad(Math.min(...xs),Math.max(...xs));if(share)xb=Math.min(xb,1);const [y0,y1]=pad(Math.min(...ys),Math.max(...ys));
  const X=v=>m.l+(v-xa)/(xb-xa)*(w-m.l-m.r),Y=v=>h-m.b-(v-y0)/(y1-y0)*(h-m.t-m.b);
  let g='';
  for(let i=0;i<=4;i++){const v=y0+(y1-y0)*i/4,y=Y(v);g+=`<line x1="${m.l}" x2="${w-m.r}" y1="${y}" y2="${y}" style="stroke:var(--rule)"/><text x="${m.l-6}" y="${y+4}" text-anchor="end">${f2(v)}</text>`}
@@ -219,8 +219,8 @@ function scatter(id,xf,yf,xl,ylab,colf,xs_,ye,xe){
  g+=`<text x="${(m.l+w-m.r)/2}" y="${h-6}" text-anchor="middle">${esc(xl)}</text>`;
  if(ylab)g+=`<text transform="translate(14,${(m.t+h-m.b)/2}) rotate(-90)" text-anchor="middle">${esc(ylab)}</text>`;
  const pts=RP.map(x=>({x:X(xf(x)),y:Y(yf(x)),w:x}));
- const bar=(p,wd,op)=>{let s='';if(ye){const e=ye(p.w),v=yf(p.w);s+=`<line x1="${p.x.toFixed(1)}" x2="${p.x.toFixed(1)}" y1="${Y(Math.max(y0,v-e)).toFixed(1)}" y2="${Y(v+e).toFixed(1)}" stroke="currentColor" stroke-width="${wd}" stroke-opacity="${op}"/>`}
-  if(xe){const e=xe(p.w),v=xf(p.w);s+=`<line y1="${p.y.toFixed(1)}" y2="${p.y.toFixed(1)}" x1="${X(Math.max(xa,v-e)).toFixed(1)}" x2="${X(v+e).toFixed(1)}" stroke="currentColor" stroke-width="${wd}" stroke-opacity="${op}"/>`}return s};
+ const bar=(p,wd,op)=>{let s='';if(ye){const e=ye(p.w),v=yf(p.w);s+=`<line x1="${p.x.toFixed(1)}" x2="${p.x.toFixed(1)}" y1="${Y(Math.max(y0,v-e)).toFixed(1)}" y2="${Y(Math.min(y1,v+e)).toFixed(1)}" stroke="currentColor" stroke-width="${wd}" stroke-opacity="${op}"/>`}
+  if(xe){const e=xe(p.w),v=xf(p.w);s+=`<line y1="${p.y.toFixed(1)}" y2="${p.y.toFixed(1)}" x1="${X(Math.max(xa,v-e)).toFixed(1)}" x2="${X(Math.min(xb,v+e)).toFixed(1)}" stroke="currentColor" stroke-width="${wd}" stroke-opacity="${op}"/>`}return s};
  g+=pts.map(p=>`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" fill="${colf(p.w)}" fill-opacity="0.85"/>`).join('');
  hl.forEach((id,n)=>{const p=pts.find(p=>p.w.id===id);if(p)g+=`<circle cx="${p.x}" cy="${p.y}" r="9" fill="none" stroke="${HC[n%HC.length]}" stroke-width="2.5"/><text x="${Math.min(p.x+12,w-90)}" y="${Math.max(p.y-10,14)}" style="fill:var(--ink);font-weight:600">${esc(p.w.name)}</text>`});
  g+='<g class="hv"></g>';
