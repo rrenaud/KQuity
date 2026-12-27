@@ -74,6 +74,7 @@ ol{margin:0;padding-left:22px;font-size:15px}ol li{margin-bottom:3px}ol span{col
 .rail .seg button{flex:1 1 auto}
 .rail #q{width:100%}
 @media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}.rail{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--rule)}.rail .ctl{flex-direction:row;flex-wrap:wrap;align-items:end}}
+.nm{font:inherit;color:var(--coi);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}.nm[aria-pressed=true]{font-weight:700;text-decoration:none}
 ul{padding-left:20px;margin:0}li{max-width:72ch;margin-bottom:6px}
 </style>
 </head>
@@ -118,7 +119,7 @@ ul{padding-left:20px;margin:0}li{max-width:72ch;margin-bottom:6px}
 <div class="pw" style="max-width:760px"><div class="tip" hidden></div><svg class="sc" id="pair2" role="img" aria-label="Scatter of snail distance per ride against rides per snail death, one dot per worker, coloured by time on the snail"></svg></div>
 <div class="key"><span>Dot colour: time on the snail</span><span>less</span><span class="ramp"></span><span>more</span></div>
 <div class="mult" id="mult2" style="margin-top:24px"></div>
-<p class="note" style="margin-top:16px">One dot per worker, against the share of their game time spent as a drone (no wings), or on the snail for snail resists. Rates are shrunk toward the population average, so players with few games sit nearer the middle. Hover a dot for the player and their 90% intervals in every plot. Click dots, or search names, to mark several players in every plot; click a marked dot again to unmark it. Names link to HiveMind player pages. Scene is each player's home scene. <span id="trvnote"></span></p>
+<p class="note" style="margin-top:16px">One dot per worker, against the share of their game time spent as a drone (no wings), or on the snail for snail resists. Rates are shrunk toward the population average, so players with few games sit nearer the middle. Hover a dot for the player and their 90% intervals in every plot. Click dots, or search names, to mark several players in every plot; click a marked dot again to unmark it. Click a name in a top-five list to mark that player in every plot (click again to unmark); the player card links to their HiveMind page. Scene is each player's home scene. <span id="trvnote"></span></p>
 </div></section>
 
 <section class="band zone"><div class="in">
@@ -244,7 +245,7 @@ function text(){
  const ml=MAPS.find(x=>x[0]===mp)[1];
  P.forEach((p,j)=>{const k=key(j),s=S[k],top=[...R].sort((a,b)=>b[k]-a[k]).slice(0,5);
   $('st'+j).innerHTML=`${yl(j)}${mp?' · '+ml+' only':''} · repeatable <b>${s.reliability.toFixed(2)}</b> · vs ${p[4]} <b>${sg(s[p[5]])}</b> · embedding R² <b>${s.heldout_r2.drone.toFixed(2)}</b>${mp?' (all maps)':''}`;
-  $('top'+j).innerHTML=top.length?'Top five shown: '+top.map(w=>`${hm(w)} ${f2(w[k])}${rk(w,k)}`).join(' · '):''});
+  $('top'+j).innerHTML=top.length?'Top five shown: '+top.map(w=>{const n=hl.indexOf(w.id);return `<button type="button" class="nm" data-id="${w.id}" aria-pressed="${n>=0}"${n>=0?` style="color:${HC[n%HC.length]}"`:''}>${esc(w.name)}</button> ${f2(w[k])}${rk(w,k)}`}).join(' · '):''});
  const ka=key(0),kb=key(1),r=R.length>2?rho(R.map(w=>w[ka]),R.map(w=>w[kb])):NaN;
  const inView=hl.every(id=>R.some(w=>w.id===id));
  $('pairlede').textContent=`Counted ${NZ[nz].toLowerCase()}${mp?' on '+ml:''}, the two drone stats have a rank correlation of ${isNaN(r)?'–':sg(r)} across the ${R.length} workers shown.${inView?'':' Marked workers outside the current filter are drawn too but left out of the correlation and the top five.'} Players who hold the snail against warriors also set up kills with bumps, and many of those kills are snail eats.`;
@@ -277,6 +278,7 @@ $('trv').addEventListener('change',e=>{travel=e.target.checked;all()});
 $('dt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;topHalf=b.dataset.t==='1';all()});
 $('nz').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;nz=+b.dataset.n;all()});
 const pick=id=>{const i=hl.indexOf(id);if(i>=0)hl.splice(i,1);else hl.push(id);all()};
+for(const m of ['mult','mult2'])$(m).addEventListener('click',e=>{const b=e.target.closest('button.nm');if(b)pick(+b.dataset.id)});
 let SG=[],SI=-1;
 const matches=t=>{t=t.toLowerCase();const n=w=>w.name.toLowerCase();return W.filter(w=>n(w).startsWith(t)).concat(W.filter(w=>!n(w).startsWith(t)&&n(w).includes(t))).slice(0,5)};
 function renderSug(){const u=$('sug');u.hidden=!SG.length;$('q').setAttribute('aria-expanded',SG.length?'true':'false');
