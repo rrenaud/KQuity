@@ -126,7 +126,7 @@ ul{padding-left:20px;margin:0}li{max-width:72ch;margin-bottom:6px}
 <li><b>Rides per snail death:</b> the worker's snail rides divided by the rides that end with them killed (higher means they survive more rides). A ride ends in death when the rider is killed on the snail or within 0.1 s of getting off (the log records getting off just before the kill).</li>
 <li><b>Snail distance:</b> net snail movement toward the rider's goal during the ride, as a share of the distance from the centre to the goal (so 100% is a whole half-track). Per ride, and per riding life: summed over a life (spawn to death) and divided by the lives in which the worker moved the snail forward at all. A ride that ends the game is extrapolated at snail speed up to the goal.</li>
 <li><b>Share of snail time with speed:</b> riding time while the rider had a speed gate's speed (which a rider keeps until death).</li>
-<li><b>Snail or warrior:</b> for drones without speed, each time they get on the snail or go through a warrior gate counts as one choice; the stat is the share of those choices that were snail rides. Shrunk toward the population share.</li>
+<li><b>Warrior aversion:</b> for drones without speed, each time they get on the snail or go through a warrior gate counts as one choice; the stat is the share of those choices that were snail rides. Shrunk toward the population share.</li>
 <li><b>Snail rider to warrior:</b> the share of a worker's snail rides after which they next go through a warrior gate, before riding again or dying. Rides that end in death count in the denominator.</li>
 <li><b>Intervals:</b> 90% intervals for each player's shrunk rate. They combine the spread of the rate across the population with how much the player's own rate varies from game to game, so players with few games or chances, or with streaky games, get wider bars. On a single map they use that map's games only.</li>
 <li><b>Maps:</b> on a single map, every rate is computed from that map's games only and shrunk toward that map's average; repeatability, correlations and embedding R² are for all maps together.</li>
@@ -147,7 +147,7 @@ const P=[['Bump assists as a drone',['bump_assist_drone_per_10_drone_min','bump_
  ['Snail distance per ride',Array(3).fill('snail_distance_per_ride'),...SN,Array(3).fill('% of the way to the goal')],
  ['Snail distance per riding life',Array(3).fill('snail_distance_per_riding_life'),...SN,Array(3).fill('% of the way to the goal')],
  ['Share of snail time with speed',Array(3).fill('speed_share_of_snail_time'),...SN,Array(3).fill('share of riding time')],
- ['Snail or warrior',Array(3).fill('plain_ride_share'),...DR,Array(3).fill('snail rides per (rides + warrior gates)')],
+ ['Warrior aversion',Array(3).fill('plain_ride_share'),...DR,Array(3).fill('snail rides per (rides + warrior gates)')],
  ['Snail rider to warrior',Array(3).fill('ride_to_warrior_share'),...SN,Array(3).fill('share of rides followed by a warrior gate')]];
 const NZ=['Per time in the role','Per game','Per opportunity'];
 const MAPS=[['','All maps'],['map_day','Day'],['map_night','Night'],['map_dusk','Dusk'],['map_twilight','Twilight']],MINMAP=D.min_map_games;
