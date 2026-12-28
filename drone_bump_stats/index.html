@@ -18,12 +18,6 @@ h2{font-size:24px;margin-bottom:12px}
 p{margin:0 0 12px;max-width:72ch}
 .band{padding-block:clamp(26px,4vw,52px);padding-inline:max(5vw,16px)}
 .in{max-width:1240px;margin:0 auto}
-header{background:var(--co);color:#fff}
-header p{color:#dfe6ff;font-size:17px;margin-top:14px}
-.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:1px;background:#ffffff33;margin-top:22px}
-.fig{background:var(--co);padding:14px 16px 14px 0}
-.fig b{display:block;font:600 34px/1 "Space Grotesk",sans-serif;color:#fff}
-.fig span{font-size:14px;color:#dfe6ff}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .seg button{font:15px Inter,sans-serif;min-height:44px;padding:6px 14px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--coi);color:var(--bg);border-color:var(--coi)}
@@ -79,11 +73,6 @@ ul{padding-left:20px;margin:0}li{max-width:72ch;margin-bottom:6px}
 </style>
 </head>
 <body>
-<header class="band"><div class="in">
-<h1>Bump assists, snail resists and gate delays are steady personal habits</h1>
-<p>Three kinds of drone bump for the 471 workers with at least 100 worker-seat games in HiveMind data. Counted per minute in the role (as a drone, or on the snail), each player's rate repeats well from one half of their games to the other, so these are real habits, not noise. Bump assists and snail resists go together: they are largely the same snail-defence players. Players who spend more of their time as a drone resist at the snail more often. Further down: how each worker's snail rides go (deaths, distance, speed), and every stat can be split by map.</p>
-<div class="figs" id="figs"></div>
-</div></header>
 <div class="layout">
 <aside class="rail" aria-label="Filters">
 <h2 class="railh">Filters</h2>
@@ -185,11 +174,6 @@ const sg=v=>(v>=0?'+':'−')+Math.abs(v).toFixed(2);
 const hm=w=>`<a href="https://kqhivemind.com/user/${Number(w.id)}" target="_blank" rel="noopener">${esc(w.name)}</a>`;
 function rank(a){const o=a.map((v,i)=>[v,i]).sort((x,y)=>x[0]-y[0]),r=new Array(a.length);let i=0;while(i<o.length){let j=i;while(j+1<o.length&&o[j+1][0]===o[i][0])j++;for(let k=i;k<=j;k++)r[o[k][1]]=(i+j)/2;i=j+1}return r}
 function rho(a,b){const x=rank(a),y=rank(b),n=x.length,mx=x.reduce((s,v)=>s+v,0)/n,my=y.reduce((s,v)=>s+v,0)/n;let sxy=0,sxx=0,syy=0;for(let i=0;i<n;i++){sxy+=(x[i]-mx)*(y[i]-my);sxx+=(x[i]-mx)**2;syy+=(y[i]-my)**2}return sxy/Math.sqrt(sxx*syy)}
-$('figs').innerHTML=[[S.bump_assist_drone_per_10_drone_min.reliability.toFixed(2),'repeatability of bump assists as a drone, per 10 drone minutes'],
- [sg(rho(W.map(w=>w.bump_assist_drone_per_10_drone_min),W.map(w=>w.snail_resist_per_10_drone_min))),'rank correlation between bump assists as a drone and snail resists'],
- [D.totals.rides_per_snail_death.toFixed(1),'snail rides per rider death, on average'],
- [Math.round(D.totals.speed_share_of_snail_time*100)+'%','of snail riding time is by riders with speed']]
- .map(([b,s])=>`<div class="fig"><b>${b}</b><span>${s}</span></div>`).join('');
 $('nz').innerHTML=NZ.map((l,i)=>`<button type="button" data-n="${i}">${l}</button>`).join('');
 $('mp').innerHTML=MAPS.map(([k,l])=>`<button type="button" data-m="${k}">${l}</button>`).join('');
 const panel=j=>`<div class="panel"><h3>${P[j][0]}</h3><div class="st" id="st${j}"></div>
