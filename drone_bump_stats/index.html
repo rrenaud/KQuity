@@ -179,9 +179,6 @@ const VW={'':W};for(const [m] of MAPS.slice(1))VW[m]=W.filter(w=>w.maps[m].games
 const median=a=>{const b=[...a].sort((x,y)=>x-y),n=b.length;return n?(n%2?b[(n-1)/2]:(b[n/2-1]+b[n/2])/2):0};
 const MED={};for(const k in VW)MED[k]=median(VW[k].map(w=>w.drone_frac));
 const view=()=>VW[mp].filter(x=>x.drone_frac!=null&&(!scn||x.scene===scn)&&(!topHalf||x.drone_frac>=MED[mp])&&(!travel||x.travel));
-const GR={};
-const grank=(w,k)=>{const c=mp+'|'+k;if(!GR[c]){const o=[...VW[mp]].sort((a,b)=>b[k]-a[k]);GR[c]=new Map(o.map((x,i)=>[x.id,i+1]))}return GR[c].get(w.id)};
-const rk=(w,k)=>{const r=grank(w,k);return r<=50?` <span class="note">#${r}</span>`:''};
 const key=j=>P[j][1][nz],yl=j=>P[j][6][nz];
 const f2=v=>v==null?'–':(Math.abs(v)<10?v.toFixed(2):v.toFixed(1));
 const sg=v=>(v>=0?'+':'−')+Math.abs(v).toFixed(2);
@@ -244,7 +241,7 @@ function text(){
  const ml=MAPS.find(x=>x[0]===mp)[1];
  P.forEach((p,j)=>{const k=key(j),s=S[k],top=[...R].sort((a,b)=>b[k]-a[k]).slice(0,5);
   $('st'+j).innerHTML=`${yl(j)}${mp?' · '+ml+' only':''} · repeatable <b>${s.reliability.toFixed(2)}</b> · vs ${p[4]} <b>${sg(s[p[5]])}</b> · embedding R² <b>${s.heldout_r2.drone.toFixed(2)}</b>${mp?' (all maps)':''}`;
-  $('top'+j).innerHTML=top.length?'Top five shown: '+top.map(w=>{const n=hl.indexOf(w.id);return `<button type="button" class="nm" data-id="${w.id}" aria-pressed="${n>=0}"${n>=0?` style="color:${HC[n%HC.length]}"`:''}>${esc(w.name)}</button> ${f2(w[k])}${rk(w,k)}`}).join(' · '):''});
+  $('top'+j).innerHTML=top.length?'Top five shown: '+top.map(w=>{const n=hl.indexOf(w.id);return `<button type="button" class="nm" data-id="${w.id}" aria-pressed="${n>=0}"${n>=0?` style="color:${HC[n%HC.length]}"`:''}>${esc(w.name)}</button> ${f2(w[k])}`}).join(' · '):''});
  const ka=key(0),kb=key(1),r=R.length>2?rho(R.map(w=>w[ka]),R.map(w=>w[kb])):NaN;
  const inView=hl.every(id=>R.some(w=>w.id===id));
  $('pairlede').textContent=`Counted ${NZ[nz].toLowerCase()}${mp?' on '+ml:''}, the two drone stats have a rank correlation of ${isNaN(r)?'–':sg(r)} across the ${R.length} workers shown.${inView?'':' Marked workers outside the current filter are drawn too but left out of the correlation and the top five.'} Players who hold the snail against warriors also set up kills with bumps, and many of those kills are snail eats.`;
@@ -252,8 +249,8 @@ function text(){
  let h='';
  const cur=hl.length?hl[hl.length-1]:null,w=cur==null?null:VW[mp].find(x=>x.id===cur),nm=id=>(W.find(x=>x.id===id)||{}).name;
  if(hl.length)h+=`<p class="picked">${hl.map((id,n)=>`<button type="button" class="chip" data-id="${id}" title="Remove"><i style="background:${HC[n%HC.length]}"></i>${esc(nm(id))} ×</button>`).join('')}${hl.length>1?'<button type="button" class="chip" data-id="all">Clear</button>':''}</p>`;
- if(w){h+=`<h3 style="font-size:20px;margin:0 0 8px">${hm(w)}</h3><div class="kv">`+P.map((p,j)=>{const k=key(j);return `<span>${p[0]}</span><b>${f2(w[k])} <span class="note">± ${f2(w['e_'+k])}</span> ${rk(w,k)}</b>`}).join('')+
- `<span>Worker-seat games${mp?' on '+ml:''}</span><b>${w.games}</b><span>Time as a drone / on the snail</span><b>${Math.round(w.drone_frac*100)}% / ${Math.round(w.snail_frac*100)}%</b><span>Home scene</span><b>${esc(w.scene||'–')}</b></div><p class="note">Rates ${NZ[nz].toLowerCase()}${mp?', '+ml+' games only':''}, shrunk. # is rank among the ${VW[mp].length} workers${mp?' with at least '+MINMAP+' games on '+ml:''}, shown for the top 50.</p>`}
+ if(w){h+=`<h3 style="font-size:20px;margin:0 0 8px">${hm(w)}</h3><div class="kv">`+P.map((p,j)=>{const k=key(j);return `<span>${p[0]}</span><b>${f2(w[k])} <span class="note">± ${f2(w['e_'+k])}</span></b>`}).join('')+
+ `<span>Worker-seat games${mp?' on '+ml:''}</span><b>${w.games}</b><span>Time as a drone / on the snail</span><b>${Math.round(w.drone_frac*100)}% / ${Math.round(w.snail_frac*100)}%</b><span>Home scene</span><b>${esc(w.scene||'–')}</b></div><p class="note">Rates ${NZ[nz].toLowerCase()}${mp?', '+ml+' games only':''}, shrunk.</p>`}
  else if(cur!=null)h+=`<p class="note" style="margin:0">That worker has fewer than ${MINMAP} games on ${ml}.</p>`;
  else h='<p class="note" style="margin:0">Hover a dot to see that worker\'s 90% intervals in every plot. Click dots, or search for names, to mark several workers in every plot; the last one picked is shown here.</p>';
  $('side').innerHTML=h;
