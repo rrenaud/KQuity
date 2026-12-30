@@ -27,9 +27,29 @@ Everything is in milli-nats (mn): 0.001 nat of log loss, averaged within a game 
 
 ## The sheet
 
-Gain on 10,168 fresh 2026 tournament games, ± 95% interval. The two GRU rows are the exception: they come from 5-fold cross-validation on 211,896 mostly non-tournament games.
+Gain on 10,168 fresh 2026 tournament games, ± 95% interval. Negative means it costs. There are three exceptions. “Averaging a GRU into CatBoost” comes from 5-fold cross-validation on 211,896 mostly non-tournament games. Rows marked † are trained on games before 16 January 2026 and scored on {{ng_n}} later tournament games, {{ng_seeds}} runs each. The row marked ‡ compares the same {{oc_n}} tournament games before and after on a random split, one training run each, and its interval leaves out run-to-run noise. TrueSkill is covered separately, under [Who is playing](#who-is-playing).
+
+Indented rows are parts of the row above them, in the order they were added. The row marked ‡ is the exception: it is a separate comparison, and the gain above it already uses only the past.
 
 {{t_sheet}}
+
+**The new GRU** is {{ng_gain}} mn better than CatBoost-60 on tournament games ({{ng_cb}} → {{ng_t}}), and {{ng_other}} better on other games. Without memory or player inputs, the GRU only ties CatBoost. Three additions make the difference, added in this order:
+
+- **Session memory,** {{ng_mem}} mn: what each seat did in the last few games on the cabinet. No logins needed.
+- **Ridge player strength,** {{ng_ridge}} mn: one pregame number per game, from a penalized logistic regression on each player's past stats plus one term per player. The per-player terms account for only {{ng_idpm}} of it. Swapping in TrueSkill plus the same stats does slightly better, by {{ng_ts}} mn.
+- **Seat attention,** {{ng_att}} mn: attention across the ten players' past stats.
+
+The size of each step depends on that order, because the additions overlap. Retraining with and without each one, in mn:
+
+{{t_over}}
+
+Memory is worth much less once player strength is in. Ridge strength and seat attention read the same past stats and are mostly interchangeable. The last two rows both sit on top of memory.
+
+Most of the gain is the new inputs, not the GRU itself: CatBoost given a pregame number built from earlier games, player stats and TrueSkill is only {{ng_pre}} mn behind.
+
+**Only the past is used.** The GRU and CatBoost are trained on games before 16 January 2026 and frozen. The pregame numbers are refitted every two months, using only games before that point, for training and test games alike. An earlier random split let the model train on games from the test nights and fit player terms on later games. It put the lead at {{ng_old}} mn, and the per-player terms at {{ng_oldid}}. The design was still chosen on that random split, so some optimism may remain.
+
+**Making the GRU’s player and team inputs causal costs {{oc}} mn** on tournament games ({{oc_a}} → {{oc_b}}), and {{oc_other}} on the rest. The old ridge inputs were fitted partly on each player’s later games, often from the same event, which a live model would not have. So this is an inflated score corrected, not a weaker model. Limiting the player ridge to earlier games costs {{oc_ridge}}. Doing the same for the team inputs and stat averages costs {{oc_team}}, which is not clear. Memory never used later games. All the player and team inputs together are still worth {{oc_left}} on top of memory. The {{ng_gain}} mn lead comes from a separate test that already uses only the past, so don’t subtract this from it. The change itself is described in [the state_seq write-up](https://github.com/rrenaud/KQuity/blob/main/state_seq/results_team_logit_overnight.md#fully-online-inputs).
 
 The quality filter's tournament gain is not clearly real, and on casual games the filter hurts: training on unfiltered data is 21 ± 2 mn better there.
 
@@ -62,6 +82,17 @@ Late brackets are unsettled. On 525 late-tournament games from 2025 and earlier,
 {{t_groups}}
 
 Berry counts are the hardest to replace, because nothing else says a hive is nearly full. Workers, gates and recent history are worth a lot alone and much less on top of the rest, because the other features carry most of the same information.
+
+### Which groups cover for each other
+
+Leaving out one group can look cheap only because another carries the same information, so we also left out every pair of eight groups, three runs each. Read across a row: what that group costs to lose, in mn, once the column's group is already gone. Bold cells clearly differ from the first column, after correcting for checking {{npair}} pairs.
+
+{{t_pairs}}
+
+- **History is a backup for queen lives.** It costs {{histloo}} mn to lose normally, and {{p_he}} once queen lives are gone. It includes how long ago each queen was killed, so the model can partly work the lives back out.
+- **Wings cover for speed and for carried berries,** and the reverse.
+- **Berries and the snail go the other way.** Losing both costs {{p_bs}} mn less than the two losses added up.
+- **Most other pairs are close to independent.** Their losses roughly add up.
 
 ## Doublings and symmetry
 
@@ -120,7 +151,7 @@ Sessions matter for TrueSkill too. The same players stay for a whole session, so
 
 - Train: 182,447 quality-filtered games from before 2026-01-16. Test, all from after it: 10,168 tournament games, {{nwide}} other competitive games (every loadable non-tournament game passing the quality filter) and 10,000 casual ones.
 - Reference: LightGBM, 60 features, 10% of states, symmetry augmentation, learning rate 0.05, leaves = 8·(n/5000)^0.47 (43 at full size), early stopping on 10% of games.
-- {{runs}} runs at 3 or more seeds per arm, plus {{reps}} for the learning curve and symmetry ({{rmin}} to {{rmax}} per size). Arms are paired by seed.
+- {{runs}} runs at 3 or more seeds per arm, plus {{reps}} for the learning curve and symmetry ({{rmin}} to {{rmax}} per size) and 84 for feature pairs. Arms are paired by seed.
 - Intervals combine a cabinet-day bootstrap with a t interval over seeds.
 
 ## Caveats
@@ -137,6 +168,10 @@ Sessions matter for TrueSkill too. The same players stay for a whole session, so
 - `analyze.py`: writes `summary.json`.
 - `interactions.py`: finds and checks the map differences, writes `interactions.json` (`--quick` uses the runs in `runs/`).
 - `gru_blend.py`: writes `gru_blend.json`.
+- `pairs.py`: reads the paired leave-outs (`run.py --only '^pair_' --out runs_pairs --evals tourn --lean`) and writes `pairs.json`.
+- `online_cost.py`: scores the GRU before and after its player and team inputs were limited to earlier games, and writes `online_cost.json`.
+- `time_split/`: sets up and runs the GRU and CatBoost on the time-ordered split. `new_gru_causal.py` scores them and writes `new_gru_causal.json`.
+- `new_gru.py`: the same scoring for the older random split, in `new_gru.json`.
 - `history.json`: the older experiments, with sources.
 - `build_page.py`, `build_doc.py`, `template.html`, `writeup_template.txt`: write `index.html` and this file.
 

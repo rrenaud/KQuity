@@ -1,0 +1,79 @@
+fold 0: train states 1,935,078 (9.8% early-stopping), held-out states 4,005,517 in 25,987 games (1s)
+0:	learn: 0.6849611	test: 0.6847763	best: 0.6847763 (0)	total: 152ms	remaining: 10m 9s
+500:	learn: 0.5608472	test: 0.5617262	best: 0.5617262 (500)	total: 46.4s	remaining: 5m 24s
+1000:	learn: 0.5567553	test: 0.5609271	best: 0.5609263 (997)	total: 1m 32s	remaining: 4m 37s
+Stopped by overfitting detector  (40 iterations wait)
+
+bestTest = 0.5609158254
+bestIteration = 1012
+
+Shrink model to first 1013 iterations.
+  cb60: 1013 rounds, held-out 562.56 mn/state (100s)
+0:	learn: 0.6850445	test: 0.6849442	best: 0.6849442 (0)	total: 116ms	remaining: 7m 42s
+500:	learn: 0.5427388	test: 0.5436881	best: 0.5436845 (486)	total: 46.8s	remaining: 5m 27s
+Stopped by overfitting detector  (40 iterations wait)
+
+bestTest = 0.5436216955
+bestIteration = 524
+
+Shrink model to first 525 iterations.
+  cb60+pre: 525 rounds, held-out 544.34 mn/state (55s)
+catboost_pregame_causal_s0: strict holdout, fold 0: held-out log loss, mn per state (4,005,517 states, 25,987 games). Deltas: paired game bootstrap 95%.
+
+  cb60                                                 562.56
+  cb60+pre                                             544.34
+
+  cb60+pre - cb60                                 all -18.22 [-20.54, -15.84]  tournament -25.50 [-29.77, -21.34]  <=2 logins -11.32 [-14.65, -7.94]  >=8 logins -37.56 [-44.61, -30.59]
+fold 0: train states 1,935,078 (9.8% early-stopping), held-out states 4,005,517 in 25,987 games (1s)
+0:	learn: 0.6849140	test: 0.6848094	best: 0.6848094 (0)	total: 153ms	remaining: 10m 13s
+500:	learn: 0.5608873	test: 0.5615648	best: 0.5615648 (500)	total: 46.6s	remaining: 5m 25s
+1000:	learn: 0.5567444	test: 0.5608571	best: 0.5608509 (994)	total: 1m 32s	remaining: 4m 38s
+Stopped by overfitting detector  (40 iterations wait)
+
+bestTest = 0.5607290804
+bestIteration = 1283
+
+Shrink model to first 1284 iterations.
+  cb60: 1284 rounds, held-out 562.58 mn/state (125s)
+0:	learn: 0.6850429	test: 0.6849459	best: 0.6849459 (0)	total: 114ms	remaining: 7m 34s
+500:	learn: 0.5427546	test: 0.5436565	best: 0.5436231 (481)	total: 47.1s	remaining: 5m 28s
+Stopped by overfitting detector  (40 iterations wait)
+
+bestTest = 0.5436231146
+bestIteration = 481
+
+Shrink model to first 482 iterations.
+  cb60+pre: 482 rounds, held-out 544.36 mn/state (52s)
+catboost_pregame_causal_s1: strict holdout, fold 0: held-out log loss, mn per state (4,005,517 states, 25,987 games). Deltas: paired game bootstrap 95%.
+
+  cb60                                                 562.58
+  cb60+pre                                             544.36
+
+  cb60+pre - cb60                                 all -18.22 [-20.59, -15.86]  tournament -25.55 [-29.93, -21.38]  <=2 logins -11.28 [-14.70, -7.80]  >=8 logins -37.75 [-44.77, -30.62]
+fold 0: train states 1,935,078 (9.8% early-stopping), held-out states 4,005,517 in 25,987 games (1s)
+0:	learn: 0.6848743	test: 0.6847912	best: 0.6847912 (0)	total: 154ms	remaining: 10m 17s
+500:	learn: 0.5608768	test: 0.5616640	best: 0.5616640 (500)	total: 46.6s	remaining: 5m 25s
+1000:	learn: 0.5567348	test: 0.5609185	best: 0.5609119 (987)	total: 1m 32s	remaining: 4m 38s
+Stopped by overfitting detector  (40 iterations wait)
+
+bestTest = 0.56083828
+bestIteration = 1151
+
+Shrink model to first 1152 iterations.
+  cb60: 1152 rounds, held-out 562.55 mn/state (113s)
+0:	learn: 0.6845014	test: 0.6843304	best: 0.6843304 (0)	total: 110ms	remaining: 7m 19s
+500:	learn: 0.5427572	test: 0.5436038	best: 0.5436038 (500)	total: 1m 12s	remaining: 8m 23s
+Stopped by overfitting detector  (40 iterations wait)
+
+bestTest = 0.5435417439
+bestIteration = 540
+
+Shrink model to first 541 iterations.
+  cb60+pre: 541 rounds, held-out 544.33 mn/state (89s)
+catboost_pregame_causal_s2: strict holdout, fold 0: held-out log loss, mn per state (4,005,517 states, 25,987 games). Deltas: paired game bootstrap 95%.
+
+  cb60                                                 562.55
+  cb60+pre                                             544.33
+
+  cb60+pre - cb60                                 all -18.22 [-20.58, -15.86]  tournament -25.42 [-29.94, -21.29]  <=2 logins -11.50 [-14.83, -8.10]  >=8 logins -37.20 [-44.35, -30.17]
+ALLDONE

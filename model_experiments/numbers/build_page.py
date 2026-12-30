@@ -18,18 +18,14 @@ n_ = lambda i: f"{L[str(i)]['n']:,}"
 # ---- the sheet: (group, label, (value, half-width) , note)
 rows = [
  ('board', 'Everything on the board: coin flip → full model', (board, None), 'ln 2 = 693 mn down to %.0f' % ref),
- ('who', 'TrueSkill, all ten players known', neg(dd(K['tourn/known10'])), f"{K['tourn/known10']['n']:,} tournament games"),
- ('who', 'TrueSkill, any rated tournament game', neg(dd(K['tourn/rated'])), f"{K['tourn/rated']['n']:,} games, 5+ known seats or an inferred lineup"),
- ('who', 'TrueSkill, averaged over every tournament game', neg(arm('skill')), 'a little under half have no rating'),
  ('data', f'128× the games: {n_(7)} → {n_(0)}', dd(S['x128'][T]), 'seven doublings'),
- ('who', 'Memory of the last few games on the cabinet, no logins', (10.28, .69), 'from the log: GRU, 5-fold CV, per state'),
  ('data', f'Symmetry augmentation at {n_(7)} games', sym(7), ''),
- ('data', f'Doubling the games at {n_(5)}', nx(5), ''),
+ ('data', f'Doubling the games at {n_(5)}', nx(5), 'the third of the seven'),
  ('model', 'Early-stopped LightGBM, not 100 leaves × 100 trees', arm('fixed100x100'), 'learning rate 0.05, 43 leaves'),
  ('model', 'Berry difficulty + game history, 52 → 60 features', arm('feat52'), ''),
- ('data', f'Doubling the games at {n_(1)}', nx(1), 'the last doubling we have'),
+ ('data', f'Doubling the games at {n_(1)}', nx(1), 'the last of the seven'),
  ('model', 'Berry difficulty alone, 52 → 54 features', neg(dd(P['berry_no_hist'][T])), ''),
- ('model', 'Game history alone, 54 → 60 features', arm('loo_hist_all'), ''),
+ ('model', 'Game history alone, 54 → 60 features', arm('loo_hist_all'), 'on top of berry difficulty'),
  ('model', 'CatBoost instead of LightGBM', neg(arm('catboost')), ''),
  ('data', f'Symmetry augmentation at {n_(0)} games', arm('nosym'), ''),
  ('data', 'Quality filter, same number of games', arm('unfiltered'), 'tournament play only; it costs on casual games'),
@@ -40,21 +36,56 @@ rows = [
 ]
 _g = json.load(open(H / 'gru_blend.json'))['cb+gru+aux']['d_all']
 rows.append(('model', 'Averaging a GRU into CatBoost', (-_g[3], _g[4]), '5-fold CV on 211,896 mostly non-tournament games'))
-rows.sort(key=lambda r: -r[2][0])
-LO, HIx = math.log10(.1), math.log10(250)
-X = lambda v: 100 * (math.log10(max(v, .1)) - LO) / (HIx - LO)
-ticks = [.1, .3, 1, 3, 10, 30, 100]
+NG = json.load(open(H / 'new_gru_causal.json')); ng = lambda k, s='tourn': (-NG['pairs'][k][s]['d'], NG['pairs'][k][s]['h'])   # the session-memory GRU, trained before 2026-01-16, scored after; new_gru.json is the older random split
+rows += [('model', 'New GRU instead of CatBoost-60', ng('new_vs_cb60'), 'the GRU alone ties CatBoost; the three additions below, in this order, make the difference†'),
+         ('who', 'Memory of the last few games on the cabinet', ng('memory'), 'first; no logins needed†'),
+         ('who', 'Ridge player strength', ng('ridge'), 'second, on top of memory†'),
+         ('who', 'Each player’s past stats', ng('stats'), 'from earlier games only†'),
+         ('who', 'A fitted term per player', ng('ridge_id_only'), 'on top of past stats†'),
+         ('who', 'Attention across the ten seats’ stats', ng('attention'), 'third, on top of both†')]
+OC = json.load(open(H / 'online_cost.json')); oc = lambda k, s='tourn': (-OC['pairs'][k][s]['d'], OC['pairs'][k][s]['h'])   # player/team/session inputs from earlier games only, same test games before and after
+rows.append(('who', 'Making the GRU’s player and team inputs causal', oc('causal'), 'a cost, not a fourth part: the ' + f"{ng('new_vs_cb60')[0]:.0f}" + ' above already uses only the past‡'))
+# rows that are parts of another row, in build-up order: they sit under it, indented
+find = lambda t: next(r for r in rows if r[1].startswith(t)); KIDS = {
+ 'New GRU': ['Memory of', 'Ridge player', 'Attention across', 'Making the GRU'], 'Ridge player': ['Each player’s', 'A fitted term'],
+ '128×': [f'Doubling the games at {n_(5)}', f'Doubling the games at {n_(1)}'], 'Berry difficulty + game': ['Berry difficulty alone', 'Game history alone']}
+part = {find(t)[1] for v in KIDS.values() for t in v}; DEPTH, order_ = {}, []
+def place(r, d):
+    DEPTH[r[1]] = d; order_.append(r)
+    for k, v in KIDS.items():
+        if r[1].startswith(k): [place(find(t), d + 1) for t in v]
+for r in sorted((r for r in rows if r[1] not in part), key=lambda r: -r[2][0]): place(r, 0)
+assert len(order_) == len(rows); rows = order_
+as_ = lambda v: math.asinh(v / .5); LO, HIx = as_(-6), as_(250)   # log above ~1 mn on either side, linear through zero
+X = lambda v: 100 * (as_(v) - LO) / (HIx - LO)
+ticks = [-3, -1, 0, 1, 3, 10, 30, 100]; assert all(v[0] - (v[1] or 0) > -6 for _, _, v, _ in rows)
 GN = dict(board='The board', who='Who is playing', data='Data', model='Features and model')
 def sheet_row(g, lab, v, note):
     d, h = v; lo, hi = (d - h, d + h) if h else (d, d)
     ci = f'<i class="ci" style="left:{X(lo):.2f}%;width:{max(X(hi)-X(lo),0):.2f}%"></i>' if h else ''
-    tip = f'{lab}: {d:.2f} mn' + (f' [{lo:.2f}, {hi:.2f}]' if h else '')
-    unc = ' unsure' if h and lo <= 0 else ''
-    return (f'<div class="row g-{g}{unc}" data-tip="{e(tip)}" tabindex="0"><div class="lab">{e(lab)}{f"<small>{e(note)}</small>" if note else ""}</div>'
+    tip = (f'{lab}: {d:.2f} mn' + (f' [{lo:.2f}, {hi:.2f}]' if h else '')).replace('-', '−') if d < 0 else f'{lab}: {d:.2f} mn' + (f' [{lo:.2f}, {hi:.2f}]' if h else '')
+    unc = ' unsure' if h and lo <= 0 <= hi else ''
+    return (f'<div class="row g-{g}{unc}{" kid k%d" % DEPTH[lab] if DEPTH[lab] else ""}" data-tip="{e(tip)}" tabindex="0"><div class="lab">{e(lab)}{f"<small>{e(note)}</small>" if note else ""}</div>'
             f'<div class="val">{f1(d)}</div>'
-            f'<div class="trk">{"".join(f"<b style=left:{X(t):.2f}%></b>" for t in ticks)}{ci}<u style="left:{X(d):.2f}%"></u></div></div>')
+            f'<div class="trk">{"".join(f"<b{'' if t else ' class=zero'} style=left:{X(t):.2f}%></b>" for t in ticks)}{ci}<u style="left:{X(d):.2f}%"></u></div></div>')
 sheet = ''.join(sheet_row(*r) for r in rows)
-axis = '<div class="row head"><div class="lab">Change</div><div class="val">mn</div><div class="trk">' + ''.join(f'<span style="left:{X(t):.2f}%">{t:g}</span>' for t in ticks) + '</div></div>'
+axis = '<div class="row head"><div class="lab">Change</div><div class="val">mn</div><div class="trk">' + ''.join(f'<span style="left:{X(t):.2f}%">{f"{t:g}".replace("-", "−")}</span>' for t in ticks) + '</div></div>'
+
+# ---- what the GRU additions are worth before and after the other one is in
+cis_ = lambda t: f"{t[0]:.1f} mn, 95% interval {t[0]-t[1]:.1f} to {t[0]+t[1]:.1f}"
+OV = [('Earlier games and player ratings', [('Memory of the last few games', 'memory', 'memory_given_strength', 'player strength'), ('Player strength (TrueSkill + past stats)', 'strength_no_memory', 'trueskill_stats', 'memory')]),
+      ('Two ways to use player stats, both on top of memory', [('Ridge player strength', 'ridge', 'ridge_given_attention', 'seat attention'), ('Attention across the ten seats’ stats', 'attention_alone', 'attention', 'ridge player strength')])]
+VW, VL, VR = 860, 290, 40; vx = lambda v: VL + v / 32 * (VW - VL - VR); VY = 20; ovs = ovt = ''
+for ttl, rr in OV:
+    ovs += f'<text class="end" x="0" y="{VY+6}">{e(ttl)}</text>'; VY += 34
+    for lab, k0, k1, other in rr:
+        (a, ah), (b, bh) = ng(k0), ng(k1); body = f'Without {other}: {cis_((a, ah))}\nOnce {other} is in: {cis_((b, bh))}'
+        ovs += (f'<g class="ov" data-tip="{e(lab)}\n{e(body)}" tabindex="0" role="img" aria-label="{e(lab + ". " + body)}"><rect class="hit" x="0" y="{VY-20}" width="{VW}" height="42"/><text x="{VL-16}" y="{VY+4}" text-anchor="end" class="nm">{e(lab)}</text>'
+                f'<path class="wh s2" d="M{vx(a-ah):.1f} {VY}H{vx(a+ah):.1f}"/><path class="wh s1" d="M{vx(max(b-bh,0)):.1f} {VY}H{vx(b+bh):.1f}"/><path class="drop" d="M{vx(a)-9:.1f} {VY}H{vx(b)+10:.1f}m6 -4l-6 4l6 4"/>'
+                f'<circle class="dot s2" cx="{vx(a):.1f}" cy="{VY}" r="6"/><circle class="dot s1" cx="{vx(b):.1f}" cy="{VY}" r="6"/><text class="end" x="{vx(a):.1f}" y="{VY-11}" text-anchor="middle">{f1(a)}</text><text class="end" x="{vx(b):.1f}" y="{VY-11}" text-anchor="middle">{f1(b)}</text></g>')
+        ovt += f'<tr><td>{e(lab)}</td><td>{e(other)}</td><td>{f1(a)} <span class="pm">± {f1(ah)}</span></td><td>{f1(b)} <span class="pm">± {f1(bh)}</span></td></tr>'; VY += 44
+    VY += 6
+VH = VY + 16; ovs = ''.join(f'<line class="grid" x1="{vx(v):.1f}" x2="{vx(v):.1f}" y1="34" y2="{VH-34}"/><text x="{vx(v):.1f}" y="{VH-16}" text-anchor="middle">{v}</text>' for v in (0, 10, 20, 30)) + f'<text x="{vx(16):.1f}" y="{VH-1}" text-anchor="middle">worth, mn</text>' + ovs
 
 # ---- feature groups
 # key: (label, family, what it is, label dx, dy, anchor)
@@ -98,6 +129,18 @@ fgs += ''.join(pt(k) for k in reversed(FO))
 fleg = ''.join(f'<span style="--c:var(--{c})"><u></u>{n}</span>' for n, c in FAM.values())
 fgt = ''.join(f'<tr><td>{e(FG[k][0])}</td><td>{len(COLS[k])}</td>' + ''.join(f'<td>{f1z(t[0])} <span class="pm">± {f1(t[1])}</span></td>' for t in (dd(A['only_' + k]['alone']), arm('loo_' + k))) + '</tr>' for k in FO)
 
+# ---- pairs left out together (pairs.py): what losing the row costs when the column is already gone
+PJ = json.load(open(H / 'pairs.json')); PC = {}
+for q in PJ['rows']: PC[q['a'], q['b']] = (q['a_given_b'], q); PC[q['b'], q['a']] = (q['b_given_a'], q)
+PG = sorted(PJ['groups'], key=lambda k: -arm('loo_' + k)[0]); PS_ = {**{k: FG[k][0] for k in PG if k in FG}, 'snail_all': 'Snail'}; PH = {'berries_all': 'Berries', 'eggs': 'Queen lives', 'wings_all': 'Wings', 'speed_all': 'Speed', 'carrying_berry': 'Carried berries', 'gates': 'Gates', 'snail_all': 'Snail', 'hist_all': 'History'}
+xmax = max(q['extra']['d'] for q in PJ['rows'])
+def pc(a, b):
+    if a == b: return '<td class="hc na"></td>'
+    c, q = PC[a, b]; x = q['extra']; w = 55 * math.sqrt(abs(x['d']) / xmax); hue = 's1' if x['d'] > 0 else 'less'
+    tip = f"{PH[a]}, once {PH[b].lower()} is gone\nCosts {cis((c['d'], c['h']))}\nWith everything else there: {f1z(arm('loo_' + a)[0])} mn\nDifference: {cis((x['d'], x['h']))}" + ('' if q['clear'] else '\nNot clearly different.')
+    return f'<td class="hc{" conf" if q["clear"] else ""}" style="background:color-mix(in srgb,var(--{hue}) {w:.0f}%,var(--card))" data-tip="{e(tip)}" tabindex="0">{f1z(c["d"])}</td>'
+pmx = '<thead><tr><th>Cost to lose, mn</th><th>nothing else gone</th>' + ''.join(f'<th>{PH[b]} gone</th>' for b in PG) + '</tr></thead><tbody>' + ''.join(f'<tr><td>{PH[a]}</td><td class="av">{f1z(arm("loo_" + a)[0])}</td>' + ''.join(pc(a, b) for b in PG) + '</tr>' for a in PG) + '</tbody>'
+npair, nclear = len(PJ['rows']), sum(q['clear'] for q in PJ['rows'])
 MP = S['maps']; mk = list(MP); MR = [('berries_all', 'All berry counts, raw and difficulty-adjusted'), ('berries_adj', 'Berry difficulty, keeping the raw count'), ('eggs', 'Queen lives'), ('workers_all', 'Workers'), ('military', 'Military: wings and speed'), ('snail_pos', 'Snail position'), ('gates', 'Gate control')]
 mapt = '<tr><td>Games that end on berries</td><td></td>' + ''.join(f"<td>{100*MP[x]['berry_end']:.0f}%</td>" for x in mk) + '</tr>' + ''.join(f'<tr><td>{l}</td><td>{len(COLS[k])}</td>' + ''.join(f"<td>{f1(MP[x]['loo_'+k]['d'])} <span class=\"pm\">± {f1(MP[x]['loo_'+k]['h'])}</span></td>" for x in mk) + '</tr>' for k, l in MR)
 # ---- which decisions depend on the map (interactions.py)
@@ -206,7 +249,9 @@ inv = ''
 for gn in dict.fromkeys(h['group'] for h in HI):
     inv += f'<tr class="grp"><th colspan="6">{gn}</th></tr>' + ''.join(iv(h) for h in sorted((h for h in HI if h['group'] == gn), key=lambda h: h['d']))
 med = lambda a: float(np.median(A[a]['fit_s'])) if a in A else float(np.median([r['fit_seconds'] for r in R if r['arm'] == a]))
-ctx = dict(heatmap=heatmap, econ=econ, snl=snl, fch=fch, XW=XW, XH=XH, ncell=len(IX['rows']), nfound=len(FR), nconf=nconf, nwide_ix=f"{IN['wide']:,}", snt=ief('snail_pos', 'twilight'), snn=ief('snail_pos', 'night'), sna=f1(IP['snail_pos']['mean']), spt=ief('speed_all', 'twilight'), spd=ief('speed_all', 'dusk'), bdt=ief('berries_adj', 'twilight'), spa=f1(IP['speed_all']['mean']), cbd=ief('catboost', 'dusk'), cba=f1(IP['catboost']['mean']), bdw=f"{sgn(IR['berries_adj', 'twilight']['wdev'])} ± {f1(IR['berries_adj', 'twilight']['wdev_h'])}", bdd=f1z(IR['berries_adj', 'day']['eff']), sksd=f"{ps['skill']:.0f}", skall=f1(-arm('skill')[0]), skn=need(ps['skill'], arm('skill')[0]), skn_real=r2(deff * (1.96 * ps['skill'] / arm('skill')[0]) ** 2), deff=f'{deff:.1f}', mapt=mapt, refbit=f'{ref/COIN:.3f}', boardbit=f'{board/COIN:.2f}', btw=f"{MP['twilight']['loo_berries_all']['d']:.0f}", bday=f"{MP['day']['loo_berries_all']['d']:.0f}", mil=f1(arm('loo_military')[0]), carry=f1(arm('loo_carrying_berry')[0]), bots=f1(max(arm('loo_bots')[0],0)), blend=f1(-_g[0]), blendg=f1(-_g[3]), sheet=axis + sheet, fgs=fgs, fgt=fgt, fleg=fleg, AW=AW, AH=AH, chart=g, W=W_, H=H_, lad=lad, skt=skt, clk=clk, noi=noi, inv=inv, ref=f'{ref:.0f}', board=f'{board:.0f}', dbl=f'{dbl:.1f}',
+pr = lambda a, b: f1z(PC[a, b][0]['d']); px = lambda a, b: f"{abs(PC[a, b][1]['extra']['d']):.1f} ± {PC[a, b][1]['extra']['h']:.1f}"
+ocpm = lambda k, s='tourn', g=1: f"{f1(g * oc(k, s)[0])} ± {f1(oc(k, s)[1])}"
+ctx = dict(oc=ocpm('causal', g=-1), oc_n=f"{OC['pairs']['causal']['tourn']['n']:,}", oc_ridge=ocpm('ridge_part', g=-1), oc_team=ocpm('team_part', g=-1), oc_other=ocpm('causal', 'other', -1), oc_teamw=ocpm('team_online'), oc_left=ocpm('online_vs_memory'), oc_a=f"{OC['arms']['strict']['tourn']['0']:.0f}", oc_b=f"{OC['arms']['online']['tourn']['0']:.0f}", p_he=pr('hist_all', 'eggs'), p_eh=pr('eggs', 'hist_all'), p_e=f1(arm('loo_eggs')[0]), p_ws=pr('wings_all', 'speed_all'), p_sw=pr('speed_all', 'wings_all'), p_w=f1(arm('loo_wings_all')[0]), p_s=f1(arm('loo_speed_all')[0]), p_cw=pr('carrying_berry', 'wings_all'), p_wc=pr('wings_all', 'carrying_berry'), p_hb=pr('hist_all', 'berries_all'), p_bs=px('berries_all', 'snail_all'), pmx=pmx, npair=npair, nclear=nclear, ovs=ovs, ovt=ovt, VW=VW, VH=VH, ov_mem=f1(ng('memory')[0]), ov_mem2=f1(ng('memory_given_strength')[0]), ov_rid2=f"{f1(ng('ridge_given_attention')[0])} ± {f1(ng('ridge_given_attention')[1])}", ov_att=f1(ng('attention_alone')[0]), ng_t=f"{NG['arms']['new']['tourn']:.0f}", ng_cb=f"{NG['arms']['cb60']['tourn']:.0f}", ng_n=f"{NG['pairs']['ridge']['tourn']['n']:,}", ng_gain=f"{ng('new_vs_cb60')[0]:.0f}", ng_pre=f"{f1(ng('new_vs_cb60_pre')[0])} ± {f1(ng('new_vs_cb60_pre')[1])}", ng_other=f1(ng('new_vs_cb60', 'other')[0]), ng_mem=f1(ng('memory')[0]), ng_ridge=f1(ng('ridge')[0]), ng_id=f1(ng('ridge_id_only')[0]), ng_att=f1(ng('attention')[0]), ng_old=f"{-json.load(open(H / 'new_gru.json'))['pairs']['new_vs_cb60']['tourn']['d']:.0f}", ng_oldid=f1(-json.load(open(H / 'new_gru.json'))['pairs']['ridge_id_only']['tourn']['d']), ng_seeds=len(NG['seeds']), ng_idpm=f"{f1(ng('ridge_id_only')[0])} ± {f1(ng('ridge_id_only')[1])}", ng_ts=f"{f1(-ng('ridge_vs_trueskill')[0])} ± {f1(ng('ridge_vs_trueskill')[1])}", heatmap=heatmap, econ=econ, snl=snl, fch=fch, XW=XW, XH=XH, ncell=len(IX['rows']), nfound=len(FR), nconf=nconf, nwide_ix=f"{IN['wide']:,}", snt=ief('snail_pos', 'twilight'), snn=ief('snail_pos', 'night'), sna=f1(IP['snail_pos']['mean']), spt=ief('speed_all', 'twilight'), spd=ief('speed_all', 'dusk'), bdt=ief('berries_adj', 'twilight'), spa=f1(IP['speed_all']['mean']), cbd=ief('catboost', 'dusk'), cba=f1(IP['catboost']['mean']), bdw=f"{sgn(IR['berries_adj', 'twilight']['wdev'])} ± {f1(IR['berries_adj', 'twilight']['wdev_h'])}", bdd=f1z(IR['berries_adj', 'day']['eff']), sksd=f"{ps['skill']:.0f}", skall=f1(-arm('skill')[0]), skn=need(ps['skill'], arm('skill')[0]), skn_real=r2(deff * (1.96 * ps['skill'] / arm('skill')[0]) ** 2), deff=f'{deff:.1f}', mapt=mapt, refbit=f'{ref/COIN:.3f}', boardbit=f'{board/COIN:.2f}', btw=f"{MP['twilight']['loo_berries_all']['d']:.0f}", bday=f"{MP['day']['loo_berries_all']['d']:.0f}", mil=f1(arm('loo_military')[0]), carry=f1(arm('loo_carrying_berry')[0]), bots=f1(max(arm('loo_bots')[0],0)), blend=f1(-_g[0]), blendg=f1(-_g[3]), sheet=axis + sheet, fgs=fgs, fgt=fgt, fleg=fleg, AW=AW, AH=AH, chart=g, W=W_, H=H_, lad=lad, skt=skt, clk=clk, noi=noi, inv=inv, ref=f'{ref:.0f}', board=f'{board:.0f}', dbl=f'{dbl:.1f}',
     legend=''.join(f'<span class="g-{k}"><u></u>{v}</span>' for k, v in GN.items()), acc=f"{100*S['ref'][T]['acc']:.0f}", mult=f'{math.exp(ref/-1000)*100:.0f}',
     berryloo=f1(arm('loo_berries_all')[0]), eggloo=f1(arm('loo_eggs')[0]), rawloo=f1(arm('loo_berries_raw')[0]), adjloo=f1(arm('loo_berries_adj')[0]), histalone=f1(alone('hist_all')), histloo=f1(arm('loo_hist_all')[0]), gatealone=f1(alone('gates')), gateloo=f1(arm('loo_gates')[0]), workalone=f1(alone('workers_all')), workloo=f1(arm('loo_workers_all')[0]),
     abs_se=f"{N['abs_sd'][T]/10168**.5:.1f}", abs_se693=f"{N['abs_sd'][T]/693**.5:.0f}", seedspread=f"{max(N['ref_seed_means'][T])-min(N['ref_seed_means'][T]):.1f}", unfc=f1(-arm('unfiltered', 'casual')[0]), unft=f1(arm('unfiltered')[0]),

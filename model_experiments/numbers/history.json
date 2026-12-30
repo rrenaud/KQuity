@@ -373,5 +373,104 @@
   "hi": 0.84,
   "yard": "1,203 tournament games, per state",
   "src": "model_experiments/numbers/gru_blend.json"
+ },
+ {
+  "group": "Who is playing",
+  "change": "Ridge player strength (past stats + a term per player) on the session-memory GRU",
+  "d": -18.28,
+  "lo": -21.34,
+  "hi": -14.97,
+  "yard": "random split (same nights in training), 6,778 tournament games, per game",
+  "src": "model_experiments/numbers/new_gru.json"
+ },
+ {
+  "group": "Who is playing",
+  "change": "The ridge term per player, on top of past stats",
+  "d": -2.79,
+  "lo": -4.18,
+  "hi": -1.39,
+  "yard": "random split (same nights in training), 6,778 tournament games, per game",
+  "src": "model_experiments/numbers/new_gru.json"
+ },
+ {
+  "group": "Who is playing",
+  "change": "Ridge player strength in place of TrueSkill + past stats, same GRU",
+  "d": -0.64,
+  "lo": -1.95,
+  "hi": 0.76,
+  "yard": "random split (same nights in training), 6,778 tournament games, per game",
+  "src": "model_experiments/numbers/new_gru.json"
+ },
+ {
+  "group": "Who is playing",
+  "change": "Attention across the ten seats’ stats, on top of ridge player strength",
+  "d": -4.49,
+  "lo": -6.22,
+  "hi": -2.51,
+  "yard": "random split (same nights in training), 6,778 tournament games, per game",
+  "src": "model_experiments/numbers/new_gru.json"
+ },
+ {
+  "group": "Model and training",
+  "change": "Session-memory GRU with ridge player strength and seat attention vs CatBoost-60",
+  "d": -36.88,
+  "lo": -42.12,
+  "hi": -31.37,
+  "yard": "random split (same nights in training), 6,778 tournament games, per game",
+  "src": "model_experiments/numbers/new_gru.json"
+ },
+ {
+  "group": "Who is playing",
+  "change": "Ridge player strength on the session-memory GRU, past games only",
+  "d": -15.69,
+  "lo": -19.33,
+  "hi": -12.05,
+  "yard": "trained before 2026-01-16, 7,893 later tournament games, 3 seeds, per game",
+  "src": "model_experiments/numbers/new_gru_causal.json"
+ },
+ {
+  "group": "Who is playing",
+  "change": "The ridge term per player, on top of past stats, past games only",
+  "d": -0.69,
+  "lo": -1.43,
+  "hi": 0.05,
+  "yard": "trained before 2026-01-16, 7,893 later tournament games, 3 seeds, per game",
+  "src": "model_experiments/numbers/new_gru_causal.json"
+ },
+ {
+  "group": "Who is playing",
+  "change": "Ridge player strength in place of TrueSkill + past stats, past games only",
+  "d": 1.6,
+  "lo": 0.82,
+  "hi": 2.39,
+  "yard": "trained before 2026-01-16, 7,893 later tournament games, 3 seeds, per game",
+  "src": "model_experiments/numbers/new_gru_causal.json"
+ },
+ {
+  "group": "Who is playing",
+  "change": "Attention across the ten seats’ stats, on top of ridge player strength, past games only",
+  "d": -5.26,
+  "lo": -8.48,
+  "hi": -2.04,
+  "yard": "trained before 2026-01-16, 7,893 later tournament games, 3 seeds, per game",
+  "src": "model_experiments/numbers/new_gru_causal.json"
+ },
+ {
+  "group": "Model and training",
+  "change": "Session-memory GRU with ridge player strength and seat attention vs CatBoost-60, past games only",
+  "d": -33.96,
+  "lo": -41.02,
+  "hi": -26.9,
+  "yard": "trained before 2026-01-16, 7,893 later tournament games, 3 seeds, per game",
+  "src": "model_experiments/numbers/new_gru_causal.json"
+ },
+ {
+  "group": "Who is playing",
+  "change": "GRU player and team inputs from earlier games only, vs strict batch inputs",
+  "d": 3.13,
+  "lo": 1.25,
+  "hi": 5.01,
+  "yard": "random split, 6,778 tournament games, 1 seed, per game",
+  "src": "state_seq/results_team_logit_overnight.md"
  }
 ]

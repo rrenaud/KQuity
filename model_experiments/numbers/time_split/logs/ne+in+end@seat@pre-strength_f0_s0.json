@@ -1,0 +1,93 @@
+{
+ "es_logloss": 541.8632477071915,
+ "steps": 1771,
+ "seconds": 386.5045075416565,
+ "eval_seconds": 10.550911903381348,
+ "history": [
+  [
+   222,
+   568.1309742132319,
+   4.278704669024493
+  ],
+  [
+   444,
+   551.7640703336732,
+   4.005600113052505
+  ],
+  [
+   666,
+   553.2227994952178,
+   3.9341939290364585
+  ],
+  [
+   888,
+   547.7540191070556,
+   3.8882946667370497
+  ],
+  [
+   1110,
+   545.3523100749292,
+   3.85644091356982
+  ],
+  [
+   1332,
+   543.9137689320835,
+   3.8319781879047015
+  ],
+  [
+   1554,
+   541.8632477071915,
+   3.8103436994123028
+  ],
+  [
+   1771,
+   541.9610238944921,
+   3.821125927059332
+  ]
+ ],
+ "ms_per_step": 212.28322762005212,
+ "scale": 65536.0,
+ "test_logloss": 544.4577687764996,
+ "config": "ne+in+end",
+ "aux": "next_event:0.3+intent_next:1+game_end:0.3",
+ "memory": "seat",
+ "pregame": "strength",
+ "players": "none",
+ "rates": "none",
+ "hist_attn": "none",
+ "team_hist": "none",
+ "fold": 0,
+ "seed": 0,
+ "args": {
+  "cache": "state_seq/cache_scale/queens",
+  "tag": "causal",
+  "folds": "0",
+  "seeds": "0",
+  "configs": "ne+in+end=next_event:0.3+intent_next:1+game_end:0.3",
+  "fold_by": "time",
+  "memory": "seat",
+  "team_hist": "none",
+  "hist_attn": "none",
+  "rates": "none",
+  "players": "none",
+  "player_min_games": 10,
+  "player_wd": 0.1,
+  "pregame": "strength,stats",
+  "epochs": 2,
+  "evals_per_epoch": 4,
+  "batch_games": 256,
+  "pool": 48,
+  "micro": 2,
+  "limit_games": 0,
+  "amp": true,
+  "predict_cells": 100000,
+  "hidden": 512,
+  "layers": 3,
+  "lr": 0.0014272279614843807,
+  "wd": 1e-06
+ },
+ "git": "",
+ "start": "Sun Dec 27 02:56:17 AM PST 2026",
+ "end": "Sun Dec 27 03:02:47 AM PST 2026",
+ "peak_gb": 7.5503872
+}

@@ -32,6 +32,7 @@ G = {
     'berries_left': [51], 'hist_all': [*range(54, 60)], 'hist_uplost': [54, 55],
     'hist_soldier': [56, 57], 'hist_queen': [58, 59],
 }
+PAIR = ['berries_all', 'eggs', 'wings_all', 'speed_all', 'carrying_berry', 'gates', 'snail_all', 'hist_all']
 ALL = list(range(60)); N = 182447
 
 def arms():
@@ -46,6 +47,8 @@ def arms():
         a[f'n{i}'] = dict(shrink=i); a[f'n{i}_nosym'] = dict(shrink=i, sym=0)
     for k, v in G.items():
         a['loo_' + k] = dict(cols=[c for c in ALL if c not in v]); a['only_' + k] = dict(cols=v)
+    for i, p in enumerate(PAIR):                             # two groups left out together: do they cover for each other?
+        for q in PAIR[i + 1:]: a[f'pair_{p}+{q}'] = dict(cols=[c for c in ALL if c not in G[p] + G[q]])
     return a
 
 def game_loss(p, y, inv, cnt):

@@ -1,0 +1,37 @@
+154058 games, blocks -21..5 (test from 0), 7s
+block -21 fitted on 0 games, C None, 0s (22s)
+block -20 fitted on 1292 games, C None, 0s (35s)
+block -19 fitted on 5367 games, C 0.003, 1s (50s)
+/home/rrenaud/envs/pytorch/lib/python3.12/site-packages/joblib/externals/loky/process_executor.py:787: UserWarning: A worker stopped while some jobs were given to the executor. This can be caused by a too short worker timeout or by a memory leak.
+  warnings.warn(
+block -18 fitted on 10147 games, C 0.003, 1s (66s)
+block -17 fitted on 16203 games, C 0.003, 2s (82s)
+block -16 fitted on 23227 games, C 0.003, 4s (99s)
+block -15 fitted on 30855 games, C 0.1, 7s (117s)
+block -14 fitted on 38824 games, C 0.003, 9s (135s)
+block -13 fitted on 45443 games, C 0.01, 14s (156s)
+block -12 fitted on 50108 games, C 0.003, 18s (178s)
+block -11 fitted on 58035 games, C 0.03, 21s (199s)
+block -10 fitted on 65386 games, C 0.1, 34s (231s)
+block -9 fitted on 72806 games, C 0.03, 39s (259s)
+block -8 fitted on 81337 games, C 0.01, 62s (304s)
+block -7 fitted on 88902 games, C 0.1, 87s (359s)
+block -6 fitted on 95229 games, C 0.01, 94s (401s)
+block -5 fitted on 102308 games, C 0.03, 172s (523s)
+block -4 fitted on 107961 games, C 0.1, 178s (575s)
+block -3 fitted on 113439 games, C 0.03, 265s (711s)
+block -2 fitted on 119407 games, C 0.03, 268s (774s)
+block -1 fitted on 124282 games, C 0.01, 265s (848s)
+block +0 fitted on 128071 games, C 0.01, 311s (971s)
+block +1 fitted on 133573 games, C 0.1, 396s (1140s)
+block +2 fitted on 139143 games, C 0.1, 317s (1165s)
+block +3 fitted on 143513 games, C 0.01, 264s (1195s)
+block +4 fitted on 148457 games, C 0.1, 201s (1220s)
+block +5 fitted on 152807 games, C 0.1, 97s (1248s)
+strength  train 667.18  test 662.56  test tournament 636.61 mn/game
+session   train 673.14  test 672.79  test tournament 660.40 mn/game
+both      train 656.49  test 652.83  test tournament 624.00 mn/game
+stats     train 668.20  test 664.23  test tournament 642.93 mn/game
+ts        train 672.48  test 668.66  test tournament 640.87 mn/game
+statsid   train 668.11  test 663.19  test tournament 640.54 mn/game
+done
