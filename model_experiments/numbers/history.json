@@ -465,6 +465,42 @@
   "src": "model_experiments/numbers/new_gru_causal.json"
  },
  {
+  "group": "Model and training",
+  "change": "Winner × win-condition 6-way loss on CatBoost, summed to P(win), vs the binary loss",
+  "d": -0.29,
+  "lo": -0.45,
+  "hi": -0.13,
+  "yard": "5-fold online holdout, 154,058 games, per state",
+  "src": "state_seq/aux_targets_failed.md"
+ },
+ {
+  "group": "Model and training",
+  "change": "Time-to-end head on the GRU, one distribution per winner",
+  "d": -0.23,
+  "lo": -0.61,
+  "hi": 0.11,
+  "yard": "fold 0, 30,766 games, 2 seeds, per state",
+  "src": "state_seq/aux_targets_failed.md"
+ },
+ {
+  "group": "Model and training",
+  "change": "Time-to-end head on the GRU, one distribution",
+  "d": 0.06,
+  "lo": -0.28,
+  "hi": 0.41,
+  "yard": "fold 0, 30,766 games, 2 seeds, per state",
+  "src": "state_seq/aux_targets_failed.md"
+ },
+ {
+  "group": "Model and training",
+  "change": "Adding “ends within 30 s” to the CatBoost 6-way loss (12 classes)",
+  "d": -0.11,
+  "lo": -0.33,
+  "hi": 0.1,
+  "yard": "fold 0, 30,766 games, 1 seed, per state",
+  "src": "state_seq/aux_targets_failed.md"
+ },
+ {
   "group": "Who is playing",
   "change": "GRU player and team inputs from earlier games only, vs strict batch inputs",
   "d": 3.13,
