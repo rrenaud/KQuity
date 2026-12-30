@@ -46,13 +46,15 @@ let leaving = 0; // Timer that clears it after the mouse leaves.
 let unit = null; // Type of worker picked out in that formation.
 let held = null; // { index, cohort, map }: the formation and filters to compare against.
 let target = null; // Formation clicked while another is held.
+let pressed = null; // Formation the mouse button went down on, to drag to another.
+let compares = 0; // Comparisons made so far. The hint shows until the first.
 let point = null; // { type, warriors }: the point under the mouse in the chart.
 const view = () => preview ?? selected;
 const blocks = document.querySelector("#blocks");
 const detail = document.querySelector("#detail");
 const chart = document.querySelector("#changes");
 const cells = [];
-let chartScale = null; // { X, Y } of the current chart, for marking it without redrawing.
+let chartScale = null; // { X, Y, width } of the current chart, for marking it without redrawing.
 
 const warriorCount = ([, , w, sw]) => w + sw;
 const signed = value => {
@@ -132,8 +134,15 @@ function teamHtml(lineup, picked = null) {
   ).join("") + "</div>";
 }
 
-// One slot per worker, in the same order as the characters.
 const workerType = ([, isWarrior, hasSpeed]) => 2 * isWarrior + hasSpeed;
+const byType = (a, b) => workerType(a) - workerType(b);
+// The characters go from plain drone to speed warrior.
+const teams = lineups.map(lineup => [...lineup].sort(byType));
+// One slot per worker, laid out like the table: the fastest two on top, then wings to the right.
+const slots = lineups.map(lineup => {
+  const fastest = [...lineup].sort((a, b) => b[2] - a[2] || b[1] - a[1]);
+  return [...fastest.slice(0, 2).sort(byType), ...fastest.slice(2).sort(byType)];
+});
 const slotsHtml = lineup => '<div class="slots" aria-hidden="true">' + lineup.map(worker =>
   `<span class="slot" data-type="${workerType(worker)}">${glyph(workerType(worker), false)}</span>`).join("") + "</div>";
 
@@ -162,8 +171,11 @@ function buildBlocks() {
         // Keep each speed warrior count in its own column while the group is wide enough.
         cell.style.gridArea = `${5 - speed} / ${(warriors <= 2 ? sw : sw - fewest + (speed === 4 ? 4 - warriors : 0)) + 1}`;
         // The cell keeps its size for the mouse while the tile inside it shrinks and grows.
-        cell.innerHTML = `<div class="tile">${slotsHtml(lineups[index])}<div class="value"></div></div>`;
-        const point = event => activate(index, typeAt(index, event));
+        cell.innerHTML = `<div class="tile">${slotsHtml(slots[index])}<div class="value"></div></div>`;
+        const point = event => {
+          dragTo(index, event);
+          activate(index, typeAt(index, event));
+        };
         cell.addEventListener("pointerenter", point);
         cell.addEventListener("pointermove", point);
         cell.addEventListener("pointerleave", () => {
@@ -173,6 +185,9 @@ function buildBlocks() {
         });
         cell.addEventListener("focus", () => activate(index));
         cell.addEventListener("blur", () => activate(null));
+        cell.addEventListener("pointerdown", event => {
+          if (event.pointerType === "mouse" && event.button === 0) pressed = index;
+        });
         cell.addEventListener("click", () => choose(index));
         cell.addEventListener("keydown", event => {
           if (event.key !== "Enter" && event.key !== " ") return;
@@ -186,6 +201,7 @@ function buildBlocks() {
     block.append(grid);
     blocks.append(block);
   }
+  blocks.append(hint);
 }
 
 // The type of worker in the slot under the mouse, or null when it is over the win rate.
@@ -194,11 +210,11 @@ function typeAt(index, { clientX, clientY }) {
   const box = cells[index].getBoundingClientRect();
   const height = cells[index].querySelector(".slots").offsetHeight;
   if (clientY > box.top + height) return null;
-  return workerType(lineups[index][2 * (clientY > box.top + height / 2) + (clientX > (box.left + box.right) / 2)]);
+  return workerType(slots[index][2 * (clientY > box.top + height / 2) + (clientX > (box.left + box.right) / 2)]);
 }
 
-// While one type of worker is picked, changes to the others fade back.
-const faded = link => unit !== null && changedTypes(link.from, link.to)[0] !== unit;
+// While one type of worker is picked, changes to the others fade back. A route stays clear.
+const faded = link => unit !== null && !routeShown() && changedTypes(link.from, link.to)[0] !== unit;
 
 // Red below zero, blue above, full strength at `limit`.
 function tint(value, limit) {
@@ -261,12 +277,22 @@ function setCell(i, { className = "", link, background, text, label }) {
 // The formation being compared with the held one, if any.
 const compared = () => active !== null && active !== held.index ? active : target;
 
+const routeShown = () => held !== null && compared() !== null;
+
+// Beside a route, the death of the worker under the mouse.
+const pickedDeath = links => routeShown() && unit !== null
+  ? links.find(link => link.kind === "death" && link.from === active && changedTypes(link.from, link.to)[0] === unit) : undefined;
+
 function shownLinks() {
   const links = transitions(view());
   if (point) {
     return links.filter(link => changeType(link) === point.type && otherWarriors(link) === point.warriors);
   }
-  if (held && compared() !== null) return routesFrom(held.index, view()).get(compared())?.steps ?? [];
+  if (routeShown()) {
+    const steps = routesFrom(held.index, view()).get(compared())?.steps ?? [];
+    const death = pickedDeath(links);
+    return death ? [...steps, { ...death, extra: true }] : steps;
+  }
   return links.filter(({ from }) => from === (held ? held.index : active));
 }
 
@@ -274,7 +300,7 @@ function drawFormations() {
   const links = shownLinks();
   blocks.classList.toggle("active", point !== null || unit !== null || (held ? compared() : active) !== null);
   detail.classList.toggle("held", held !== null);
-  if (held && !point) drawComparison();
+  if (held && !point) drawComparison(pickedDeath(links));
   else drawWinRates(links);
   const bands = rarities(view());
   cells.forEach((cell, i) => {
@@ -284,6 +310,7 @@ function drawFormations() {
     cell.classList.toggle("picked", picked);
     cell.querySelectorAll(".slot").forEach(slot => slot.classList.toggle("unit", picked && Number(slot.dataset.type) === unit));
   });
+  drawHint(links);
   markChart(links);
 }
 
@@ -309,13 +336,25 @@ function drawWinRates(links) {
       (data.every(([, , enough]) => enough) ? "" : `<div class="scale">– Seen fewer than ${MIN_SAMPLES} times</div>`);
     return;
   }
-  detail.innerHTML = `<div class="who">${teamHtml(lineups[active], unit)}${dialHtml(active, view())}</div>` +
+  detail.innerHTML = `<div class="who">${teamHtml(teams[active], unit)}${dialHtml(active, view())}</div>` +
     `<div><strong>${data[active][2] ? percent(data[active]) + " wins" : "Too few samples"}</strong></div>`;
 }
 
+// Upgrades, then the death that undoes each.
+const LEDGER = ["1-3", "0-2", "0-1", "3-0", "2-0", "1-0"];
+// 1, 2, 3, 5 as "1–3,5". The longest lists are cut to "5…12" to fit the badge.
+const ranges = numbers => {
+  const text = numbers.filter(n => !numbers.includes(n - 1)).map(first => {
+    let last = first;
+    while (numbers.includes(last + 1)) last++;
+    return last === first ? first : last === first + 1 ? `${first},${last}` : `${first}–${last}`;
+  }).join(",");
+  return text.length > 7 ? `${numbers[0]}…${numbers.at(-1)}` : text;
+};
+
 // Every cell shows its combined change from the held formation. The formation under the
 // mouse, or the clicked one, also shows the route there.
-function drawComparison() {
+function drawComparison(death) {
   const start = held.index;
   const now = view();
   const routes = routesFrom(start, now);
@@ -324,12 +363,14 @@ function drawComparison() {
   const data = rates(now);
   cells.forEach((_, i) => {
     const found = routes.get(i);
-    const step = route ? route.steps.find(({ to }) => to === i) : found?.steps.length === 1 && found.steps[0];
+    const step = death?.to === i ? death
+      : route ? route.steps.find(({ to }) => to === i) : found?.steps.length === 1 && found.steps[0];
+    const burst = step && step.kind === "death" ? BURST : "";
     setCell(i, {
       className: [i === start ? "source" : step ? step.kind : "", i === other && "target"].filter(Boolean).join(" "),
       link: step || undefined,
       background: i === start || !found ? "none" : tint(found.change, 15),
-      text: i === start ? percent(data[i]) : found ? (step && step.kind === "death" ? BURST : "") + signed(found.change) : "–",
+      text: i === start ? burst + percent(data[i]) : found ? burst + signed(found.change) : "–",
       label: i === start ? "held, " + percent(data[i]) + " wins" : found ? signed(found.change) + " points from the held formation" : "too few samples",
     });
   });
@@ -348,34 +389,37 @@ function drawComparison() {
   });
   const difference = values => changed
     ? `<td>${values.every(value => value !== null) ? signed(values[1] - values[0]) : "–"}</td>` : "";
-  const winRow = (index, key) => `<tr><th>${teamHtml(lineups[index])}</th>` +
+  const winRow = (index, key) => `<tr class="pair"><th>${teamHtml(teams[index], index === active ? unit : null)}</th>` +
     columns.map(column => `<td>${percent(column[key])}</td>`).join("") +
     difference(columns.map(column => column[key][2] ? 100 * column[key][0] : null)) + "</tr>";
   const changeRow = (label, key) => `<tr><th>${label}</th>` +
     columns.map(column => `<td>${column[key] === null ? "–" : signed(column[key])}</td>`).join("") +
     difference(columns.map(column => column[key])) + "</tr>";
-  const table = `<table><thead><tr><th>Win %</th>${columns.map(({ name }) => `<th>${name}</th>`).join("")}${changed ? "<th>Difference</th>" : ""}</tr></thead><tbody>` +
+  const table = `<table><thead><tr><th>Win %</th>${columns.map(({ name }) => `<th>${name}</th>`).join("")}${changed ? "<th>Diff</th>" : ""}</tr></thead><tbody>` +
     winRow(start, "from") +
-    (other === null ? "" : winRow(other, "to") + changeRow("Observed gap", "observed") + changeRow("Combined estimate", "combined")) +
+    (other === null ? `<tr class="pair empty"><th colspan="${columns.length + 1 + changed}">Drag to another to compare</th></tr>` : winRow(other, "to")) +
+    changeRow("Observed gap", "observed") + changeRow("Combined estimate", "combined") +
     "</tbody></table>";
 
-  // Merge repeats of the same kind of step, such as three warrior deaths.
-  const groups = new Map();
-  for (const step of route?.steps ?? []) {
-    const text = changeHtml(changeType(step));
-    const group = groups.get(text) ?? { count: 0, change: 0 };
-    groups.set(text, { count: group.count + 1, change: group.change + step.change });
-  }
-  const steps = other === null
-    ? "Each number is the estimated change from here. Hover a formation for the steps, or a map or game set above to compare. Click to keep either."
-    : route ? [...groups].map(([text, { count, change }]) => `<div class="step">${text}${count > 1 ? " ×" + count : ""} <strong>${signed(change)}</strong></div>`).join("")
-      : "Too few recorded events to estimate this change.";
-  detail.innerHTML = `<div>${table}</div><div class="who"><div>${steps}<button type="button" id="release">Release</button></div>${dialHtml(other ?? start, now)}</div>`;
+  // Every kind of change keeps its own row, so nothing moves with the mouse. Repeats add up. With
+  // nothing to compare, the rows are the held formation's own next changes.
+  const steps = other === null ? transitions(now).filter(({ from }) => from === start) : route?.steps ?? [];
+  const rows = LEDGER.map(type => {
+    const numbers = steps.flatMap((step, n) => changeType(step) === type ? [n + 1] : []);
+    const change = numbers.reduce((sum, n) => sum + steps[n - 1].change, 0);
+    return `<div class="step${numbers.length ? "" : " unused"}">${changeHtml(type)}` +
+      `<span>${numbers.length && other !== null ? `<b class="number" style="background:${changeColor(type)}">${ranges(numbers)}</b>` : ""}</span>` +
+      `<strong>${numbers.length ? signed(change) : ""}</strong></div>`;
+  }).join("");
+  const after = death ? `then ${changeHtml(changeType(death))} <strong>${signed(death.change)}</strong>`
+    : other !== null && !route ? "Too few events" : "";
+  detail.innerHTML = `<div>${table}</div><div class="who"><div><div class="ledger">${rows}</div>` +
+    `<div class="step last"><button type="button" id="release">Release</button>${after}</div></div>${dialHtml(other ?? start, now)}</div>`;
 }
 
 function activate(index, type = null) {
   clearTimeout(leaving);
-  if (held && (index !== held.index || target !== null)) type = null; // The route is shown instead.
+  if (type === 0 && held && (index !== held.index || target !== null)) type = null; // Losing a plain drone changes nothing.
   if (index !== null && index === active && type === unit) return;
   active = index;
   unit = type;
@@ -388,6 +432,47 @@ function choose(index) {
   else if (index === held.index) return release();
   else target = target === index ? null : index;
   drawFormations();
+}
+
+// Dragging from one formation to another holds the first and compares the second.
+function dragTo(index, { buttons }) {
+  if (pressed === null || pressed === index || !(buttons & 1)) return;
+  if (held?.index !== pressed) held = { index: pressed, ...selected };
+  target = point = null;
+  blocks.classList.add("dragging");
+}
+for (const type of ["pointerup", "pointercancel"]) document.addEventListener(type, () => {
+  if (blocks.classList.contains("dragging") && active !== null && active !== held?.index) {
+    target = active;
+    drawFormations();
+  }
+  pressed = null;
+  blocks.classList.remove("dragging");
+});
+
+// After the first click, a ghost cursor shows the way from the held formation to a nearby one.
+const hint = document.createElement("div");
+hint.className = "hint";
+hint.hidden = true;
+hint.innerHTML = '<svg viewBox="0 0 16 22" aria-hidden="true"><path d="M1 1v16l4-4 3 7 3-1.3-3-6.7h6z"/></svg>' +
+  `<span role="status">${matchMedia("(hover: none)").matches ? "Tap" : "Drag to"} another to compare</span>`;
+function drawHint(links) {
+  if (routeShown()) compares++;
+  hint.hidden = !held || compares > 0 || point !== null;
+  if (hint.hidden) return;
+  const center = index => [cells[index].offsetLeft + cells[index].offsetWidth / 2, cells[index].offsetTop + cells[index].offsetHeight / 2];
+  const [x, y] = center(held.index);
+  const nearest = links.map(({ to }) => center(to).map((value, axis) => value - [x, y][axis]))
+    .sort((a, b) => Math.hypot(...a) - Math.hypot(...b))[0] ?? [0, 0];
+  const label = hint.querySelector("span");
+  const half = label.offsetWidth / 2;
+  // The label goes on the far side of the held formation, clear of the cursor's path.
+  const below = nearest[1] < 0 || y < cells[held.index].offsetHeight;
+  hint.style.translate = `${x}px ${y}px`;
+  hint.style.setProperty("--x", nearest[0] + "px");
+  hint.style.setProperty("--y", nearest[1] + "px");
+  label.style.left = Math.min(Math.max(x, half), blocks.clientWidth - half) - x - half + "px";
+  label.style.top = (below ? 1 : -1) * (cells[held.index].offsetHeight / 2 + 18) - 13 + "px";
 }
 
 function release() {
@@ -416,6 +501,8 @@ function changeSeries() {
   }).filter(({ points }) => points.length);
 }
 
+const overlap = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+
 function drawChart() {
   const series = changeSeries();
   const width = Math.max(300, chart.clientWidth);
@@ -436,7 +523,6 @@ function drawChart() {
   }
   // Values go above their dot, or wherever nearby dots and values leave room.
   const taken = series.flatMap(({ points }) => points.map(({ x, y }) => [X(x) - 6, Y(y) - 6, X(x) + 6, Y(y) + 6]));
-  const overlap = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
   const dots = [], names = [];
   for (const { type, color, points } of series) {
     for (const { x, y, events } of points) {
@@ -463,7 +549,45 @@ function drawChart() {
   chart.setAttribute("viewBox", `0 0 ${width} ${height}`);
   chart.style.height = height + "px";
   chart.innerHTML = `<g class="lines">${out.join("")}</g>${dots.join("")}<g id="marks"></g>`;
-  chartScale = { X, Y };
+  chartScale = { X, Y, width };
+}
+
+const ring = (link, x = 14) => `<circle class="ring${faded(link) ? " faded" : ""}" r="5" cx="${chartScale.X(otherWarriors(link)) + x}" cy="${chartScale.Y(link.change)}" style="stroke:${linkColor(link)}"/>`;
+
+// The steps of a route, numbered in order, with the first and last named.
+function routeMarks(links) {
+  const steps = links.filter(({ extra }) => !extra);
+  const placed = [];
+  const clash = (x, y) => placed.some(other => Math.abs(other.x - x) < 18 && Math.abs(other.y - y) < 18);
+  const place = link => {
+    const left = chartScale.X(otherWarriors(link)), level = chartScale.Y(link.change);
+    // Steps worth about the same sit side by side, level with their value, or failing that just above or below.
+    const free = [0, -18, 18, -36, 36].flatMap(dy => [20, 38, -20, -38].map(dx => ({ x: left + dx, y: level + dy })))
+      .find(({ x, y }) => x > 82 && x < chartScale.width - 9 && !clash(x, y));
+    const { x, y } = free ?? { x: left + 20, y: level };
+    placed.push({ x, y });
+    return { x, y };
+  };
+  const spots = steps.map(place);
+  const busy = [...spots.map(({ x, y }) => [x - 9, y - 9, x + 9, y + 9]), ...[...chart.querySelectorAll(".shown .val")].map(text => {
+    const { x, y, width, height } = text.getBBox();
+    return [x, y, x + width, y + height];
+  })];
+  const badges = steps.map((link, i) => {
+    const { x, y } = spots[i];
+    const end = steps.length > 1 && (i === 0 ? "Start" : i === steps.length - 1 && "End");
+    let name = "";
+    if (end) {
+      const half = end === "Start" ? 17 : 14;
+      const boxes = [[0, -18], [0, 18], [half + 13, 0], [-half - 13, 0], [half + 6, -16], [half + 6, 16], [-half - 6, -16], [-half - 6, 16], [0, -34], [0, 34]].map(([dx, dy]) => [x + dx - half, y + dy - 7, x + dx + half, y + dy + 7]);
+      const cost = box => busy.reduce((sum, other) => sum + overlap(box, other), 0) + (box[2] > chartScale.width || box[0] < 70 ? 1000 : 0);
+      const box = boxes.reduce((best, next) => cost(next) < cost(best) ? next : best);
+      busy.push(box);
+      name = `<text class="end" text-anchor="middle" x="${(box[0] + box[2]) / 2}" y="${box[1] + 11}">${end}</text>`;
+    }
+    return `<g class="stop${end ? " terminal" : ""}"><circle r="9" cx="${x}" cy="${y}" style="fill:${linkColor(link)}"/><text x="${x}" y="${y + 4}" text-anchor="middle">${i + 1}</text></g>${name}`;
+  });
+  return links.filter(({ extra }) => extra).map(link => ring(link)).join("") + badges.join("");
 }
 
 // Mark the shown changes on the lines, with a ring beside the dot for each formation's own value.
@@ -473,14 +597,14 @@ function markChart(links) {
   for (const node of chart.querySelectorAll(".point")) {
     const shown = keys.has(`${node.dataset.type}|${node.dataset.warriors}`);
     node.classList.toggle("shown", shown);
-    node.classList.toggle("faded", shown && unit !== null && Number(node.dataset.type[0]) !== unit);
+    node.classList.toggle("faded", shown && unit !== null && !routeShown() && Number(node.dataset.type[0]) !== unit);
   }
-  document.querySelector("#marks").innerHTML = links.map(link =>
-    `<circle class="ring${faded(link) ? " faded" : ""}" r="5" cx="${chartScale.X(otherWarriors(link)) + 14}" cy="${chartScale.Y(link.change)}" style="stroke:${linkColor(link)}"/>`).join("");
+  document.querySelector("#marks").innerHTML = routeShown() && !point ? routeMarks(links) : links.map(link => ring(link)).join("");
   // Never empty, so the chart below does not move.
   document.querySelector("#chart-note").textContent = !links.length ? "Hover a point to see the formations behind it."
     : point ? "Rings are the individual formations."
-    : `Rings are this ${held && compared() !== null ? "route" : "formation"}. Dots are the average.`;
+    : routeShown() ? "Numbers are this route. Dots are the average."
+    : "Rings are this formation. Dots are the average.";
 }
 
 const pointAt = event => event.target.closest?.(".point");
