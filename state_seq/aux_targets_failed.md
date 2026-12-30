@@ -4,7 +4,7 @@
 
 Runs on 2026-12-29 8:26 PM to 2026-12-30 3:11 AM (Pacific), base commit 57dc4f4. Artifact on the GRU's losses: https://claude.ai/artifact/NyPnitYEUz5AD69LU8PqF4
 
-Only this report is on `main`. The code, results and logs are in commit a04dee4 on branch `t3/gru-win-prob-log-loss` (kept in its own worktree, not merged). The four results are also rows in the experiment log of the modelling decision ablations, [model_experiments/numbers/index.html](../model_experiments/numbers/index.html#log) (source `history.json`).
+Only this report is on `main`. The code, results and logs are on branch `t3/gru-win-prob-log-loss`, not merged: [commit a04dee4, `state_seq/`](https://github.com/rrenaud/KQuity/tree/a04dee4265350d2f231a7d8a7e253f5dc5b734ea/state_seq). The four results are also rows in the experiment log of the modelling decision ablations, [model_experiments/numbers/index.html](../model_experiments/numbers/index.html#log) (source `history.json`).
 
 ## Summary
 
@@ -182,7 +182,7 @@ These are all past-only, so they're as causal as the current inputs. Test them b
 
 ## Files and reproduction
 
-All paths below are in `state_seq/` on branch `t3/gru-win-prob-log-loss` (commit a04dee4), not on `main`.
+All paths below are in [`state_seq/` at commit a04dee4](https://github.com/rrenaud/KQuity/tree/a04dee4265350d2f231a7d8a7e253f5dc5b734ea/state_seq) on branch `t3/gru-win-prob-log-loss`, not on `main`.
 
 Code:
 - `train_gru_fast.py`: terms `time_end` and `time_end_win`. `TB_EDGES` sets the bins; `time_eval` gives held-out time cross-entropy and mean error, saved in each run's npz and json.

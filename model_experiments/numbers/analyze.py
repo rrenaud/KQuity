@@ -147,4 +147,6 @@ if __name__ == '__main__':
         single = np.mean([gl(P['ref', s]) for s in seeds('ref')], 0)
         for nm, ks in (('lgb_seeds', [('ref', s) for s in (0, 1, 2) if ('ref', s) in P]), ('lgb+cat', [('ref', 0), ('catboost', 0)]), ('all', [q for q in P if q[1] < 3])):
             if all(q in P for q in ks) and len(ks) > 1: d = gl(av(ks)) - single; out['blend'][f'{nm}/{k}'] = dict(d=float(d.mean()), h=1.96 * boot_se(d, G[k]['cl']), models=len(ks)); print('blend', nm, k, out['blend'][f'{nm}/{k}'])
+    # kept so build_page.py builds without runs/ (only on the machine that ran them)
+    out['n_runs'] = len(R); out['ref_fit_s_median'] = float(np.median([r['fit_seconds'] for (a, _), r in R.items() if a == 'ref']))
     print('noise', out['noise']); json.dump(out, open(HERE / 'summary.json', 'w'), indent=1)
