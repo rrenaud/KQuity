@@ -8,6 +8,8 @@ import torch
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE)); sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))
+import seat_roles  # noqa: E402
+
 CACHE = os.path.join(os.path.dirname(HERE), 'cache_scale', 'cv_n25000')
 pytestmark = pytest.mark.skipif(not (torch.cuda.is_available() and os.path.isdir(CACHE)), reason='needs GPU + cache')
 
@@ -41,7 +43,10 @@ def test_inputs_targets_and_model_match_train_rnn(data):
     assert torch.allclose(flat(b['x']), r['x'], atol=1e-5)
     assert torch.equal(flat(b['e']), r['extra']) and torch.equal(flat(b['y']), r['y'])
     assert torch.equal(flat(b['cls']), r['ev']) and torch.equal(flat(b['dtb']), r['dtb'])
-    assert torch.equal(flat(b['act']), r['int_next']) and torch.equal(flat(b['end']), r['int_end'])
+    # train_rnn swaps teams by seat name, which is the same as flipping gold_on_left: role order undoes both
+    g = data.gol.cpu().numpy()[games % data.G] ^ (games >= data.G)
+    role = torch.as_tensor(seat_roles.ROLE_FROM_PID_SLOT[np.repeat(g, r['lens'])])
+    assert torch.equal(flat(b['act']).long(), r['int_next'].long().gather(1, role)) and torch.equal(flat(b['end']), r['int_end'])
     enc = M.Standardize(*(t.cpu().numpy() for t in data.standardizer(np.arange(data.G))))
     torch.manual_seed(0)
     a = RN.SeqModel('2a', enc, 64, 3).cuda()

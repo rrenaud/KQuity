@@ -47,6 +47,10 @@ Late fusion (--late, comma list of arms, each a '+' list of pregame_online_f<k>.
 logits are added to the output, each times a gate softplus(w . h_t + c) (w = 0 and c = log(e - 1) at the start, so the
 model begins at the pregame logit and learns how fast to fade it): logit_t = head(h_t) + sum_j gate_j(h_t) * z_j.
 
+Seat order: the ten player slots of the intent targets and of the session memory are seat roles (seat_roles.py), so a slot
+means the same seat habits for both teams and the team swap maps each role to itself. The target files are in pid slots;
+batch() reorders them with the session table's gold_on_left. Run names end in @role (runs without it used pid slots).
+
 usage: python state_seq/train_gru_fast.py --cache state_seq/cache_scale/cv_n200000 --tag fast_n200000 --folds 0
            [--configs control=,ne+in+end=next_event:0.3+intent_next:1+game_end:0.3]
 """
@@ -67,8 +71,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 sys.path.insert(0, REPO); sys.path.insert(0, HERE)
 import build_events as BE  # noqa: E402
+import seat_roles  # noqa: E402
+import session_memory as SM  # noqa: E402
 from build_data import load_split  # noqa: E402
-from build_intents import END_SWAP, K as N_ACT, N_END, N_PLAYERS, SLOT_SWAP  # noqa: E402
+from build_intents import END_SWAP, K as N_ACT, N_END, N_PLAYERS  # noqa: E402
 from train_mlp import run_dir, swap_of  # noqa: E402
 
 HP = dict(hidden=512, layers=3, lr=0.0014272279614843807, wd=1e-6)  # best 2a of the 25K search (cv_wp.py's default)
@@ -109,7 +115,11 @@ class GpuGames:
             self.cperm, self.C = to(BE.swap_class_perm(tab)), len(tab['classes'])
             self.act = to(np.load(os.path.join(ind, 'int_next.npy')))
             self.end = to(np.load(os.path.join(ind, 'int_end.npy')))
-            self.end_swap, self.slot_swap = to(END_SWAP), to(SLOT_SWAP)
+            self.end_swap = to(END_SWAP)
+            # slots[gold_on_left, swapped, j]: the pid slot whose player is in role slot j of the (swapped) game
+            P = seat_roles.ROLE_FROM_PID_SLOT
+            self.slots = to(np.stack([P, P[:, seat_roles.SLOT_SWAP]], 1))
+            self.gol = to(SM.gold_on_left(self.gid).astype(np.int64))
         self.pre = None
         self.rates = None
         self.late = None
@@ -172,8 +182,9 @@ class GpuGames:
             b.update({'r' + k: v[g] for k, v in self.rates.items()})
         if self.aux and targets:
             c, a, n = self.cls[idx].long(), self.act[idx].long(), self.end[idx].long()
+            slot = self.slots[self.gol[g], sw.long()]
             b.update(cls=torch.where(sw, self.cperm[c], c), dtb=self.dtb[idx].long(),
-                     act=torch.where(sw[None, :, None], a[..., self.slot_swap], a), end=torch.where(sw, self.end_swap[n], n))
+                     act=a.gather(2, slot[None].expand(len(a), -1, -1)), end=torch.where(sw, self.end_swap[n], n))
         return b
 
     def standardizer(self, games, k=1_000_000, seed=0):
@@ -340,6 +351,22 @@ def predict(model, data, games, amp=True, cells=400_000):
     return rows, out[torch.as_tensor(rows, device=data.dev)].cpu().numpy()
 
 
+@torch.no_grad()
+def intent_loss(model, data, games, amp=True, cells=400_000):
+    """Next-action cross-entropy (nats) summed over each game's states, (games, 10 slots in the model's slot order)."""
+    model.eval()
+    games = np.asarray(games); order = games[np.argsort(data.len_np[games], kind='stable')]
+    out = torch.zeros((data.G, N_PLAYERS), device=data.dev)
+    for g in cut(data.len_np[order], order, cells):
+        b = data.batch(g)
+        with torch.autocast('cuda', dtype=torch.float16, enabled=amp):
+            _, h = model(b)
+            z = model.intent(h)
+        ce = F.cross_entropy(z.float().view(-1, N_ACT), b['act'].reshape(-1), reduction='none').view(b['act'].shape)
+        out[b['g']] = (ce * b['mask'][..., None]).sum(0)
+    return out[torch.as_tensor(games, device=data.dev)].cpu().numpy()
+
+
 def bce(z, y):
     z = np.asarray(z, np.float64)
     return np.logaddexp(0, z) - y * z
@@ -475,7 +502,6 @@ def main(argv=None):
         if a.limit_games:
             tr = np.random.default_rng(0).choice(tr, a.limit_games, replace=False)
         mu, sd = data.standardizer(tr)
-        import session_memory as SM
         SM.STRICT_FOLD = k          # memory / history attention: fold-k games are never an earlier game of anything
         for mem, pre, rt, ha, lt in ((m, p, r, h, l) for l in a.late.split(',') for h in a.hist_attn.split(',')
                                      for r in a.rates.split(',') for p in a.pregame.split(',') for m in a.memory.split(',')):
@@ -488,7 +514,7 @@ def main(argv=None):
                 for seed in map(int, a.seeds.split(',')):
                     name = (f'{c}{"" if mem == "none" else "@" + mem}{"" if pre == "none" else "@pre-" + pre}'
                             f'{"" if rt == "none" else "@rates-" + rt}{"" if ha == "none" else "@hist-" + ha}'
-                            f'{"" if lt == "none" else "@late-" + lt}@online_f{k}_s{seed}')
+                            f'{"" if lt == "none" else "@late-" + lt}@online@role_f{k}_s{seed}')
                     if os.path.exists(os.path.join(d, name + '.npz')):
                         continue
                     start = now()
@@ -509,7 +535,12 @@ def main(argv=None):
                                 peak_gb=torch.cuda.max_memory_allocated() / 1e9)
                     print(f'   {name}: test {info["test_logloss"]:.2f} mn, {info["seconds"]:.0f}s, '
                           f'{info["ms_per_step"]:.1f} ms/step, peak {info["peak_gb"]:.1f} GB', flush=True)
-                    np.savez(os.path.join(d, name + '.npz'), rows=rows, logit=z)
+                    extra = {}
+                    if model.intent is not None:
+                        ce = intent_loss(model, data, te, a.amp, a.predict_cells)
+                        extra = dict(intent_games=te, intent_ce=ce.astype(np.float32))
+                        info['test_intent_ce'] = float(ce.sum() / (N_PLAYERS * data.len_np[te].sum()))
+                    np.savez(os.path.join(d, name + '.npz'), rows=rows, logit=z, **extra)
                     json.dump(info, open(os.path.join(d, name + '.json'), 'w'), indent=1)
                     torch.save(dict(state_dict=model.state_dict(), info=info), os.path.join(d, name + '.pt'))
 

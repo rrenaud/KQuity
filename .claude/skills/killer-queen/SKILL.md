@@ -44,20 +44,17 @@ Each team has 5 players: 1 queen + 4 workers.
 - 4/6/8/10 = Blue workers (Stripes/Abs/Skull/Checkers)
 - Team = `pid % 2` (0 = blue, 1 = gold). Worker index = `(pid - 3) // 2`.
 
-**Seats mirror across teams (inside ↔ outside), so a team swap must mirror worker seats.** Each worker position has its own habits, and the two teams' cabinets are mirror images: blue Stripes plays like gold Checkers, not gold Stripes. Share of game states (one per event) with each upgrade, 154k games (`state_seq/build_seat_state.py`, 2026-12-23):
+**Seat roles: two facts set a worker seat's habits, and neither is its name.** Side: is the seat on its own hive's half of the cabinet, or next to the opponent? Place: is it outside (at the end of the cabinet) or inside (next to the queen)? Stripes, Abs, (queen), Skull, Checkers stand left to right on both cabinets, so the role depends on which team is on the left of the screen (`gold_on_left`, set per cabinet and almost never changed). `seat_roles.py` has the mapping. 43,561 tournament games, averages per seat (`state_seq/SEAT_ROLES.md`, 2026-12-29):
 
-| Worker index | Blue seat (pid) | wings | speed | Gold seat (pid) | wings | speed |
-|---|---|---|---|---|---|---|
-| 0 | Stripes (4) | 0.18 | 0.16 | Stripes (3) | 0.31 | 0.20 |
-| 1 | Abs (6) | 0.44 | 0.36 | Abs (5) | 0.46 | 0.38 |
-| 2 | Skull (8) | 0.47 | 0.39 | Skull (7) | 0.45 | 0.37 |
-| 3 | Checkers (10) | 0.31 | 0.20 | Checkers (9) | 0.18 | 0.16 |
+| Role | Team on the left | Team on the right | Snail mounts | Berries | Vanilla warrior by 30 s | Speed warrior kills | Habit |
+|---|---|---|---|---|---|---|---|
+| own side, outside | Stripes | Checkers | 5.5 | 2.2 | 14% | 0.3 | snail and berries |
+| own side, inside | Abs | Skull | 0.6 | 0.5 | 39% | 2.4 | warrior |
+| opponent side, inside | Skull | Abs | 0.5 | 0.4 | 33% | 2.8 | most often the first speed warrior |
+| opponent side, outside | Checkers | Stripes | 1.6 | 1.2 | 50% | 1.0 | early vanilla warrior, then mixed |
 
-The inner seats (Abs, Skull) play warrior most. Of the two outer seats, blue Stripes / gold Checkers is the most drone-like (berries, snail).
-
-- **The correct team swap for seat-level data** maps blue worker index `w` to gold worker index `3 - w`. In pids: 4 ↔ 9, 6 ↔ 7, 8 ↔ 5, 10 ↔ 3.
-- **The anti-symmetry bug:** swapping by the same seat name (4 ↔ 3, 6 ↔ 5, …, i.e. same worker index) sends an outer, drone-like seat to an outer, warrior-leaning one. The swapped "game" has realistic team play but the wrong seat habits.
-- **Where the bug matters:** anything per seat combined with team-swap augmentation. `state_seq/build_intents.SLOT_SWAP` rolls slots by 5 (same worker index), so per-seat intent heads trained with `swap=True` see Stripes data mixed from both kinds of outer seat. `state_seq/player_style.py` gives its new parts a mirrored seat class (`W_CLASS`) that moves with the player, but the pretrained heads keep the roll.
+- **A team swap keeps the role.** In pids that depends on `gold_on_left`: if the swapped game keeps it, mirror the seats (4 ↔ 9, 6 ↔ 7, 8 ↔ 5, 10 ↔ 3); if it flips, keep the seat names (4 ↔ 3, 6 ↔ 5, 8 ↔ 7, 10 ↔ 9), which is what `preprocess.swap_event_stream` does. Use `seat_roles.swap_pid`, or put slots in role order, where the swap is always a roll by 5.
+- **Where it matters:** anything per seat, above all with team-swap augmentation. `train_gru_fast.py` handles it, with `gold_on_left` from the session table (`state_seq/build_session_stats.py`). `train_rnn.py`, `quick_mlp.py` and the pretrained intent heads still use pid slots with the by-name roll, and `player_style.W_CLASS` mirrors the seats but ignores `gold_on_left`, so it has the two outside seats the wrong way round in games with gold on the left.
 - **Unaffected:** the win-probability features. They sort each team's workers by power, with no seat order, so `symmetry.swap_teams` is correct for them.
 
 **Queen:** Combat only. Cannot use maiden gates but tags them by contact (`blessMaiden` event). Has 3 lives (eggs). Kills drones/warriors in one hit. Queen-vs-queen or warrior-vs-warrior combat resolves by Y-coordinate: higher unit wins. On ties, queen beats warrior; same-class ties cause knockback (no kill). Queens can dive (fast downward) and are the only unit that can tag gates.
