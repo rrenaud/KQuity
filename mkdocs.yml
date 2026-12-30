@@ -38,6 +38,7 @@ exclude_docs: |
   lockout_analysis/*.ipynb
   ratings_viewer/
   berry_slot_analysis/page_template.html
+  military_values/dashboard/
 
 plugins:
   - same-dir
@@ -60,6 +61,7 @@ nav:
     - Ratings Features: ratings_experiments.md
     - Symmetry Augmentation: model_experiments/symmetry_augmentation/report.md
     - Combined Scaling: model_experiments/combined_li_qf/combined_scaling_report.md
+  - Piece Values: military_values/piece_values.html
   - Worker State Values: worker_state_values/worker_state_values.html
   - Queen-death Heatmap: death_heatmap_analysis/report.html
   - Break-even Combat Value: combat_value/break_even_vdecomp.html

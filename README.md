@@ -14,6 +14,7 @@ Not all recorded games are competitive — many are casual warm-ups, kids mashin
 
 ## Analysis
 
+- [Piece Values](https://rrenaud.github.io/KQuity/military_values/piece_values.html) — What is each piece worth? The win probability a team loses when it dies, in percentage points, from travel tournament games: drone 1, speed drone 4, vanilla warrior 5, speed warrior 8, queen life 15. Warriors have diminishing returns; queen lives get dearer.
 - [Worker State Values](https://rrenaud.github.io/KQuity/worker_state_values/worker_state_values.html) — How much does worker composition matter? Bradley-Terry linearization to isolate the effect of upgrades (warrior, speed drone, speed warrior) on win probability.
 - [Lockout Analysis](lockout_analysis/writeup.md) — When do teams lockout, how long does it last, and does it matter?
 - [Berry Slots](https://rrenaud.github.io/KQuity/berry_slot_analysis/berry_slots.html) — Which berry holes are hard to run? Per-hole maps of how often each hole is the last one open, how often the team loses then, how long it stays open, drone preference and kick-ins, with 95% intervals; Twilight and Dusk first. ([write-up](berry_slot_analysis/README.md))

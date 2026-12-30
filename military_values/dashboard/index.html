@@ -1,0 +1,108 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="freeform">
+<style>
+  .mv { max-width: 960px; font-family: var(--font-anthropic-sans); color: var(--color-fg); }
+  .mv h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0 0 var(--cds-gap-sm); }
+  .mv h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+  .mv p { line-height: 1.5; max-width: 70ch; margin: 0 0 var(--cds-gap-sm); }
+  .mv .mv-muted { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+  .mv .mv-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); margin-top: var(--cds-gap-lg); }
+  .mv .mv-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--cds-gap-md); }
+  .mv .mv-tile { border-left: 3px solid var(--color-border-line); padding-left: var(--cds-pad-sm); }
+  .mv .mv-name { display: block; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+  .mv .mv-big { display: block; font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; }
+  .mv .mv-tw { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+  .mv .mv-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--cds-gap-lg); }
+  .mv .mv-chart { position: relative; min-height: 230px; }
+  .mv svg text { fill: var(--cds-text-secondary); font-size: 11px; font-family: var(--font-anthropic-sans); }
+  .mv svg .mv-val { fill: var(--color-fg); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .mv svg .domain, .mv svg .tick line { stroke: var(--cds-chart-axis); }
+</style>
+
+<div class="mv" data-read lang="en">
+  <h1 id="title">Killer Queen piece values</h1>
+  <p class="mv-muted">Win probability a team loses when the piece dies, in percentage points, in travel tournament games.</p>
+
+  <section id="card" class="mv-card" data-embeddable>
+    <div class="mv-tiles">
+      <div class="mv-tile"><span class="mv-name">Queen life</span><span class="mv-big" data-draw="cell" data-source="rule_card" data-field="card" data-where="piece=Queen">—</span><span class="mv-tw">Twilight <span data-draw="cell" data-source="rule_card" data-field="card_twilight" data-where="piece=Queen">—</span></span></div>
+      <div class="mv-tile"><span class="mv-name">Speed warrior</span><span class="mv-big" data-draw="cell" data-source="rule_card" data-field="card" data-where="piece=Speed warrior">—</span><span class="mv-tw">Twilight <span data-draw="cell" data-source="rule_card" data-field="card_twilight" data-where="piece=Speed warrior">—</span></span></div>
+      <div class="mv-tile"><span class="mv-name">Vanilla warrior</span><span class="mv-big" data-draw="cell" data-source="rule_card" data-field="card" data-where="piece=Vanilla warrior">—</span><span class="mv-tw">Twilight <span data-draw="cell" data-source="rule_card" data-field="card_twilight" data-where="piece=Vanilla warrior">—</span></span></div>
+      <div class="mv-tile"><span class="mv-name">Speed drone</span><span class="mv-big" data-draw="cell" data-source="rule_card" data-field="card" data-where="piece=Speed drone">—</span><span class="mv-tw">Twilight <span data-draw="cell" data-source="rule_card" data-field="card_twilight" data-where="piece=Speed drone">—</span></span></div>
+      <div class="mv-tile"><span class="mv-name">Drone</span><span class="mv-big" data-draw="cell" data-source="rule_card" data-field="card" data-where="piece=Drone">—</span><span class="mv-tw">Twilight <span data-draw="cell" data-source="rule_card" data-field="card_twilight" data-where="piece=Drone">—</span></span></div>
+    </div>
+  </section>
+
+  <div class="mv-two" style="margin-top: var(--cds-gap-lg)">
+    <section id="warriors" class="mv-card" style="margin-top:0" data-embeddable>
+      <h2>Warriors have diminishing returns</h2>
+      <p class="mv-muted">Points lost when a warrior dies, by how many warriors its team had.</p>
+      <div class="mv-chart" data-draw="warriors" data-source="warrior_count" role="img" aria-label="Warrior value falls as the team has more warriors"></div>
+    </section>
+    <section id="queen" class="mv-card" style="margin-top:0" data-embeddable>
+      <h2>Queen lives get dearer</h2>
+      <p class="mv-muted">Points lost when the queen dies, by which life it was.</p>
+      <div class="mv-chart" data-draw="queen" data-source="queen_lives" role="img" aria-label="Each queen life costs more than the one before"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+  window.MV = {
+    rows(id) { const d = dash.data(id); return d.status === 'ok' ? d.data : null; },
+    // Lines with every value printed. series: [{name, color, pts: [{x, y}]}]
+    lines(el, xs, series) {
+      el.replaceChildren();
+      const W = el.clientWidth, H = 230;
+      const named = series.length > 1;
+      const m = { t: 18, r: named ? 110 : 20, b: 28, l: 20 };
+      const svg = d3.select(el).append('svg').attr('width', W).attr('height', H)
+        .attr('role', 'img').attr('aria-label', el.getAttribute('aria-label') || '');
+      const x = d3.scalePoint().domain(xs).range([m.l, W - m.r]).padding(0.3);
+      const ymax = d3.max(series, (s) => d3.max(s.pts, (p) => p.y));
+      const y = d3.scaleLinear().domain([0, ymax * 1.1]).range([H - m.b, m.t]);
+      svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickSize(0).tickPadding(8));
+      for (const s of series) {
+        svg.append('path').datum(s.pts).attr('d', d3.line().x((p) => x(p.x)).y((p) => y(p.y)))
+          .style('fill', 'none').style('stroke', s.color).style('stroke-width', 2);
+        svg.selectAll(null).data(s.pts).join('circle').attr('cx', (p) => x(p.x)).attr('cy', (p) => y(p.y)).attr('r', 4.5)
+          .style('fill', s.color).style('stroke', 'var(--color-bg)').style('stroke-width', 2);
+        svg.selectAll(null).data(s.pts).join('text').attr('class', 'mv-val').attr('x', (p) => x(p.x))
+          .attr('y', (p) => y(p.y) - 9).attr('text-anchor', 'middle').text((p) => d3.format('.1f')(p.y));
+        if (named) {
+          const last = s.pts[s.pts.length - 1];
+          svg.append('text').attr('x', x(last.x) + 10).attr('y', y(last.y)).attr('dy', '0.35em').text(s.name);
+        }
+      }
+    },
+  };
+</script>
+
+<script>
+  dash.draw('cell', (el) => {
+    const d = dash.data(el.dataset.source);
+    if (d.status !== 'ok') { el.textContent = '—'; return; }
+    const [k, v] = el.dataset.where.split('=');
+    const row = d.data.find((r) => String(r[k]) === v);
+    el.textContent = row && row[el.dataset.field] != null ? String(row[el.dataset.field]) : '—';
+  });
+
+  dash.draw('warriors', (el) => {
+    const rows = MV.rows('warrior_count');
+    if (!rows) { el.textContent = dash.data('warrior_count').status === 'error' ? 'Could not load this chart.' : ''; return; }
+    const xs = ['1', '2', '3', '4'];
+    MV.lines(el, xs, ['Speed warrior', 'Vanilla warrior'].map((name, i) => ({
+      name, color: dash.colors[i + 1],
+      pts: rows.filter((r) => r.piece === name).sort((a, b) => a.warriors - b.warriors).map((r) => ({ x: String(r.warriors), y: r.pp_lost })),
+    })));
+  });
+
+  dash.draw('queen', (el) => {
+    const rows = MV.rows('queen_lives');
+    if (!rows) { el.textContent = dash.data('queen_lives').status === 'error' ? 'Could not load this chart.' : ''; return; }
+    const sorted = rows.slice().sort((a, b) => b.lives_left - a.lives_left);
+    MV.lines(el, sorted.map((r) => r.life + ' life'), [{
+      name: 'Queen', color: dash.colors[0], pts: sorted.map((r) => ({ x: r.life + ' life', y: r.pp_lost })),
+    }]);
+  });
+</script>
