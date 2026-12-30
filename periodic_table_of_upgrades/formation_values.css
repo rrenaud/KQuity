@@ -76,7 +76,7 @@ h2 { font-size: 18px; margin: 0 0 2px; }
   100% { opacity: 0; translate: var(--x) var(--y); }
 }
 .tile { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: space-between; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; outline-offset: -1px; font-size: clamp(13px, var(--cell) * .24, 40px); transition: transform .14s ease-out; }
-.slots { flex: 1; min-height: 0; display: grid; grid-template: 1fr 1fr / 1fr 1fr; padding: 3px; background: var(--slots); --glyph: calc(var(--cell) * .33); }
+.slots { flex: 1; min-height: 0; display: grid; grid-template: 1fr 1fr / 1fr 1fr; background: var(--slots); --glyph: calc(var(--cell) * .33); }
 .slot { display: grid; place-items: center; min-height: 0; }
 .table .slot .glyph { width: var(--glyph); height: auto; }
 .team { display: flex; justify-content: center; }
@@ -88,7 +88,7 @@ h2 { font-size: 18px; margin: 0 0 2px; }
 .ink0 { fill: #0f0f0f; } .ink1 { fill: #8a8a8a; } .ink2 { fill: #c8c8c8; } .ink3 { fill: #e4e4e4; } .ink4 { fill: #fff; }
 /* On the light theme, white wings need something dark behind them. */
 .back { fill: var(--slots); }
-.worker .back { display: none; }
+.worker .back, .slots .back { display: none; }
 .none { fill: none; stroke: #a5a39b; stroke-width: 3; }
 #detail .worker .glyph { position: absolute; right: -3%; bottom: -3%; width: 48%; height: 48%; }
 .worker.dim { opacity: .3; }
@@ -107,6 +107,9 @@ h2 { font-size: 18px; margin: 0 0 2px; }
 .cell.death > .tile { outline: 2px dashed var(--link); }
 .cell.target > .tile { outline: 3px solid var(--ink2); }
 .cell.cell.faded > .tile, #changes .faded { opacity: .4; filter: blur(1.2px); }
+.pickable .slots { --oval: 15% 15%; --rest: #ffffff14 98%, #0000;
+  background-image: radial-gradient(var(--oval) at 25% 25%, var(--rest)), radial-gradient(var(--oval) at 75% 25%, var(--rest)), radial-gradient(var(--oval) at 25% 75%, var(--rest)), radial-gradient(var(--oval) at 75% 75%, var(--rest)); }
+.picked .slots { background-image: radial-gradient(var(--oval) at var(--spot), #ffffff4d 98%, #0000); }
 .picked .slot { opacity: .35; }
 .picked .slot.unit { opacity: 1; }
 /* Whole multiples of the 13-pixel art keep its arms distinct. */

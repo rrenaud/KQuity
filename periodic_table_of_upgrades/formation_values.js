@@ -206,12 +206,12 @@ const slots = lineups.map(lineup => {
 const slotsHtml = lineup => '<div class="slots" aria-hidden="true">' + lineup.map(worker =>
   `<span class="slot" data-type="${workerType(worker)}">${glyph(workerType(worker), false)}</span>`).join("") + "</div>";
 
-// Laid out like a periodic table: a group of columns per warrior count and a row per number
-// of workers with speed. Within a row, speed shifts from drones to warriors going right.
+// Laid out like a periodic table, starting from four drones at the top left: a group of columns
+// per warrior count and a row per number of workers with speed. Within a row, speed shifts from drones to warriors going right.
 function buildBlocks() {
   const rows = document.createElement("div");
   rows.className = "rows";
-  rows.innerHTML = "<h3></h3>" + [4, 3, 2, 1, 0].map(count => `<span role="img" aria-label="${count} with speed" title="${count} with speed">${count}${GLYPHS[1]}</span>`).join("");
+  rows.innerHTML = "<h3></h3>" + [0, 1, 2, 3, 4].map(count => `<span role="img" aria-label="${count} with speed" title="${count} with speed">${count}${GLYPHS[1]}</span>`).join("");
   blocks.append(rows);
   for (let warriors = 0; warriors <= 4; warriors++) {
     const block = document.createElement("div");
@@ -220,7 +220,7 @@ function buildBlocks() {
     const grid = document.createElement("div");
     grid.className = "cells";
     grid.style.setProperty("--columns", Math.min(warriors, 4 - warriors) + 1);
-    for (let speed = 4; speed >= 0; speed--) {
+    for (let speed = 0; speed <= 4; speed++) {
       const fewest = Math.max(0, speed - (4 - warriors));
       for (let sw = fewest; sw <= Math.min(warriors, speed); sw++) {
         const index = formations.findIndex(f => f[1] === speed - sw && f[2] === warriors - sw && f[3] === sw);
@@ -229,12 +229,14 @@ function buildBlocks() {
         cell.tabIndex = 0;
         cell.setAttribute("role", "button");
         // Keep each speed warrior count in its own column while the group is wide enough.
-        cell.style.gridArea = `${5 - speed} / ${(warriors <= 2 ? sw : sw - fewest + (speed === 4 ? 4 - warriors : 0)) + 1}`;
+        cell.style.gridArea = `${speed + 1} / ${(warriors <= 2 ? sw : sw - fewest + (speed === 4 ? 4 - warriors : 0)) + 1}`;
         // The cell keeps its size for the mouse while the tile inside it shrinks and grows.
         cell.innerHTML = `<div class="tile">${slotsHtml(slots[index])}<div class="value"></div></div>`;
         const point = event => {
           dragTo(index, event);
-          activate(index, typeAt(index, event));
+          const spot = spotAt(index, event);
+          activate(index, spot === null ? null : workerType(slots[index][spot]));
+          cell.style.setProperty("--spot", spot === null ? "" : `${spot % 2 ? 75 : 25}% ${spot < 2 ? 25 : 75}%`);
         };
         cell.addEventListener("pointerenter", point);
         cell.addEventListener("pointermove", point);
@@ -264,15 +266,16 @@ function buildBlocks() {
   blocks.append(hint);
 }
 
-// The type of the worker whose icon is under the mouse, or null anywhere else on the tile.
-function typeAt(index, { clientX, clientY }) {
+// The slot whose worker is under the mouse, or null anywhere else on the tile. The stylesheet
+// draws the same ovals.
+function spotAt(index, { clientX, clientY }) {
   // Measured from the cell, which unlike the tile never changes size. In slots from the corner.
   const box = cells[index].getBoundingClientRect();
   const x = (clientX - box.left) / box.width * 2;
   const y = (clientY - box.top) / cells[index].querySelector(".slots").offsetHeight * 2;
   const column = x < 1 ? 0 : 1, row = y < 1 ? 0 : 1;
   if (Math.hypot(x - column - 0.5, y - row - 0.5) > 0.3) return null;
-  return workerType(slots[index][2 * row + column]);
+  return 2 * row + column;
 }
 
 // While one type of worker is picked, changes to the others fade back.
@@ -362,6 +365,7 @@ function drawFormations() {
     cell.classList.toggle("very-rare", bands[i].band === 4);
     const picked = unit !== null && i === active;
     cell.classList.toggle("picked", picked);
+    cell.classList.toggle("pickable", i === active && (!held || (i === held.index && target === null)));
     cell.querySelectorAll(".slot").forEach(slot => slot.classList.toggle("unit", picked && Number(slot.dataset.type) === unit));
   });
   drawHint(links);
@@ -488,8 +492,8 @@ function dragTo(index, { buttons }) {
   target = point = null;
   blocks.classList.add("dragging");
 }
-for (const type of ["pointerup", "pointercancel"]) document.addEventListener(type, () => {
-  if (blocks.classList.contains("dragging") && active !== null && active !== held?.index) {
+for (const type of ["pointerup", "pointercancel"]) document.addEventListener(type, event => {
+  if (blocks.classList.contains("dragging") && event.target.closest?.(".cell") && active !== null && active !== held?.index) {
     target = active;
     drawFormations();
   }
