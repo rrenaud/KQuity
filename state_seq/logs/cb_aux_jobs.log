@@ -1,0 +1,18 @@
+00:40:39 start soon30_f0_s0
+00:40:39 start soon15_45_f0_s0
+00:40:39 start end6_f1_s0
+00:40:39 start end6_f2_s0
+01:44:40 done end6_f1_s0 exit 0
+01:44:40 start end6_f3_s0
+01:51:01 done end6_f2_s0 exit 0
+01:51:01 start end6_f4_s0
+02:40:18 done end6_f3_s0 exit 0
+02:40:18 start k003_f0_s0
+02:41:44 done soon30_f0_s0 exit 0
+02:41:44 start k003_f0_s1
+02:46:13 done end6_f4_s0 exit 0
+02:46:13 start k003_f0_s2
+02:54:28 done k003_f0_s0 exit 0
+02:54:52 done k003_f0_s1 exit 0
+02:57:30 done k003_f0_s2 exit 0
+03:10:47 done soon15_45_f0_s0 exit 0

@@ -1,0 +1,49 @@
+fold 0: train states 1,868,879, held-out 4,681,575 (3s)
+0:	learn: 0.6840941	test: 0.6843839	best: 0.6843839 (0)	total: 148ms	remaining: 14m 50s
+500:	learn: 0.5447080	test: 0.5517641	best: 0.5517641 (500)	total: 48s	remaining: 8m 46s
+Stopped by overfitting detector  (40 iterations wait)
+
+bestTest = 0.5512766277
+bestIteration = 814
+
+Shrink model to first 815 iterations.
+  oridge: 815 rounds, 88s
+catboost_online fold 0 seed 0 (keep 0.1, depth 7, lr 0.05): held-out mn per state, 4,681,575 states; deltas paired game bootstrap 95%
+
+                                    all    tourn   casual
+  cb60                           562.16   547.46   568.04
+  GRU oridge                     542.14   516.66   552.33
+  GRU oridge_noteam              543.18   521.16   551.99
+  CB oridge                      546.57   519.71   557.30
+  CB+GRU oridge                  541.39   515.39   551.77
+
+  CB oridge - cb60                          all -15.60 [-17.71, -13.42]  tournament -27.74 [-32.95, -22.58]  casual -10.74 [-12.89, -8.60]
+  CB oridge - GRU oridge                    all  +4.42 [+2.92, +6.01]  tournament  +3.05 [-0.35, +6.29]  casual  +4.97 [+3.31, +6.75]
+  CB+GRU oridge - GRU oridge                all  -0.76 [-1.52, +0.03]  tournament  -1.27 [-2.99, +0.35]  casual  -0.56 [-1.39, +0.31]
+0:	learn: 0.6842514	test: 0.6843035	best: 0.6843035 (0)	total: 125ms	remaining: 12m 32s
+500:	learn: 0.5466719	test: 0.5520576	best: 0.5520576 (500)	total: 51.2s	remaining: 9m 21s
+1000:	learn: 0.5415889	test: 0.5513755	best: 0.5513678 (998)	total: 1m 43s	remaining: 8m 38s
+Stopped by overfitting detector  (40 iterations wait)
+
+bestTest = 0.5513341105
+bestIteration = 1028
+
+Shrink model to first 1029 iterations.
+  oridge_noteam: 1029 rounds, 115s
+catboost_online fold 0 seed 0 (keep 0.1, depth 7, lr 0.05): held-out mn per state, 4,681,575 states; deltas paired game bootstrap 95%
+
+                                    all    tourn   casual
+  cb60                           562.16   547.46   568.04
+  GRU oridge                     542.14   516.66   552.33
+  GRU oridge_noteam              543.18   521.16   551.99
+  CB oridge                      546.57   519.71   557.30
+  CB+GRU oridge                  541.39   515.39   551.77
+  CB oridge_noteam               549.10   529.17   557.07
+  CB+GRU oridge_noteam           542.72   521.36   551.27
+
+  CB oridge - cb60                          all -15.60 [-17.71, -13.42]  tournament -27.74 [-32.95, -22.58]  casual -10.74 [-12.89, -8.60]
+  CB oridge - CB oridge_noteam              all  -2.54 [-3.66, -1.37]  tournament  -9.46 [-13.13, -5.55]  casual  +0.23 [-0.20, +0.65]
+  CB oridge - GRU oridge                    all  +4.42 [+2.92, +6.01]  tournament  +3.05 [-0.35, +6.29]  casual  +4.97 [+3.31, +6.75]
+  CB oridge_noteam - GRU oridge_noteam      all  +5.92 [+4.20, +7.68]  tournament  +8.01 [+3.50, +12.11]  casual  +5.08 [+3.26, +6.93]
+  CB+GRU oridge - GRU oridge                all  -0.76 [-1.52, +0.03]  tournament  -1.27 [-2.99, +0.35]  casual  -0.56 [-1.39, +0.31]
+  CB+GRU oridge_noteam - GRU oridge_noteam  all  -0.46 [-1.34, +0.41]  tournament  +0.19 [-2.04, +2.26]  casual  -0.72 [-1.62, +0.20]

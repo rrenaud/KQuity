@@ -1,0 +1,48 @@
+fold 0: train states 1,867,614, held-out 4,681,575 (1s)
+0:	learn: 0.6838910	test: 0.6837464	best: 0.6837464 (0)	total: 291ms	remaining: 29m 2s
+500:	learn: 0.5427699	test: 0.5421762	best: 0.5421762 (500)	total: 2m 26s	remaining: 26m 47s
+Stopped by overfitting detector  (40 iterations wait)
+
+bestTest = 0.5415594767
+bestIteration = 894
+
+Shrink model to first 895 iterations.
+  oridge_sess: 895 rounds, 280s
+catboost_online_end6 fold 0 seed 1 (keep 0.1, depth 7, lr 0.05): held-out mn per state, 4,681,575 states; deltas paired game bootstrap 95%
+
+                                    all    tourn   casual
+  cb60                           562.16   547.46   568.04
+  GRU oridge                     542.14   516.66   552.33
+  GRU oridge_noteam              543.18   521.16   551.99
+  CB oridge_sess                 544.89   520.56   554.61
+  CB+GRU oridge_sess             541.04   516.04   551.04
+
+  CB oridge_sess - GRU oridge               all  +2.74 [+1.33, +4.13]  tournament  +3.89 [+0.60, +6.85]  casual  +2.28 [+0.85, +3.75]
+  CB+GRU oridge_sess - GRU oridge           all  -1.10 [-1.81, -0.39]  tournament  -0.63 [-2.26, +0.87]  casual  -1.29 [-2.00, -0.55]
+0:	learn: 1.7323130	test: 1.7326007	best: 1.7326007 (0)	total: 1.22s	remaining: 2h 1m 29s
+500:	learn: 1.0391425	test: 1.0538222	best: 1.0538222 (500)	total: 14m 7s	remaining: 2h 35m
+1000:	learn: 1.0244153	test: 1.0506948	best: 1.0506948 (1000)	total: 28m 21s	remaining: 2h 21m 38s
+Stopped by overfitting detector  (40 iterations wait)
+
+bestTest = 1.050500522
+bestIteration = 1119
+
+Shrink model to first 1120 iterations.
+  oridge_sess@end6: 1120 rounds, 2005s
+catboost_online_end6 fold 0 seed 1 (keep 0.1, depth 7, lr 0.05): held-out mn per state, 4,681,575 states; deltas paired game bootstrap 95%
+
+                                    all    tourn   casual
+  cb60                           562.16   547.46   568.04
+  GRU oridge                     542.14   516.66   552.33
+  GRU oridge_noteam              543.18   521.16   551.99
+  CB oridge_sess                 544.89   520.56   554.61
+  CB+GRU oridge_sess             541.04   516.04   551.04
+  CB6 oridge_sess                544.57   520.25   554.29
+  CB+GRU6 oridge_sess            540.88   515.90   550.87
+  CB6 oridge_sess 6-way end CE 1052.2 mn/state (class prior 1476.5); condition given true winner 507.6
+
+  CB6 oridge_sess - CB oridge_sess          all  -0.32 [-0.63, +0.00]  tournament  -0.30 [-0.91, +0.26]  casual  -0.32 [-0.73, +0.08]
+  CB6 oridge_sess - GRU oridge              all  +2.43 [+1.10, +3.80]  tournament  +3.59 [+0.33, +6.47]  casual  +1.96 [+0.51, +3.46]
+  CB+GRU6 oridge_sess - CB+GRU oridge_sess  all  -0.16 [-0.32, +0.01]  tournament  -0.14 [-0.44, +0.14]  casual  -0.17 [-0.37, +0.03]
+  CB oridge_sess - GRU oridge               all  +2.74 [+1.33, +4.13]  tournament  +3.89 [+0.60, +6.85]  casual  +2.28 [+0.85, +3.75]
+  CB+GRU oridge_sess - GRU oridge           all  -1.10 [-1.81, -0.39]  tournament  -0.63 [-2.26, +0.87]  casual  -1.29 [-2.00, -0.55]

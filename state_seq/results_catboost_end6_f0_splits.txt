@@ -1,0 +1,27 @@
+CB6 - CB (binary), oridge_sess, fold 0, mean logit of seeds 0-2; mn/state, paired game bootstrap 95%; share = share of states
+by how the game ended (outcome, diagnostic only)
+  military                +0.50 [+0.18, +0.84]  share 0.698  total contrib +0.351
+  economic                -1.43 [-2.11, -0.74]  share 0.226  total contrib -0.322
+  snail                   -5.48 [-7.41, -3.52]  share 0.076  total contrib -0.419
+by map
+  day                     -0.55 [-1.21, +0.09]  share 0.315  total contrib -0.172
+  night                   -0.41 [-1.09, +0.30]  share 0.276  total contrib -0.112
+  dusk                    +0.05 [-0.53, +0.56]  share 0.258  total contrib +0.014
+  twilight                -0.79 [-1.46, -0.13]  share 0.151  total contrib -0.119
+by fraction of game elapsed
+  0.00-0.25               +0.25 [-0.07, +0.58]  share 0.245  total contrib +0.061
+  0.25-0.50               +0.34 [-0.15, +0.83]  share 0.259  total contrib +0.089
+  0.50-0.75               -0.80 [-1.32, -0.28]  share 0.249  total contrib -0.200
+  0.75-1.00               -1.37 [-1.85, -0.89]  share 0.248  total contrib -0.340
+by seconds elapsed
+  0-30s                   -0.44 [-0.68, -0.20]  share 0.258  total contrib -0.114
+  30-60s                  -0.55 [-0.89, -0.21]  share 0.250  total contrib -0.137
+  60-120s                 -0.19 [-0.61, +0.25]  share 0.309  total contrib -0.060
+  120-180s                +0.01 [-0.81, +0.75]  share 0.111  total contrib +0.001
+  180-9999s               -1.13 [-3.50, +1.03]  share 0.071  total contrib -0.081
+by binary-model confidence |p-0.5|
+  0-0.1                   -0.60 [-1.12, -0.09]  share 0.265  total contrib -0.159
+  0.1-0.2                 -0.33 [-0.76, +0.06]  share 0.240  total contrib -0.080
+  0.2-0.3                 -0.27 [-0.71, +0.19]  share 0.203  total contrib -0.054
+  0.3-0.4                 -0.60 [-1.07, -0.14]  share 0.171  total contrib -0.102
+  0.4-0.51                +0.04 [-0.38, +0.43]  share 0.121  total contrib +0.005

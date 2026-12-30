@@ -1,0 +1,163 @@
+fold 1 start Tue Dec 29 07:28:05 PM PST 2026
+{'q': (154058, 2, 43), 'w': (154058, 8, 58)}
+prepared 154058 games, 640 queens, 1191 workers, 5547 teams, 3409 team names (6s)
+  hp (0.15, 0.07, 0.1, 0.02, 0.0, 0.3): prequential (visible games) 662.42 mn/game
+  hp (0.15, 0.07, 0.1, 0.02, 0.6, 0.0): prequential (visible games) 661.47 mn/game
+  hp (0.15, 0.07, 0.1, 0.02, 0.6, 0.2): prequential (visible games) 661.27 mn/game
+  hp (0.15, 0.07, 0.1, 0.02, 0.4, 0.3): prequential (visible games) 661.28 mn/game
+  hp (0.15, 0.07, 0.1, 0.02, 0.4, 0.0): prequential (visible games) 661.98 mn/game
+  hp (0.15, 0.07, 0.1, 0.02, 0.0, 0.2): prequential (visible games) 663.18 mn/game
+  hp (0.15, 0.07, 0.1, 0.02, 0.0, 0.0): prequential (visible games) 664.53 mn/game
+  hp (0.15, 0.07, 0.1, 0.02, 0.4, 0.2): prequential (visible games) 661.51 mn/game
+  hp (0.15, 0.07, 0.1, 0.02, 0.6, 0.3): prequential (visible games) 661.23 mn/game
+  hp (0.15, 0.07, 0.1, 0.02, 0.8, 0.0): prequential (visible games) 661.64 mn/game
+  hp (0.15, 0.07, 0.1, 0.04, 0.0, 0.2): prequential (visible games) 663.10 mn/game
+  hp (0.15, 0.07, 0.1, 0.02, 0.8, 0.3): prequential (visible games) 661.60 mn/game
+  hp (0.15, 0.07, 0.1, 0.04, 0.0, 0.3): prequential (visible games) 662.35 mn/game
+  hp (0.15, 0.07, 0.1, 0.04, 0.4, 0.0): prequential (visible games) 661.92 mn/game
+  hp (0.15, 0.07, 0.1, 0.04, 0.0, 0.0): prequential (visible games) 664.42 mn/game
+  hp (0.15, 0.07, 0.1, 0.02, 0.8, 0.2): prequential (visible games) 661.56 mn/game
+  hp (0.15, 0.07, 0.1, 0.04, 0.4, 0.2): prequential (visible games) 661.47 mn/game
+  hp (0.15, 0.07, 0.1, 0.04, 0.6, 0.0): prequential (visible games) 661.43 mn/game
+  hp (0.15, 0.07, 0.1, 0.04, 0.4, 0.3): prequential (visible games) 661.25 mn/game
+  hp (0.15, 0.07, 0.1, 0.04, 0.6, 0.3): prequential (visible games) 661.21 mn/game
+  hp (0.15, 0.07, 0.1, 0.04, 0.6, 0.2): prequential (visible games) 661.25 mn/game
+  hp (0.15, 0.07, 0.1, 0.04, 0.8, 0.0): prequential (visible games) 661.61 mn/game
+  hp (0.15, 0.07, 0.1, 0.04, 0.8, 0.2): prequential (visible games) 661.55 mn/game
+  hp (0.15, 0.07, 0.1, 0.04, 0.8, 0.3): prequential (visible games) 661.59 mn/game
+  hp (0.15, 0.1, 0.1, 0.02, 0.0, 0.0): prequential (visible games) 664.37 mn/game
+  hp (0.15, 0.1, 0.1, 0.02, 0.0, 0.3): prequential (visible games) 662.35 mn/game
+  hp (0.15, 0.1, 0.1, 0.02, 0.0, 0.2): prequential (visible games) 663.09 mn/game
+  hp (0.15, 0.1, 0.1, 0.02, 0.4, 0.2): prequential (visible games) 661.48 mn/game
+  hp (0.15, 0.1, 0.1, 0.02, 0.4, 0.0): prequential (visible games) 661.93 mn/game
+  hp (0.15, 0.1, 0.1, 0.02, 0.4, 0.3): prequential (visible games) 661.26 mn/game
+  hp (0.15, 0.1, 0.1, 0.02, 0.6, 0.0): prequential (visible games) 661.44 mn/game
+  hp (0.15, 0.1, 0.1, 0.02, 0.6, 0.2): prequential (visible games) 661.25 mn/game
+  hp (0.15, 0.1, 0.1, 0.02, 0.6, 0.3): prequential (visible games) 661.21 mn/game
+  hp (0.15, 0.1, 0.1, 0.02, 0.8, 0.0): prequential (visible games) 661.61 mn/game
+  hp (0.15, 0.1, 0.1, 0.02, 0.8, 0.2): prequential (visible games) 661.54 mn/game
+  hp (0.15, 0.1, 0.1, 0.04, 0.0, 0.2): prequential (visible games) 663.03 mn/game
+  hp (0.15, 0.1, 0.1, 0.02, 0.8, 0.3): prequential (visible games) 661.58 mn/game
+  hp (0.15, 0.1, 0.1, 0.04, 0.0, 0.0): prequential (visible games) 664.29 mn/game
+  hp (0.15, 0.1, 0.1, 0.04, 0.0, 0.3): prequential (visible games) 662.31 mn/game
+  hp (0.15, 0.1, 0.1, 0.04, 0.4, 0.0): prequential (visible games) 661.89 mn/game
+  hp (0.15, 0.1, 0.1, 0.04, 0.4, 0.2): prequential (visible games) 661.46 mn/game
+  hp (0.15, 0.1, 0.1, 0.04, 0.6, 0.0): prequential (visible games) 661.42 mn/game
+  hp (0.15, 0.1, 0.1, 0.04, 0.4, 0.3): prequential (visible games) 661.25 mn/game
+  hp (0.15, 0.1, 0.1, 0.04, 0.6, 0.2): prequential (visible games) 661.24 mn/game
+  hp (0.15, 0.1, 0.1, 0.04, 0.8, 0.0): prequential (visible games) 661.60 mn/game
+  hp (0.15, 0.1, 0.1, 0.04, 0.6, 0.3): prequential (visible games) 661.21 mn/game
+  hp (0.15, 0.1, 0.1, 0.04, 0.8, 0.2): prequential (visible games) 661.55 mn/game
+  hp (0.15, 0.1, 0.1, 0.04, 0.8, 0.3): prequential (visible games) 661.59 mn/game
+  hp (0.2, 0.07, 0.1, 0.02, 0.0, 0.0): prequential (visible games) 664.45 mn/game
+  hp (0.2, 0.07, 0.1, 0.02, 0.0, 0.2): prequential (visible games) 663.13 mn/game
+  hp (0.2, 0.07, 0.1, 0.02, 0.0, 0.3): prequential (visible games) 662.37 mn/game
+  hp (0.2, 0.07, 0.1, 0.02, 0.4, 0.0): prequential (visible games) 661.93 mn/game
+  hp (0.2, 0.07, 0.1, 0.02, 0.4, 0.2): prequential (visible games) 661.48 mn/game
+  hp (0.2, 0.07, 0.1, 0.02, 0.4, 0.3): prequential (visible games) 661.25 mn/game
+  hp (0.2, 0.07, 0.1, 0.02, 0.6, 0.0): prequential (visible games) 661.44 mn/game
+  hp (0.2, 0.07, 0.1, 0.02, 0.6, 0.2): prequential (visible games) 661.24 mn/game
+  hp (0.2, 0.07, 0.1, 0.02, 0.6, 0.3): prequential (visible games) 661.20 mn/game
+  hp (0.2, 0.07, 0.1, 0.02, 0.8, 0.0): prequential (visible games) 661.61 mn/game
+  hp (0.2, 0.07, 0.1, 0.02, 0.8, 0.3): prequential (visible games) 661.58 mn/game
+  hp (0.2, 0.07, 0.1, 0.02, 0.8, 0.2): prequential (visible games) 661.54 mn/game
+  hp (0.2, 0.07, 0.1, 0.04, 0.0, 0.0): prequential (visible games) 664.38 mn/game
+  hp (0.2, 0.07, 0.1, 0.04, 0.0, 0.2): prequential (visible games) 663.08 mn/game
+  hp (0.2, 0.07, 0.1, 0.04, 0.0, 0.3): prequential (visible games) 662.34 mn/game
+  hp (0.2, 0.07, 0.1, 0.04, 0.4, 0.0): prequential (visible games) 661.90 mn/game
+  hp (0.2, 0.07, 0.1, 0.04, 0.4, 0.2): prequential (visible games) 661.46 mn/game
+  hp (0.2, 0.07, 0.1, 0.04, 0.4, 0.3): prequential (visible games) 661.25 mn/game
+  hp (0.2, 0.07, 0.1, 0.04, 0.6, 0.2): prequential (visible games) 661.24 mn/game
+  hp (0.2, 0.07, 0.1, 0.04, 0.6, 0.0): prequential (visible games) 661.43 mn/game
+  hp (0.2, 0.07, 0.1, 0.04, 0.6, 0.3): prequential (visible games) 661.21 mn/game
+  hp (0.2, 0.07, 0.1, 0.04, 0.8, 0.0): prequential (visible games) 661.62 mn/game
+  hp (0.2, 0.07, 0.1, 0.04, 0.8, 0.2): prequential (visible games) 661.55 mn/game
+  hp (0.2, 0.07, 0.1, 0.04, 0.8, 0.3): prequential (visible games) 661.60 mn/game
+  hp (0.2, 0.1, 0.1, 0.02, 0.0, 0.0): prequential (visible games) 664.30 mn/game
+  hp (0.2, 0.1, 0.1, 0.02, 0.0, 0.2): prequential (visible games) 663.04 mn/game
+  hp (0.2, 0.1, 0.1, 0.02, 0.0, 0.3): prequential (visible games) 662.31 mn/game
+  hp (0.2, 0.1, 0.1, 0.02, 0.4, 0.0): prequential (visible games) 661.88 mn/game
+  hp (0.2, 0.1, 0.1, 0.02, 0.4, 0.2): prequential (visible games) 661.45 mn/game
+  hp (0.2, 0.1, 0.1, 0.02, 0.4, 0.3): prequential (visible games) 661.23 mn/game
+  hp (0.2, 0.1, 0.1, 0.02, 0.6, 0.0): prequential (visible games) 661.41 mn/game
+  hp (0.2, 0.1, 0.1, 0.02, 0.6, 0.2): prequential (visible games) 661.23 mn/game
+  hp (0.2, 0.1, 0.1, 0.02, 0.6, 0.3): prequential (visible games) 661.19 mn/game
+  hp (0.2, 0.1, 0.1, 0.02, 0.8, 0.0): prequential (visible games) 661.58 mn/game
+  hp (0.2, 0.1, 0.1, 0.02, 0.8, 0.2): prequential (visible games) 661.52 mn/game
+  hp (0.2, 0.1, 0.1, 0.02, 0.8, 0.3): prequential (visible games) 661.56 mn/game
+  hp (0.2, 0.1, 0.1, 0.04, 0.0, 0.0): prequential (visible games) 664.25 mn/game
+  hp (0.2, 0.1, 0.1, 0.04, 0.0, 0.2): prequential (visible games) 663.01 mn/game
+  hp (0.2, 0.1, 0.1, 0.04, 0.0, 0.3): prequential (visible games) 662.29 mn/game
+  hp (0.2, 0.1, 0.1, 0.04, 0.4, 0.0): prequential (visible games) 661.88 mn/game
+  hp (0.2, 0.1, 0.1, 0.04, 0.4, 0.2): prequential (visible games) 661.45 mn/game
+  hp (0.2, 0.1, 0.1, 0.04, 0.4, 0.3): prequential (visible games) 661.24 mn/game
+  hp (0.2, 0.1, 0.1, 0.04, 0.6, 0.0): prequential (visible games) 661.42 mn/game
+  hp (0.2, 0.1, 0.1, 0.04, 0.6, 0.2): prequential (visible games) 661.24 mn/game
+  hp (0.2, 0.1, 0.1, 0.04, 0.6, 0.3): prequential (visible games) 661.21 mn/game
+  hp (0.2, 0.1, 0.1, 0.04, 0.8, 0.0): prequential (visible games) 661.61 mn/game
+  hp (0.2, 0.1, 0.1, 0.04, 0.8, 0.2): prequential (visible games) 661.55 mn/game
+  hp (0.2, 0.1, 0.1, 0.04, 0.8, 0.3): prequential (visible games) 661.60 mn/game
+  hp (0.3, 0.07, 0.1, 0.02, 0.0, 0.0): prequential (visible games) 664.52 mn/game
+  hp (0.3, 0.07, 0.1, 0.02, 0.0, 0.2): prequential (visible games) 663.21 mn/game
+  hp (0.3, 0.07, 0.1, 0.02, 0.4, 0.0): prequential (visible games) 662.03 mn/game
+  hp (0.3, 0.07, 0.1, 0.02, 0.4, 0.2): prequential (visible games) 661.58 mn/game
+  hp (0.3, 0.07, 0.1, 0.02, 0.0, 0.3): prequential (visible games) 662.47 mn/game
+  hp (0.3, 0.07, 0.1, 0.02, 0.4, 0.3): prequential (visible games) 661.35 mn/game
+  hp (0.3, 0.07, 0.1, 0.02, 0.6, 0.0): prequential (visible games) 661.54 mn/game
+  hp (0.3, 0.07, 0.1, 0.02, 0.6, 0.2): prequential (visible games) 661.35 mn/game
+  hp (0.3, 0.07, 0.1, 0.02, 0.6, 0.3): prequential (visible games) 661.31 mn/game
+  hp (0.3, 0.07, 0.1, 0.02, 0.8, 0.0): prequential (visible games) 661.71 mn/game
+  hp (0.3, 0.07, 0.1, 0.02, 0.8, 0.3): prequential (visible games) 661.69 mn/game
+  hp (0.3, 0.07, 0.1, 0.02, 0.8, 0.2): prequential (visible games) 661.65 mn/game
+  hp (0.3, 0.07, 0.1, 0.04, 0.0, 0.0): prequential (visible games) 664.50 mn/game
+  hp (0.3, 0.07, 0.1, 0.04, 0.0, 0.2): prequential (visible games) 663.21 mn/game
+  hp (0.3, 0.07, 0.1, 0.04, 0.0, 0.3): prequential (visible games) 662.47 mn/game
+  hp (0.3, 0.07, 0.1, 0.04, 0.4, 0.0): prequential (visible games) 662.04 mn/game
+  hp (0.3, 0.07, 0.1, 0.04, 0.4, 0.2): prequential (visible games) 661.60 mn/game
+  hp (0.3, 0.07, 0.1, 0.04, 0.4, 0.3): prequential (visible games) 661.39 mn/game
+  hp (0.3, 0.07, 0.1, 0.04, 0.6, 0.3): prequential (visible games) 661.35 mn/game
+  hp (0.3, 0.07, 0.1, 0.04, 0.6, 0.2): prequential (visible games) 661.38 mn/game
+  hp (0.3, 0.07, 0.1, 0.04, 0.6, 0.0): prequential (visible games) 661.57 mn/game
+  hp (0.3, 0.07, 0.1, 0.04, 0.8, 0.0): prequential (visible games) 661.75 mn/game
+  hp (0.3, 0.07, 0.1, 0.04, 0.8, 0.2): prequential (visible games) 661.69 mn/game
+  hp (0.3, 0.07, 0.1, 0.04, 0.8, 0.3): prequential (visible games) 661.74 mn/game
+  hp (0.3, 0.1, 0.1, 0.02, 0.0, 0.0): prequential (visible games) 664.37 mn/game
+  hp (0.3, 0.1, 0.1, 0.02, 0.0, 0.2): prequential (visible games) 663.13 mn/game
+  hp (0.3, 0.1, 0.1, 0.02, 0.4, 0.0): prequential (visible games) 661.98 mn/game
+  hp (0.3, 0.1, 0.1, 0.02, 0.4, 0.2): prequential (visible games) 661.55 mn/game
+  hp (0.3, 0.1, 0.1, 0.02, 0.0, 0.3): prequential (visible games) 662.40 mn/game
+  hp (0.3, 0.1, 0.1, 0.02, 0.4, 0.3): prequential (visible games) 661.34 mn/game
+  hp (0.3, 0.1, 0.1, 0.02, 0.6, 0.2): prequential (visible games) 661.33 mn/game
+  hp (0.3, 0.1, 0.1, 0.02, 0.6, 0.0): prequential (visible games) 661.51 mn/game
+  hp (0.3, 0.1, 0.1, 0.02, 0.8, 0.0): prequential (visible games) 661.69 mn/game
+  hp (0.3, 0.1, 0.1, 0.02, 0.8, 0.3): prequential (visible games) 661.67 mn/game
+  hp (0.3, 0.1, 0.1, 0.02, 0.6, 0.3): prequential (visible games) 661.29 mn/game
+  hp (0.3, 0.1, 0.1, 0.04, 0.0, 0.2): prequential (visible games) 663.15 mn/game
+  hp (0.3, 0.1, 0.1, 0.02, 0.8, 0.2): prequential (visible games) 661.63 mn/game
+  hp (0.3, 0.1, 0.1, 0.04, 0.0, 0.0): prequential (visible games) 664.38 mn/game
+  hp (0.3, 0.1, 0.1, 0.04, 0.0, 0.3): prequential (visible games) 662.43 mn/game
+  hp (0.3, 0.1, 0.1, 0.04, 0.4, 0.0): prequential (visible games) 662.01 mn/game
+  hp (0.3, 0.1, 0.1, 0.04, 0.4, 0.2): prequential (visible games) 661.59 mn/game
+  hp (0.3, 0.1, 0.1, 0.04, 0.6, 0.2): prequential (visible games) 661.39 mn/game
+  hp (0.3, 0.1, 0.1, 0.04, 0.4, 0.3): prequential (visible games) 661.39 mn/game
+  hp (0.3, 0.1, 0.1, 0.04, 0.6, 0.0): prequential (visible games) 661.55 mn/game
+  hp (0.3, 0.1, 0.1, 0.04, 0.6, 0.3): prequential (visible games) 661.35 mn/game
+  hp (0.3, 0.1, 0.1, 0.04, 0.8, 0.0): prequential (visible games) 661.74 mn/game
+  hp (0.3, 0.1, 0.1, 0.04, 0.8, 0.2): prequential (visible games) 661.69 mn/game
+  hp (0.3, 0.1, 0.1, 0.04, 0.8, 0.3): prequential (visible games) 661.74 mn/game
+online_ridge fold 1: hp (s_q, s_w, tau, s_b, s_t, s_n) (0.2, 0.1, 0.1, 0.02, 0.6, 0.3); without team terms (0.2, 0.1, 0.1, 0.04, 0.0, 0.0)
+
+  held-out mn/game              all    tourn   casual
+  online ridge               662.35   623.59   673.38
+    without team terms       665.75   637.54   673.78
+  team terms all        -3.40 [-4.55, -2.34]
+  team terms tourn     -13.94 [-18.48, -9.34]
+  team terms casual     -0.40 [-0.72, -0.06]
+  team terms 1st half   -1.54 [-2.87, -0.32]
+  team terms 2nd half   -5.27 [-6.94, -3.65]
+  visible (training) games, prequential 661.19
+done (72s)
+scramble after the median time (77029 games): past_rates q same (max 3.1e-11), past_rates w same (max 4.9e-10), stat columns same (max 2.7e-10), online ridge logit same (max 5.9e-12), online ridge u same (max 5.4e-13), online ridge sd same (max 6.4e-15), online ridge n_seen (exact) same; max change of the scrambled games' own logits 4.111 (0 expected for held-out games: a game's own stats and outcome never enter its own inputs)
+scramble held-out games (30720 games): past_rates q same (max 0.0e+00), past_rates w same (max 0.0e+00), stat columns same (max 0.0e+00), online ridge logit same (max 0.0e+00), online ridge u same (max 0.0e+00), online ridge sd same (max 0.0e+00), online ridge n_seen (exact) same; max change of the scrambled games' own logits 0.000 (0 expected for held-out games: a game's own stats and outcome never enter its own inputs)
+PASS
+end Tue Dec 29 07:31:19 PM PST 2026

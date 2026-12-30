@@ -1,0 +1,30 @@
+CatBoost aux objectives, oridge_sess input; held-out mn/state; paired game bootstrap 95%
+
+1. 6-way (winner x condition) - binary, per fold (seed 0) and pooled over all 5 folds (each game held out once)
+  fold 0                                          all -0.47 [-0.80, -0.15]  tourn -0.22 [-0.82, +0.43]  casual -0.58 [-0.99, -0.16]
+  fold 1                                          all -0.37 [-0.79, +0.01]  tourn +0.38 [-0.23, +1.02]  casual -0.68 [-1.26, -0.17]
+  fold 2                                          all -0.42 [-0.79, -0.06]  tourn -0.58 [-1.28, +0.20]  casual -0.35 [-0.75, +0.04]
+  fold 3                                          all -0.16 [-0.49, +0.17]  tourn +0.24 [-0.42, +0.98]  casual -0.33 [-0.74, +0.06]
+  fold 4                                          all -0.01 [-0.35, +0.33]  tourn +0.67 [-0.04, +1.38]  casual -0.28 [-0.66, +0.11]
+  pooled 5 folds                                  all -0.29 [-0.45, -0.13]  tourn +0.10 [-0.21, +0.39]  casual -0.44 [-0.64, -0.25]
+  pooled 5 folds, each blended with GRU           all -0.17 [-0.25, -0.10]  tourn +0.02 [-0.13, +0.17]  casual -0.25 [-0.35, -0.15]
+
+2. keep 0.03 (30% of the states), fold 0, mean logit of seeds 0-2
+  bin k.1    544.56
+  6w k.1     544.17
+  bin k.03   544.72
+  6w k.03    544.29
+  6w k.03 - bin k.03                              all -0.43 [-0.75, -0.10]  tourn -0.28 [-0.84, +0.28]  casual -0.49 [-0.88, -0.11]
+  6w k.03 - bin k.1                               all -0.27 [-0.62, +0.06]  tourn -0.28 [-0.94, +0.40]  casual -0.27 [-0.68, +0.14]
+  6w k.03 - 6w k.1                                all +0.12 [-0.07, +0.31]  tourn +0.03 [-0.43, +0.49]  casual +0.16 [-0.06, +0.34]
+  bin k.03 - bin k.1                              all +0.16 [-0.03, +0.32]  tourn -0.00 [-0.44, +0.44]  casual +0.22 [+0.04, +0.40]
+
+3. time-to-end splits, fold 0 seed 0 (same training states as binary / 6-way seed 0)
+  binary               544.69
+  6-way                544.21
+  12-class (30 s)      544.10
+  18-class (15/45 s)   544.23
+  18-class (15/45 s) - binary                     all -0.46 [-0.82, -0.11]  tourn +0.21 [-0.49, +0.88]  casual -0.72 [-1.14, -0.27]
+  18-class (15/45 s) - 6-way                      all +0.02 [-0.21, +0.26]  tourn +0.43 [-0.07, +0.97]  casual -0.15 [-0.41, +0.14]
+  18-class (15/45 s) - 12-class (30 s)            all +0.13 [-0.03, +0.28]  tourn +0.20 [-0.12, +0.53]  casual +0.10 [-0.09, +0.28]
+  12-class (30 s) - 6-way                         all -0.11 [-0.33, +0.10]  tourn +0.23 [-0.22, +0.71]  casual -0.25 [-0.48, -0.01]

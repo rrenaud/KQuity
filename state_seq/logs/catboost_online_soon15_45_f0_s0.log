@@ -1,0 +1,23 @@
+fold 0: train states 1,868,879, held-out 4,681,575 (6s)
+  end6t15_45: 18 classes, train time buckets [0.13614472 0.25450872 0.60934657]
+0:	learn: 2.7787454	test: 2.7790352	best: 2.7790352 (0)	total: 10.4s	remaining: 17h 16m 31s
+500:	learn: 1.6733540	test: 1.7017428	best: 1.7017428 (500)	total: 1h 8m 20s	remaining: 12h 30m 12s
+1000:	learn: 1.6451457	test: 1.6947176	best: 1.6947134 (998)	total: 2h 13m 17s	remaining: 11h 5m 39s
+Stopped by overfitting detector  (40 iterations wait)
+
+bestTest = 1.693702381
+bestIteration = 1387
+
+Shrink model to first 1388 iterations.
+  oridge_sess@end6t15_45: 1388 rounds, 8997s
+catboost_online_soon15_45 fold 0 seed 0 (keep 0.1, depth 7, lr 0.05): held-out mn per state, 4,681,575 states; deltas paired game bootstrap 95%
+
+                                    all    tourn   casual
+  cb60                           562.16   547.46   568.04
+  GRU oridge                     542.14   516.66   552.33
+  GRU oridge_noteam              543.18   521.16   551.99
+  CB6t15_45 oridge_sess          544.23   520.29   553.80
+  CB+GRU6t15_45 oridge_sess      540.57   515.78   550.48
+  CB6t15_45 oridge_sess full 6-way end CE 1688.1 mn/state (class prior 2396.9); condition given true winner nan
+  CB6t15_45 oridge_sess 6-way end CE 1051.5 mn/state (class prior 1476.5); condition given true winner 507.3
+

@@ -1,0 +1,17 @@
+fold 0, oridge_sess input; held-out mn/state; train seconds = wall time with 3 jobs x 10 threads sharing 32 cores
+  6-way s0                                     544.21   train  2171s
+  6-way 3 seeds                                544.17   train  6326s
+  binary s0                                    544.69   train   267s
+  binary 3 seeds                               544.56   train   829s
+  binary keep03                                544.59   train   870s
+  binary keep08                                544.92   train  1277s
+  binary d9lr03                                544.65   train   279s
+  binary 3 seeds + keep03 + keep08 + d9lr03    544.52   train  3255s
+deltas, paired game bootstrap 95%:
+  6-way s0 - binary keep08: -0.71 [-1.12, -0.31]
+  6-way s0 - binary keep03: -0.38 [-0.76, -0.02]
+  6-way s0 - binary 3 seeds: -0.35 [-0.70, -0.01]
+  6-way 3 seeds - binary 3 seeds + keep03 + keep08 + d9lr03: -0.35 [-0.67, -0.07]
+  binary keep08 - binary s0: +0.23 [+0.01, +0.45]
+  binary keep03 - binary s0: -0.09 [-0.30, +0.14]
+  binary d9lr03 - binary s0: -0.03 [-0.20, +0.12]

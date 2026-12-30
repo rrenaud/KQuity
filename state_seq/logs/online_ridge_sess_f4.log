@@ -1,0 +1,41 @@
+prepared 154058 games, 108 cabinets; base hp (0.15, 0.1, 0.1, 0.04, 0.6, 0.3) (17s)
+  s_cq, s_cw, rho (0.0, 0.0, 0.0): prequential (visible games) 660.88 mn/game
+  s_cq, s_cw, rho (0.1, 0.05, 0.3): prequential (visible games) 659.58 mn/game
+  s_cq, s_cw, rho (0.1, 0.1, 0.0): prequential (visible games) 658.41 mn/game
+  s_cq, s_cw, rho (0.1, 0.1, 0.6): prequential (visible games) 657.79 mn/game
+  s_cq, s_cw, rho (0.2, 0.05, 0.0): prequential (visible games) 658.42 mn/game
+  s_cq, s_cw, rho (0.1, 0.05, 0.0): prequential (visible games) 659.75 mn/game
+  s_cq, s_cw, rho (0.1, 0.1, 0.3): prequential (visible games) 658.08 mn/game
+  s_cq, s_cw, rho (0.1, 0.15, 0.0): prequential (visible games) 656.92 mn/game
+  s_cq, s_cw, rho (0.1, 0.15, 0.6): prequential (visible games) 656.42 mn/game
+  s_cq, s_cw, rho (0.1, 0.15, 0.3): prequential (visible games) 656.50 mn/game
+  s_cq, s_cw, rho (0.2, 0.05, 0.3): prequential (visible games) 658.09 mn/game
+  s_cq, s_cw, rho (0.1, 0.05, 0.6): prequential (visible games) 659.36 mn/game
+  s_cq, s_cw, rho (0.2, 0.05, 0.6): prequential (visible games) 657.80 mn/game
+  s_cq, s_cw, rho (0.2, 0.1, 0.0): prequential (visible games) 657.43 mn/game
+  s_cq, s_cw, rho (0.2, 0.1, 0.3): prequential (visible games) 657.02 mn/game
+  s_cq, s_cw, rho (0.3, 0.05, 0.0): prequential (visible games) 656.96 mn/game
+  s_cq, s_cw, rho (0.3, 0.05, 0.3): prequential (visible games) 656.53 mn/game
+  s_cq, s_cw, rho (0.3, 0.1, 0.6): prequential (visible games) 656.09 mn/game
+  s_cq, s_cw, rho (0.3, 0.1, 0.3): prequential (visible games) 655.95 mn/game
+  s_cq, s_cw, rho (0.2, 0.15, 0.3): prequential (visible games) 655.93 mn/game
+  s_cq, s_cw, rho (0.2, 0.1, 0.6): prequential (visible games) 656.83 mn/game
+  s_cq, s_cw, rho (0.3, 0.05, 0.6): prequential (visible games) 656.45 mn/game
+  s_cq, s_cw, rho (0.2, 0.15, 0.0): prequential (visible games) 656.35 mn/game
+  s_cq, s_cw, rho (0.2, 0.15, 0.6): prequential (visible games) 656.09 mn/game
+  s_cq, s_cw, rho (0.3, 0.1, 0.0): prequential (visible games) 656.37 mn/game
+  s_cq, s_cw, rho (0.3, 0.15, 0.0): prequential (visible games) 655.79 mn/game
+  s_cq, s_cw, rho (0.3, 0.15, 0.3): prequential (visible games) 655.44 mn/game
+  s_cq, s_cw, rho (0.3, 0.15, 0.6): prequential (visible games) 656.03 mn/game
+online_ridge_sess fold 4: hp (s_q, s_w, tau, s_b, s_t, s_n, s_cq, s_cw, rho) (0.15, 0.1, 0.1, 0.04, 0.6, 0.3, 0.3, 0.15, 0.3)
+
+  held-out mn/game                  all    tourn   casual
+  online ridge + cabinet seats   658.83   627.57   667.47
+  online ridge                   664.54   628.60   674.48
+  cabinet seats all        -5.71 [-6.84, -4.54]
+  cabinet seats tourn      -1.02 [-2.14, +0.13]
+  cabinet seats casual     -7.01 [-8.35, -5.64]
+  cabinet seats 1st half   -7.02 [-8.75, -5.32]
+  cabinet seats 2nd half   -4.41 [-5.91, -2.93]
+  visible (training) games, prequential 655.44 (base 660.88)
+done (58s)

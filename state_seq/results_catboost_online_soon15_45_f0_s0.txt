@@ -1,0 +1,11 @@
+catboost_online_soon15_45 fold 0 seed 0 (keep 0.1, depth 7, lr 0.05): held-out mn per state, 4,681,575 states; deltas paired game bootstrap 95%
+
+                                    all    tourn   casual
+  cb60                           562.16   547.46   568.04
+  GRU oridge                     542.14   516.66   552.33
+  GRU oridge_noteam              543.18   521.16   551.99
+  CB6t15_45 oridge_sess          544.23   520.29   553.80
+  CB+GRU6t15_45 oridge_sess      540.57   515.78   550.48
+  CB6t15_45 oridge_sess full 6-way end CE 1688.1 mn/state (class prior 2396.9); condition given true winner nan
+  CB6t15_45 oridge_sess 6-way end CE 1051.5 mn/state (class prior 1476.5); condition given true winner 507.3
+

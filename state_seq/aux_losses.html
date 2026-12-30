@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GRU auxiliary losses</title>
+<meta name="claude:search" content="An explainer of the training losses of a win-probability GRU for a sports-style arcade game: the main win-probability loss, each auxiliary prediction head, its weight, and measured effects on held-out log loss. Bar charts of each auxiliary target's effect, a table of loss weights, and a section on how much to expect from adding a new auxiliary loss.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a2540;--band:#0e2d4d;--ink:#fff;--soft:#b9cfe4;--sky:#8fd3ff;--pink:#ff5c8a;--rule:#24476b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.band>*{max-width:1240px;margin-inline:auto}
+.alt{background:var(--band)}
+h1{font-weight:300;font-size:clamp(32px,5vw,52px);line-height:1.05;margin:0 0 16px}
+h2{font-weight:600;font-size:clamp(22px,3vw,30px);line-height:1.15;margin:0 0 12px}
+h3{font-size:17px;margin:20px 0 6px}
+p,li{max-width:70ch;color:var(--soft)}
+strong{color:var(--ink)}
+a{color:var(--sky)}
+nav.scroll{display:flex;gap:18px;overflow-x:auto;padding-block:10px;border-bottom:1px solid var(--rule)}
+nav.scroll a{flex:none;text-decoration:none;font-size:15px}
+.lede{font-size:18px;color:var(--ink)}
+.chart{margin-top:18px}
+.row{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 5.5em;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid var(--rule)}
+.row .lab{font-size:15px}
+.row .lab small{display:block;color:var(--soft);font-size:13px}
+.track{position:relative;height:22px}
+.zero{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--soft);opacity:.6}
+.bar{position:absolute;top:3px;height:16px;border-radius:2px}
+.ci{position:absolute;top:10px;height:2px;background:var(--ink);opacity:.8}
+.val{text-align:end;font-variant-numeric:tabular-nums;font-size:15px}
+.good{background:var(--sky)}.bad{background:var(--pink)}.flat{background:#5f7d99}
+.axis{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 5.5em;gap:10px;font-size:13px;color:var(--soft)}
+.axis div:nth-child(2){display:flex;justify-content:space-between}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14em),1fr));gap:24px;margin-top:22px}
+.fig b{display:block;font-weight:300;font-size:clamp(34px,5vw,48px);line-height:1;color:var(--sky)}
+.fig b.pk{color:var(--pink)}
+.fig span{color:var(--soft);font-size:15px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;margin-top:14px}
+th,td{text-align:start;padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top;font-size:15px}
+th{color:var(--soft);font-weight:600}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;padding:0 8px;border-radius:10px;font-size:13px;background:#1d4266;color:var(--sky)}
+.tag.p{color:var(--pink)}
+ul{padding-inline-start:1.2em}
+.note{font-size:14px;color:var(--soft)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}
+.row,.axis{grid-template-columns:minmax(0,9em) minmax(0,1fr) 4.5em}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<section class="band">
+<nav class="scroll">
+<a href="#effects">Measured effects</a><a href="#losses">The losses and weights</a><a href="#scale">At full scale</a><a href="#skeptical">How skeptical to be</a><a href="#time">Time to end</a><a href="#rule">Decision rule</a>
+</nav>
+<h1 style="margin-top:24px">Auxiliary losses buy about 2 mn/state, and a fourth should be expected to add much less</h1>
+<p class="lede">The win-probability GRU learns from one bit per game. Its auxiliary heads, which predict what happens next, give it a denser signal. Three of them together were worth −2.1 mn/state at full scale, consistently on every fold. But on tournament games the gain was much smaller, and it was never re-measured on today's model, which has session memory and pregame inputs.</p>
+<div class="figs">
+<div class="fig"><b>−2.14</b><span>mn/state, three auxiliary heads, 5-fold CV on 212K games [−2.33, −1.95]</span></div>
+<div class="fig"><b class="pk">−0.0 to −0.8</b><span>the same heads on tournament games only (old and 2026 tournaments)</span></div>
+<div class="fig"><b>86%</b><span>of the training objective is auxiliary: total loss 3.80 nats/state, of which win probability is about 0.54</span></div>
+</div>
+</section>
+
+<section class="band alt" id="effects">
+<h2>Targets that describe what players do next helped; those that don't, didn't</h2>
+<p>Change in held-out win-probability log loss when each auxiliary target is added to a GRU trained on 25K games (arm 2a, validation set of 10K games). Negative is better. Lines are 95% paired game-bootstrap intervals. The weight of each was picked on this same validation set.</p>
+<div class="chart" id="c1"></div>
+<div class="axis"><div></div><div><span>−6 mn</span><span>0</span><span>+3 mn</span></div><div></div></div>
+<p class="note">Sources: <code>results_intent_n25000_step2.txt</code> (mean of 3 seeds, against a 3-seed baseline) and <code>results_aux2_n25000.txt</code> (single seed, against a 1-seed baseline: marked 1 seed). Dec 19–20.</p>
+<h3>The same targets on tournament games</h3>
+<div class="scroll"><table class="stack">
+<thead><tr><th>target</th><th>validation (10K games)</th><th>2026 tournaments (1,231 games)</th><th>older tournaments (693 games)</th></tr></thead>
+<tbody id="t1"></tbody>
+</table></div>
+<p>The validation gains are clear. On tournament games the intervals are 2–4 times wider, and on the older tournaments no target helped at all.</p>
+</section>
+
+<section class="band" id="losses">
+<h2>The loss: one win-probability term and four auxiliary heads</h2>
+<p>Every head reads the same GRU state at every step, and every term is a cross-entropy averaged over states. The current recipe is <code>ne+in+end</code> = next event 0.3, next action 1, game ending 0.3.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>term</th><th>predicts, at each state</th><th>classes</th><th>weight</th><th>status</th></tr></thead>
+<tbody id="t2"></tbody>
+</table></div>
+<h3>Trade-offs in the weights</h3>
+<ul>
+<li><strong>Win probability is a minority of the gradient.</strong> With these weights the auxiliary terms are about six times the win-probability term. That is fine while they teach useful features, but the GRU's capacity (3 layers, width 512) is shared. A target that is hard to predict and irrelevant to winning can take capacity from the one that is scored.</li>
+<li><strong>The weights were tuned once, at 25K games, on validation.</strong> The best next-event weight sat at the edge of the tried range for arm 2a (0.3 of 0.1–1). They were never re-tuned at 200K or with memory and pregame inputs, where the network has more data and less need for help.</li>
+<li><strong>Next action has weight 1 and averages over 10 players.</strong> It is the biggest term and the best single target. It is also the reason the GRU's state encodes who does what, which the seat memory then builds on.</li>
+<li><strong>The game-ending head overlaps with win probability.</strong> Summed over the condition, it predicts the winner. That part is redundant with the main loss, and only the condition (military, economic, snail) is new.</li>
+</ul>
+</section>
+
+<section class="band alt" id="scale">
+<h2>At full scale the gain held on casual games and faded on tournaments</h2>
+<p>Five-fold cross-validation on 212K games (<code>results_cv_n200000.txt</code>), the plain GRU with no memory or pregame inputs: <code>control</code> (win probability only) against <code>ne+in+end</code>.</p>
+<div class="chart" id="c2"></div>
+<div class="axis"><div></div><div><span>−3 mn</span><span>0</span><span>+1 mn</span></div><div></div></div>
+<p>Every fold improved (−1.73 to −2.69). The −2.14 is the same size as the gap between this plain GRU and CatBoost-60 (−2.17). A continuation run (<code>results_cv_n200000_cont.txt</code>) gave −2.24, with older tournaments at −0.69.</p>
+<p><strong>Not measured:</strong> the auxiliary gain on top of session memory, player rates and the online ridge. Every run since then has kept <code>ne+in+end</code>, so we don't know whether those inputs absorbed part of the −2.1.</p>
+</section>
+
+<section class="band" id="skeptical">
+<h2>How skeptical to be: expect under 0.5 mn from a new head, and a fold-0 test can't see that</h2>
+<h3>Reasons a new head may help</h3>
+<ul>
+<li>The win label is one bit per game, copied to every state. Auxiliary targets that change from state to state give the GRU a reason to track the game's dynamics, and that has paid off here before (−2.1, every fold).</li>
+<li>Policy-side evidence runs the same way: a win-probability head on the next-action model gained 7 mn for that model.</li>
+</ul>
+<h3>Reasons to expect little</h3>
+<ul>
+<li><strong>Diminishing returns.</strong> At 25K, next action alone gave −4.05, and next event + next action together −4.26. The second head added about 0.2. A fourth head comes after three that already cover the next event, every player's next action and the ending.</li>
+<li><strong>Targets that are a function of the outcome add little information.</strong> Time to the end is one number per game, known only at the end, like the win label. It is per state only because the clock moves, so it is nearly as sparse as the label itself. The version conditioned on the winner is even closer to the win label. Compare next action: ten fresh labels at every event.</li>
+<li><strong>Overlap with existing heads.</strong> How long a game has left is largely set by how it ends (snail and economic wins run long), which <code>game_end</code> already predicts, and by the next-event gap head.</li>
+<li><strong>Null targets are common.</strong> Of 7 targets tried, 3 helped clearly (next event, next action, game ending), 1 a little (stat rates, 1 seed), and 3 did nothing or hurt (action window, snail, heat map).</li>
+<li><strong>The model is now much stronger.</strong> Session memory alone was worth about 10 mn, and the player and pregame inputs about 10 more. Auxiliary losses mostly help representation learning when data or inputs are short. The new inputs leave less of that to do.</li>
+<li><strong>Selection.</strong> The current weights were chosen on the validation set they were then scored on. Their gains there are slightly optimistic.</li>
+</ul>
+<h3>What the noise allows us to see</h3>
+<p>Seed-to-seed spread on fold 0 is about 0.8 mn/state, and one fold's paired interval is about ±0.7. Two seeds on one fold can detect roughly a 1 mn effect. Detecting 0.3–0.5 needs all five folds with at least two seeds each (about 2.5 GPU-hours per arm).</p>
+</section>
+
+<section class="band alt" id="time">
+<h2>Time to the end: no clear effect; conditioning on the winner may help tournaments</h2>
+<p>gpuq run-20261230T042600Z-bf6abe7eaa, 8:26–9:05 PM PST Dec 29, fold 0, seeds 0 and 1, online recipe (seat memory, seat attention, online ridge with team terms). Win-probability loss of the mean logit of the two seeds, paired game bootstrap against the baseline:</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>arm</th><th>mn/state</th><th>all</th><th>tournament</th><th>casual</th></tr></thead>
+<tbody>
+<tr><td><code>ne+in+end</code></td><td class="n">541.57</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr>
+<tr><td><code>+time_end</code></td><td class="n">541.63</td><td class="n">+0.06 [−0.28, +0.41]</td><td class="n">−0.32 [−1.16, +0.45]</td><td class="n">+0.21</td></tr>
+<tr><td><code>+time_end_win</code></td><td class="n">541.34</td><td class="n">−0.23 [−0.61, +0.11]</td><td class="n">−1.12 [−1.97, −0.22]</td><td class="n">+0.12</td></tr>
+</tbody></table></div>
+<p>Time prediction itself, held out: cross-entropy 2.155 nats for the single distribution and 2.153 for the winner-conditional mixture (2.120 given the true winner), against 2.491 for the training bin frequencies. Mean error of the predicted mean time is about 41 s for both. The tournament gain of the winner-conditional head is the one hint worth confirming on more folds: one fold, chosen among two arms and three subsets.</p>
+<h3>The three arms</h3>
+<div class="scroll"><table class="stack">
+<thead><tr><th>arm</th><th>extra head</th><th>weight</th></tr></thead>
+<tbody>
+<tr><td><code>ne+in+end</code></td><td>none (baseline)</td><td class="n">–</td></tr>
+<tr><td><code>+te</code></td><td><code>time_end</code>: one distribution over 20 log-spaced bins (under 1 s to over 512 s) of the time from the last seen event to the victory</td><td class="n">0.3</td></tr>
+<tr><td><code>+tw</code></td><td><code>time_end_win</code>: one distribution for each winner, and only the actual winner's is scored in training</td><td class="n">0.3</td></tr>
+</tbody></table></div>
+<p>As the skeptical prior expected, the overall effect is within ±0.4 mn: not resolved, rather than shown to be zero. The time head may still be worth keeping as a product feature (expected time left) whatever it does to win probability.</p>
+</section>
+
+<section class="band" id="rule">
+<h2>Decision rule for any new auxiliary head</h2>
+<ul>
+<li><strong>Screen</strong> on fold 0 with 2 seeds. Drop the head if it is worse by more than 0.5 or its time-to-train cost is large. Keep it for confirmation if it is better by 0.5 or more.</li>
+<li><strong>Confirm</strong> on 5 folds × 2 seeds, pooled, with a paired game bootstrap. Adopt only if the overall interval excludes zero and tournament games are not worse.</li>
+<li><strong>Re-measure the existing heads first.</strong> One run of the current recipe without auxiliary heads (<code>control</code>) on 5 folds would show what <code>ne+in+end</code> is still worth with memory and pregame inputs. That tells us how much room any new head has.</li>
+</ul>
+<p class="note">Numbers: milli-nats (mn) of held-out win-probability log loss per state; negative change is better. Dec 29, 2026.</p>
+</section>
+
+<script>
+{
+const e1=[
+ ['Next action','intent_next, weight 1',-4.05,-5.03,-3.10,'good'],
+ ['Next event + next action','1 seed',-4.26,-5.61,-2.90,'good'],
+ ['Next event + ending','1 seed',-3.57,-4.88,-2.24,'good'],
+ ['Game ending','winner × condition',-3.45,-4.49,-2.40,'good'],
+ ['Next event','class + time gap',-2.90,-3.98,-1.83,'good'],
+ ['Player stat rates','1 seed',-1.60,-3.22,0.04,'flat'],
+ ['Action window','actions in the next 4 s',-0.04,-0.98,0.85,'flat'],
+ ['Heat map','1 seed',0.35,-0.85,1.65,'flat'],
+ ['Snail','1 seed',1.34,0.19,2.54,'bad']];
+const lo=-6,hi=3,x=v=>(v-lo)/(hi-lo)*100;
+const row=(l,s,v,a,b,c)=>`<div class="row"><div class="lab">${l}<small>${s}</small></div><div class="track"><div class="zero" style="left:${x(0)}%"></div><div class="bar ${c}" style="left:${x(Math.min(v,0))}%;width:${Math.abs(x(v)-x(0))}%"></div><div class="ci" style="left:${x(a)}%;width:${x(b)-x(a)}%"></div></div><div class="val">${v>0?'+':''}${v.toFixed(2)}</div></div>`;
+document.getElementById('c1').innerHTML=e1.map(r=>row(...r)).join('');
+const t1=[['Next event','−2.90','−2.15','−0.24'],['Next action','−4.05','−4.31','−0.04'],['Game ending','−3.45','−2.89','+2.74'],['Action window','−0.04','+1.77','−0.54']];
+document.getElementById('t1').innerHTML=t1.map(r=>'<tr>'+r.map((c,i)=>`<td${i?' class="n"':''}>${c}</td>`).join('')+'</tr>').join('');
+const t2=[
+ ['Win probability','BCE','who wins (the scored target)','2','1','<span class="tag">always</span>'],
+ ['next_event','2 × CE','the next event’s type, and the gap before it','37 + 9','0.3','<span class="tag">in recipe</span>'],
+ ['intent_next','CE, mean of 10 players','each player’s next action','21 each','1','<span class="tag">in recipe</span>'],
+ ['game_end','CE','winner × win condition (military, economic, snail)','6','0.3','<span class="tag">in recipe</span>'],
+ ['time_end','CE','time left until the victory, log-spaced bins','20','0.3','<span class="tag p">testing</span>'],
+ ['time_end_win','CE, winner only','time left, one distribution per winner','2 × 20','0.3','<span class="tag p">testing</span>']];
+document.getElementById('t2').innerHTML=t2.map(r=>`<tr><td><code>${r[0]}</code> <span class="note">${r[1]}</span></td><td>${r[2]}</td><td class="n">${r[3]}</td><td class="n">${r[4]}</td><td>${r[5]}</td></tr>`).join('');
+const lo2=-3,hi2=1,x2=v=>(v-lo2)/(hi2-lo2)*100;
+const e2=[['All held-out games','212K games, 5 folds',-2.14,-2.33,-1.95,'good'],['Training-pool games','',-2.15,null,null,'good'],['Validation games','10K',-2.53,null,null,'good'],['2026 tournaments','1,231 games',-0.80,null,null,'flat'],['Older tournaments','693 games',-0.01,null,null,'flat']];
+document.getElementById('c2').innerHTML=e2.map(([l,s,v,a,b,c])=>`<div class="row"><div class="lab">${l}<small>${s}</small></div><div class="track"><div class="zero" style="left:${x2(0)}%"></div><div class="bar ${c}" style="left:${x2(Math.min(v,0))}%;width:${Math.abs(x2(v)-x2(0))}%"></div>${a==null?'':`<div class="ci" style="left:${x2(a)}%;width:${x2(b)-x2(a)}%"></div>`}</div><div class="val">${v.toFixed(2)}</div></div>`).join('');
+}
+</script>
+</body>
+</html>

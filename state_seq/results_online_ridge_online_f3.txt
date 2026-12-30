@@ -1,0 +1,11 @@
+online_ridge fold 3: hp (s_q, s_w, tau, s_b, s_t, s_n) (0.15, 0.07, 0.1, 0.04, 0.6, 0.3); without team terms (0.2, 0.1, 0.1, 0.04, 0.0, 0.0)
+
+  held-out mn/game              all    tourn   casual
+  online ridge               659.27   617.20   671.00
+    without team terms       662.54   630.45   671.50
+  team terms all        -3.28 [-4.31, -2.24]
+  team terms tourn     -13.25 [-17.95, -8.54]
+  team terms casual     -0.50 [-0.83, -0.17]
+  team terms 1st half   -2.56 [-3.78, -1.28]
+  team terms 2nd half   -4.00 [-5.57, -2.36]
+  visible (training) games, prequential 661.86

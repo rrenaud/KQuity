@@ -1,0 +1,11 @@
+online_ridge_sess fold 0: hp (s_q, s_w, tau, s_b, s_t, s_n, s_cq, s_cw, rho) (0.15, 0.07, 0.1, 0.04, 0.6, 0.3, 0.3, 0.15, 0.3)
+
+  held-out mn/game                  all    tourn   casual
+  online ridge + cabinet seats   653.69   622.04   662.63
+  online ridge                   658.67   621.29   669.23
+  cabinet seats all        -4.98 [-6.04, -3.87]
+  cabinet seats tourn      +0.75 [-0.38, +1.92]
+  cabinet seats casual     -6.60 [-7.96, -5.19]
+  cabinet seats 1st half   -6.10 [-7.75, -4.43]
+  cabinet seats 2nd half   -3.88 [-5.32, -2.44]
+  visible (training) games, prequential 656.31 (base 661.87)

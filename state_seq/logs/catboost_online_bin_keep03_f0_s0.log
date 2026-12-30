@@ -1,0 +1,22 @@
+fold 0: train states 5,607,596, held-out 4,681,575 (2s)
+0:	learn: 0.6840393	test: 0.6837362	best: 0.6837362 (0)	total: 913ms	remaining: 1h 31m 14s
+500:	learn: 0.5437132	test: 0.5449261	best: 0.5449261 (500)	total: 7m 2s	remaining: 1h 17m 20s
+1000:	learn: 0.5393669	test: 0.5441970	best: 0.5441970 (1000)	total: 13m 19s	remaining: 1h 6m 35s
+Stopped by overfitting detector  (40 iterations wait)
+
+bestTest = 0.5441970432
+bestIteration = 1000
+
+Shrink model to first 1001 iterations.
+  oridge_sess: 1001 rounds, 870s
+catboost_online_bin_keep03 fold 0 seed 0 (keep 0.3, depth 7, lr 0.05): held-out mn per state, 4,681,575 states; deltas paired game bootstrap 95%
+
+                                    all    tourn   casual
+  cb60                           562.16   547.46   568.04
+  GRU oridge                     542.14   516.66   552.33
+  GRU oridge_noteam              543.18   521.16   551.99
+  CB oridge_sess                 544.59   520.14   554.37
+  CB+GRU oridge_sess             540.85   515.76   550.88
+
+  CB oridge_sess - GRU oridge               all  +2.45 [+1.03, +3.92]  tournament  +3.48 [+0.18, +6.37]  casual  +2.04 [+0.59, +3.58]
+  CB+GRU oridge_sess - GRU oridge           all  -1.29 [-2.00, -0.56]  tournament  -0.91 [-2.59, +0.57]  casual  -1.45 [-2.17, -0.66]

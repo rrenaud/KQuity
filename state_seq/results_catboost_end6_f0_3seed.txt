@@ -1,0 +1,10 @@
+catboost 6-way (winner x condition) vs binary, fold 0, mean logit of seeds 0-2, mn/state, paired game bootstrap 95%
+  CB_oridge_sess         all 544.56 tourn 520.10 casual 554.34
+  CB6_oridge_sess        all 544.17 tourn 519.80 casual 553.92
+  CBPGRU_oridge_sess     all 540.93 tourn 515.85 casual 550.96
+  CBPGRU6_oridge_sess    all 540.72 tourn 515.69 casual 550.72
+  GRU                    all 542.14 tourn 516.66 casual 552.33
+  CB6_oridge_sess - CB_oridge_sess: all -0.39 [-0.71, -0.10]  tourn -0.30 [-0.85, +0.24]  casual -0.43 [-0.82, -0.05]
+  CBPGRU6_oridge_sess - CBPGRU_oridge_sess: all -0.22 [-0.38, -0.07]  tourn -0.16 [-0.44, +0.12]  casual -0.24 [-0.44, -0.05]
+  CB6_oridge_sess - GRU: all +2.03 [+0.69, +3.41]  tourn +3.14 [-0.14, +6.05]  casual +1.59 [+0.15, +3.12]
+  CBPGRU6_oridge_sess - GRU: all -1.43 [-2.09, -0.73]  tourn -0.97 [-2.61, +0.49]  casual -1.61 [-2.33, -0.83]

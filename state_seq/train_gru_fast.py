@@ -47,6 +47,15 @@ Late fusion (--late, comma list of arms, each a '+' list of pregame_online_f<k>.
 logits are added to the output, each times a gate softplus(w . h_t + c) (w = 0 and c = log(e - 1) at the start, so the
 model begins at the pregame logit and learns how fast to fade it): logit_t = head(h_t) + sum_j gate_j(h_t) * z_j.
 
+Time to the end (aux terms time_end, time_end_win): the time from the last event the model has seen (ts_{t-1}, the
+lagged clock it is given) to the game's victory event, in N_TB log-spaced bins (TB_EDGES, seconds), cross-entropy.
+  time_end      one distribution over the bins.
+  time_end_win  two, one for each winner (a 2 x N_TB head); only the actual winner's is scored in training. Its
+                prediction of the time is the mixture of the two weighted by the model's own win probability. The team
+                swap needs no extra handling: the winner index is the (swapped) label.
+time_eval scores both on the held-out games: the mixture's (or the single head's) cross-entropy, the winner-conditional
+cross-entropy, and the absolute error of the predicted mean time, per game.
+
 Seat order: the ten player slots of the intent targets and of the session memory are seat roles (seat_roles.py), so a slot
 means the same seat habits for both teams and the team swap maps each role to itself. The target files are in pid slots;
 batch() reorders them with the session table's gold_on_left. Run names end in @role (runs without it used pid slots).
@@ -71,6 +80,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 sys.path.insert(0, REPO); sys.path.insert(0, HERE)
 import build_events as BE  # noqa: E402
+TB_EDGES = np.geomspace(1.0, 512.0, 19)        # seconds; bin 0 is < 1 s, bin 19 is > 512 s
+N_TB = len(TB_EDGES) + 1
+TB_MID = np.r_[0.5, np.sqrt(TB_EDGES[:-1] * TB_EDGES[1:]), 700.0]   # bin centres for the predicted mean, seconds
 import seat_roles  # noqa: E402
 import session_memory as SM  # noqa: E402
 from build_data import load_split  # noqa: E402
@@ -116,6 +128,11 @@ class GpuGames:
             self.act = to(np.load(os.path.join(ind, 'int_next.npy')))
             self.end = to(np.load(os.path.join(ind, 'int_end.npy')))
             self.end_swap = to(END_SWAP)
+            ts = np.load(os.path.join(cache, SPLIT, 'timestamps.npy'))       # seconds since the game start
+            rem = np.repeat(ts[self.off_np[1:] - 1], self.len_np) - np.asarray(ev['ev_ts_prev'], np.float64)
+            self.rem_np = np.maximum(rem, 0.0).astype(np.float32)
+            self.tbin = to(np.searchsorted(TB_EDGES, self.rem_np, side='right').astype(np.uint8))
+            self.rem = to(self.rem_np)
             # slots[gold_on_left, swapped, j]: the pid slot whose player is in role slot j of the (swapped) game
             P = seat_roles.ROLE_FROM_PID_SLOT
             self.slots = to(np.stack([P, P[:, seat_roles.SLOT_SWAP]], 1))
@@ -184,7 +201,8 @@ class GpuGames:
             c, a, n = self.cls[idx].long(), self.act[idx].long(), self.end[idx].long()
             slot = self.slots[self.gol[g], sw.long()]
             b.update(cls=torch.where(sw, self.cperm[c], c), dtb=self.dtb[idx].long(),
-                     act=a.gather(2, slot[None].expand(len(a), -1, -1)), end=torch.where(sw, self.end_swap[n], n))
+                     act=a.gather(2, slot[None].expand(len(a), -1, -1)), end=torch.where(sw, self.end_swap[n], n),
+                     tbin=self.tbin[idx].long(), rem=self.rem[idx])
         return b
 
     def standardizer(self, games, k=1_000_000, seed=0):
@@ -289,6 +307,8 @@ class FastGRU(nn.Module):
         self.ne = nn.ModuleList([nn.Linear(hidden, n_cls), nn.Linear(hidden, BE.N_DT)]) if 'next_event' in terms else None
         self.intent = nn.Linear(hidden, N_PLAYERS * N_ACT) if 'intent_next' in terms else None
         self.end = nn.Linear(hidden, N_END) if 'game_end' in terms else None
+        self.tend = nn.Linear(hidden, N_TB) if 'time_end' in terms else None
+        self.tendw = nn.Linear(hidden, 2 * N_TB) if 'time_end_win' in terms else None
 
     def forward(self, b):
         z = torch.cat([(b['x'] - self.mu) / self.sd, b['e']], -1)
@@ -332,6 +352,12 @@ def loss_fn(model, b, logit, h, terms):
             loss = loss + terms['intent_next'] * ce(model.intent(h).view(-1, N_ACT), b['act'][m].reshape(-1))
         if 'game_end' in terms:
             loss = loss + terms['game_end'] * ce(model.end(h), b['end'][m])
+        if 'time_end' in terms:
+            loss = loss + terms['time_end'] * ce(model.tend(h), b['tbin'][m])
+        if 'time_end_win' in terms:
+            z = model.tendw(h).view(-1, 2, N_TB)
+            zw = z.gather(1, b['y'][m].long()[:, None, None].expand(-1, 1, N_TB))[:, 0]   # the winner's head only
+            loss = loss + terms['time_end_win'] * ce(zw, b['tbin'][m])
     return loss
 
 
@@ -364,6 +390,37 @@ def intent_loss(model, data, games, amp=True, cells=400_000):
             z = model.intent(h)
         ce = F.cross_entropy(z.float().view(-1, N_ACT), b['act'].reshape(-1), reduction='none').view(b['act'].shape)
         out[b['g']] = (ce * b['mask'][..., None]).sum(0)
+    return out[torch.as_tensor(games, device=data.dev)].cpu().numpy()
+
+
+@torch.no_grad()
+def time_eval(model, data, games, amp=True, cells=400_000):
+    """Per game sums over its states (games, 3): cross-entropy (nats) of the predicted time-to-end distribution (for
+    time_end_win the mixture of the two winners' by the model's win probability), the winner-conditional cross-entropy
+    (= the first for time_end), and |predicted mean - actual| seconds."""
+    model.eval()
+    games = np.asarray(games); order = games[np.argsort(data.len_np[games], kind='stable')]
+    out = torch.zeros((data.G, 3), device=data.dev, dtype=torch.float64)
+    mid = torch.as_tensor(TB_MID, device=data.dev, dtype=torch.float32)
+    for g in cut(data.len_np[order], order, cells):
+        b = data.batch(g)
+        with torch.autocast('cuda', dtype=torch.float16, enabled=amp):
+            logit, h = model(b)
+            z = (model.tend if model.tend is not None else model.tendw)(h)
+        t = b['tbin'][..., None]
+        if model.tend is not None:
+            lq = F.log_softmax(z.float(), -1)
+            ce = -lq.gather(-1, t)[..., 0]; cc = ce
+        else:
+            l2 = F.log_softmax(z.float().view(*z.shape[:2], 2, N_TB), -1)               # (T, B, winner, bins)
+            lw = torch.stack([F.logsigmoid(-logit.float()), F.logsigmoid(logit.float())], -1)   # log P(label 0 / 1)
+            lq = torch.logsumexp(l2 + lw[..., None], -2)
+            ce = -lq.gather(-1, t)[..., 0]
+            lwin = l2.gather(2, b['y'].long()[..., None, None].expand(-1, -1, 1, N_TB))[:, :, 0]
+            cc = -lwin.gather(-1, t)[..., 0]
+        err = ((lq.exp() * mid).sum(-1) - b['rem']).abs()
+        mk = b['mask'].double()
+        out[b['g']] = torch.stack([(ce * mk).sum(0), (cc * mk).sum(0), (err * mk).sum(0)], -1)
     return out[torch.as_tensor(games, device=data.dev)].cpu().numpy()
 
 
@@ -451,7 +508,7 @@ def to_seqmodel_state(sd):
 
 def parse_terms(spec):
     out = {k: float(v) for k, v in (p.split(':') for p in spec.split('+') if p)}
-    bad = set(out) - {'next_event', 'intent_next', 'game_end'}
+    bad = set(out) - {'next_event', 'intent_next', 'game_end', 'time_end', 'time_end_win'}
     if bad:
         raise ValueError(f'unsupported auxiliaries {bad}')
     return out
@@ -540,6 +597,14 @@ def main(argv=None):
                         ce = intent_loss(model, data, te, a.amp, a.predict_cells)
                         extra = dict(intent_games=te, intent_ce=ce.astype(np.float32))
                         info['test_intent_ce'] = float(ce.sum() / (N_PLAYERS * data.len_np[te].sum()))
+                    if model.tend is not None or model.tendw is not None:
+                        tv = time_eval(model, data, te, a.amp, a.predict_cells)
+                        extra.update(time_games=te, time_eval=tv.astype(np.float32))
+                        ns = data.len_np[te].sum()
+                        info.update(test_time_ce=float(tv[:, 0].sum() / ns), test_time_ce_cond=float(tv[:, 1].sum() / ns),
+                                    test_time_mae_s=float(tv[:, 2].sum() / ns))
+                        print(f'   time to end: ce {info["test_time_ce"]:.4f} (winner-conditional '
+                              f'{info["test_time_ce_cond"]:.4f}) nats, mean abs error {info["test_time_mae_s"]:.1f} s', flush=True)
                     np.savez(os.path.join(d, name + '.npz'), rows=rows, logit=z, **extra)
                     json.dump(info, open(os.path.join(d, name + '.json'), 'w'), indent=1)
                     torch.save(dict(state_dict=model.state_dict(), info=info), os.path.join(d, name + '.pt'))

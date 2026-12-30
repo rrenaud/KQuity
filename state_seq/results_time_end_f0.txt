@@ -1,0 +1,7 @@
+time-to-end aux, fold 0, seeds 0-1 (mean logit of the 2 seeds); mn/state; paired game bootstrap 95%
+
+  ne+in+end (baseline)   541.57   single seeds 542.31 542.13
+  +time_end              541.63   single seeds 542.37 542.21
+     vs baseline  all +0.06 [-0.28, +0.41]  tournament -0.32 [-1.16, +0.45]  casual +0.21 [-0.15, +0.55]
+  +time_end_win          541.34   single seeds 542.02 541.95
+     vs baseline  all -0.23 [-0.61, +0.11]  tournament -1.12 [-1.97, -0.22]  casual +0.12 [-0.26, +0.52]

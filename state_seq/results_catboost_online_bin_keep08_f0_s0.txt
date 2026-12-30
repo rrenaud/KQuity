@@ -1,0 +1,11 @@
+catboost_online_bin_keep08 fold 0 seed 0 (keep 0.8, depth 7, lr 0.05): held-out mn per state, 4,681,575 states; deltas paired game bootstrap 95%
+
+                                    all    tourn   casual
+  cb60                           562.16   547.46   568.04
+  GRU oridge                     542.14   516.66   552.33
+  GRU oridge_noteam              543.18   521.16   551.99
+  CB oridge_sess                 544.92   520.53   554.67
+  CB+GRU oridge_sess             541.09   516.06   551.09
+
+  CB oridge_sess - GRU oridge               all  +2.78 [+1.37, +4.22]  tournament  +3.87 [+0.73, +6.77]  casual  +2.34 [+0.95, +3.89]
+  CB+GRU oridge_sess - GRU oridge           all  -1.06 [-1.75, -0.34]  tournament  -0.61 [-2.22, +0.85]  casual  -1.24 [-1.94, -0.47]
