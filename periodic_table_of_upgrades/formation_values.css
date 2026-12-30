@@ -112,9 +112,7 @@ h2 { font-size: 18px; margin: 0 0 2px; }
 .picked .slots { background-image: radial-gradient(var(--oval) at var(--spot), #ffffff4d 98%, #0000); }
 .picked .slot { opacity: .35; }
 .picked .slot.unit { opacity: 1; }
-/* Whole multiples of the 13-pixel art keep its arms distinct. */
-.burst { width: 13px; height: 13px; width: max(13px, round(down, 1em, 13px)); height: max(13px, round(down, 1em, 13px)); vertical-align: -.1em; fill: #eb0226; shape-rendering: crispEdges; }
-.value .burst { margin-right: 2px; }
+.table .value .glyph { height: .86em; vertical-align: -.1em; margin-right: 1px; }
 
 /* On narrow screens the details stay at the bottom of the window while the table scrolls. */
 #detail { position: sticky; bottom: 8px; padding: 12px 16px; font-size: 14px; color: var(--ink2); }
@@ -148,8 +146,7 @@ h2 { font-size: 18px; margin: 0 0 2px; }
 #detail .between th { padding: 0; }
 #detail table .marks { width: 120px; height: 13px; }
 .marks span { display: flex; flex: none; justify-content: center; align-items: center; gap: 1px; width: var(--sprite); }
-#detail .marks .glyph { height: 13px; }
-.marks .burst { flex: none; width: 10px; height: 10px; }
+#detail .marks .glyph { height: 13px; flex: 0 1 auto; min-width: 0; }
 .ledger { display: grid; gap: 2px 10px; }
 #detail .ledger .step { display: grid; grid-template-columns: 56px minmax(0, 1fr) 38px; gap: 3px; height: 20px; line-height: 20px; }
 .ledger .number { padding: 0 3px; line-height: 16px; font-size: 10px; }
