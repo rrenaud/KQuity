@@ -124,22 +124,6 @@ function routesFrom(start, filters, limit = MAX_STEPS) {
   return routes;
 }
 
-// How much of the way to a formation goes over each step, from 0 to 1.
-function pathShares(routes, target) {
-  const passing = new Map([[target, 1]]);
-  const shares = [];
-  // Maps keep their order, so formations are visited while more are added behind them.
-  for (const [index, passed] of passing) {
-    const { into, weight } = routes.get(index);
-    for (const step of into) {
-      const share = passed * step.weight / weight;
-      shares.push({ link: step.link, share });
-      passing.set(step.link.from, (passing.get(step.link.from) ?? 0) + share);
-    }
-  }
-  return shares;
-}
-
 function changedTypes(from, to) {
   const lost = formations[from].findIndex((n, i) => n > formations[to][i]);
   const gained = formations[to].findIndex((n, i) => n > formations[from][i]);
@@ -255,7 +239,7 @@ function buildBlocks() {
     block.append(grid);
     blocks.append(block);
   }
-  blocks.append(paths, hint);
+  blocks.append(hint);
 }
 
 // The type of worker in the slot under the mouse, or null when it is over the win rate.
@@ -355,10 +339,7 @@ function drawFormations() {
   blocks.classList.toggle("active", point !== null || unit !== null || (held ? compared() : active) !== null);
   detail.classList.toggle("held", held !== null);
   if (held && !point) drawComparison(pickedDeath(links));
-  else {
-    drawPaths([]);
-    drawWinRates(links);
-  }
+  else drawWinRates(links);
   const bands = rarities(view());
   cells.forEach((cell, i) => {
     cell.classList.toggle("rare", bands[i].band === 3);
@@ -405,31 +386,6 @@ const ranges = numbers => numbers.length > 2 && numbers.at(-1) - numbers[0] === 
 
 // Every cell shows its combined change from the held formation. The formation under the
 // mouse, or the clicked one, also shows the route there.
-// Lines between the tiles for the paths to a formation, wider where more of them go.
-const paths = document.createElement("div");
-paths.className = "paths";
-function drawPaths(shares) {
-  const boxes = shares.length ? cells.map(cell => [cell.offsetLeft, cell.offsetTop, cell.offsetWidth, cell.offsetHeight]) : [];
-  const lines = [...shares].sort((a, b) => a.share - b.share).map(({ link, share }) => {
-    const ends = [link.from, link.to].map(index => {
-      const [x, y, width, height] = boxes[index];
-      return [x + width / 2, y + height / 2, width / 2, height / 2];
-    });
-    const [dx, dy] = [0, 1].map(axis => ends[1][axis] - ends[0][axis]);
-    const reach = Math.hypot(dx, dy);
-    // From just inside one tile's edge to just inside the other's.
-    const [[x1, y1], [x2, y2]] = ends.map(([x, y, halfWidth, halfHeight], end) => {
-      const edge = Math.min(halfWidth / Math.abs(dx), halfHeight / Math.abs(dy)) - 14 / reach;
-      return [x + (end ? -1 : 1) * edge * dx, y + (end ? -1 : 1) * edge * dy];
-    });
-    // Longer lines bow upward, to pass over the tiles they skip.
-    const bow = reach > 3 * ends[0][2] ? reach * .16 : 0;
-    const line = `d="M${[x1, y1, "Q", (x1 + x2) / 2 - bow * Math.abs(dy) / reach, (y1 + y2) / 2 - bow * Math.abs(dx) / reach, x2, y2].join(" ")}"`, width = 1 + 8 * share;
-    return `<path ${line} class="edge" stroke-width="${width + 3}"/><path ${line} stroke-width="${width}" style="stroke:${linkColor(link)}"/>`;
-  });
-  paths.innerHTML = lines.length ? `<svg aria-hidden="true">${lines.join("")}</svg>` : "";
-}
-
 function drawComparison(death) {
   const start = held.index;
   const now = view();
@@ -437,8 +393,6 @@ function drawComparison(death) {
   const other = compared();
   const everywhere = routesFrom(start, now, Infinity);
   const route = other === null ? null : routes.get(other);
-  const shares = route ? pathShares(routes, other) : [];
-  drawPaths(shares);
   const data = rates(now);
   cells.forEach((_, i) => {
     const found = routes.get(i);
@@ -446,9 +400,9 @@ function drawComparison(death) {
       : route ? route.steps.find(({ to }) => to === i) : found?.steps.length === 1 && found.steps[0];
     const burst = step && step.kind === "death" ? BURST : "";
     setCell(i, {
-      className: [i === start ? "source" : step ? step.kind : "", i === other && "target", !step && shares.some(({ link }) => link.to === i) && "via"].filter(Boolean).join(" "),
+      className: [i === start ? "source" : step ? step.kind : "", i === other && "target"].filter(Boolean).join(" "),
       link: step || undefined,
-      background: i === start ? "var(--surface)" : found ? tint(found.change, 15) : "none", // Solid, to hide the lines behind it.
+      background: i === start || !found ? "none" : tint(found.change, 15),
       text: i === start ? burst + percent(data[i]) : burst + (found ? signed(found.change) : "–"),
       label: i === start ? "held, " + percent(data[i]) + " wins" : found ? signed(found.change) + " points from the held formation" : everywhere.has(i) ? `more than ${MAX_STEPS} steps from the held formation` : "too few samples",
     });

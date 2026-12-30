@@ -52,8 +52,6 @@ h2 { font-size: 18px; margin: 0 0 2px; }
 .cell::before { content: ""; position: absolute; inset: -2px; } /* Reaches halfway across the gaps. */
 .cell.source { cursor: grab; }
 .dragging .cell { cursor: grabbing; }
-.paths svg { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; fill: none; stroke-linecap: round; }
-.paths .edge { stroke: var(--surface); }
 .hint { position: absolute; z-index: 1; left: 0; top: 0; pointer-events: none; }
 .hint svg { position: absolute; width: 22px; height: 30px; fill: #fff; stroke: #111; stroke-width: 1.4; animation: glide 1.9s ease-in-out .3s 5 both; }
 .hint span { position: absolute; padding: 3px 11px; border-radius: 13px; background: var(--ink); color: var(--plane); font-size: 13px; font-weight: 600; line-height: 20px; white-space: nowrap; }
@@ -91,10 +89,6 @@ h2 { font-size: 18px; margin: 0 0 2px; }
 .cell.very-rare > .tile { opacity: .4; filter: blur(1.3px); transform: scale(.86); }
 .active .cell > .tile { opacity: .25; }
 .cell:is(.source, .upgrade, .death, .target, .from, :focus-visible) > .tile { opacity: 1; filter: none; transform: none; }
-.cell.via > .tile { opacity: 1; filter: none; }
-/* Lines between tiles run behind the icons and numbers. */
-.cell:is(.source, .upgrade, .death, .target, .via) :is(.slot, .value) { position: relative; z-index: 2; }
-.via .slot { opacity: .6; }
 .cell.source > .tile, .cell:focus-visible > .tile { outline: 3px solid var(--ink); }
 .cell.upgrade > .tile { outline: 2px solid var(--link); }
 .cell.from > .tile { outline: 2px solid var(--mut); }
