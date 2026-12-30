@@ -114,8 +114,9 @@ h2 { font-size: 18px; margin: 0 0 2px; }
 .picked .slot.unit { opacity: 1; }
 .table .value .glyph { height: .86em; vertical-align: -.1em; margin-right: 1px; }
 
-/* On narrow screens the details stay at the bottom of the window while the table scrolls. */
-#detail { position: sticky; bottom: 8px; padding: 12px 16px; font-size: 14px; color: var(--ink2); }
+/* On narrow screens the details stay at the bottom of the window while the table and chart scroll. */
+.why { order: 2; }
+#detail { order: 1; position: sticky; bottom: 8px; padding: 12px 16px; font-size: 14px; color: var(--ink2); }
 
 .who { display: flex; align-items: center; gap: 8px; }
 .who > :first-child { flex: 1; min-width: 0; }
@@ -173,14 +174,34 @@ h2 { font-size: 18px; margin: 0 0 2px; }
   #detail .ledger { grid-template: repeat(3, auto) / calc(50% + 2px) minmax(0, 1fr); grid-auto-flow: column; }
   #detail .ledger .step:nth-child(n + 4) { grid-template-columns: 42px minmax(0, 1fr) 38px; }
 }
+/* The details are above the chart, so they keep one height and the chart stays put. */
+@container (min-width: 700px) {
+  #detail { order: 0; }
+  #detail:not(.held) { display: grid; align-content: center; gap: 4px 24px; }
+  #detail:not(.held) .who { display: contents; }
+  #detail:not(.held) strong { font-size: 24px; }
+}
+@container (700px <= width < 1060px) {
+  #detail, #detail:not(.held) { min-height: 218px; }
+  #detail.held { grid-template-columns: auto minmax(0, 1fr); gap: 6px 40px; }
+  #detail.held .who { align-self: center; }
+  #detail thead th:nth-child(2), #detail thead th:nth-child(3) { width: 150px; }
+  #detail:not(.held):has(.who) { grid-template-columns: 1fr auto; }
+  #detail:not(.held) .team { --sprite: 104px; }
+  #detail:not(.held) .dial { width: 190px; grid-area: 1 / 2 / span 2; align-self: center; }
+}
 @container (min-width: 1060px) {
+  #detail, #detail:not(.held) { min-height: 338px; }
+  #detail:not(.held):has(.who) { grid-template-columns: 1fr auto; row-gap: 20px; }
+  #detail:not(.held) .team { --sprite: 80px; grid-column: span 2; }
+  #detail:not(.held) .dial { width: 190px; grid-area: 2 / 2; }
+  #detail:not(.held) .who + div { grid-area: 2 / 1; align-self: center; }
   .columns { display: grid; grid-template: auto 1fr / minmax(0, 1fr) clamp(390px, 31cqw, 620px); align-items: start; }
   .columns aside { grid-area: 1 / 2 / span 2; }
   .why .split { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 32px; align-items: start; }
   .why .notes { display: grid; grid-template-columns: 3fr 2fr; gap: 32px; margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--line); }
   .columns aside { display: flex; flex-direction: column; gap: 16px; }
   #detail { padding: 14px 20px; }
-  .columns aside:has(#detail.held) .note { display: none; }
 }
 
 #changes { display: block; width: 100%; }

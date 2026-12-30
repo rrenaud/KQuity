@@ -618,7 +618,7 @@ const overlap = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0]
 function drawChart() {
   const series = changeSeries();
   const width = Math.max(300, chart.clientWidth);
-  const height = 350, left = 70, right = 30, top = 28, bottom = 44, size = 23;
+  const height = 310, left = 46, right = 30, top = 28, bottom = 44, size = 23;
   const values = [0, ...series.flatMap(({ points }) => points.map(({ y }) => y))];
   const max = Math.max(...values), min = Math.min(...values);
   const step = (width - left - right) / 4;
@@ -648,13 +648,12 @@ function drawChart() {
     });
     names.push({ type, y: Y(points[0].y) - size / 2 });
   }
-  // Icons in the left margin name each line, level with where it starts.
+  // Icons in the left margin name each line, level with where it starts: the worker made, or lost.
   names.sort((a, b) => a.y - b.y).forEach((label, i) => {
     if (i) label.y = Math.max(label.y, names[i - 1].y + size + 2);
     const [from, to] = label.type.split("-"), { y } = label;
-    out.push(`<g role="img" aria-label="${changeName(label.type)}"><title>${changeName(label.type)}</title>` + (to === "0"
-      ? placed(DEATHS[from], 30, y, 36, size)
-      : `${placed(GLYPHS[from], 0, y, 16, size)}<text x="22" y="${y + 16}" text-anchor="middle">→</text>${placed(GLYPHS[to], 30, y, 36, size)}`) + "</g>");
+    out.push(`<g role="img" aria-label="${changeName(label.type)}"><title>${changeName(label.type)}</title>` +
+      placed(to === "0" ? DEATHS[from] : GLYPHS[to], 0, y, 36, size) + "</g>");
   });
   chart.setAttribute("viewBox", `0 0 ${width} ${height}`);
   chart.style.height = height + "px";
