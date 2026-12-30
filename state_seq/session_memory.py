@@ -85,6 +85,17 @@ def load_index(cache):
     return dict(np.load(f))
 
 
+def seat_stats(data):
+    """stats.npy, with the worker seats in role order (seat_roles.py) when data.seat_order is 'role'. The file's order
+    (build_session_stats.SEATS) is the role order of games with blue on the left; the others have each team reversed."""
+    s = np.load(os.path.join(SESS, 'stats.npy'))
+    if getattr(data, 'seat_order', 'pid') == 'role':
+        from build_gold_on_left import load as load_gol
+        g = np.flatnonzero(load_gol(np.load(os.path.join(SESS, 'games.npz'))['game_id'], SESS))
+        s[g] = s[g][:, [0, 4, 3, 2, 1, 5, 9, 8, 7, 6]]
+    return s
+
+
 class SessionMemory(nn.Module):
     def __init__(self, kind, cache, data, hidden, layers, d=64, d_step=16):
         super().__init__()
@@ -106,7 +117,7 @@ class SessionMemory(nn.Module):
         self.ctx = to(np.c_[eye[g['cond']][:, :3], eye[g['map']][:, :5], np.log(dur / 120), g['has_stats']], torch.float32)
         n_ctx = self.ctx.shape[1]
         if self.seat:
-            self.stats = to(np.load(os.path.join(SESS, 'stats.npy')))
+            self.stats = to(seat_stats(data))
             used = np.unique(hist[hist >= 0])
             x = np.sqrt(np.load(os.path.join(SESS, 'stats.npy'), mmap_mode='r')[used[::7]].astype(np.float32))
             self.register_buffer('smu', torch.as_tensor(x.mean((0, 1)))); self.register_buffer('ssd', torch.as_tensor(x.std((0, 1)) + 1e-3))

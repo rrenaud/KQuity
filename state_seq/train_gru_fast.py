@@ -23,6 +23,11 @@ Checkpoints convert to and from train_rnn.SeqModel (to_seqmodel_state / from_seq
 
 Memory across games (--memory, see SESSION_MEMORY.md) adds a slow per-cabinet state built from the previous games.
 
+Seat order (--seat-order role, the default; run name @role): the ten player slots of the intent targets and of the session
+memory hold seat roles (seat_roles.py: own / opponent side x outside / inside), not cabinet seat names, so a slot means the
+same seat habits for both teams and the team swap maps each role to itself. pid is the old order, whose swap sent the
+snail seat to the other team's outside seat on the opponent's side. Needs build_gold_on_left.py.
+
 usage: python state_seq/train_gru_fast.py --cache state_seq/cache_scale/cv_n200000 --tag fast_n200000 --folds 0
            [--configs control=,ne+in+end=next_event:0.3+intent_next:1+game_end:0.3] [--fold-by game|session]
 """
@@ -43,6 +48,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 sys.path.insert(0, REPO); sys.path.insert(0, HERE)
 import build_events as BE  # noqa: E402
+import seat_roles  # noqa: E402
 from build_data import load_split  # noqa: E402
 from build_intents import END_SWAP, K as N_ACT, N_END, N_PLAYERS, SLOT_SWAP  # noqa: E402
 from train_mlp import run_dir, swap_of  # noqa: E402
@@ -54,7 +60,7 @@ SPLIT = 'all'
 class GpuGames:
     """The whole pool on the GPU. Game g in [G, 2G) is the team swap of game g - G."""
 
-    def __init__(self, cache, dev='cuda', aux=True, features='features'):
+    def __init__(self, cache, dev='cuda', aux=True, features='features', seat_order='pid'):
         from fast_materialize import SCREEN_WIDTH, SPEED_SNAIL_PPS
         from next_event import lagged_extras
         t = time.time()
@@ -78,6 +84,14 @@ class GpuGames:
         perm, sign = swap_of(self.x.shape[1])
         self.perm, self.sign = to(perm), to(sign)
         self.aux = aux
+        self.seat_order = seat_order
+        self.gol = None                                        # gold_on_left per game
+        if seat_order == 'role':
+            from build_gold_on_left import load as load_gol
+            self.gol = to(load_gol(self.gid).astype(np.int64))
+        # slots[gold_on_left, swapped, j]: the pid slot whose player is in slot j of the (swapped) game
+        P = seat_roles.ROLE_FROM_PID_SLOT if seat_order == 'role' else np.tile(np.arange(N_PLAYERS), (2, 1))
+        self.slots = to(np.stack([P, P[:, SLOT_SWAP]], 1))
         if aux:
             tab = BE.load_class_table()
             self.cls = to(BE.classes_of(ev['ev_op'], ev['ev_team'], ev['ev_sub'], tab).astype(np.uint8))
@@ -85,7 +99,7 @@ class GpuGames:
             self.cperm, self.C = to(BE.swap_class_perm(tab)), len(tab['classes'])
             self.act = to(np.load(os.path.join(ind, 'int_next.npy')))
             self.end = to(np.load(os.path.join(ind, 'int_end.npy')))
-            self.end_swap, self.slot_swap = to(END_SWAP), to(SLOT_SWAP)
+            self.end_swap = to(END_SWAP)
         print(f'{self.G} games, {self.n} states on {dev} in {time.time() - t:.0f}s', flush=True)
 
     def batch(self, games, targets=True):
@@ -103,8 +117,9 @@ class GpuGames:
         b = dict(g=g, sw=sw, idx=idx, mask=mask, x=x, e=self.e[idx], y=torch.where(sw, 1 - y, y))
         if self.aux and targets:
             c, a, n = self.cls[idx].long(), self.act[idx].long(), self.end[idx].long()
+            slot = self.slots[self.gol[g] if self.gol is not None else torch.zeros_like(g), sw.long()]
             b.update(cls=torch.where(sw, self.cperm[c], c), dtb=self.dtb[idx].long(),
-                     act=torch.where(sw[None, :, None], a[..., self.slot_swap], a), end=torch.where(sw, self.end_swap[n], n))
+                     act=a.gather(2, slot[None].expand(len(a), -1, -1)), end=torch.where(sw, self.end_swap[n], n))
         return b
 
     def standardizer(self, games, k=1_000_000, seed=0):
@@ -193,6 +208,22 @@ def predict(model, data, games, amp=True, cells=400_000):
         out[b['idx'][b['mask']]] = logit[b['mask']].float()
     rows = np.concatenate([np.arange(data.off_np[g], data.off_np[g + 1]) for g in games])
     return rows, out[torch.as_tensor(rows, device=data.dev)].cpu().numpy()
+
+
+@torch.no_grad()
+def intent_loss(model, data, games, amp=True, cells=400_000):
+    """Next-action cross-entropy (nats) summed over each game's states, (games, 10 slots in the model's slot order)."""
+    model.eval()
+    games = np.asarray(games); order = games[np.argsort(data.len_np[games], kind='stable')]
+    out = torch.zeros((data.G, N_PLAYERS), device=data.dev)
+    for g in cut(data.len_np[order], order, cells):
+        b = data.batch(g)
+        with torch.autocast('cuda', dtype=torch.float16, enabled=amp):
+            _, h = model(b)
+            z = model.intent(h)
+        ce = F.cross_entropy(z.float().view(-1, N_ACT), b['act'].reshape(-1), reduction='none').view(b['act'].shape)
+        out[b['g']] = (ce * b['mask'][..., None]).sum(0)
+    return out[torch.as_tensor(games, device=data.dev)].cpu().numpy()
 
 
 def bce(z, y):
@@ -305,6 +336,7 @@ def main(argv=None):
     ap.add_argument('--configs', default='control=', help='name=aux spec, comma separated; empty spec = WP only')
     ap.add_argument('--fold-by', default='game', choices=['game', 'session'])
     ap.add_argument('--memory', default='none', help='none, or a comma list of session_memory.py kinds: one arm each')
+    ap.add_argument('--seat-order', default='role', choices=['role', 'pid'])
     ap.add_argument('--epochs', type=int, default=2)
     ap.add_argument('--evals-per-epoch', type=int, default=4)
     ap.add_argument('--batch-games', type=int, default=256, help='average games per batch')
@@ -318,7 +350,7 @@ def main(argv=None):
     if a.limit_games:
         a.tag += f'_limit{a.limit_games}'
     configs = dict(p.split('=', 1) for p in a.configs.split(','))
-    data = GpuGames(a.cache, aux=any(configs.values()))
+    data = GpuGames(a.cache, aux=any(configs.values()), seat_order=a.seat_order)
     fold, is_es = folds_of(data, a.fold_by, a.cache)
     d = run_dir(a.tag)
     now = lambda: subprocess.check_output(['date'], env={**os.environ, 'TZ': 'America/Los_Angeles'}, text=True).strip()  # noqa: E731
@@ -331,7 +363,7 @@ def main(argv=None):
         for mem in a.memory.split(','):
             for c, spec in configs.items():
                 for seed in map(int, a.seeds.split(',')):
-                    name = f'{c}{"" if mem == "none" else "@" + mem}_f{k}_s{seed}'
+                    name = f'{c}{"" if mem == "none" else "@" + mem}{"@role" if a.seat_order == "role" else ""}_f{k}_s{seed}'
                     if os.path.exists(os.path.join(d, name + '.npz')):
                         continue
                     start = now()
@@ -350,7 +382,12 @@ def main(argv=None):
                                 peak_gb=torch.cuda.max_memory_allocated() / 1e9)
                     print(f'   {name}: test {info["test_logloss"]:.2f} mn, {info["seconds"]:.0f}s, '
                           f'{info["ms_per_step"]:.1f} ms/step, peak {info["peak_gb"]:.1f} GB', flush=True)
-                    np.savez(os.path.join(d, name + '.npz'), rows=rows, logit=z)
+                    extra = {}
+                    if model.intent is not None:
+                        ce = intent_loss(model, data, te, a.amp)
+                        extra = dict(intent_games=te, intent_ce=ce.astype(np.float32))
+                        info['test_intent_ce'] = float(ce.sum() / (N_PLAYERS * data.len_np[te].sum()))
+                    np.savez(os.path.join(d, name + '.npz'), rows=rows, logit=z, **extra)
                     json.dump(info, open(os.path.join(d, name + '.json'), 'w'), indent=1)
                     torch.save(dict(state_dict=model.state_dict(), info=info), os.path.join(d, name + '.pt'))
 

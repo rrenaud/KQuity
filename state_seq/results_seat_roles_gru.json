@@ -1,0 +1,192 @@
+{
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "per_seed": {
+  "pid order": {
+   "wp": [
+    543.3744353210145,
+    543.3250439659188,
+    543.287290703257
+   ],
+   "act": [
+    1731.3734437980727,
+    1730.227021165301,
+    1730.2378605108015
+   ]
+  },
+  "role order": {
+   "wp": [
+    543.6124732051838,
+    543.4556478039758,
+    543.3263810701355
+   ],
+   "act": [
+    1704.952092239742,
+    1703.5801152216857,
+    1702.9275755939489
+   ]
+  },
+  "role order + attention inputs": {
+   "wp": [
+    543.347199649581,
+    543.6794579772944,
+    543.6432247070967
+   ],
+   "act": [
+    1704.0655370211418,
+    1706.0437043299262,
+    1705.018701438517
+   ]
+  }
+ },
+ "clusters": 3568,
+ "diffs": {
+  "win probability|role order|pid order|all": {
+   "d": 0.1359106963682597,
+   "lo": -0.06981090357047438,
+   "hi": 0.3407792623124056,
+   "games": 30766
+  },
+  "win probability|role order|pid order|tournament": {
+   "d": 0.1770420974463184,
+   "lo": -0.22885065955288753,
+   "hi": 0.5985897883637117,
+   "games": 6778
+  },
+  "win probability|role order|pid order|gold on the left": {
+   "d": 0.24269676065799486,
+   "lo": -0.4398919587714798,
+   "hi": 0.9132378632964567,
+   "games": 3054
+  },
+  "win probability|role order|pid order|blue on the left": {
+   "d": 0.12453769983660873,
+   "lo": -0.09390257630577897,
+   "hi": 0.3432252790068752,
+   "games": 27712
+  },
+  "win probability|role order + attention inputs|role order|all": {
+   "d": 0.0917934182256168,
+   "lo": -0.32169570162051797,
+   "hi": 0.49725793993038536,
+   "games": 30766
+  },
+  "win probability|role order + attention inputs|role order|tournament": {
+   "d": -0.12524503017374067,
+   "lo": -1.139467213714135,
+   "hi": 0.8552822844151561,
+   "games": 6778
+  },
+  "win probability|role order + attention inputs|role order|gold on the left": {
+   "d": 0.5336739135863752,
+   "lo": -0.6150305167604743,
+   "hi": 1.7224454411119605,
+   "games": 3054
+  },
+  "win probability|role order + attention inputs|role order|blue on the left": {
+   "d": 0.04473198399664499,
+   "lo": -0.38569732507441007,
+   "hi": 0.45979910539600466,
+   "games": 27712
+  },
+  "win probability|role order + attention inputs|pid order|all": {
+   "d": 0.2277041145938766,
+   "lo": -0.17839907002485095,
+   "hi": 0.6414197310462155,
+   "games": 30766
+  },
+  "win probability|role order + attention inputs|pid order|tournament": {
+   "d": 0.05179706727257779,
+   "lo": -0.9568229552703442,
+   "hi": 1.0835968032688243,
+   "games": 6778
+  },
+  "win probability|role order + attention inputs|pid order|gold on the left": {
+   "d": 0.7763706742443699,
+   "lo": -0.44109561978070766,
+   "hi": 2.174529579050554,
+   "games": 3054
+  },
+  "win probability|role order + attention inputs|pid order|blue on the left": {
+   "d": 0.1692696838332538,
+   "lo": -0.25573746129422126,
+   "hi": 0.5957510551331362,
+   "games": 27712
+  },
+  "worker next action|role order|pid order|all": {
+   "d": -26.79284747293289,
+   "lo": -28.18958345353891,
+   "hi": -25.476638613175307,
+   "games": 30766
+  },
+  "worker next action|role order|pid order|tournament": {
+   "d": -54.108725547903205,
+   "lo": -56.99537076248904,
+   "hi": -51.159032717570526,
+   "games": 6778
+  },
+  "worker next action|role order|pid order|gold on the left": {
+   "d": -24.55993416876921,
+   "lo": -28.654922033479714,
+   "hi": -20.86806997449748,
+   "games": 3054
+  },
+  "worker next action|role order|pid order|blue on the left": {
+   "d": -27.03065860898926,
+   "lo": -28.515394014477913,
+   "hi": -25.67463725172578,
+   "games": 27712
+  },
+  "worker next action|role order + attention inputs|role order|all": {
+   "d": 1.222719911402869,
+   "lo": 1.0837379657252888,
+   "hi": 1.3611607434566697,
+   "games": 30766
+  },
+  "worker next action|role order + attention inputs|role order|tournament": {
+   "d": 0.763437282115674,
+   "lo": 0.5026222267651456,
+   "hi": 1.017232372360673,
+   "games": 6778
+  },
+  "worker next action|role order + attention inputs|role order|gold on the left": {
+   "d": 1.3558080194784021,
+   "lo": 0.8992660336191647,
+   "hi": 1.8119721265001776,
+   "games": 3054
+  },
+  "worker next action|role order + attention inputs|role order|blue on the left": {
+   "d": 1.2085456780736936,
+   "lo": 1.06067762814659,
+   "hi": 1.3549989095991277,
+   "games": 27712
+  },
+  "worker next action|role order + attention inputs|pid order|all": {
+   "d": -25.57012756153002,
+   "lo": -26.967996428486902,
+   "hi": -24.262981773829985,
+   "games": 30766
+  },
+  "worker next action|role order + attention inputs|pid order|tournament": {
+   "d": -53.345288265787524,
+   "lo": -56.20039848038377,
+   "hi": -50.424621482066314,
+   "games": 6778
+  },
+  "worker next action|role order + attention inputs|pid order|gold on the left": {
+   "d": -23.204126149290804,
+   "lo": -27.158488908141283,
+   "hi": -19.520853819940715,
+   "games": 3054
+  },
+  "worker next action|role order + attention inputs|pid order|blue on the left": {
+   "d": -25.822112930915566,
+   "lo": -27.303279680146776,
+   "hi": -24.461947812981762,
+   "games": 27712
+  }
+ }
+}

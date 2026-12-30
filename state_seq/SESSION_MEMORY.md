@@ -26,6 +26,8 @@ mn = milli-nats of log loss per state; intervals are 95% session bootstraps.
 - **Reset:** before each update the state is multiplied by `sigmoid(w_d * logit P(same match | gap) + c_d)`, per dimension.
 - **Read-out:** queen and summed workers per team, used as the fast GRU's h0 and as 16 extra inputs at every step.
 - **Team swap:** gold worker seats are stored mirrored, so swapping teams is a roll by 5.
+  Since 2026-12-29 `--seat-order role` (default) also reverses both teams in games with gold on the left
+  ([SEAT_ROLES.md](SEAT_ROLES.md)); the results below predate it.
 - The history is up to 16 games from the full unfiltered table. Its inputs are fixed counts, so training still shuffles games.
 
 ## Results
