@@ -407,7 +407,7 @@ function drawComparison(death) {
       className: [i === start ? "source" : step ? step.kind : "", i === other && "target"].filter(Boolean).join(" "),
       link: step || undefined,
       background: i === start || !found ? "none" : tint(found.change, 15),
-      text: i === start ? burst + percent(data[i]) : burst + (found ? signed(found.change) : "–"),
+      text: i === start ? percent(data[i]) : burst + (found ? signed(found.change) : "–"),
       label: i === start ? "held, " + percent(data[i]) + " wins" : found ? signed(found.change) + " points from the held formation" : everywhere.has(i) ? `more than ${MAX_STEPS} steps from the held formation` : "too few samples",
     });
   });
@@ -448,7 +448,7 @@ function drawComparison(death) {
       `<span>${numbers.length && other !== null ? `<b class="number" style="background:${changeColor(type)}">${ranges(numbers)}</b>` : ""}</span>` +
       `<strong>${numbers.length ? signed(change) : ""}</strong></div>`;
   }).join("");
-  const after = death ? `then ${changeHtml(changeType(death))} <strong>${signed(death.change)}</strong>`
+  const after = death ? `If ${GLYPHS[changeType(death)[0]]} dies <strong>${signed(death.change)}</strong>`
     : other === null ? "" : route ? (route.best < route.weight * .995 ? `Likeliest path ${Math.round(100 * route.best / route.weight)}%` : "") : everywhere.has(other) ? `Over ${MAX_STEPS} steps apart` : "Too few events";
   detail.innerHTML = `<div>${table}</div><div class="who"><div><div class="ledger">${rows}</div>` +
     `<div class="step last"><button type="button" id="release">Release</button>${after}</div></div>${dialHtml(other ?? start, now)}</div>`;
@@ -587,7 +587,7 @@ function drawChart() {
   chartScale = { X, Y, width: width - right };
 }
 
-const ring = link => `<circle class="ring${faded(link) ? " faded" : ""}" r="5" cx="${chartScale.X(otherWarriors(link)) + 14}" cy="${chartScale.Y(link.change)}" style="stroke:${linkColor(link)}"/>`;
+const ring = link => `<circle class="ring${faded(link) ? " faded" : ""}${link.extra ? " extra" : ""}" r="5" cx="${chartScale.X(otherWarriors(link)) + 14}" cy="${chartScale.Y(link.change)}" style="stroke:${linkColor(link)}"/>`;
 
 // Where each step's numbered badge goes. Steps worth about the same sit side by side, level
 // with their value, or failing that just above or below.
@@ -622,7 +622,7 @@ function valueMarks(links) {
     const costs = spots.map(cost);
     const box = spots[costs.indexOf(Math.min(...costs))];
     busy.push(box);
-    return `<text class="value${faded(link) ? " faded" : ""}" text-anchor="middle" x="${(box[0] + box[2]) / 2}" y="${box[1] + 12}" style="--line-color:${linkColor(link)}">${text}</text>`;
+    return `<text class="value${faded(link) ? " faded" : ""}${link.extra ? " extra" : ""}" text-anchor="middle" x="${(box[0] + box[2]) / 2}" y="${box[1] + 12}" style="--line-color:${linkColor(link)}">${text}</text>`;
   });
   return marks.map(({ link, x, y }, i) => i >= route.length ? ring(link)
     : `<g class="stop${i === 0 || i === route.length - 1 ? " terminal" : ""}"><circle r="9" cx="${x}" cy="${y}" style="fill:${linkColor(link)}"/><text x="${x}" y="${y + 4}" text-anchor="middle">${i + 1}</text></g>`).join("") + values.join("");
