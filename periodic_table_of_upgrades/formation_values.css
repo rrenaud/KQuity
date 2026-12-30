@@ -25,6 +25,17 @@ h2 { font-size: 18px; margin: 0 0 2px; }
 .lede { color: var(--ink2); font-size: 16px; margin: 0 0 4px; }
 .sub { color: var(--mut); font-size: 14px; margin: 0 0 14px; }
 .foot { margin-top: 24px; max-width: 80ch; }
+.why .sub { max-width: 80ch; }
+.why p { margin: 0 0 10px; }
+.why .split { font-size: 14px; color: var(--ink2); }
+#gaps { border-collapse: collapse; font-variant-numeric: tabular-nums; margin-bottom: 16px; }
+#gaps th, #gaps td { padding: 3px 0 3px 14px; text-align: right; font-weight: 400; }
+#gaps thead th { color: var(--mut); font-size: 13px; vertical-align: bottom; line-height: 1.2; }
+#gaps th:first-child { padding-left: 0; }
+#gaps .glyph { width: auto; height: 18px; flex: none; }
+#gaps .part-change { color: var(--ink); font-weight: 600; }
+#gaps .part-later { padding-right: 14px; }
+#gaps .part-observed { border-left: 1px solid var(--line); }
 .box { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-top: 16px; }
 
 .filters { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px 24px; padding: 10px 0; background: var(--plane); }
@@ -127,7 +138,8 @@ h2 { font-size: 18px; margin: 0 0 2px; }
 #detail .pair { height: min(32px, 7cqw); }
 #detail thead th { color: var(--mut); vertical-align: bottom; }
 #detail td { color: var(--ink); font-variant-numeric: tabular-nums; padding: 1px 4px 1px 0; }
-#detail tbody tr:last-child:not(:first-child) td { font-weight: 600; }
+#detail .part-change :is(th, td) { color: var(--ink); font-weight: 600; }
+#detail .part-observed :is(th, td) { border-top: 1px solid var(--line); }
 #detail table .team { --sprite: min(29px, 5.8cqw); margin: 0; }
 #detail .between th { padding: 0; }
 #detail table .marks { width: 120px; height: 13px; }
@@ -161,7 +173,9 @@ h2 { font-size: 18px; margin: 0 0 2px; }
   #detail .ledger .step:nth-child(n + 4) { grid-template-columns: 42px minmax(0, 1fr) 38px; }
 }
 @container (min-width: 1060px) {
-  .columns { display: grid; grid-template-columns: minmax(0, 1fr) clamp(390px, 31cqw, 620px); align-items: start; }
+  .columns { display: grid; grid-template: auto 1fr / minmax(0, 1fr) clamp(390px, 31cqw, 620px); align-items: start; }
+  .columns aside { grid-area: 1 / 2 / span 2; }
+  .why .split { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 32px; }
   .columns aside { display: flex; flex-direction: column; gap: 16px; }
   #detail { padding: 14px 20px; }
   .columns aside:has(#detail.held) .note { display: none; }

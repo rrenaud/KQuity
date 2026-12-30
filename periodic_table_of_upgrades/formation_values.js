@@ -73,12 +73,16 @@ function rates({ cohort, map }) {
 }
 
 function allLinks({ cohort, map }) {
+  const wins = rates({ cohort, map });
   return [["upgrade", upgrades, MODEL_CHANGES], ["death", deaths, MODEL_DEATHS]].flatMap(([kind, pairs, model]) =>
     pairs.flatMap(([from, to], i) => {
       const estimate = model[cohort].naive[map][i];
       if (!estimate) return [];
       const [before, after, events] = estimate;
-      return [{ kind, from, to, events, change: 100 * (after - before) }];
+      // The gap in win rate between the two formations is head + change + later: how far these teams
+      // were ahead of others in the old formation just before, and how far others in the new
+      // formation are ahead of these just after.
+      return [{ kind, from, to, events, change: 100 * (after - before), head: 100 * (before - wins[from][0]), later: 100 * (wins[to][0] - after) }];
     }));
 }
 
@@ -91,7 +95,7 @@ function routesFrom(start, filters, limit = MAX_STEPS) {
   const links = transitions(filters);
   const leaving = {};
   for (const { from, events } of links) leaving[from] = (leaving[from] ?? 0) + events;
-  const routes = new Map([[start, { steps: [], best: 1, weight: 1, change: 0, types: {}, into: [] }]]);
+  const routes = new Map([[start, { steps: [], best: 1, weight: 1, change: 0, head: 0, later: 0, types: {}, into: [] }]]);
   for (let frontier = [start], length = 0; frontier.length && length < limit; length++) {
     const next = new Map();
     for (const link of links) {
@@ -108,11 +112,11 @@ function routesFrom(start, filters, limit = MAX_STEPS) {
       }
     }
     for (const [index, route] of next) {
-      route.change = 0;
+      route.change = route.head = route.later = 0;
       route.types = {};
       for (const { link, weight } of route.into) {
         const before = routes.get(link.from), share = weight / route.weight;
-        route.change += share * (before.change + link.change);
+        for (const part of ["head", "change", "later"]) route[part] += share * (before[part] + link[part]);
         for (const [type, change] of [...Object.entries(before.types), [changeType(link), link.change]]) {
           route.types[type] = (route.types[type] ?? 0) + share * change;
         }
@@ -413,12 +417,10 @@ function drawComparison(death) {
   const columns = (changed ? [held, now] : [now]).map(filters => {
     const wins = rates(filters);
     const from = wins[start], to = other === null ? null : wins[other];
-    return {
-      name: filterName(filters, filters === held ? now : held),
-      from, to,
-      observed: to && from[2] && to[2] ? 100 * (to[0] - from[0]) : null,
-      combined: other === null ? null : routesFrom(start, filters).get(other)?.change ?? null,
-    };
+    const observed = to && from[2] && to[2] ? 100 * (to[0] - from[0]) : null;
+    const path = other === null ? null : routesFrom(start, filters).get(other);
+    const part = key => path && observed !== null ? path[key] : null;
+    return { name: filterName(filters, filters === held ? now : held), from, to, observed, head: part("head"), change: path?.change ?? null, later: part("later") };
   });
   const difference = values => changed
     ? `<td>${values.every(value => value !== null) ? signed(values[1] - values[0]) : "–"}</td>` : "";
@@ -427,13 +429,13 @@ function drawComparison(death) {
   const winRow = (index, key) => `<tr class="pair"><th>${teamHtml(route && index === other ? followed.lineup : teams[index], index === active ? unit : null)}</th>` +
     columns.map(column => `<td>${percent(column[key])}</td>`).join("") +
     difference(columns.map(column => column[key][2] ? 100 * column[key][0] : null)) + "</tr>";
-  const changeRow = (label, key) => `<tr><th>${label}</th>` +
+  const changeRow = (label, key) => `<tr class="part-${key}"><th>${label}</th>` +
     columns.map(column => `<td>${column[key] === null ? "–" : signed(column[key])}</td>`).join("") +
     difference(columns.map(column => column[key])) + "</tr>";
   const table = `<table><thead><tr><th>Win %</th>${columns.map(({ name }) => `<th>${name}</th>`).join("")}${changed ? "<th>Diff</th>" : ""}</tr></thead><tbody>` +
     winRow(start, "from") + `<tr class="between"><th colspan="${span}">${followed.marks}</th></tr>` +
     (other === null ? `<tr class="pair empty"><th colspan="${span}">Drag to another to compare</th></tr>` : winRow(other, "to")) +
-    changeRow("Observed gap", "observed") + changeRow("Combined estimate", "combined") +
+    changeRow("Head start", "head") + changeRow("The changes", "change") + changeRow("Afterwards", "later") + changeRow("Observed gap", "observed") +
     "</tbody></table>";
 
   // Every kind of change keeps its own row, so nothing moves with the mouse. Repeats add up. With
@@ -541,7 +543,7 @@ const overlap = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0]
 function drawChart() {
   const series = changeSeries();
   const width = Math.max(300, chart.clientWidth);
-  const height = 395, left = 70, right = 30, top = 28, bottom = 44, size = 23;
+  const height = 350, left = 70, right = 30, top = 28, bottom = 44, size = 23;
   const values = [0, ...series.flatMap(({ points }) => points.map(({ y }) => y))];
   const max = Math.max(...values), min = Math.min(...values);
   const step = (width - left - right) / 4;
@@ -647,6 +649,19 @@ function markChart(links) {
     : "Rings are this formation. Dots are the average.";
 }
 
+// The same split for each kind of change, averaged over every time it happened.
+function drawGaps() {
+  const links = transitions(view());
+  document.querySelector("#gaps").innerHTML = "<thead><tr><th></th><th>Head start</th><th>The change</th><th>Afterwards</th><th>Observed gap</th></tr></thead><tbody>" +
+    LEDGER.map(type => {
+      const alike = links.filter(link => changeType(link) === type);
+      const events = alike.reduce((sum, link) => sum + link.events, 0);
+      const parts = ["head", "change", "later"].map(part => alike.reduce((sum, link) => sum + link[part] * link.events, 0) / events);
+      const cell = (value, part) => `<td class="part-${part}">${events ? signed(value) : "–"}</td>`;
+      return `<tr><th>${changeHtml(type)}</th>${parts.map((value, i) => cell(value, ["head", "change", "later"][i])).join("")}${cell(parts.reduce((a, b) => a + b), "observed")}</tr>`;
+    }).join("") + "</tbody>";
+}
+
 const pointAt = event => event.target.closest?.(".point");
 function showPoint(node) {
   clearTimeout(leaving);
@@ -667,6 +682,7 @@ function update() {
   const { cohort } = view();
   document.querySelector("#source").textContent =
     `${COHORT_NAMES[cohort]} games: ${cohorts[cohort].games.toLocaleString()} across all maps.`;
+  drawGaps();
   drawChart();
   drawFormations();
 }
