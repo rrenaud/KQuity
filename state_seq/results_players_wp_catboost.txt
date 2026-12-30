@@ -1,0 +1,8 @@
+fold 0: 4,681,575 states, 30,766 games
+  catboost60                                                    562.81
+  players_wp:anon+ctx+time                                      552.98   vs catboost60   -9.83 [-11.67, -8.11]
+  players_wp:anon                                               561.02   vs catboost60   -1.79 [-2.69, -0.76]
+  players_wp:qw+ctx+time+head+seat+forms+wd8+anonsc             550.52   vs catboost60  -12.29 [-14.58, -9.78]
+  players_wp:qw+ctx+time                                        551.47   vs catboost60  -11.33 [-13.72, -8.73]
+  players_wp_intentref:qw+ctx+time+head+seat+forms+wd8+anonsc   553.48   vs catboost60   -9.33 [-10.70, -7.85]
+  base (pretrained GRU)                                         577.60   vs catboost60  +14.79

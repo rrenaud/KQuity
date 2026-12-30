@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """What the side / place inputs change inside the trained seat attention (scripts/seat_roles_queens.sh), on held-out fold-0
-games, on CPU. Needs train_gru_fast.py with SeatAttention (--rates attn, attn-role).
+games, on CPU. results_seat_attention_probe.* came from the strict-holdout runs that preceded the online holdout.
 
 1. Attention weights by role: how a query seat spreads its weight over its team's and the opponent's queen and roles.
 2. Role interventions on the attn-role model, players fixed: win-probability loss and mean |change in P| when the
@@ -23,7 +23,7 @@ import session_memory as SM  # noqa: E402
 import train_gru_fast as GF  # noqa: E402
 
 BASE = 'ne+in+end@seat@rates-attn'
-ARMS = {'role order': BASE + '@strict@role', 'role order + attention inputs': BASE + '-role@strict@role'}
+ARMS = {'role order': BASE + '@online@role', 'role order + attention inputs': BASE + '-role@online@role'}
 KEYS = ('queen',) + seat_roles.ROLES
 
 
@@ -51,8 +51,8 @@ def main(argv=None):
     a = ap.parse_args(argv)
     torch.set_num_threads(a.threads)
     data = GF.GpuGames(a.cache, dev='cpu', aux=True, seat_order='role'); SM.STRICT_FOLD = 0
-    fold, es = GF.folds_of(data, 'game', a.cache); tr = np.flatnonzero((fold != 0) & ~es)
-    nf = data.set_rates(a.cache, tr, 0)
+    fold, es = GF.folds_of(data); tr = np.flatnonzero((fold != 0) & ~es)
+    nf = data.set_rates(a.cache, 0, tr)
     te = np.flatnonzero(fold == 0)
     full = te[data.rates['kw'][te].numpy().all(1) & data.rates['kq'][te].numpy().all(1)]   # all ten players known
     rng = np.random.default_rng(0)

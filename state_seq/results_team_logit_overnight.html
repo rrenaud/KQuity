@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team logit experiments</title>
+<meta name="claude:search" content="An explainer of overnight Killer Queen win-probability experiments that worked: a single cross-fitted team-history number, the team logit, improves GRU and CatBoost models on tournament games across five folds. It shows a pipeline diagram, per-fold bar charts, a model leaderboard and an ensemble result. Like a lab notebook summary or a model results datasheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0b0d14,#e8ebf5);--mute:light-dark(#4a5068,#9aa3bd);--cob:#1240e0;--cobt:light-dark(#1240e0,#7d9bff);--zone:light-dark(#eef2ff,#141a30);--rule:light-dark(#d5dbef,#262e4a);--hit:light-dark(#0f7a43,#4fd18b);--bad:light-dark(#c8371e,#ff7a5c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,52px)}
+h2{font-size:clamp(24px,3vw,34px);margin-bottom:12px}
+h3{font-size:19px;margin:0 0 10px}
+p{margin:0 0 12px;max-width:70ch}
+.strip{background:var(--cob);color:#fff}
+.strip p{color:#dfe6ff}
+.strip .sub{font-size:17px;margin-top:14px}
+.nav{display:flex;gap:18px;flex-wrap:nowrap;overflow-x:auto;padding:12px max(5vw,16px);border-bottom:1px solid var(--rule);font-size:15px}
+.nav a{flex:none;color:var(--cobt);text-decoration:none}
+.nav a:hover{text-decoration:underline}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:clamp(20px,4vw,48px);align-items:start}
+@media(max-width:820px){.hero,.two{grid-template-columns:minmax(0,1fr)!important}}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule)}
+.fig{background:var(--bg);padding:16px}
+.fig b{display:block;font:600 clamp(28px,4vw,40px)/1 "Space Grotesk",sans-serif;color:var(--cobt)}
+.fig span{display:block;font-size:14px;color:var(--mute);margin-top:6px}
+.panel{background:var(--zone);padding:clamp(16px,2.5vw,24px)}
+.cap{font-size:14px;color:var(--mute);margin-top:10px}
+.bars{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.2em;gap:10px;align-items:center;font-size:15px}
+.row .lab{color:var(--ink)}
+.row .val{font-variant-numeric:tabular-nums;text-align:right}
+.trk{height:20px;position:relative}
+.bar{position:absolute;inset-block:0;left:0;background:var(--cob)}
+.bar.soft{background:light-dark(#9fb2f5,#3a54b8)}
+.bar.bad{background:var(--bad)}
+.bar.good{background:var(--hit)}
+.ci{position:absolute;top:50%;height:2px;background:var(--ink);transform:translateY(-1px)}
+.row.tot{font-weight:600;border-top:1px solid var(--rule);padding-top:8px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,3vw,32px)}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin:0 0 12px}
+.key i{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px}
+figure{margin:0}
+svg.dia{width:100%;height:auto;display:block;color:var(--ink)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--rule);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--mute);font-size:14px}
+tr.best td{font-weight:600;color:var(--cobt)}
+ul{margin:0 0 12px;padding-left:20px;max-width:72ch}
+li{margin-bottom:6px}
+code{font-size:14px;background:var(--zone);padding:1px 4px;overflow-wrap:anywhere}
+.alt{background:var(--zone)}
+.alt .panel{background:var(--bg)}
+@media(max-width:600px){table{font-size:13px}.row{grid-template-columns:6.2em minmax(0,1fr) 3.8em;font-size:14px}}
+</style>
+</head>
+<body>
+
+<header class="band strip"><div class="in">
+<h1>One team number beat 92 team inputs</h1>
+<p class="sub">Killer Queen win probability, overnight runs Dec 26 to 27. A cross-fitted team-history logit improved the best GRU on all five folds, mostly on tournament games, and left casual games alone. Numbers are the strict-holdout version: no held-out game enters any team&#39;s history.</p>
+</div></header>
+
+<nav class="nav" aria-label="Sections">
+<a href="#result">Result</a><a href="#mechanism">How it works</a><a href="#encoding">Why one number</a><a href="#pregame">Pregame check</a><a href="#leaderboard">Leaderboard</a><a href="#policy">Policy model</a><a href="#notes">Caveats and files</a>
+</nav>
+
+<section class="band" id="result"><div class="in hero">
+<div>
+<div class="figs">
+<div class="fig"><b>−2.18</b><span>mn/state on tournament games, 5 folds pooled [−3.14, −1.27]</span></div>
+<div class="fig"><b>−0.62</b><span>mn/state on all games, 5 folds pooled [−0.92, −0.27]</span></div>
+<div class="fig"><b>540.31</b><span>best single GRU, fold 0 (was 541.78)</span></div>
+<div class="fig"><b>538.80</b><span>equal average of 8 models, fold 0, built with the earlier team logit</span></div>
+</div>
+<p class="cap">Held-out log loss in milli-nats per state; lower is better. Fold k holds out <code>game_id % 5 == k</code>. Intervals are 95%, from a paired bootstrap over games. Casual games moved +0.01 [−0.23, +0.26], i.e. not at all.</p>
+</div>
+<div class="panel">
+<h3>Adding the team logit to the best GRU, by fold</h3>
+<div class="key"><span><i style="background:var(--cob)"></i>tournament states</span><span><i style="background:light-dark(#9fb2f5,#3a54b8)"></i>all states</span></div>
+<div class="bars" id="folds"></div>
+<p class="cap">Bar length is the reduction in log loss (mn/state). Every fold improves. Fold 0, where the experiments were tuned, gained the most, so fold-0 numbers elsewhere on this page are a little optimistic. The first version let earlier held-out games into team histories; it scored −2.72 tournament and −0.75 overall, so that leak was worth about 0.5 mn on tournament states.</p>
+</div>
+</div></section>
+
+<section class="band alt" id="mechanism"><div class="in">
+<h2>How the team logit is built</h2>
+<p>CatBoost reads each tournament team's past-only history and predicts how far it should move the player-only pregame prediction. That shift, <code>tdelta</code>, becomes one more pregame input for the in-game models.</p>
+<div class="panel scroll">
+<figure>
+<svg class="dia" viewBox="0 0 980 300" role="img" aria-label="Team history features go into a cross-fitted CatBoost pregame model; its logit minus the player-only baseline logit is tdelta, which is zero for casual games and is fed to the GRU and CatBoost-60 as a pregame input.">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g font-family="Inter,sans-serif" font-size="13" fill="currentColor">
+<rect x="10" y="20" width="220" height="200" fill="none" stroke="currentColor"/>
+<text x="24" y="44" font-weight="600" font-size="14">Team history, past only</text>
+<text x="24" y="72">this tournament: wins, count</text>
+<text x="24" y="94">residual vs player-only model</text>
+<text x="24" y="116">32-number stat profile</text>
+<text x="24" y="138">opponents' profiles</text>
+<text x="24" y="160">earlier tournaments, same name</text>
+<text x="24" y="182">roster familiarity, rating tiers</text>
+<text x="24" y="206" fill="var(--mute)">separate columns per team</text>
+
+<line x1="230" y1="120" x2="290" y2="120" stroke="currentColor" marker-end="url(#ar)"/>
+
+<rect x="292" y="60" width="200" height="120" fill="var(--cob)"/>
+<text x="392" y="92" text-anchor="middle" fill="#fff" font-weight="600" font-size="14">CatBoost pregame</text>
+<text x="392" y="114" text-anchor="middle" fill="#dfe6ff">depth 4, both team orders</text>
+<text x="392" y="136" text-anchor="middle" fill="#dfe6ff">cross-fitted in 5 chunks</text>
+<text x="392" y="158" text-anchor="middle" fill="#dfe6ff">tournament games only</text>
+
+<line x1="492" y1="120" x2="552" y2="120" stroke="currentColor" marker-end="url(#ar)"/>
+<text x="522" y="110" text-anchor="middle" fill="var(--mute)">team logit</text>
+
+<circle cx="580" cy="120" r="26" fill="none" stroke="currentColor"/>
+<text x="580" y="126" text-anchor="middle" font-size="20">−</text>
+<line x1="580" y1="236" x2="580" y2="148" stroke="currentColor" marker-end="url(#ar)"/>
+<rect x="470" y="238" width="220" height="44" fill="none" stroke="currentColor" stroke-dasharray="4 3"/>
+<text x="580" y="258" text-anchor="middle">baseline: logistic on</text>
+<text x="580" y="274" text-anchor="middle">statsid + session logits</text>
+
+<line x1="606" y1="120" x2="680" y2="120" stroke="currentColor" marker-end="url(#ar)"/>
+<rect x="682" y="88" width="104" height="64" fill="none" stroke="var(--cobt)" stroke-width="2"/>
+<text x="734" y="116" text-anchor="middle" font-weight="600" fill="var(--cobt)" font-size="15">tdelta</text>
+<text x="734" y="136" text-anchor="middle" fill="var(--mute)">0 if casual</text>
+
+<line x1="786" y1="108" x2="846" y2="62" stroke="currentColor" marker-end="url(#ar)"/>
+<line x1="786" y1="132" x2="846" y2="178" stroke="currentColor" marker-end="url(#ar)"/>
+<rect x="848" y="34" width="122" height="52" fill="none" stroke="currentColor"/>
+<text x="909" y="56" text-anchor="middle" font-weight="600">GRU</text>
+<text x="909" y="74" text-anchor="middle" fill="var(--mute)">pregame input</text>
+<rect x="848" y="154" width="122" height="52" fill="none" stroke="currentColor"/>
+<text x="909" y="176" text-anchor="middle" font-weight="600">CatBoost-60</text>
+<text x="909" y="194" text-anchor="middle" fill="var(--mute)">extra column</text>
+</g>
+</svg>
+<figcaption class="cap">Built per fold by <code>build_team_logit.py</code> and appended to <code>pregame_logits_f&lt;k&gt;.npz</code> by <code>add_tdelta.py</code>. Held-out games are only ever predicted; training games get out-of-chunk predictions (chunks by <code>(gid // 5) % 5</code>), so the in-game models never see an in-sample team logit. Strict holdout (<code>--strict</code>, column <code>tdeltas</code>): fold-k games are removed from every team's history, the stat standardization uses training games only, and the KQTrueSkill rating tiers are dropped because they are rated from all games.</figcaption>
+</figure>
+</div>
+</div></section>
+
+<section class="band" id="encoding"><div class="in">
+<h2>Why one number beats the raw inputs</h2>
+<p class="cap">This comparison was run with the earlier, non-strict team history.</p>
+<p>Feeding the 46 raw team inputs per side (92 in all) helped tournament games less than the single logit in both model families. In CatBoost they also hurt casual games: a casual game's zero-filled inputs look like an average tournament team to the tree splits. The logit is exactly 0 there, which the trees handle cleanly.</p>
+<div class="two">
+<div class="panel"><h3>GRU, fold 0</h3><div class="key"><span><i style="background:var(--hit)"></i>better</span><span><i style="background:var(--bad)"></i>worse</span></div><div class="bars" id="gru"></div><p class="cap">Overall: raw inputs 541.17, team logit 540.11, both together 541.59 (worse than the logit alone).</p></div>
+<div class="panel"><h3>CatBoost-60, fold 0</h3><div class="key"><span><i style="background:var(--hit)"></i>better</span><span><i style="background:var(--bad)"></i>worse</span></div><div class="bars" id="cb"></div><p class="cap">Overall: raw inputs 544.34, team logit 542.50, from 544.05. The casual penalty of raw inputs held at keep 0.3 (+2.2) and lr 0.02 (+2.05).</p></div>
+</div>
+</div></section>
+
+<section class="band alt" id="pregame"><div class="in two">
+<div>
+<h2>The pregame signal is real on every fold</h2>
+<p>Before any in-game model, the team logit alone cuts pregame log loss on held-out tournament games by 7 to 14 mn per game against the player-only baseline.</p>
+<p>Inside the GRU the gain is smaller per state, because later states already carry the game's own evidence and the seat memory already knows the players. At a game's first state, though, the GRU with team inputs scored 605.0 mn on tournament games, matching the pregame team model's 606.6: the GRU does read the team signal.</p>
+</div>
+<div class="panel">
+<h3>Pregame log loss, held-out tournament games (mn/game)</h3>
+<div class="key"><span><i style="background:light-dark(#9fb2f5,#3a54b8)"></i>statsid + session</span><span><i style="background:var(--cob)"></i>+ team logit</span></div>
+<div class="bars" id="pre"></div>
+<p class="cap">Axis starts at 590 mn/game.</p>
+</div>
+</div></section>
+
+<section class="band" id="leaderboard"><div class="in two">
+<div>
+<h2>Trees and GRUs are best together</h2>
+<p>The team logit lifted both families. Averaging their logits with fixed equal weights (nothing fitted on held-out games) gave the best fold-0 number of the night.</p>
+<ul>
+<li>Ensembles below used the earlier team logit; they have not been rerun with the strict one.</li>
+<li>CatBoost + the team-logit GRU: 539.09, a −1.02 gain over the GRU alone.</li>
+<li>Four team-logit GRUs (seeds and regularization variants): 539.71, only −0.40. A tree adds more than twice what extra GRUs add.</li>
+<li>All 8 models equally (2 CatBoost, 4 team-logit GRUs, 2 raw-team GRUs): <b>538.80</b>, −1.31 [−1.81, −0.85] over the best GRU.</li>
+</ul>
+</div>
+<div class="panel">
+<h3>Fold 0, held-out mn/state</h3>
+<div class="bars" id="lb"></div>
+<p class="cap">Axis starts at 536. Team-logit rows are strict; the two ensembles used the earlier team logit (single models then: CatBoost 542.50, GRU 540.11). Before the night's work the best tree was 544.74 and the best GRU 541.78. GRU: seat memory, statsid pregame, seat attention, 2 epochs. CatBoost-60: nl90 recipe plus pregame columns.</p>
+</div>
+</div></section>
+
+<section class="band alt" id="policy"><div class="in two">
+<div>
+<h2>Policy model: the win head gains, next actions don't</h2>
+<p>Porting the pregame and team inputs to the next-action (player intent) model left next-action NCE flat, within 0.0008. Knowing who is stronger does not say what a player does next. Its auxiliary win-probability head did improve by 7 mn.</p>
+</div>
+<div class="panel scroll">
+<table>
+<thead><tr><th>context</th><th>queens NCE</th><th>workers NCE</th><th>WP head</th></tr></thead>
+<tbody>
+<tr><td>exact ratings</td><td>0.7740</td><td>0.5549</td><td>553.11</td></tr>
+<tr><td>+ strength, session</td><td>0.7742</td><td>0.5555</td><td>547.46</td></tr>
+<tr class="best"><td>+ statsid, session, team inputs</td><td>0.7738</td><td>0.5547</td><td>545.92</td></tr>
+</tbody>
+</table>
+<p class="cap">Fold 0, <code>player_style.py</code> intent objective. Workers NCE is on games with known workers; on all games it is 0.5538 / 0.5544 / 0.5537. NCE is cross-entropy divided by the action entropy; lower is better for both NCE and WP loss.</p>
+</div>
+</div></section>
+
+<section class="band" id="notes"><div class="in two">
+<div>
+<h3>Caveats</h3>
+<ul>
+<li>Trees, ensembles and the policy port are fold 0 only. Only the GRU team-logit gain was checked on all five folds.</li>
+<li>GRU seed spread is about 0.8 mn/state (seed 1 gave 540.94), so single-seed GRU differences under 1 mn are not settled.</li>
+<li><code>pregame_logits_f2..4.npz</code> hold only <code>session</code>, <code>statsid</code> and <code>tdelta</code>; their <code>strength</code> and <code>both</code> columns are zeros. Fold 1 is complete.</li>
+<li>Rerunning <code>pregame_logits.py</code> drops <code>tdelta</code>; run <code>add_tdelta.py</code> afterwards.</li>
+<li>Tried without gain: 4 epochs (overfits), weight decay 0.01, hidden 768, map-keyed history attention; for CatBoost keep 0.3, lr 0.02, depth 8.</li>
+<li>The other pregame inputs (statsid player stats, session features) and the GRU seat memory still read earlier held-out games&#39; results and stats, as a live model would. Only the team logit is strict so far.</li>
+<li>Nothing is committed yet.</li>
+</ul>
+</div>
+<div>
+<h3>Files</h3>
+<ul>
+<li><code>state_seq/build_team_logit.py</code>, <code>add_tdelta.py</code>: the team logit.</li>
+<li><code>build_team_inputs.py</code>, <code>train_gru_fast.py --team-hist raw</code>: the raw-input arm.</li>
+<li><code>catboost_team.py</code>: tree arms; <code>build_pregame_context.py --sid-team</code>: policy context.</li>
+<li><code>scripts/mem_tdelta_folds.sh</code>, <code>prep_tdelta_folds.sh</code>: the five-fold check.</li>
+<li>Full writeup: <code>state_seq/results_team_logit_overnight.md</code>.</li>
+</ul>
+</div>
+</div></section>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const row=(lab,segs,val,cls='')=>`<div class="row ${cls}"><span class="lab">${lab}</span><div class="trk">${segs}</div><span class="val">${val}</span></div>`;
+const seg=(w,c,top,h)=>`<div class="bar ${c}" style="width:${w}%;${top!=null?`top:${top}%;bottom:auto;height:${h}%`:''}"></div>`;
+const f=x=>(x>0?'+':'−')+Math.abs(x).toFixed(2);
+
+// five-fold GRU deltas
+const folds=[[0,-3.90,-1.47],[1,-2.29,-0.50],[2,-1.53,-0.36],[3,-2.61,-0.73],[4,-0.55,-0.04]];
+const M=5;
+$('folds').innerHTML=folds.map(([k,t,a])=>row('fold '+k,seg(-t/M*100,'',0,55)+seg(-a/M*100,'soft',62,38),f(t))).join('')+
+row('pooled',seg(2.18/M*100,'',0,55)+`<div class="ci" style="left:${1.27/M*100}%;width:${(3.14-1.27)/M*100}%;top:27%"></div>`+seg(.62/M*100,'soft',62,38),'−2.18','tot');
+
+// encoding comparison: centred axis
+const span=7;
+const dv=(x)=>{const w=Math.abs(x)/span*50;return x<0?`<div class="bar good" style="left:${50-w}%;width:${w}%"></div>`:`<div class="bar bad" style="left:50%;width:${w}%"></div>`};
+const axis='<div style="position:absolute;left:50%;inset-block:-3px;width:1px;background:var(--mute)"></div>';
+const enc=(rows)=>rows.map(([l,x])=>row(l,axis+dv(x),f(x))).join('');
+$('gru').innerHTML=enc([['raw, tourn.',-2.09],['raw, casual',-0.01],['logit, tourn.',-4.39],['logit, casual',-0.58]]);
+$('cb').innerHTML=enc([['raw, tourn.',-4.0],['raw, casual',2.0],['logit, tourn.',-5.86],['logit, casual',0.16]]);
+
+// pregame per fold
+const pre=[[0,622.0,609.9],[1,624.5,610.6],[2,623.1,615.8],[3,612.0,601.4],[4,620.8,612.6]];
+const lo=590,hi=630,p=x=>(x-lo)/(hi-lo)*100;
+$('pre').innerHTML=pre.map(([k,b,t])=>row('fold '+k,seg(p(b),'soft',0,45)+seg(p(t),'',55,45),t.toFixed(1))).join('');
+
+// leaderboard
+const lb=[['CatBoost sid',544.05,'soft'],['GRU statsid',541.78,'soft'],['CatBoost + logit',542.75,''],['GRU + logit',540.31,''],['CB + GRU',539.09,''],['all 8 equal',538.80,'good']];
+const l0=536,l1=545,q=x=>(x-l0)/(l1-l0)*100;
+$('lb').innerHTML=lb.map(([l,x,c])=>row(l,seg(q(x),c),x.toFixed(2))).join('');
+}
+</script>
+</body>
+</html>

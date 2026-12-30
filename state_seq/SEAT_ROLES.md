@@ -89,8 +89,11 @@ the old order, with 95% intervals from resampling 3,568 cabinet-days (seed-to-se
 - A likely reason is that each player's token already has their past snail, berry and warrior rates, which mostly give away
   their usual seat.
 
-Role order is the default. The attention inputs (`--rates attn-role`) are not in this branch: `SeatAttention` is not committed yet.
+Role order is the default. The attention inputs are opt-in (`--rates attn-role`).
 The split is random by game, so none of this tests future games.
+
+These runs used the strict holdout: no held-out game entered any input, but later training games could. `train_gru_fast.py` has
+since moved to the online holdout (earlier games only), and the comparison has not been rerun with it.
 
 ## Limits
 
@@ -108,7 +111,8 @@ The split is random by game, so none of this tests future games.
 python state_seq/seat_role_check.py --data ~/projects/KQ_hivemind_data      # results_seat_roles.{json,txt}, the plot
 python state_seq/build_gold_on_left.py --data ~/projects/KQ_hivemind_data
 pytest tests/test_seat_roles.py state_seq/tests/test_seat_order.py
-# need the uncommitted SeatAttention trainer and the queen cache (beast):
+# need the queen cache and its online inputs (scripts/prep_online.sh). This reruns the arms with the online holdout, so the
+# numbers will differ from the table above:
 state_seq/scripts/seat_roles_queens.sh "0 1 2"
 python state_seq/seat_role_compare.py; python state_seq/seat_attention_probe.py --seeds 0,1,2
 ```

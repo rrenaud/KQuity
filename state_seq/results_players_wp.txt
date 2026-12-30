@@ -1,0 +1,23 @@
+players_wp: held-out next-action normalized CE (CE / entropy of the role's base-rate action mix). Queens / workers known: slots whose player has an embedding. Differences: points of NCE (x 100), paired game bootstrap 95%.
+
+fold 0: base-rate entropy queens known 2.3238, workers known 2.6327, workers all 2.6033; known share: queen slots 64.5%, worker slots 35.3%
+                              queens known   workers known     workers all
+  anon                              0.8258          0.7747          0.7711
+  anon+ctx+time                     0.8247          0.7735          0.7702
+  qw+ctx+time                       0.8242          0.7618          0.7656
+  qw+ctx+time+head+seat+forms+wd8+anonsc          0.8225          0.5628          0.5599
+  qw+ctx+time - anon+ctx+time               queens known -0.052 [-0.062, -0.041]  workers known -1.168 [-1.209, -1.124]  workers all -0.453 [-0.472, -0.435]
+
+Held-out WP log loss, mn per state (folds [0], 4,681,575 states). base = the pretrained GRU (cv_n200000_cont) the configs start from. Deltas: paired game bootstrap 95%; per fold; per source.
+  base                                           577.60
+  anon                                           561.02
+  anon+ctx+time                                  552.98
+  qw+ctx+time                                    551.47
+  qw+ctx+time+head+seat+forms+wd8+anonsc         550.52
+  anon - base                                              -16.57 [-18.75, -14.36]   per fold 0:-16.57   by source qf:-17.24 li:-14.16
+  anon+ctx+time - base                                     -24.62 [-27.15, -22.01]   per fold 0:-24.62   by source qf:-26.37 li:-18.28
+  qw+ctx+time - base                                       -26.12 [-29.31, -23.09]   per fold 0:-26.12   by source qf:-27.62 li:-20.70
+  qw+ctx+time+head+seat+forms+wd8+anonsc - base            -27.08 [-30.13, -24.11]   per fold 0:-27.08   by source qf:-29.00 li:-20.12
+  anon+ctx+time - anon                                      -8.04 [-9.50, -6.66]   per fold 0:-8.04   by source qf:-9.13 li:-4.12
+  qw+ctx+time - anon+ctx+time                               -1.51 [-3.18, +0.32]   per fold 0:-1.51   by source qf:-1.25 li:-2.42
+

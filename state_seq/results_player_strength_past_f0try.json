@@ -1,0 +1,550 @@
+{
+ "cmd": "state_seq/player_strength.py --folds 0 --past --tag past_f0try",
+ "args": {
+  "cache": "/home/rrenaud/.t3/worktrees/KQuity/t3-45da6126-b70cb86539babac4/state_seq/cache_scale/queens",
+  "net_value": "/home/rrenaud/.t3/worktrees/KQuity/t3-001cf8da-4a825b0cd9c1b9d0/state_seq/net_value/per_game.npz",
+  "highlevel": "/home/rrenaud/.t3/worktrees/KQuity/t3-001cf8da-4a825b0cd9c1b9d0/state_seq/highlevel_events/per_game.npz",
+  "folds": "0",
+  "prior_games": 5.0,
+  "id_min_games": 10,
+  "id_scale": 0.3,
+  "Cs": "0.003,0.01,0.03,0.1,1,3",
+  "past": true,
+  "tag": "past_f0try"
+ },
+ "start": "2026-12-26 14:40:36 PST",
+ "models": {
+  "prior": {
+   "all": 692.9787534175452,
+   "tourn": 693.2599906524316
+  },
+  "ts": {
+   "all": 669.627297389944,
+   "tourn": 644.8111129573748
+  },
+  "stats": {
+   "all": 663.7877585362822,
+   "tourn": 640.2151028215153
+  },
+  "ts+stats": {
+   "all": 662.4483938375464,
+   "tourn": 634.7342255951061
+  },
+  "id": {
+   "all": 661.3455651309308,
+   "tourn": 633.8920833318723
+  },
+  "ts+id": {
+   "all": 660.9076641872077,
+   "tourn": 630.834562123447
+  },
+  "stats+id": {
+   "all": 660.7201000593042,
+   "tourn": 631.5043964169541
+  },
+  "ts+stats+id": {
+   "all": 661.0794770220242,
+   "tourn": 632.2752700582863
+  },
+  "ts+exp": {
+   "all": 669.556419574755,
+   "tourn": 644.8015700268354
+  },
+  "ts+exp+military": {
+   "all": 663.3662214717167,
+   "tourn": 637.1765041371929
+  },
+  "ts+stats-military": {
+   "all": 662.479421389071,
+   "tourn": 634.3343579208548
+  },
+  "ts+exp+uptime": {
+   "all": 668.7706076830436,
+   "tourn": 642.1208878052771
+  },
+  "ts+stats-uptime": {
+   "all": 662.5682562025634,
+   "tourn": 635.3093693711564
+  },
+  "ts+exp+events": {
+   "all": 666.7896647509863,
+   "tourn": 641.1187776625899
+  },
+  "ts+stats-events": {
+   "all": 662.5544397325931,
+   "tourn": 634.8798883119422
+  },
+  "ts+exp+bump": {
+   "all": 669.0541097373322,
+   "tourn": 643.8422637846819
+  },
+  "ts+stats-bump": {
+   "all": 662.4396274342538,
+   "tourn": 634.6680345685736
+  },
+  "ts+exp+gate": {
+   "all": 667.811600883422,
+   "tourn": 641.8790141246766
+  },
+  "ts+stats-gate": {
+   "all": 662.6122239728876,
+   "tourn": 635.0214769786638
+  },
+  "ts+exp+actions": {
+   "all": 662.9545797176881,
+   "tourn": 635.7366920969235
+  },
+  "ts+stats-actions": {
+   "all": 662.9140448199622,
+   "tourn": 636.1870216277481
+  },
+  "ts+stats-exp": {
+   "all": 662.4269988165687,
+   "tourn": 634.8080260564551
+  }
+ },
+ "deltas": {
+  "ts - prior": {
+   "mean": -23.351456027601476,
+   "ci": [
+    -25.620961043952683,
+    -21.114947397953387
+   ],
+   "tourn": -48.44887769505701,
+   "ci_tourn": [
+    -53.77904637944893,
+    -42.67733788609468
+   ]
+  },
+  "stats - prior": {
+   "mean": -29.190994881263244,
+   "ci": [
+    -31.698370993083433,
+    -26.71030562170339
+   ],
+   "tourn": -53.04488783091641,
+   "ci_tourn": [
+    -58.90879964813496,
+    -46.88181532697277
+   ]
+  },
+  "id - prior": {
+   "mean": -31.63318828661464,
+   "ci": [
+    -34.16467452432407,
+    -29.096093818366285
+   ],
+   "tourn": -59.367907320559375,
+   "ci_tourn": [
+    -65.45833626296232,
+    -52.796671948856826
+   ]
+  },
+  "ts+stats - ts": {
+   "mean": -7.178903552397553,
+   "ci": [
+    -8.485028098553697,
+    -5.836229515714985
+   ],
+   "tourn": -10.076887362268709,
+   "ci_tourn": [
+    -13.23278771619316,
+    -6.894876940202217
+   ]
+  },
+  "ts+id - ts": {
+   "mean": -8.719633202736164,
+   "ci": [
+    -10.40057088197285,
+    -6.971010027686501
+   ],
+   "tourn": -13.976550833927687,
+   "ci_tourn": [
+    -18.303013511324156,
+    -9.668865666862763
+   ]
+  },
+  "ts+stats+id - ts+id": {
+   "mean": 0.17181283481650966,
+   "ci": [
+    -0.8081334265277477,
+    1.2290914018895855
+   ],
+   "tourn": 1.4407079348393579,
+   "ci_tourn": [
+    -1.0990974235556603,
+    4.007586827279698
+   ]
+  },
+  "ts+stats+id - ts+stats": {
+   "mean": -1.3689168155221005,
+   "ci": [
+    -1.9185628433181792,
+    -0.7834012844130871
+   ],
+   "tourn": -2.458955536819626,
+   "ci_tourn": [
+    -3.987512324415545,
+    -0.8818398829356601
+   ]
+  },
+  "stats+id - id": {
+   "mean": -0.6254650716267259,
+   "ci": [
+    -1.2885477932304024,
+    0.07208702823089876
+   ],
+   "tourn": -2.3876869149181204,
+   "ci_tourn": [
+    -4.005571024425508,
+    -0.8106711173344681
+   ]
+  },
+  "ts+exp - ts": {
+   "mean": -0.07087781518894565,
+   "ci": [
+    -0.16655897679474985,
+    0.027322893983977175
+   ],
+   "tourn": -0.0095429305394783,
+   "ci_tourn": [
+    -0.339237168275449,
+    0.32764212886397337
+   ]
+  },
+  "ts+exp+military - ts+exp": {
+   "mean": -6.190198103038172,
+   "ci": [
+    -7.346331676965705,
+    -5.009430929918212
+   ],
+   "tourn": -7.625065889642416,
+   "ci_tourn": [
+    -10.232709330325621,
+    -5.020799102171733
+   ]
+  },
+  "ts+exp+uptime - ts+exp": {
+   "mean": -0.7858118917113943,
+   "ci": [
+    -1.2312305428751529,
+    -0.33448159695175234
+   ],
+   "tourn": -2.680682221558124,
+   "ci_tourn": [
+    -3.918563452986908,
+    -1.4149193848514228
+   ]
+  },
+  "ts+exp+events - ts+exp": {
+   "mean": -2.7667548237686193,
+   "ci": [
+    -3.486426906944901,
+    -2.070822534811232
+   ],
+   "tourn": -3.682792364245387,
+   "ci_tourn": [
+    -5.530055606624556,
+    -1.9244695198046229
+   ]
+  },
+  "ts+exp+bump - ts+exp": {
+   "mean": -0.5023098374228019,
+   "ci": [
+    -0.8025253522863423,
+    -0.21750445560157117
+   ],
+   "tourn": -0.9593062421533521,
+   "ci_tourn": [
+    -1.7730713624779408,
+    -0.15659935701059857
+   ]
+  },
+  "ts+exp+gate - ts+exp": {
+   "mean": -1.744818691333012,
+   "ci": [
+    -2.3752174906768717,
+    -1.101121229833666
+   ],
+   "tourn": -2.9225559021586136,
+   "ci_tourn": [
+    -4.586415320899099,
+    -1.2987952560404479
+   ]
+  },
+  "ts+exp+actions - ts+exp": {
+   "mean": -6.601839857066971,
+   "ci": [
+    -7.812803714463358,
+    -5.375452401707738
+   ],
+   "tourn": -9.064877929911734,
+   "ci_tourn": [
+    -11.980990140410816,
+    -6.148864131450746
+   ]
+  },
+  "ts+stats - ts+stats-military": {
+   "mean": -0.03102755152464777,
+   "ci": [
+    -0.2560738714549662,
+    0.20705367583942214
+   ],
+   "tourn": 0.39986767425114295,
+   "ci_tourn": [
+    -0.17491699613260894,
+    0.981434527648759
+   ]
+  },
+  "ts+stats - ts+stats-uptime": {
+   "mean": -0.11986236501689661,
+   "ci": [
+    -0.2831042453663871,
+    0.04148773567232911
+   ],
+   "tourn": -0.5751437760504081,
+   "ci_tourn": [
+    -1.0653499833496287,
+    -0.0991185280519666
+   ]
+  },
+  "ts+stats - ts+stats-events": {
+   "mean": -0.10604589504661158,
+   "ci": [
+    -0.2346894521229867,
+    0.02324233897429138
+   ],
+   "tourn": -0.14566271683620824,
+   "ci_tourn": [
+    -0.47231504250421374,
+    0.19829117847995192
+   ]
+  },
+  "ts+stats - ts+stats-bump": {
+   "mean": 0.008766403292557857,
+   "ci": [
+    -0.15657637187002385,
+    0.1797168135590015
+   ],
+   "tourn": 0.06619102653245663,
+   "ci_tourn": [
+    -0.43804464573342594,
+    0.5602569433575523
+   ]
+  },
+  "ts+stats - ts+stats-gate": {
+   "mean": -0.16383013534117213,
+   "ci": [
+    -0.378327107501388,
+    0.07388040888105642
+   ],
+   "tourn": -0.2872513835578467,
+   "ci_tourn": [
+    -0.8039182872234474,
+    0.23877019839359903
+   ]
+  },
+  "ts+stats - ts+stats-actions": {
+   "mean": -0.46565098241592734,
+   "ci": [
+    -0.9302020830210384,
+    -0.012102303803002215
+   ],
+   "tourn": -1.452796032642137,
+   "ci_tourn": [
+    -2.6359246398765763,
+    -0.22672510037944252
+   ]
+  },
+  "ts+stats - ts+stats-exp": {
+   "mean": 0.021395020977707402,
+   "ci": [
+    -0.092307220629781,
+    0.13823905545604537
+   ],
+   "tourn": -0.07380046134914783,
+   "ci_tourn": [
+    -0.4688173732002929,
+    0.3115113922403564
+   ]
+  }
+ },
+ "coef": {
+  "0": {
+   "ts q mu": 0.10530360035100202,
+   "ts q known": 0.028738591099618477,
+   "ts d mu sum": 0.10674899213807142,
+   "ts d share": 0.03204574716008478,
+   "q queen kill_value/min": 0.1356365727737912,
+   "q queen death_value/min": -0.06825563970660643,
+   "q queen assist_value/min": 0.02561611849566833,
+   "q queen kills/min": 0.056462662325875726,
+   "q queen deaths/min": -0.0682556394964746,
+   "q queen assists/min": 0.0014552179906041226,
+   "q snail_rider_kills/min": -0.003226803282150706,
+   "q runner_kills/min": -0.06528107752385105,
+   "q runner_kills_near_hive/min": 0.022463722787208533,
+   "q wrong_colors/game": 0.01383851134566997,
+   "q bump assists/game": 0.13246241395678557,
+   "q team speed gate share": -9.92216870028964e-05,
+   "q team warrior gate share": 0.05928137741736239,
+   "q act none/min": 0.031058518444102692,
+   "q act pickup/min": 0.0,
+   "q act deposit/min": 0.0,
+   "q act kick_own/min": -0.005050787964936637,
+   "q act kick_opp/min": -8.404074202339499e-05,
+   "q act speed_own/min": 0.0,
+   "q act speed_opp/min": 0.0,
+   "q act war_own/min": 0.0,
+   "q act war_mid/min": 0.0,
+   "q act war_opp/min": 0.0,
+   "q act snail_on/min": 0.0,
+   "q act snail_eat/min": 0.0,
+   "q act kill_queen/min": 0.0144799590517574,
+   "q act kill_soldier/min": -0.008593730719267917,
+   "q act kill_worker/min": 0.012235913580827122,
+   "q act die_by_soldier/min": -0.004669364962618399,
+   "q act tag_speed_own/min": -0.0660476662591679,
+   "q act tag_speed_opp/min": 0.067257624068526,
+   "q act tag_war_own/min": 0.00531533448289511,
+   "q act tag_war_mid/min": -0.006433069795180001,
+   "q act tag_war_opp/min": 0.0034517547688777553,
+   "q act kill_speed_soldier/min": -0.01534430405802712,
+   "q act kill_speed_worker/min": 0.011150456620735875,
+   "q act die_by_queen/min": -0.0174058572363482,
+   "q act die_by_speed_soldier/min": -0.01246914417012192,
+   "q act die_by_snail/min": 0.0,
+   "q act bump_assist/min": -0.10774417350566623,
+   "q act snail_resist/min": 0.0,
+   "q act gate_delay/min": 0.0,
+   "q exp": 0.017052352886589243,
+   "w drone kill_value/min": -0.09540476287943837,
+   "w drone death_value/min": -0.05133226929024421,
+   "w drone assist_value/min": 0.008968968348725667,
+   "w drone kills/min": 0.10087149114411634,
+   "w drone deaths/min": 0.041429029435733275,
+   "w drone assists/min": 0.019931395823196373,
+   "w warrior kill_value/min": -0.01656446584607519,
+   "w warrior death_value/min": -0.3679392699363469,
+   "w warrior assist_value/min": 0.0160685170816474,
+   "w warrior kills/min": 0.030610989391786643,
+   "w warrior deaths/min": 0.3486786599463305,
+   "w warrior assists/min": -0.000846983520463676,
+   "w speed kill_value/min": 0.040722081597242915,
+   "w speed death_value/min": -0.016644150288390124,
+   "w speed assist_value/min": 0.004360079252950935,
+   "w speed kills/min": -0.02551225619068998,
+   "w speed deaths/min": 0.019745558831975995,
+   "w speed assists/min": 0.008970468030323992,
+   "w warrior share": 0.16270105203852947,
+   "w speed warrior share": 0.2496316632565743,
+   "w snail_rider_kills/min": 0.04601986918183618,
+   "w runner_kills/min": -0.01374300269652435,
+   "w runner_kills_near_hive/min": -0.0026383155925235537,
+   "w bump assists/game": -0.11553520344738588,
+   "w gate delays/game": -0.011637426501888147,
+   "w snail resists/game": 0.045911239516984476,
+   "w team speed gate share": -0.01342724811612991,
+   "w team warrior gate share": 0.036869422447035206,
+   "w act none/min": -0.04831196047587276,
+   "w act pickup/min": 0.08929637517808617,
+   "w act deposit/min": 0.12774776817540848,
+   "w act kick_own/min": -0.011950783709882114,
+   "w act kick_opp/min": 0.006437619356007033,
+   "w act speed_own/min": -0.011198157644888122,
+   "w act speed_opp/min": 0.00262014217595125,
+   "w act war_own/min": -0.011873043697131014,
+   "w act war_mid/min": 0.010030470587021242,
+   "w act war_opp/min": 0.010503025422617093,
+   "w act snail_on/min": 0.13877121040210055,
+   "w act snail_eat/min": 0.05006789676669987,
+   "w act kill_queen/min": 0.041061099736004567,
+   "w act kill_soldier/min": -0.007125603172521269,
+   "w act kill_worker/min": -0.01686643001565416,
+   "w act die_by_soldier/min": -0.0731721221907345,
+   "w act tag_speed_own/min": 0.0,
+   "w act tag_speed_opp/min": 0.0,
+   "w act tag_war_own/min": 0.0,
+   "w act tag_war_mid/min": 0.0,
+   "w act tag_war_opp/min": 0.0,
+   "w act kill_speed_soldier/min": 0.03416606934641384,
+   "w act kill_speed_worker/min": 0.04088706437406747,
+   "w act die_by_queen/min": 0.027740338289904937,
+   "w act die_by_speed_soldier/min": -0.06019958259977135,
+   "w act die_by_snail/min": 0.016890242895848076,
+   "w act bump_assist/min": 0.08956061709501115,
+   "w act snail_resist/min": -0.008106967675022652,
+   "w act gate_delay/min": 0.022665326396351125,
+   "w exp": -0.06580046867380006
+  }
+ },
+ "C": {
+  "prior": {
+   "0": null
+  },
+  "ts": {
+   "0": 0.003
+  },
+  "stats": {
+   "0": 3.0
+  },
+  "ts+stats": {
+   "0": 3.0
+  },
+  "id": {
+   "0": 1.0
+  },
+  "ts+id": {
+   "0": 3.0
+  },
+  "stats+id": {
+   "0": 1.0
+  },
+  "ts+stats+id": {
+   "0": 0.1
+  },
+  "ts+exp": {
+   "0": 0.003
+  },
+  "ts+exp+military": {
+   "0": 3.0
+  },
+  "ts+stats-military": {
+   "0": 3.0
+  },
+  "ts+exp+uptime": {
+   "0": 0.003
+  },
+  "ts+stats-uptime": {
+   "0": 3.0
+  },
+  "ts+exp+events": {
+   "0": 0.003
+  },
+  "ts+stats-events": {
+   "0": 3.0
+  },
+  "ts+exp+bump": {
+   "0": 0.003
+  },
+  "ts+stats-bump": {
+   "0": 3.0
+  },
+  "ts+exp+gate": {
+   "0": 0.003
+  },
+  "ts+stats-gate": {
+   "0": 3.0
+  },
+  "ts+exp+actions": {
+   "0": 0.003
+  },
+  "ts+stats-actions": {
+   "0": 3.0
+  },
+  "ts+stats-exp": {
+   "0": 3.0
+  }
+ },
+ "end": "2026-12-26 14:56:02 PST"
+}

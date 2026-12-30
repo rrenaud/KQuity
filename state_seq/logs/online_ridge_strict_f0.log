@@ -1,0 +1,68 @@
+prepared 154058 games, 640 queens, 1191 workers (5s)
+  s_q 0.15 s_w 0.07 tau 0.10 s_b 0.0: prequential (visible games) 665.18 mn/game
+  s_q 0.15 s_w 0.10 tau 0.10 s_b 0.0: prequential (visible games) 665.19 mn/game
+  s_q 0.15 s_w 0.07 tau 0.30 s_b 0.1: prequential (visible games) 665.37 mn/game
+  s_q 0.15 s_w 0.10 tau 0.10 s_b 0.0: prequential (visible games) 665.12 mn/game
+  s_q 0.15 s_w 0.07 tau 0.10 s_b 0.1: prequential (visible games) 665.37 mn/game
+  s_q 0.15 s_w 0.07 tau 0.10 s_b 0.0: prequential (visible games) 665.28 mn/game
+  s_q 0.15 s_w 0.07 tau 0.30 s_b 0.0: prequential (visible games) 665.28 mn/game
+  s_q 0.15 s_w 0.07 tau 0.30 s_b 0.0: prequential (visible games) 665.19 mn/game
+  s_q 0.15 s_w 0.10 tau 0.30 s_b 0.0: prequential (visible games) 665.28 mn/game
+  s_q 0.15 s_w 0.10 tau 0.10 s_b 0.1: prequential (visible games) 665.33 mn/game
+  s_q 0.15 s_w 0.10 tau 0.30 s_b 0.0: prequential (visible games) 665.22 mn/game
+  s_q 0.15 s_w 0.10 tau 0.30 s_b 0.1: prequential (visible games) 665.43 mn/game
+  s_q 0.15 s_w 0.15 tau 0.10 s_b 0.0: prequential (visible games) 665.27 mn/game
+  s_q 0.15 s_w 0.15 tau 0.10 s_b 0.1: prequential (visible games) 665.45 mn/game
+  s_q 0.15 s_w 0.15 tau 0.30 s_b 0.0: prequential (visible games) 665.66 mn/game
+  s_q 0.15 s_w 0.15 tau 0.10 s_b 0.0: prequential (visible games) 665.22 mn/game
+  s_q 0.20 s_w 0.07 tau 0.10 s_b 0.0: prequential (visible games) 665.21 mn/game
+  s_q 0.15 s_w 0.15 tau 0.30 s_b 0.0: prequential (visible games) 665.62 mn/game
+  s_q 0.20 s_w 0.07 tau 0.10 s_b 0.0: prequential (visible games) 665.14 mn/game
+  s_q 0.15 s_w 0.15 tau 0.30 s_b 0.1: prequential (visible games) 665.86 mn/game
+  s_q 0.20 s_w 0.07 tau 0.10 s_b 0.1: prequential (visible games) 665.35 mn/game
+  s_q 0.20 s_w 0.07 tau 0.30 s_b 0.0: prequential (visible games) 665.15 mn/game
+  s_q 0.20 s_w 0.07 tau 0.30 s_b 0.0: prequential (visible games) 665.20 mn/game
+  s_q 0.20 s_w 0.07 tau 0.30 s_b 0.1: prequential (visible games) 665.35 mn/game
+  s_q 0.20 s_w 0.10 tau 0.10 s_b 0.0: prequential (visible games) 665.12 mn/game
+  s_q 0.20 s_w 0.10 tau 0.10 s_b 0.0: prequential (visible games) 665.08 mn/game
+  s_q 0.20 s_w 0.10 tau 0.10 s_b 0.1: prequential (visible games) 665.31 mn/game
+  s_q 0.20 s_w 0.10 tau 0.30 s_b 0.0: prequential (visible games) 665.19 mn/game
+  s_q 0.20 s_w 0.10 tau 0.30 s_b 0.0: prequential (visible games) 665.21 mn/game
+  s_q 0.20 s_w 0.10 tau 0.30 s_b 0.1: prequential (visible games) 665.42 mn/game
+  s_q 0.20 s_w 0.15 tau 0.10 s_b 0.0: prequential (visible games) 665.20 mn/game
+  s_q 0.20 s_w 0.15 tau 0.10 s_b 0.0: prequential (visible games) 665.18 mn/game
+  s_q 0.20 s_w 0.15 tau 0.10 s_b 0.1: prequential (visible games) 665.43 mn/game
+  s_q 0.20 s_w 0.15 tau 0.30 s_b 0.0: prequential (visible games) 665.60 mn/game
+  s_q 0.20 s_w 0.15 tau 0.30 s_b 0.1: prequential (visible games) 665.86 mn/game
+  s_q 0.20 s_w 0.15 tau 0.30 s_b 0.0: prequential (visible games) 665.60 mn/game
+  s_q 0.30 s_w 0.07 tau 0.10 s_b 0.0: prequential (visible games) 665.27 mn/game
+  s_q 0.30 s_w 0.07 tau 0.10 s_b 0.0: prequential (visible games) 665.26 mn/game
+  s_q 0.30 s_w 0.07 tau 0.10 s_b 0.1: prequential (visible games) 665.50 mn/game
+  s_q 0.30 s_w 0.07 tau 0.30 s_b 0.0: prequential (visible games) 665.17 mn/game
+  s_q 0.30 s_w 0.07 tau 0.30 s_b 0.0: prequential (visible games) 665.17 mn/game
+  s_q 0.30 s_w 0.10 tau 0.10 s_b 0.0: prequential (visible games) 665.19 mn/game
+  s_q 0.30 s_w 0.07 tau 0.30 s_b 0.1: prequential (visible games) 665.42 mn/game
+  s_q 0.30 s_w 0.10 tau 0.10 s_b 0.0: prequential (visible games) 665.20 mn/game
+  s_q 0.30 s_w 0.10 tau 0.10 s_b 0.1: prequential (visible games) 665.46 mn/game
+  s_q 0.30 s_w 0.10 tau 0.30 s_b 0.0: prequential (visible games) 665.19 mn/game
+  s_q 0.30 s_w 0.10 tau 0.30 s_b 0.0: prequential (visible games) 665.22 mn/game
+  s_q 0.30 s_w 0.10 tau 0.30 s_b 0.1: prequential (visible games) 665.48 mn/game
+  s_q 0.30 s_w 0.15 tau 0.10 s_b 0.0: prequential (visible games) 665.27 mn/game
+  s_q 0.30 s_w 0.15 tau 0.10 s_b 0.0: prequential (visible games) 665.30 mn/game
+  s_q 0.30 s_w 0.15 tau 0.10 s_b 0.1: prequential (visible games) 665.59 mn/game
+  s_q 0.30 s_w 0.15 tau 0.30 s_b 0.0: prequential (visible games) 665.64 mn/game
+  s_q 0.30 s_w 0.15 tau 0.30 s_b 0.0: prequential (visible games) 665.59 mn/game
+  s_q 0.30 s_w 0.15 tau 0.30 s_b 0.1: prequential (visible games) 665.93 mn/game
+online_ridge strict fold 0: s_q 0.2 s_w 0.1 tau 0.1 s_b 0.04
+
+  held-out mn/game              all    tourn   casual
+  online ridge               662.41   637.57   669.43
+  statsid (batch, strict)    660.12   630.93   668.36
+  online - statsid all       +2.29 [+1.18, +3.38]
+  online - statsid tourn     +6.64 [+3.92, +9.38]
+  online - statsid casual    +1.07 [-0.03, +2.19]
+  online - statsid 1st half   +2.83 [+1.07, +4.62]
+  online - statsid 2nd half   +1.76 [+0.48, +3.01]
+  visible (training) games, prequential online 665.08; statsid cross-fitted 664.07
+  corr(online, statsid) held-out 0.927; sd online 0.519 statsid 0.548
+done (30s)

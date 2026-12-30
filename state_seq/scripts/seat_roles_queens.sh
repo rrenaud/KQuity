@@ -1,6 +1,6 @@
 #!/bin/bash
 # Does the seat-role encoding (seat_roles.py) help the session-memory GRU with seat attention? Queen cache, fold 0,
-# strict holdout. Arms: pid order (as before), role order, role order + side / place inputs to the attention tokens.
+# online holdout (the committed results used the strict one that came before it). Arms: pid order (as before), role order, role order + side / place inputs to the attention tokens.
 # Seeds are interleaved so a partial run still compares the arms. usage: seat_roles_queens.sh smoke | seat_roles_queens.sh "0 1 2"
 set -euo pipefail
 cd "$(dirname "$0")/../.."

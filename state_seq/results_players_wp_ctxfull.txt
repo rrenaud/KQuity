@@ -1,0 +1,16 @@
+players_wp_ctxfull: held-out next-action normalized CE (CE / entropy of the role's base-rate action mix). Queens / workers known: slots whose player has an embedding. Differences: points of NCE (x 100), paired game bootstrap 95%.
+
+fold 0: base-rate entropy queens known 2.3238, workers known 2.6327, workers all 2.6033; known share: queen slots 64.5%, worker slots 35.3%
+                              queens known   workers known     workers all
+  anon+ctx+time                     0.8246          0.7734          0.7701
+  qw+ctx+time                       0.8241          0.7618          0.7656
+  qw+ctx+time - anon+ctx+time               queens known -0.049 [-0.059, -0.038]  workers known -1.164 [-1.204, -1.120]  workers all -0.451 [-0.470, -0.433]
+
+Held-out WP log loss, mn per state (folds [0], 4,681,575 states). base = the pretrained GRU (cv_n200000_cont) the configs start from. Deltas: paired game bootstrap 95%; per fold; per source.
+  base                                           577.60
+  anon+ctx+time                                  551.30
+  qw+ctx+time                                    551.41
+  anon+ctx+time - base                                     -26.30 [-28.88, -23.80]   per fold 0:-26.30   by source qf:-28.31 li:-19.06
+  qw+ctx+time - base                                       -26.19 [-29.41, -23.12]   per fold 0:-26.19   by source qf:-27.64 li:-20.97
+  qw+ctx+time - anon+ctx+time                               +0.11 [-1.51, +1.89]   per fold 0:+0.11   by source qf:+0.67 li:-1.91
+

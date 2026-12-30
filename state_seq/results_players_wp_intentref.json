@@ -1,0 +1,43 @@
+{
+ "0": {
+  "entropy": {
+   "queens known": 2.323792684288872,
+   "workers known": 2.6326980786731897,
+   "workers all": 2.6032712897085357
+  },
+  "nce": {
+   "qw+ctx+time+head+seat+forms+wd8+anonsc": {
+    "queens known": 0.7739856008612791,
+    "workers known": 0.5549465216779618,
+    "workers all": 0.5538403416206014
+   }
+  },
+  "gain": {}
+ },
+ "wp": {
+  "folds": [
+   0
+  ],
+  "states": 4681575,
+  "mn": {
+   "base": 577.5973689436287,
+   "qw+ctx+time+head+seat+forms+wd8+anonsc": 553.4778674427364
+  },
+  "delta": {
+   "qw+ctx+time+head+seat+forms+wd8+anonsc - base": {
+    "d": -24.119501500892195,
+    "ci": [
+     -26.455639369489933,
+     -21.791541737403666
+    ],
+    "fold": {
+     "0": -24.119501500892195
+    },
+    "source": {
+     "qf": -25.908769954458226,
+     "li": -17.64744575057164
+    }
+   }
+  }
+ }
+}

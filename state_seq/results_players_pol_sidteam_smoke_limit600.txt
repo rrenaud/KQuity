@@ -1,0 +1,11 @@
+players_pol_sidteam_smoke_limit600: held-out next-action normalized CE (CE / entropy of the role's base-rate action mix). Queens / workers known: slots whose player has an embedding. Differences: points of NCE (x 100), paired game bootstrap 95%.
+
+fold 0: base-rate entropy queens known 2.1981, workers known 2.6114, workers all 2.6139; known share: queen slots 81.8%, worker slots 63.1%
+                              queens known   workers known     workers all
+  qw+ctx+time+head+seat+forms+wd8+anonsc          0.9881          0.9198          0.9210
+
+Held-out WP log loss, mn per state (folds [0], 188,711 states). base = the pretrained GRU (cv_n200000_cont) the configs start from. Deltas: paired game bootstrap 95%; per fold; per source.
+  base                                           631.06
+  qw+ctx+time+head+seat+forms+wd8+anonsc         629.10
+  qw+ctx+time+head+seat+forms+wd8+anonsc - base             -1.96 [-2.77, -1.13]   per fold 0:-1.96   by source qf:-1.96
+

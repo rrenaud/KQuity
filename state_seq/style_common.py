@@ -94,6 +94,11 @@ class Pool:
         self.L = np.diff(self.off)
         p = os.path.join(cache, SPLIT, f'{ctx_name}.npy')
         self.ctx = np.load(p) if os.path.exists(p) else None                  # build_queen_context.py
+        # blue block then gold block of equal width (8 = N_CTX for build_queen_context.py; wider files such as
+        # context_pre_f<k> from build_pregame_context.py append per-team columns); the team swap exchanges the blocks
+        self.n_ctx = self.ctx.shape[1] if self.ctx is not None else N_CTX
+        assert self.n_ctx % 2 == 0, self.n_ctx
+        self.ctx_swap = np.roll(np.arange(self.n_ctx), self.n_ctx // 2)
         self.scene = np.load(os.path.join(cache, SPLIT, 'scene.npy')) if self.ctx is not None else None
         self.n_scene = int(self.scene.max()) + 1 if self.scene is not None else 0
         p = os.path.join(cache, SPLIT, 'era.npy')
@@ -105,7 +110,7 @@ class Pool:
         """Per state of a batch (row indices; >= n: the team-swapped copy): blue-view context and scene index."""
         g = np.searchsorted(self.off, idx % n, side='right') - 1
         c = self.ctx[g].copy(); sw = idx >= n
-        c[sw] = c[sw][:, CTX_SWAP]
+        c[sw] = c[sw][:, self.ctx_swap]
         return torch.as_tensor(c), torch.as_tensor(self.scene[g])
 
     def batch_time(self, idx, n):

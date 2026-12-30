@@ -15,23 +15,25 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BASE = 'ne+in+end@seat@rates-attn'
-ARMS = {'pid order': BASE + '@strict', 'role order': BASE + '@strict@role',
-        'role order + attention inputs': BASE + '-role@strict@role'}
+ARMS = {'pid order': BASE + '@{h}', 'role order': BASE + '@{h}@role',
+        'role order + attention inputs': BASE + '-role@{h}@role'}
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--tag', default='seat_roles'); ap.add_argument('--cache', default=os.path.join(HERE, 'cache_scale', 'queens'))
+    ap.add_argument('--holdout', default='online', help="holdout in the run names; the committed results are from 'strict' runs")
     a = ap.parse_args(argv)
+    arms = {k: v.format(h=a.holdout) for k, v in ARMS.items()}
     from build_gold_on_left import SESS, load
     C = os.path.join(a.cache, 'all'); R = os.path.join(HERE, 'runs', a.tag)
     off = np.load(f'{C}/game_offsets.npy'); n_g = np.diff(off)
     gid = np.asarray(np.load(f'{C}/game_ids.npy', mmap_mode='r')[off[:-1]]).astype(np.int64)
     y = np.load(f'{C}/labels.npy').astype(np.float64); tour = np.load(f'{C}/team.npz')['tournament'] >= 0
-    seeds = {k: {int(re.search(r'_s(\d+)\.npz$', f).group(1)) for f in glob.glob(f'{R}/{glob.escape(v)}_f0_s*.npz')} for k, v in ARMS.items()}
+    seeds = {k: {int(re.search(r'_s(\d+)\.npz$', f).group(1)) for f in glob.glob(f'{R}/{glob.escape(v)}_f0_s*.npz')} for k, v in arms.items()}
     use = sorted(set.intersection(*seeds.values())); assert use, seeds
     wp, act, per_seed = {}, {}, {}
-    for k, v in ARMS.items():
+    for k, v in arms.items():
         W, I = [], []
         for s in use:
             z = np.load(f'{R}/{v}_f0_s{s}.npz'); rows = z['rows']; l = z['logit'].astype(np.float64)

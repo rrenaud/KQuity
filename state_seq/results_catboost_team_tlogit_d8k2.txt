@@ -1,0 +1,10 @@
+catboost_team_tlogit_d8k2 fold 0 (keep 0.2, depth 8, lr 0.05): held-out mn per state, 4,681,575 states; deltas paired game bootstrap 95%
+
+  cb60                       562.16
+  cb60+pre                   544.74
+  GRU best                   541.78
+  GRU best+team              541.17
+  sid+tlogit                 542.57
+
+  sid+tlogit - GRU best+team      all  +1.41 [+0.01, +2.82]  tournament  -0.30 [-4.05, +2.93]  casual  +2.09 [+0.67, +3.55]
+  GRU best+team - GRU best        all  -0.61 [-1.46, +0.21]  tournament  -2.09 [-4.66, +0.64]  casual  -0.01 [-0.55, +0.54]

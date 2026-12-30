@@ -1,0 +1,49 @@
+prepared (3s); batch C [np.float64(1.0), np.float64(0.1), np.float64(1.0), np.float64(0.1), np.float64(1.0), np.float64(1.0)]
+batch refit vs saved statsid: max |diff| 1.19e-07
+  B s_q 0.10 s_w 0.15 tau 0.5: training (cross-fitted, prequential) 666.07 mn/game
+  B s_q 0.10 s_w 0.05 tau 0.1: training (cross-fitted, prequential) 665.67 mn/game
+  B s_q 0.10 s_w 0.10 tau 0.5: training (cross-fitted, prequential) 665.37 mn/game
+  B s_q 0.20 s_w 0.05 tau 0.5: training (cross-fitted, prequential) 665.43 mn/game
+  B s_q 0.20 s_w 0.05 tau 0.1: training (cross-fitted, prequential) 665.35 mn/game
+  B s_q 0.10 s_w 0.15 tau 0.1: training (cross-fitted, prequential) 665.46 mn/game
+  B s_q 0.10 s_w 0.05 tau 0.5: training (cross-fitted, prequential) 665.63 mn/game
+  B s_q 0.10 s_w 0.10 tau 0.1: training (cross-fitted, prequential) 665.29 mn/game
+  B s_q 0.20 s_w 0.10 tau 0.1: training (cross-fitted, prequential) 665.01 mn/game
+  B s_q 0.20 s_w 0.15 tau 0.5: training (cross-fitted, prequential) 666.15 mn/game
+  B s_q 0.20 s_w 0.15 tau 0.1: training (cross-fitted, prequential) 665.20 mn/game
+  B s_q 0.20 s_w 0.10 tau 0.5: training (cross-fitted, prequential) 665.28 mn/game
+  B s_q 0.30 s_w 0.05 tau 0.5: training (cross-fitted, prequential) 665.70 mn/game
+  B s_q 0.30 s_w 0.05 tau 0.1: training (cross-fitted, prequential) 665.51 mn/game
+  B s_q 0.30 s_w 0.10 tau 0.1: training (cross-fitted, prequential) 665.18 mn/game
+  B s_q 0.30 s_w 0.10 tau 0.5: training (cross-fitted, prequential) 665.61 mn/game
+  A s_q 0.10 s_w 0.05 tau 0.1: training (cross-fitted, prequential) 665.45 mn/game
+  A s_q 0.10 s_w 0.05 tau 0.5: training (cross-fitted, prequential) 665.40 mn/game
+  A s_q 0.10 s_w 0.10 tau 0.5: training (cross-fitted, prequential) 665.10 mn/game
+  A s_q 0.10 s_w 0.15 tau 0.1: training (cross-fitted, prequential) 665.11 mn/game
+  A s_q 0.10 s_w 0.10 tau 0.1: training (cross-fitted, prequential) 665.06 mn/game
+  A s_q 0.10 s_w 0.15 tau 0.5: training (cross-fitted, prequential) 665.54 mn/game
+  B s_q 0.30 s_w 0.15 tau 0.1: training (cross-fitted, prequential) 665.38 mn/game
+  B s_q 0.30 s_w 0.15 tau 0.5: training (cross-fitted, prequential) 666.57 mn/game
+  A s_q 0.20 s_w 0.05 tau 0.1: training (cross-fitted, prequential) 665.09 mn/game
+  A s_q 0.20 s_w 0.10 tau 0.1: training (cross-fitted, prequential) 664.74 mn/game
+  A s_q 0.20 s_w 0.05 tau 0.5: training (cross-fitted, prequential) 665.15 mn/game
+  A s_q 0.20 s_w 0.10 tau 0.5: training (cross-fitted, prequential) 664.94 mn/game
+  A s_q 0.20 s_w 0.15 tau 0.1: training (cross-fitted, prequential) 664.81 mn/game
+  A s_q 0.20 s_w 0.15 tau 0.5: training (cross-fitted, prequential) 665.43 mn/game
+  A s_q 0.30 s_w 0.05 tau 0.1: training (cross-fitted, prequential) 665.22 mn/game
+  A s_q 0.30 s_w 0.05 tau 0.5: training (cross-fitted, prequential) 665.41 mn/game
+  A s_q 0.30 s_w 0.10 tau 0.1: training (cross-fitted, prequential) 664.87 mn/game
+  A s_q 0.30 s_w 0.10 tau 0.5: training (cross-fitted, prequential) 665.23 mn/game
+  A s_q 0.30 s_w 0.15 tau 0.1: training (cross-fitted, prequential) 664.95 mn/game
+  A s_q 0.30 s_w 0.15 tau 0.5: training (cross-fitted, prequential) 665.74 mn/game
+lpo_statsid strict fold 0: B (leave-player-out) (0.2, 0.1, 0.1), A (all-past) (0.2, 0.1, 0.1) (s_q, s_w, tau)
+
+  held-out mn/game                  all    tourn   casual   training
+  statsid (batch)                660.12   630.93   668.36     664.07
+  B leave-player-out             662.68   638.52   669.50     665.01
+  A all-past identity            662.32   637.41   669.35     664.74
+  online ridge                   662.41   637.57   669.43     665.09
+  B leave-player-out - statsid: all +2.56 [+1.55, +3.58]; tourn +7.59 [+4.93, +10.38]; casual +1.14 [+0.14, +2.15]; 1st half +3.08 [+1.43, +4.70]; 2nd half +2.04 [+0.83, +3.25]
+  A all-past identity - statsid: all +2.20 [+1.22, +3.17]; tourn +6.47 [+3.92, +9.06]; casual +0.99 [+0.03, +1.99]; 1st half +2.54 [+0.95, +4.13]; 2nd half +1.86 [+0.72, +3.05]
+  online ridge - statsid: all +2.29 [+1.19, +3.36]; tourn +6.63 [+3.96, +9.37]; casual +1.07 [-0.00, +2.18]; 1st half +2.88 [+1.11, +4.64]; 2nd half +1.71 [+0.44, +2.95]
+done (66s)

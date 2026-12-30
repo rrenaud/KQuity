@@ -1,0 +1,12 @@
+catboost_team_flag fold 0 (keep 0.1, depth 7, lr 0.05): held-out mn per state, 4,681,575 states; deltas paired game bootstrap 95%
+
+  cb60                       562.16
+  cb60+pre                   544.74
+  GRU best                   541.78
+  GRU best+team              541.17
+  sid                        544.05
+  sid+flag                   544.04
+
+  sid+flag - sid                  all  -0.01 [-0.31, +0.29]  tournament  -0.04 [-0.87, +0.78]  casual  +0.01 [-0.27, +0.29]
+  sid - cb60+pre                  all  -0.69 [-1.57, +0.18]  tournament  -1.48 [-3.89, +0.86]  casual  -0.37 [-1.12, +0.33]
+  GRU best+team - GRU best        all  -0.61 [-1.46, +0.21]  tournament  -2.09 [-4.66, +0.64]  casual  -0.01 [-0.55, +0.54]

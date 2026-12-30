@@ -1,0 +1,10 @@
+catboost_pregame_smoke_keep0003: strict holdout, fold 0: held-out log loss, mn per state (4,681,575 states, 30,766 games). Deltas: paired game bootstrap 95%.
+
+  released catboost_nl90_cv                            562.81
+  GRU qw+ctx+time+head+seat+forms+wd8+anonsc           550.52
+  cb60                                                 566.12
+  cb60+pre+clock                                       548.25
+
+  cb60+pre+clock - cb60                           all -17.87 [-20.32, -15.34]  tournament -26.01 [-31.30, -20.56]  <=2 logins  -9.25 [-12.27, -6.26]  >=8 logins -40.16 [-48.15, -31.96]
+  cb60 - released catboost_nl90_cv                all  +3.31 [+2.77, +3.85]  tournament  +3.73 [+2.71, +4.79]  <=2 logins  +3.23 [+2.32, +4.10]  >=8 logins  +3.97 [+2.43, +5.45]
+  cb60+pre+clock - GRU qw+ctx+time+head+seat+fo   all  -2.27 [-4.57, -0.23]  tournament  -4.10 [-9.13, +0.94]  <=2 logins  -0.59 [-3.53, +2.45]  >=8 logins -11.41 [-19.05, -4.04]

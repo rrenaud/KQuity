@@ -21,7 +21,33 @@ So fp16 costs nothing and the default is about 0.25 mn worse than train_rnn; --m
 
 Checkpoints convert to and from train_rnn.SeqModel (to_seqmodel_state / from_seqmodel_state).
 
-Memory across games (--memory, see SESSION_MEMORY.md) adds a slow per-cabinet state built from the previous games.
+Holdout (always on): fold k's games (game_id % 5 == k) are only predicted. Every input indexed by a player, a team or
+a cabinet session is online: it comes only from visible games that ended before this game, so no held-out game and no
+later game enters any other game's input. The model weights, input standardizers and the inputs' few
+hyperparameters are still fitted on all of the fold's training games. Run names end in @online.
+
+Memory across games (--memory, see SESSION_MEMORY.md) adds a slow per-cabinet state built from the previous games
+(session_memory.STRICT_FOLD = k: fold-k games are left out of every history chain).
+History attention (--hist-attn map, session_memory.HistoryAttention): each seat attends over its own earlier games in
+the session, keyed by same map as this game, same-match log-odds and age; blue - gold read-out (8) as per-step input.
+Pregame inputs (--pregame, comma list of arms, each a '+' list of columns of <cache>/all/pregame_online_f<k>.npz from
+online_ridge.py: oridge = stats + per-player strengths + tournament team terms, oridge_noteam = without the team terms)
+append those per-game logits (blue view, negated for the team swap) to every step's input.
+Player stats (--rates, comma list of arms; <cache>/all/player_rates_online_f<k>.npz from build_player_rates.py: each
+known player's shrunk rates from their earlier visible games, with running population rates; standardized on the
+fold's training seats, unknown seats 0):
+  team    the blue - gold team sums (queen rates + summed worker rates, 101 numbers) as per-step inputs
+  attn, attn-team  one token per seat (the role's rates network, or a learned unknown-queen / unknown-worker token
+          without a login), 2 pre-norm attention blocks (width 32, 4 heads, a learned bias per head for same-team and
+          opposing-team pairs; attn-team: same-team pairs only), then blue - gold sums of an 8-wide read-out as per-step
+          inputs. Symmetric in the teams, so the team swap negates it exactly.
+  attn-role  attn, and each worker token also gets its seat's side and place (seat_roles.py: own / opponent, outside /
+          inside, and their product; zero-initialised). Needs --seat-order role. No gain so far (SEAT_ROLES.md).
+  attn-or  attn with three more columns per seat from online_ridge.py (online_ridge_online_f<k>.npz): the player's
+          online ridge strength mean and sd before the game and log1p(updates seen).
+Late fusion (--late, comma list of arms, each a '+' list of pregame_online_f<k>.npz columns, or none): those per-game
+logits are added to the output, each times a gate softplus(w . h_t + c) (w = 0 and c = log(e - 1) at the start, so the
+model begins at the pregame logit and learns how fast to fade it): logit_t = head(h_t) + sum_j gate_j(h_t) * z_j.
 
 Seat order (--seat-order role, the default; run name @role): the ten player slots of the intent targets and of the session
 memory hold seat roles (seat_roles.py: own / opponent side x outside / inside), not cabinet seat names, so a slot means the
@@ -29,7 +55,7 @@ same seat habits for both teams and the team swap maps each role to itself. pid 
 snail seat to the other team's outside seat on the opponent's side. Needs build_gold_on_left.py.
 
 usage: python state_seq/train_gru_fast.py --cache state_seq/cache_scale/cv_n200000 --tag fast_n200000 --folds 0
-           [--configs control=,ne+in+end=next_event:0.3+intent_next:1+game_end:0.3] [--fold-by game|session]
+           [--configs control=,ne+in+end=next_event:0.3+intent_next:1+game_end:0.3]
 """
 import argparse
 import json
@@ -100,7 +126,44 @@ class GpuGames:
             self.act = to(np.load(os.path.join(ind, 'int_next.npy')))
             self.end = to(np.load(os.path.join(ind, 'int_end.npy')))
             self.end_swap = to(END_SWAP)
+        self.pre = None
+        self.rates = None
+        self.late = None
         print(f'{self.G} games, {self.n} states on {dev} in {time.time() - t:.0f}s', flush=True)
+
+    def set_rates(self, cache, k, tr, oridge=False):
+        """Per-seat player rates (build_player_rates.py: player_rates_online_f<k>.npz), standardized on training games
+        tr's known seats. oridge: append online_ridge_online_f<k>.npz's per-seat strength mean, sd and log1p(updates
+        seen)."""
+        z = dict(np.load(os.path.join(cache, SPLIT, f'player_rates_online_f{k}.npz')))
+        assert (z['gid'] == self.gid).all()
+        if oridge:
+            o = np.load(os.path.join(cache, SPLIT, f'online_ridge_online_f{k}.npz'))
+            assert (o['gid'] == self.gid).all() and int(o['fold']) == k
+            extra = np.stack([o['u'], o['sd'], np.log1p(o['n_seen'])], -1).astype(np.float32)   # (G, 10, 3)
+            z['q'] = np.concatenate([z['q'], extra[:, [0, 5]]], -1)
+            z['w'] = np.concatenate([z['w'], extra[:, [1, 2, 3, 4, 6, 7, 8, 9]]], -1)
+        out = {}
+        for r in ('q', 'w'):
+            x, kn = z[r].astype(np.float32), z['known_' + r]
+            kt = kn[tr]
+            m, sd = x[tr][kt].mean(0), x[tr][kt].std(0) + 1e-6
+            x = np.where(kn[..., None], (x - m) / sd, 0.0).astype(np.float32)
+            out[r] = torch.as_tensor(x).to(self.dev); out['k' + r] = torch.as_tensor(kn.astype(np.float32)).to(self.dev)
+        self.rates = out
+        return z['q'].shape[2], z['w'].shape[2]
+
+    def pregame_logits(self, cache, k, cols):
+        """(G, len(cols)) columns of pregame_online_f<k>.npz (online_ridge.py), or None for no columns."""
+        if not cols:
+            return None
+        f = os.path.join(cache, SPLIT, f'pregame_online_f{k}.npz')
+        z = np.load(f)
+        assert int(z['fold']) == k and (z['gid'] == self.gid).all()
+        names = list(z['names'])
+        miss = [c for c in cols if c not in names]
+        assert not miss, f'{miss} not in {f} (columns {names})'
+        return torch.as_tensor(z['logit'][:, [names.index(c) for c in cols]].astype(np.float32)).to(self.dev)
 
     def batch(self, games, targets=True):
         """games: 1-D int64 array in [0, 2G). Time-major (T, B, ...) padded tensors; mask marks real states."""
@@ -115,6 +178,16 @@ class GpuGames:
         x = torch.where(sw[None, :, None], x[..., self.perm] * self.sign, x)
         y = self.y[idx].float()
         b = dict(g=g, sw=sw, idx=idx, mask=mask, x=x, e=self.e[idx], y=torch.where(sw, 1 - y, y))
+        if self.pre is not None:
+            p = self.pre[g]
+            b['pre'] = torch.where(sw[:, None], -p, p)
+        if self.late is not None:
+            p = self.late[g]
+            b['late'] = torch.where(sw[:, None], -p, p)
+        if self.gol is not None:
+            b['gol'] = self.gol[g]
+        if self.rates is not None:
+            b.update({'r' + k: v[g] for k, v in self.rates.items()})
         if self.aux and targets:
             c, a, n = self.cls[idx].long(), self.act[idx].long(), self.end[idx].long()
             slot = self.slots[self.gol[g] if self.gol is not None else torch.zeros_like(g), sw.long()]
@@ -156,14 +229,80 @@ def cut(L, g, cells):
     return out
 
 
+class SeatAttention(nn.Module):
+    """Tokens per seat -> attention between seats (team-relative bias) -> blue - gold sum of a read-out."""
+
+    def __init__(self, fq, fw, d=32, heads=4, blocks=2, d_out=8, within_team=False, seat_facts=False):
+        super().__init__()
+        self.enc_q, self.enc_w = (nn.Sequential(nn.Linear(f, d), nn.GELU(), nn.Linear(d, d)) for f in (fq, fw))
+        self.unk = nn.Parameter(torch.zeros(2, d))           # unknown queen, unknown worker
+        self.role = nn.Parameter(torch.randn(2, d) * 0.1)    # queen, worker
+        self.h, self.within = heads, within_team
+        self.blocks = nn.ModuleList(nn.ModuleDict(dict(n1=nn.LayerNorm(d), qkv=nn.Linear(d, 3 * d), o=nn.Linear(d, d),
+                                                       n2=nn.LayerNorm(d), ff=nn.Sequential(nn.Linear(d, 2 * d), nn.GELU(),
+                                                                                            nn.Linear(2 * d, d))))
+                                    for _ in range(blocks))
+        self.bias = nn.Parameter(torch.zeros(blocks, heads, 2))   # [same team, other team]
+        self.out = nn.Linear(d, d_out)
+        nn.init.zeros_(self.out.weight); nn.init.zeros_(self.out.bias)
+        self.facts = nn.Linear(3, d, bias=False) if seat_facts else None
+        if seat_facts:
+            nn.init.zeros_(self.facts.weight)
+            side, place = 2.0 * seat_roles.IS_OPP_SIDE - 1, 2.0 * seat_roles.IS_OUTSIDE - 1
+            f = np.stack([side, place, side * place], -1)                # (4 roles, 3)
+            role = seat_roles.ROLE_FROM_PID_SLOT[:, [1, 2, 3, 4, 6, 7, 8, 9]] % 5 - 1   # role of each worker token (pid order)
+            self.register_buffer('fact_table', torch.tensor(f[role], dtype=torch.float32))   # (gold_on_left, 8, 3)
+        team = torch.tensor([0, 1, 0, 0, 0, 0, 1, 1, 1, 1])  # token order: queen b, queen g, workers b x4, workers g x4
+        self.register_buffer('team', team)
+        self.register_buffer('same', (team[:, None] == team[None]).long())
+        self.register_buffer('is_w', torch.tensor([0, 0, 1, 1, 1, 1, 1, 1, 1, 1]))
+
+    def forward(self, b):
+        kq, kw = b['rkq'][..., None], b['rkw'][..., None]
+        tq = kq * self.enc_q(b['rq']) + (1 - kq) * self.unk[0]
+        tw = kw * self.enc_w(b['rw']) + (1 - kw) * self.unk[1]
+        if self.facts is not None:
+            tw = tw + self.facts(self.fact_table[b['gol']])
+        x = torch.cat([tq, tw], 1) + self.role[self.is_w]      # (B, 10, d)
+        B, T, d = x.shape; hd = d // self.h
+        for i, blk in enumerate(self.blocks):
+            q, k, v = blk['qkv'](blk['n1'](x)).view(B, T, 3, self.h, hd).permute(2, 0, 3, 1, 4)
+            a = (q @ k.transpose(-1, -2)) / hd ** 0.5 + self.bias[i][:, self.same][None]   # (B, h, T, T)
+            if self.within:
+                a = a.masked_fill(self.same[None, None] == 0, float('-inf'))
+            x = x + blk['o']((a.softmax(-1) @ v).transpose(1, 2).reshape(B, T, d))
+            x = x + blk['ff'](blk['n2'](x))
+        r = self.out(x)                                       # (B, 10, d_out)
+        sign = 1 - 2 * self.team.to(r.dtype)                  # blue +1, gold -1
+        return (r * sign[None, :, None]).sum(1)
+
+
 class FastGRU(nn.Module):
-    def __init__(self, mu, sd, hidden=512, layers=3, terms=None, n_cls=0, memory=None):
+    def __init__(self, mu, sd, hidden=512, layers=3, terms=None, n_cls=0, memory=None, n_pre=0, rates=None,
+                 hist_attn=None, n_late=0):
         super().__init__()
         self.register_buffer('mu', mu); self.register_buffer('sd', sd)
         self.memory = memory
+        self.n_pre = n_pre
         d_mem = memory.d_step if memory is not None else 0
-        self.gru = nn.GRU(len(mu) + 2 + d_mem, hidden, layers)
+        self.rates_mode, d_rt = None, 0
+        if rates is not None:                      # (mode, n_q, n_w)
+            self.rates_mode, fq, fw = rates
+            if self.rates_mode == 'team':
+                d_rt = fq + fw
+            else:
+                assert self.rates_mode.startswith('attn'), self.rates_mode
+                self.seat_attn = SeatAttention(fq, fw, within_team=self.rates_mode == 'attn-team',
+                                               seat_facts=self.rates_mode == 'attn-role')
+                d_rt = 8
+        self.hist_attn = hist_attn
+        d_ha = 8 if hist_attn is not None else 0
+        self.gru = nn.GRU(len(mu) + 2 + d_mem + n_pre + d_rt + d_ha, hidden, layers)
         self.head = nn.Linear(hidden, 1)
+        self.n_late = n_late
+        if n_late:
+            self.gate = nn.Linear(hidden, n_late)
+            nn.init.zeros_(self.gate.weight); nn.init.constant_(self.gate.bias, float(np.log(np.e - 1)))
         terms = terms or {}
         self.ne = nn.ModuleList([nn.Linear(hidden, n_cls), nn.Linear(hidden, BE.N_DT)]) if 'next_event' in terms else None
         self.intent = nn.Linear(hidden, N_PLAYERS * N_ACT) if 'intent_next' in terms else None
@@ -175,8 +314,28 @@ class FastGRU(nn.Module):
         if self.memory is not None:
             h0, step = self.memory(b)
             z = torch.cat([z, step.expand(len(z), -1, -1)], -1)
+        if self.n_pre:
+            z = torch.cat([z, b['pre'][None].expand(len(z), -1, -1).to(z.dtype)], -1)
+        if self.hist_attn is not None:
+            with torch.autocast('cuda', enabled=False):
+                t = self.hist_attn(b['g'], b['sw'])
+            z = torch.cat([z, t[None].expand(len(z), -1, -1).to(z.dtype)], -1)
+        if self.rates_mode is not None and self.rates_mode.startswith('attn'):
+            with torch.autocast('cuda', enabled=False):
+                t = self.seat_attn({k: v.float() if torch.is_tensor(v) and v.is_floating_point() else v
+                                    for k, v in b.items() if k in ('rq', 'rw', 'rkq', 'rkw', 'gol')})
+            t = torch.where(b['sw'][:, None], -t, t)
+            z = torch.cat([z, t[None].expand(len(z), -1, -1).to(z.dtype)], -1)
+        if self.rates_mode == 'team':
+            t = torch.cat([b['rq'][:, 0] - b['rq'][:, 1], b['rw'][:, :4].sum(1) - b['rw'][:, 4:].sum(1)], -1)
+            t = torch.where(b['sw'][:, None], -t, t)
+            z = torch.cat([z, t[None].expand(len(z), -1, -1).to(z.dtype)], -1)
         h, _ = self.gru(z, h0)
-        return self.head(h).squeeze(-1), h
+        out = self.head(h).squeeze(-1)
+        if self.n_late:
+            g = nn.functional.softplus(self.gate(h).float())
+            out = out + (g * b['late'][None].float()).sum(-1)
+        return out, h
 
 
 def loss_fn(model, b, logit, h, terms):
@@ -269,7 +428,7 @@ def train(model, data, tr, es, terms, a, seed, log=print):
             nrun += 1; step += 1
             if step % every == 0 or step == total:
                 torch.cuda.synchronize(); te = time.time()
-                rows, z = predict(model, data, es, a.amp)
+                rows, z = predict(model, data, es, a.amp, a.predict_cells)
                 v = float(1000 * bce(z, data.y_np[rows]).mean())
                 hist.append((step, v, float(run) / nrun)); run.zero_(); nrun = 0
                 if v < best:
@@ -316,15 +475,9 @@ def parse_terms(spec):
     return out
 
 
-def folds_of(data, by, cache):
-    """Fold of every game: game_id % 5 (as cv_wp.py), or by cabinet session (session_memory.py), so that no
-    session is split between training and test."""
-    if by == 'game':
-        return data.gid % 5, (data.gid // 5) % 10 == 0
-    import session_memory as SM
-    s = SM.load_index(cache)['session']
-    h = np.random.default_rng(0).integers(0, 50, s.max() + 1)[s]
-    return h % 5, h // 5 == 0
+def folds_of(data):
+    """Fold of every game: game_id % 5 (as cv_wp.py), and the early-stopping share of the training games."""
+    return data.gid % 5, (data.gid // 5) % 10 == 0
 
 
 def main(argv=None):
@@ -334,9 +487,15 @@ def main(argv=None):
     ap.add_argument('--folds', default='0')
     ap.add_argument('--seeds', default='0')
     ap.add_argument('--configs', default='control=', help='name=aux spec, comma separated; empty spec = WP only')
-    ap.add_argument('--fold-by', default='game', choices=['game', 'session'])
     ap.add_argument('--memory', default='none', help='none, or a comma list of session_memory.py kinds: one arm each')
     ap.add_argument('--seat-order', default='role', choices=['role', 'pid'])
+    ap.add_argument('--hist-attn', default='none', help='none, or a comma list of arms: map (HistoryAttention)')
+    ap.add_argument('--rates', default='none', help='none, or a comma list of arms: team, attn, attn-team, attn-role, attn-or '
+                    '(see the docstring)')
+    ap.add_argument('--pregame', default='none', help="none, or a comma list of arms, each a '+' list of "
+                    'pregame_online_f<k>.npz columns (oridge, oridge_noteam)')
+    ap.add_argument('--late', default='none', help="none, or a comma list of arms, each a '+' list of "
+                    "pregame_online_f<k>.npz columns added to the output through a learned gate (late fusion)")
     ap.add_argument('--epochs', type=int, default=2)
     ap.add_argument('--evals-per-epoch', type=int, default=4)
     ap.add_argument('--batch-games', type=int, default=256, help='average games per batch')
@@ -344,14 +503,18 @@ def main(argv=None):
     ap.add_argument('--micro', type=int, default=2, help='length buckets per optimizer step (same states per step)')
     ap.add_argument('--limit-games', type=int, default=0, help='smoke test: random subset of training games')
     ap.add_argument('--no-amp', dest='amp', action='store_false')
+    ap.add_argument('--predict-cells', type=int, default=400_000,
+                    help='padded cells per prediction batch; MIOpen (W7900) rejects GRU calls above ~200K: use 100000')
     for k, v in HP.items():
         ap.add_argument('--' + k, type=type(v), default=v)
     a = ap.parse_args(argv)
     if a.limit_games:
         a.tag += f'_limit{a.limit_games}'
+    if 'attn-role' in a.rates.split(',') and a.seat_order != 'role':
+        ap.error('--rates attn-role needs --seat-order role')
     configs = dict(p.split('=', 1) for p in a.configs.split(','))
     data = GpuGames(a.cache, aux=any(configs.values()), seat_order=a.seat_order)
-    fold, is_es = folds_of(data, a.fold_by, a.cache)
+    fold, is_es = folds_of(data)
     d = run_dir(a.tag)
     now = lambda: subprocess.check_output(['date'], env={**os.environ, 'TZ': 'America/Los_Angeles'}, text=True).strip()  # noqa: E731
     git = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=REPO, capture_output=True, text=True).stdout.strip()
@@ -360,10 +523,21 @@ def main(argv=None):
         if a.limit_games:
             tr = np.random.default_rng(0).choice(tr, a.limit_games, replace=False)
         mu, sd = data.standardizer(tr)
-        for mem in a.memory.split(','):
+        import session_memory as SM
+        SM.STRICT_FOLD = k          # memory / history attention: fold-k games are never an earlier game of anything
+        for mem, pre, rt, ha, lt in ((m, p, r, h, l) for l in a.late.split(',') for h in a.hist_attn.split(',')
+                                     for r in a.rates.split(',') for p in a.pregame.split(',') for m in a.memory.split(',')):
+            cols = [] if pre == 'none' else pre.split('+')
+            data.pre = data.pregame_logits(a.cache, k, cols)
+            lcols = [] if lt == 'none' else lt.split('+')
+            data.late = data.pregame_logits(a.cache, k, lcols)
+            rates = None if rt == 'none' else (rt, *data.set_rates(a.cache, k, tr, rt.endswith('-or')))
             for c, spec in configs.items():
                 for seed in map(int, a.seeds.split(',')):
-                    name = f'{c}{"" if mem == "none" else "@" + mem}{"@role" if a.seat_order == "role" else ""}_f{k}_s{seed}'
+                    name = (f'{c}{"" if mem == "none" else "@" + mem}{"" if pre == "none" else "@pre-" + pre}'
+                            f'{"" if rt == "none" else "@rates-" + rt}{"" if ha == "none" else "@hist-" + ha}'
+                            f'{"" if lt == "none" else "@late-" + lt}@online'
+                            f'{"@role" if a.seat_order == "role" else ""}_f{k}_s{seed}')
                     if os.path.exists(os.path.join(d, name + '.npz')):
                         continue
                     start = now()
@@ -371,20 +545,22 @@ def main(argv=None):
                     torch.manual_seed(seed)
                     memory = None
                     if mem != 'none':
-                        import session_memory as SM
                         memory = SM.make(mem, a.cache, data, a.hidden, a.layers)
                     terms = parse_terms(spec)
-                    model = FastGRU(mu, sd, a.hidden, a.layers, terms, getattr(data, 'C', 0), memory).to(data.dev)
+                    model = FastGRU(mu, sd, a.hidden, a.layers, terms, getattr(data, 'C', 0), memory,
+                                    n_pre=len(cols), rates=rates,
+                                    hist_attn=None if ha == 'none' else SM.HistoryAttention(a.cache, data),
+                                    n_late=len(lcols)).to(data.dev)
                     info = train(model, data, tr, es, terms, a, seed, lambda s: print(s, flush=True))
-                    rows, z = predict(model, data, te, a.amp)
-                    info.update(test_logloss=float(1000 * bce(z, data.y_np[rows]).mean()), config=c, aux=spec, memory=mem,
+                    rows, z = predict(model, data, te, a.amp, a.predict_cells)
+                    info.update(test_logloss=float(1000 * bce(z, data.y_np[rows]).mean()), config=c, aux=spec, memory=mem, pregame=pre, rates=rt, hist_attn=ha, late=lt, holdout='online',
                                 fold=k, seed=seed, args=vars(a), git=git, start=start, end=now(),
                                 peak_gb=torch.cuda.max_memory_allocated() / 1e9)
                     print(f'   {name}: test {info["test_logloss"]:.2f} mn, {info["seconds"]:.0f}s, '
                           f'{info["ms_per_step"]:.1f} ms/step, peak {info["peak_gb"]:.1f} GB', flush=True)
                     extra = {}
                     if model.intent is not None:
-                        ce = intent_loss(model, data, te, a.amp)
+                        ce = intent_loss(model, data, te, a.amp, a.predict_cells)
                         extra = dict(intent_games=te, intent_ce=ce.astype(np.float32))
                         info['test_intent_ce'] = float(ce.sum() / (N_PLAYERS * data.len_np[te].sum()))
                     np.savez(os.path.join(d, name + '.npz'), rows=rows, logit=z, **extra)
