@@ -495,6 +495,8 @@ def main() -> None:
                         help='Path to binary data file')
     parser.add_argument('--max-games', type=int, default=None,
                         help='Max games to load (default: all)')
+    parser.add_argument('--game-ids',
+                        help='Optional text file with one game ID per line')
     parser.add_argument('--drop-prob', type=float, default=0.0,
                         help='Probability of dropping each state (default: 0.0 = keep all)')
     parser.add_argument('--html', type=str, nargs='?',
@@ -534,9 +536,15 @@ def main() -> None:
     batches: list[list[tuple[int, bytes]]] = []
     batch: list[tuple[int, bytes]] = []
     n_games_read = 0
+    selected_ids = None
+    if args.game_ids is not None:
+        with open(args.game_ids) as source:
+            selected_ids = {int(line) for line in source if line.strip()}
     for game_id, encoded in read_packed_games(args.data):
         if args.max_games is not None and n_games_read >= args.max_games:
             break
+        if selected_ids is not None and game_id not in selected_ids:
+            continue
         batch.append((game_id, encoded))
         n_games_read += 1
         if len(batch) >= BATCH_SIZE:

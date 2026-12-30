@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Periodic table of upgrades – KQuity</title>
+<link rel="stylesheet" href="formation_values.css">
+<script defer src="formation_data.js"></script>
+<script defer src="model_changes.js"></script>
+<script defer src="model_deaths.js"></script>
+<script defer src="formation_values.js"></script>
+</head>
+<body>
+<main>
+  <nav><a href="../">KQuity</a> / <a href="../worker_state_values/worker_state_values.html">Worker State Values</a></nav>
+  <h1>Periodic table of upgrades</h1>
+  <p class="lede">How often a team wins with each mix of workers, what an upgrade is worth, and what a death costs.</p>
+
+  <div class="filters">
+    <div id="cohort" class="tabs" role="group" aria-label="Games"></div>
+    <div id="map" class="tabs" role="group" aria-label="Map"></div>
+  </div>
+
+  <div class="board"><div class="columns">
+    <section class="box" aria-labelledby="formations-heading">
+      <h2 id="formations-heading">The 35 formations</h2>
+      <p class="sub">Up is more speed, which usually helps. Right is more wings, which helps until the last drone is gone.</p>
+      <div class="table"><div id="blocks"></div></div>
+    </section>
+    <aside>
+      <section class="box" aria-labelledby="chart-heading">
+        <h2 id="chart-heading">Upgrades and deaths</h2>
+        <p class="sub">Points gained or lost, by other warriors on the team. <span id="chart-note"></span></p>
+        <svg id="changes" role="group" aria-labelledby="chart-heading"></svg>
+        <p class="note">Losing a warrior costs more than making one gains because the upgrade also spends a berry, worth about 1 to 1.5 points. A speed warrior's death loses two upgrades at once.</p>
+      </section>
+      <div id="detail" class="box"></div>
+    </aside>
+  </div></div>
+
+  <p class="foot"><span id="source"></span> Win % is the observed share of game events where a team with that formation went on to win. It reflects everything else going well for that team, not just its workers. Changes from upgrades and deaths are estimates from the KQuity win model just before and after recorded events, scored by a copy of the model that never trained on that game. The berry's value comes from rescoring upgrades in 6,667 quality-filtered games with the berry removed beforehand. A combined estimate adds up the steps of the shortest route, using the most common one if several tie; another order usually lands within 2 points. Anything seen fewer than 100 times is left out. The dial shows how often a team has that formation, as a share of game events: typical is at least 5%, common 2%, uncommon 0.5% and rare 0.1%. Rare and very rare formations are blurred until you point at them. For what each piece is worth when it dies, see <a href="https://rrenaud.github.io/KQuity/military_values/piece_values.html">piece values</a>.</p>
+</main>
+</body>
+</html>

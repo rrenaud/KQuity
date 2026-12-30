@@ -1,0 +1,142 @@
+/* Tokens match military_values/piece_values.html. */
+:root {
+  color-scheme: light dark;
+  --plane: #f9f9f7; --surface: #fcfcfb; --ink: #0b0b0b; --ink2: #52514e; --mut: #6f6d67; --line: #e1e0d9;
+  --slots: #3f3f3c; --mid: #ecebe6; --above: #2a78d6; --below: #e34948;
+  --c1: #257de0; --c2: #f47230; --c3: #00a383;
+}
+@media (max-width: 600px) {
+  main .filters { position: static; }
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --plane: #0d0d0d; --surface: #1a1a19; --ink: #fff; --ink2: #c3c2b7; --mut: #98968e; --line: #2c2c2a;
+    --slots: none; --mid: #383836;
+    --c1: #338ced; --c2: #e76624; --c3: #00a888;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--plane); color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.5; }
+main { padding: 18px clamp(14px, 3vw, 44px) 60px; }
+nav, .foot { color: var(--mut); font-size: 13px; }
+a { color: var(--ink2); }
+h1 { font-size: 28px; line-height: 1.25; margin: 8px 0 2px; letter-spacing: -.01em; }
+h2 { font-size: 18px; margin: 0 0 2px; }
+.lede { color: var(--ink2); font-size: 16px; margin: 0 0 4px; }
+.sub { color: var(--mut); font-size: 14px; margin: 0 0 14px; }
+.foot { margin-top: 24px; max-width: 80ch; }
+.box { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-top: 16px; }
+
+.filters { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px 24px; padding: 10px 0; background: var(--plane); }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.tabs button { font: inherit; font-size: 13px; padding: 4px 11px; border: 1px solid var(--line); border-radius: 6px; background: none; color: var(--ink2); cursor: pointer; }
+.tabs button:hover:not([aria-pressed="true"]) { border-color: var(--ink); color: var(--ink); }
+.tabs button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--plane); }
+
+/* --cell is one formation's width. The table is nine tiles across, or three on a phone. */
+.board { container-type: inline-size; margin-top: 6px; }
+.columns { display: flex; flex-direction: column; gap: 16px; }
+.columns aside { display: contents; }
+.columns .box { margin: 0; min-width: 0; }
+.table { container-type: inline-size; }
+#blocks { --gap: 14px; --cell: calc((100cqw - 4px * 2 - 1px) / 3); --tile: calc(var(--cell) * .8); display: flex; flex-wrap: wrap; gap: 16px var(--gap); }
+.block, .rows { flex: none; }
+.block:nth-child(2), .block:nth-child(5) { margin-right: calc(4px - var(--gap)); }
+.block h3, .rows h3 { font-size: 13px; line-height: 24px; height: 24px; margin: 0 0 4px; white-space: nowrap; }
+.rows { display: none; color: var(--mut); font-size: 13px; }
+.rows h3 { font-weight: 400; }
+.rows .glyph { margin-left: 4px; }
+.rows span { display: flex; align-items: center; justify-content: center; height: var(--tile); margin-bottom: 4px; }
+.cells { display: grid; gap: 4px; grid-template: repeat(5, var(--tile)) / repeat(var(--columns), var(--cell)); }
+.cell { position: relative; cursor: pointer; outline: none; }
+.cell::before { content: ""; position: absolute; inset: -2px; } /* Reaches halfway across the gaps. */
+.tile { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: space-between; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; outline-offset: -1px; font-size: clamp(13px, var(--cell) * .24, 40px); transition: transform .14s ease-out; }
+.slots { flex: 1; min-height: 0; display: grid; grid-template: 1fr 1fr / 1fr 1fr; padding: 3px; background: var(--slots); --glyph: calc(var(--cell) * .33); }
+.slot { display: grid; place-items: center; min-height: 0; }
+.table .slot .glyph { width: var(--glyph); height: auto; }
+.team { display: flex; justify-content: center; }
+.worker { position: relative; width: var(--sprite); height: var(--sprite); }
+.worker img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.table .glyph, #detail .glyph { width: auto; height: 20px; flex: none; }
+.bolt { fill: #ffd92e; stroke: #222; stroke-width: 2; paint-order: stroke; }
+.wings { shape-rendering: geometricPrecision; }
+.ink0 { fill: #0f0f0f; } .ink1 { fill: #8a8a8a; } .ink2 { fill: #c8c8c8; } .ink3 { fill: #e4e4e4; } .ink4 { fill: #fff; }
+/* On the light theme, white wings need something dark behind them. */
+.back { fill: var(--slots); }
+.worker .back { display: none; }
+.none { fill: none; stroke: #a5a39b; stroke-width: 3; }
+#detail .worker .glyph { position: absolute; right: -3%; bottom: -3%; width: 48%; height: 48%; }
+.worker.dim { opacity: .3; }
+.block h3 { display: flex; align-items: center; gap: 4px; }
+#detail .change .glyph { height: 20px; }
+.change { display: flex; align-items: center; gap: 4px; }
+.value { color: var(--ink); text-align: center; font-weight: 600; line-height: 1.4; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Rare formations stay small and out of focus until they are pointed at or part of what is shown. */
+.cell.rare > .tile { opacity: .6; filter: blur(.7px); transform: scale(.93); }
+.cell.very-rare > .tile { opacity: .4; filter: blur(1.3px); transform: scale(.86); }
+.active .cell > .tile { opacity: .25; }
+.cell:is(.source, .upgrade, .death, .target, .from, :focus-visible) > .tile { opacity: 1; filter: none; transform: none; }
+.cell.source > .tile, .cell:focus-visible > .tile { outline: 3px solid var(--ink); }
+.cell.upgrade > .tile { outline: 2px solid var(--link); }
+.cell.from > .tile { outline: 2px solid var(--mut); }
+.cell.death > .tile { outline: 2px dashed var(--link); }
+.cell.target > .tile { outline: 3px solid var(--ink2); }
+.cell.cell.faded > .tile, #changes .faded { opacity: .4; filter: blur(1.2px); }
+.picked .slot { opacity: .35; }
+.picked .slot.unit { opacity: 1; }
+/* Whole multiples of the 13-pixel art keep its arms distinct. */
+.burst { width: 13px; height: 13px; width: max(13px, round(down, 1em, 13px)); height: max(13px, round(down, 1em, 13px)); vertical-align: -.1em; fill: #eb0226; shape-rendering: crispEdges; }
+.value .burst { margin-right: 2px; }
+
+/* On narrow screens the details stay at the bottom of the window while the table scrolls. */
+#detail { position: sticky; bottom: 8px; padding: 12px 16px; font-size: 14px; color: var(--ink2); }
+
+.who { display: flex; align-items: center; gap: 8px; }
+.who > :first-child { flex: 1; min-width: 0; }
+.dial { flex: none; width: 112px; }
+.dial path[class^="band"] { opacity: .35; }
+.dial path.on { opacity: 1; }
+.band0 { fill: #35a04a; } .band1 { fill: #3b82d8; } .band2 { fill: #f2c230; } .band3 { fill: #ee7d22; } .band4 { fill: #d8342b; }
+.dial .needle { fill: var(--ink); stroke: var(--surface); stroke-width: 1.5; }
+.dial text { fill: var(--ink2); font-size: 13px; text-anchor: middle; }
+.dial .name { fill: var(--ink); font-weight: 600; font-size: 14px; }
+#detail .team { --sprite: min(66px, 14.5cqw); justify-content: space-around; margin-bottom: 0; }
+#detail strong { color: var(--ink); }
+#detail .step { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+#detail.held { display: grid; gap: 6px 24px; align-content: start; line-height: 1.4; }
+#detail table { border-collapse: collapse; font-size: 13px; }
+#detail th { font-weight: 400; text-align: left; padding: 1px 12px 1px 0; line-height: 1.2; }
+#detail thead th { color: var(--mut); vertical-align: bottom; }
+#detail td { color: var(--ink); font-variant-numeric: tabular-nums; padding: 1px 14px 1px 0; }
+#detail tbody tr:last-child:not(:first-child) td { font-weight: 600; }
+#detail table .team { --sprite: min(29px, 5.8cqw); margin: 0; }
+#release { font: inherit; font-size: 12px; margin-top: 6px; padding: 1px 9px; border: 1px solid var(--line); border-radius: 5px; background: none; color: var(--ink2); cursor: pointer; }
+.scale { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; }
+.scale i { width: 150px; height: 10px; border-radius: 5px; background: linear-gradient(90deg in oklab, color-mix(in oklab, var(--below) 70%, var(--mid)), var(--mid), color-mix(in oklab, var(--above) 70%, var(--mid))); }
+
+@container (min-width: 540px) {
+  #blocks { --cell: calc((100cqw - 40px - 4px * 4 - var(--gap) * 5 - 1px) / 9); --tile: calc(var(--cell) * 1.3); flex-wrap: nowrap; }
+  .slots { --glyph: calc(var(--cell) * .42); }
+  .rows { display: block; width: 40px; }
+  .block:nth-child(n) { margin-right: 0; }
+}
+@container (min-width: 1060px) {
+  .columns { display: grid; grid-template-columns: minmax(0, 1fr) clamp(390px, 31cqw, 620px); align-items: start; }
+  .columns aside { display: flex; flex-direction: column; gap: 16px; }
+  #detail { padding: 14px 20px; }
+  .columns aside:has(#detail.held) .note { display: none; }
+}
+
+#changes { display: block; width: 100%; }
+#changes .axis { stroke: var(--line); }
+#changes text { fill: var(--ink2); font-size: 13px; }
+#changes .val { fill: var(--ink); font-size: 14px; font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--surface); stroke-width: 4; stroke-linejoin: round; }
+#changes .dot { stroke: var(--surface); stroke-width: 2; }
+#changes .point { cursor: pointer; outline: none; }
+#changes .hit { fill: transparent; }
+#changes .point:hover .dot, .point:focus-visible .dot { stroke: var(--ink); }
+#changes.active .lines polyline, #changes.active .point:not(.shown) { opacity: .25; }
+#changes .ring { fill: none; stroke-width: 2; pointer-events: none; }
+#chart-note { display: block; font-size: 13px; }
+.note { color: var(--ink2); font-size: 13px; margin: 12px 0 0; }
+@media (prefers-reduced-motion: reduce) { .tile { transition: none; } }
