@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GRU history inputs design</title>
+<meta name="claude:search" content="Design note for the inputs of a win-probability GRU: what history each game may read under the leaky, strict and fully online holdout modes, the online ridge filter that replaced a batch ridge, and how the design changed in one working session. A dark navy technical page with a timeline diagram, step list, comparison bars and tables.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1433;--panel:#121d45;--line:#2a3870;--ink:#eef1fb;--dim:#a9b3d6;--blue:#3b4fd8;--teal:#4fc1c6;--yel:#f7e463;--red:#e8452c}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.05;margin:0 0 .5em}
+h1{font-weight:800;font-size:clamp(32px,5vw,52px);max-width:22ch}
+h2{font-weight:800;font-size:clamp(24px,3vw,34px);margin-top:.2em}
+h3{font-weight:500;font-size:19px;margin-top:1.4em}
+p,li{max-width:70ch}
+a{color:var(--teal)}
+code{font-size:.92em;background:#1a2658;padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.lede{font-size:18px;color:var(--dim);max-width:68ch}
+.scroll{overflow-x:auto;display:flex;gap:18px;flex-wrap:wrap;padding:10px 0 0;font-size:15px}
+.scroll a{flex:none;text-decoration:none;border-bottom:1px solid var(--line)}
+figure{margin:24px 0 0}
+figcaption{color:var(--dim);font-size:14px;margin-top:8px;max-width:80ch}
+svg.d{width:100%;height:auto;display:block;color:var(--ink)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px;margin-top:26px}
+.fig{background:var(--panel);border-radius:10px;padding:14px 16px}
+.fig b{display:block;font:800 30px/1.1 "Red Hat Display",sans-serif}
+.fig span{color:var(--dim);font-size:14px}
+.alt{background:#0e183d}
+.steps{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:0}
+.steps li{display:grid;grid-template-columns:110px minmax(0,1fr);gap:18px;padding:16px 0;border-top:1px solid var(--line);max-width:none}
+.steps .t{color:var(--teal);font-weight:700;font-size:14px;padding-top:3px}
+.steps h3{margin:0 0 4px}
+.steps p{margin:0;color:var(--dim)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;color:var(--dim);font-size:14px}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tw{overflow-x:auto;margin-top:14px}
+.bars{display:grid;gap:8px;margin-top:16px}
+.bar{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 5.2em;gap:12px;align-items:center;font-size:15px}
+.bar i{display:block;height:20px;border-radius:3px;background:var(--blue)}
+.bar.on i{background:var(--teal)}
+.bar.best i{background:var(--yel)}
+.bar em{font-style:normal;font-variant-numeric:tabular-nums;text-align:right}
+.note{color:var(--dim);font-size:14px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px}
+.eq{background:var(--panel);border-radius:10px;padding:14px 16px;font-size:15px}
+.eq p{margin:.3em 0}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--dim)}.stack td:empty{display:none}.steps li{grid-template-columns:1fr;gap:4px}.bar{grid-template-columns:minmax(0,1fr) 4.6em}.bar i{grid-column:1/-1;grid-row:2}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<section class="band">
+<div class="wrap">
+<h1>Every input to a game now comes from earlier games only</h1>
+<p class="lede">The win-probability GRU's pregame and history inputs were rebuilt in one session (Dec 27–28, 2026, PST). Held-out games no longer feed anything (strict, the default). A batch ridge regression gave way to an online filter. <code>--online</code> now refuses any input fitted on later games. That honesty costs 1.5 mn/state on fold 0, almost all of it on tournament states.</p>
+<nav class="scroll"><a href="#design">Current design</a><a href="#changes">How it changed</a><a href="#modes">Holdout modes</a><a href="#filter">Online ridge</a><a href="#results">Results</a><a href="#checks">Checks</a><a href="#open">Open questions</a><a href="#files">Files</a></nav>
+
+<figure id="design">
+<svg class="d" viewBox="0 0 1000 470" role="img" aria-label="For the game being predicted, the inputs read only earlier visible games: running player rates, the online ridge filter and seat memory feed the GRU; held-out games are predicted but never update anything, and later games are never read.">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<text x="40" y="24" font-size="13" fill="#a9b3d6">games in time order →</text>
+<g id="strip"></g>
+<text x="560" y="98" font-size="13" text-anchor="middle" fill="#f7e463">this game</text>
+<text x="300" y="98" font-size="13" text-anchor="middle" fill="#4fc1c6">earlier visible games: the only source of inputs</text>
+<text x="800" y="98" font-size="13" text-anchor="middle" fill="#a9b3d6">later games: never read (--online)</text>
+<g font-size="13">
+<rect x="40" y="150" width="270" height="92" rx="8" fill="#121d45" stroke="#4fc1c6"/>
+<text x="56" y="176" font-size="15" font-weight="700" fill="currentColor">Player rates</text>
+<text x="56" y="198" fill="#a9b3d6">101 shrunk stat rates per seat,</text>
+<text x="56" y="216" fill="#a9b3d6">running population average</text>
+<rect x="365" y="150" width="270" height="92" rx="8" fill="#121d45" stroke="#f7e463" stroke-width="2"/>
+<text x="381" y="176" font-size="15" font-weight="700" fill="currentColor">Online ridge filter</text>
+<text x="381" y="198" fill="#a9b3d6">players μ, σ · stat weights b</text>
+<text x="381" y="216" fill="#a9b3d6">team in tournament · team name</text>
+<rect x="690" y="150" width="270" height="92" rx="8" fill="#121d45" stroke="#4fc1c6"/>
+<text x="706" y="176" font-size="15" font-weight="700" fill="currentColor">Seat memory</text>
+<text x="706" y="198" fill="#a9b3d6">last 16 games on this cabinet,</text>
+<text x="706" y="216" fill="#a9b3d6">same session, per seat</text>
+</g>
+<g stroke="currentColor" stroke-width="1.5" fill="none" marker-end="url(#ar)">
+<path d="M300 76 L175 146"/><path d="M300 76 L500 146"/><path d="M510 76 L825 146"/>
+<path d="M175 246 L330 352"/><path d="M500 246 L500 352"/><path d="M825 246 L670 352"/>
+<path d="M500 420 L500 452"/>
+</g>
+<g font-size="12" fill="#a9b3d6">
+<text x="214" y="300" text-anchor="end">seat tokens → attention</text>
+<text x="510" y="300">pregame logit</text>
+<text x="786" y="300">initial state + step inputs</text>
+</g>
+<rect x="200" y="356" width="600" height="62" rx="8" fill="#3b4fd8"/>
+<text x="500" y="383" font-size="15" font-weight="700" text-anchor="middle" fill="#fff">GRU over the game's states</text>
+<text x="500" y="404" font-size="13" text-anchor="middle" fill="#dfe4ff">same pregame inputs at every step, next to the live game state</text>
+<text x="512" y="466" font-size="13" fill="currentColor">P(blue wins) at each state</text>
+</svg>
+<figcaption>Red-outlined cells are held-out games: they are predicted but update no tracker, so they never reach another game's inputs. Under <code>--online</code> the trackers also use only games before this one, so no input value depends on a later game. The GRU weights and input standardizers are still fitted on all training games.</figcaption>
+</figure>
+
+<div class="figs">
+<div class="fig"><b>540.67</b><span>best strict GRU, fold 0 (mn/state), using batch statsid and the CatBoost team logit</span></div>
+<div class="fig"><b>542.14</b><span>best fully online GRU: online ridge with team terms</span></div>
+<div class="fig"><b>+1.47</b><span>cost of fully online, [+0.65, +2.39]; +3.3 on tournament states</span></div>
+<div class="fig"><b>3 s</b><span>one pass of the online filter over 154,058 games, on CPU</span></div>
+</div>
+</div>
+</section>
+
+<section class="band alt" id="changes">
+<div class="wrap">
+<h2>Each step closed one way that future or held-out games could reach an input</h2>
+<ol class="steps">
+<li><span class="t">Start</span><div><h3>Leaky inputs, batch fits</h3><p>Held-out games fed other games' histories: player stat rates, session and seat memory (13% of history entries were fold-0 games) and the team logit's team history. Player strength came from <b>statsid</b>, a cross-fitted batch logistic ridge (101 stat columns + an ID column for each player with ≥10 seats). Best GRU 540.11.</p></div></li>
+<li><span class="t">Dec 27 eve</span><div><h3>Strict holdout becomes the default</h3><p>Fold-k games were removed from every history: rates, session chain, team history, stat standardization; TrueSkill tiers were dropped. <code>--leaky</code> keeps the old behaviour for recorded runs. GRU 540.67 (+0.37 vs team-only strict, within noise). An NCE "higher is better" error in the earlier artifact was fixed (NCE is lower-is-better).</p></div></li>
+<li><span class="t">10:00 PM</span><div><h3>Online ridge replaces batch statsid</h3><p>The same model run forward in time as a Bayesian logistic filter. There is no cross-fitting, and training and held-out games get inputs of the same quality. Pregame it is 2.3 mn/game behind batch statsid; the GRU is 1.0 mn/state behind. Late fusion (a gated output term) and per-seat μ, σ tokens did not help.</p></div></li>
+<li><span class="t">10:30 PM</span><div><h3>Grid search crash fixed</h3><p>20 pool workers each rebuilt the 5.7 GB stats data (about 114 GB on a 91 GB box with no swap). Now it is built once and forked to 8 workers copy-on-write; memory stays near 6 GB.</p></div></li>
+<li><span class="t">11:20 PM</span><div><h3>Leave-player-out shows where batch statsid's edge comes from</h3><p>Batch statsid was kept with each player's own ID term made past-only. It loses the same 2.2–2.6 mn/game. The edge comes from a player's own later games, mostly later in the same tournament, which a deployed model would not have.</p></div></li>
+<li><span class="t">11:40 PM</span><div><h3>One holdout leak in the filter fixed</h3><p>Predicting a held-out game wrote the player's drift into their stored variance, so the game's timing (not its outcome or stats) moved later inputs by up to 0.07 logits. Held-out games now change no state, and a test proves it.</p></div></li>
+<li><span class="t">11:50 PM</span><div><h3>Fully online mode</h3><p><code>--online</code>: running population rates and standardization, plus online team-in-tournament and team-name terms in place of the CatBoost team logit. Batch columns, learned player tables and team-history inputs are refused. GRU 542.14.</p></div></li>
+</ol>
+</div>
+</section>
+
+<section class="band" id="modes">
+<div class="wrap">
+<h2>Three holdout modes, each a stricter promise</h2>
+<div class="tw">
+<table class="stack">
+<thead><tr><th>Mode</th><th>Promise</th><th>Pregame inputs read</th><th>Player rates read</th><th>Refused</th></tr></thead>
+<tbody>
+<tr><td><code>--leaky</code></td><td>Held-out games are never fitted on, but their results may enter other games' histories</td><td><code>pregame_logits_f&lt;k&gt;.npz</code></td><td><code>player_rates.npz</code></td><td>nothing</td></tr>
+<tr><td>strict (default)</td><td>No held-out game enters any other game's inputs, in any form</td><td><code>pregame_logits_strict_f&lt;k&gt;.npz</code> (statsid, tdeltas, oridge, …)</td><td><code>player_rates_strict_f&lt;k&gt;.npz</code></td><td>nothing; batch fits may still use later training games</td></tr>
+<tr><td><code>--online</code></td><td>Strict, and every input value of a game comes from earlier games only</td><td><code>pregame_online_f&lt;k&gt;.npz</code> only: <code>oridge</code>, <code>oridge_noteam</code></td><td><code>player_rates_online_f&lt;k&gt;.npz</code></td><td><code>--players</code>, <code>--team-hist</code>, any batch column</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">All modes: seat memory and history attention use earlier games of the same session, without fold-k games. In every mode the GRU weights, input standardizers and the filter's few hyperparameters are fitted on training games from the whole period.</p>
+</div>
+</section>
+
+<section class="band alt" id="filter">
+<div class="wrap">
+<h2>The online ridge is a Kalman filter on a logistic model</h2>
+<div class="cols">
+<div>
+<p>Each game, in time order (era, then game id):</p>
+<ol>
+<li>Drift every participant's variance by τ² per year since their last game, capped at the prior.</li>
+<li>Predict with the current means and variances: logit = m / √(1 + πv/8).</li>
+<li>Unless the game is held out, take one extended-Kalman step on the result. Every mean moves by Σa (y − p)/(1 + hv), and every covariance shrinks by Σaa′Σ h/(1 + hv), where h = p(1 − p).</li>
+</ol>
+<p>The prior variances play the role of the ridge penalty. The settings are chosen on the training games' prequential loss: each game is scored before its own update, so held-out games choose nothing.</p>
+</div>
+<div class="eq">
+<p><b>logit</b> = b · x + Σ<sub>seats</sub> ± u<sub>player,role</sub> + ± u<sub>team</sub> + ± u<sub>team name</sub></p>
+<p>x: 101 blue − gold past-only stat columns + bias (running-standardized under <code>--online</code>)</p>
+<p>b ~ N(0, 0.04² I), full covariance</p>
+<p>u<sub>queen</sub> ~ N(0, 0.2²), u<sub>worker</sub> ~ N(0, 0.07²)</p>
+<p>u<sub>team in tournament</sub> ~ N(0, 0.6²), u<sub>team name</sub> ~ N(0, 0.3²) (tournament games only)</p>
+<p>τ = 0.1 per year</p>
+<p class="note">Settings of the <code>--online</code> fit. Strict mode has no team terms and uses s_w 0.1.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="results">
+<div class="wrap">
+<h2>Honest inputs cost 1.5 mn/state, mostly on tournament states</h2>
+<h3>GRU, fold 0, seed 0, mn/state held-out (lower is better)</h3>
+<div class="bars" id="gru"></div>
+<p class="note">Yellow: best strict. Teal: fully online. Bars start at 538. A single seed's spread is about 0.8. Tournament states: strict best 513.40; online with team terms 516.66; online without team terms 521.16.</p>
+
+<h3>Pregame logit alone, mn/game held-out</h3>
+<div class="bars" id="pre"></div>
+<p class="note">The four past-only variants land within 0.4 of each other. Batch statsid's 2.2–2.6 lead comes entirely from each player's own later games (tournament: +6.5 to +7.6). The online team terms are worth −3.65 [−4.64, −2.65] overall and −16.2 on tournament games.</p>
+
+<h3>Paired differences that matter</h3>
+<div class="tw">
+<table class="stack">
+<thead><tr><th>Comparison</th><th>All</th><th>Tournament</th></tr></thead>
+<tbody id="diffs"></tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="band alt" id="checks">
+<div class="wrap">
+<h2>Causality is tested, not assumed</h2>
+<div class="cols">
+<div>
+<h3>Held-out games feed nothing</h3>
+<p>Dropping the held-out games from the stream, or scrambling their outcomes and stats, leaves every training game's online ridge logit and per-seat μ, σ and update count bit-identical. It also leaves the online player rates and standardized stat columns unchanged.</p>
+</div>
+<div>
+<h3>Later games feed nothing (<code>--online</code>)</h3>
+<p><code>test_online_inputs.py</code> scrambles every game after the median time: stats and outcomes. Earlier games' inputs agree to 5×10⁻¹⁰, which is cumulative-sum rounding, and update counts are exactly equal. The scrambled games' own logits move by up to 4.3, so the scramble took effect.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="open">
+<div class="wrap">
+<h2>What is still not online, and what to try next</h2>
+<ul>
+<li><b>Model weights.</b> The GRU, its input standardizers and the filter's hyperparameters are fitted on training games from the whole period. This was the chosen scope ("inputs only"). A date split or prequential retraining would close it.</li>
+<li><b>Coverage.</b> Online and strict inputs exist for fold 0 only. Every GRU number here is one seed.</li>
+<li><b>Tournament gap.</b> Online team terms close most of the CatBoost team logit's gain, but not its stat-profile and residual features: 3.3 mn/state remain on tournament states.</li>
+<li><b>Fusion.</b> Feeding the prior as a per-step input beats adding it at the output (+0.5 for late fusion). Per-seat online strengths added nothing.</li>
+</ul>
+</div>
+</section>
+
+<section class="band alt" id="files">
+<div class="wrap">
+<h2>Files and commands</h2>
+<div class="tw">
+<table class="stack">
+<thead><tr><th>What</th><th>Where</th></tr></thead>
+<tbody>
+<tr><td>Online ridge filter</td><td><code>state_seq/online_ridge.py [--online]</code></td></tr>
+<tr><td>Online player rates</td><td><code>state_seq/build_player_rates.py --fold 0 --online</code></td></tr>
+<tr><td>Leave-player-out statsid</td><td><code>state_seq/lpo_statsid.py</code></td></tr>
+<tr><td>Causality test</td><td><code>state_seq/test_online_inputs.py</code></td></tr>
+<tr><td>GRU flags</td><td><code>train_gru_fast.py --online</code>, <code>--late COLS</code>, <code>--rates attn-or</code>; strict default, <code>--leaky</code></td></tr>
+<tr><td>GPU runs</td><td><code>scripts/mem_oridge_f0.sh</code> (gpuq run-20261228T064216Z-c62b554c1b, 10:42–11:02 PM PST), <code>scripts/mem_online_f0.sh</code> (run-20261228T075054Z-7f246da61b, 11:50 PM–12:04 AM PST)</td></tr>
+<tr><td>Full writeup</td><td><code>state_seq/results_team_logit_overnight.md</code>, sections Strict holdout, Online ridge, Fully online inputs</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">All of it is uncommitted on branch t3/gru-win-prob-log-loss (HEAD c5f9368).</p>
+</div>
+</section>
+
+<script>
+{
+const strip = document.getElementById('strip');
+const held = new Set([3, 8, 12, 17, 23, 27]);
+let s = '';
+for (let i = 0; i < 31; i++) {
+  const x = 40 + i * 30;
+  let fill, stroke = 'none', sw = 0;
+  if (i === 18) { fill = '#f7e463'; }
+  else if (i < 18) { fill = held.has(i) ? '#121d45' : '#4fc1c6'; if (held.has(i)) { stroke = '#e8452c'; sw = 2; } }
+  else { fill = '#2a3870'; if (held.has(i)) { stroke = '#e8452c'; sw = 2; } }
+  s += `<rect x="${x}" y="40" width="24" height="34" rx="3" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+}
+strip.innerHTML = s;
+document.querySelector('text[fill="#f7e463"]').setAttribute('x', 40 + 18 * 30 + 12);
+
+const gru = [
+  ['Leaky: statsid + team logit (old)', 540.11, ''],
+  ['Strict: statsid + team logit', 540.67, 'best'],
+  ['Strict: online ridge + team logit', 541.71, ''],
+  ['Strict: online ridge, late fusion', 542.23, ''],
+  ['Strict: late fusion + seat μ, σ', 542.31, ''],
+  ['Online: online ridge + team terms', 542.14, 'on'],
+  ['Online: online ridge, no team terms', 543.18, 'on'],
+];
+const pre = [
+  ['Strict: statsid + team logit', 656.77, 'best'],
+  ['Online: online ridge + team terms', 658.67, 'on'],
+  ['Strict: batch statsid', 660.12, ''],
+  ['All-past identity', 662.32, ''],
+  ['Online: no team terms', 662.32, 'on'],
+  ['Strict online ridge', 662.41, ''],
+  ['Leave-player-out', 662.68, ''],
+];
+const bars = (id, rows, lo, hi) => {
+  document.getElementById(id).innerHTML = rows.map(([n, v, c]) =>
+    `<div class="bar ${c}"><span>${n}</span><i style="width:${(100 * (v - lo) / (hi - lo)).toFixed(1)}%"></i><em>${v.toFixed(2)}</em></div>`).join('');
+};
+bars('gru', gru, 538, 544);
+bars('pre', pre, 654, 664);
+
+const diffs = [
+  ['Online (team terms) − best strict GRU', '+1.47 [+0.65, +2.39]', '+3.26 [+0.93, +5.82]'],
+  ['Online team terms, in the GRU', '−1.04 [−1.83, −0.22]', '−4.50 [−6.91, −2.02]'],
+  ['Strict online ridge − statsid, GRU', '+1.04 [+0.34, +1.75]', '+2.98 [+1.14, +5.05]'],
+  ['Late fusion − statsid, GRU', '+1.55 [+0.73, +2.35]', '+3.60 [+1.38, +5.83]'],
+  ['Online ridge − batch statsid, pregame', '+2.29 [+1.19, +3.36]', '+6.63 [+3.96, +9.37]'],
+  ['Leave-player-out − batch statsid, pregame', '+2.56 [+1.55, +3.58]', '+7.59 [+4.93, +10.38]'],
+];
+document.getElementById('diffs').innerHTML = diffs.map(r => `<tr>${r.map((c, i) => `<td${i ? ' class="n"' : ''}>${c}</td>`).join('')}</tr>`).join('');
+}
+</script>
+</body>
+</html>

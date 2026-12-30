@@ -1,0 +1,139 @@
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+  batch fit 0: C=1.0, 1380 identity columns
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+  batch fit 1: C=0.1, 1316 identity columns
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+  batch fit 2: C=1.0, 1321 identity columns
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+  batch fit 3: C=0.1, 1309 identity columns
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+  batch fit 4: C=1.0, 1321 identity columns
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/home/rrenaud/envs/kquity/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+  batch fit 5: C=1.0, 1320 identity columns
+prepared (310s); batch C [1.0, 0.1, 1.0, 0.1, 1.0, 1.0]
+batch refit vs saved statsid: max |diff| 1.19e-07
+  B s_q 0.10 s_w 0.10 tau 0.5: training (cross-fitted, prequential) 665.37 mn/game
+  B s_q 0.10 s_w 0.05 tau 0.1: training (cross-fitted, prequential) 665.67 mn/game
+  B s_q 0.20 s_w 0.05 tau 0.5: training (cross-fitted, prequential) 665.45 mn/game
+  B s_q 0.10 s_w 0.15 tau 0.5: training (cross-fitted, prequential) 666.08 mn/game
+  B s_q 0.10 s_w 0.15 tau 0.1: training (cross-fitted, prequential) 665.49 mn/game
+  B s_q 0.20 s_w 0.05 tau 0.1: training (cross-fitted, prequential) 665.33 mn/game
+  B s_q 0.10 s_w 0.10 tau 0.1: training (cross-fitted, prequential) 665.31 mn/game
+  B s_q 0.10 s_w 0.05 tau 0.5: training (cross-fitted, prequential) 665.63 mn/game
+  B s_q 0.20 s_w 0.10 tau 0.5: training (cross-fitted, prequential) 665.30 mn/game
+  B s_q 0.20 s_w 0.10 tau 0.1: training (cross-fitted, prequential) 665.01 mn/game
+  B s_q 0.30 s_w 0.05 tau 0.1: training (cross-fitted, prequential) 665.49 mn/game
+  B s_q 0.20 s_w 0.15 tau 0.1: training (cross-fitted, prequential) 665.22 mn/game
+  B s_q 0.30 s_w 0.05 tau 0.5: training (cross-fitted, prequential) 665.76 mn/game
+  B s_q 0.20 s_w 0.15 tau 0.5: training (cross-fitted, prequential) 666.18 mn/game
+  B s_q 0.30 s_w 0.10 tau 0.5: training (cross-fitted, prequential) 665.68 mn/game
+  B s_q 0.30 s_w 0.10 tau 0.1: training (cross-fitted, prequential) 665.17 mn/game
+  A s_q 0.10 s_w 0.05 tau 0.5: training (cross-fitted, prequential) 665.40 mn/game
+  A s_q 0.10 s_w 0.05 tau 0.1: training (cross-fitted, prequential) 665.45 mn/game
+  A s_q 0.10 s_w 0.10 tau 0.5: training (cross-fitted, prequential) 665.10 mn/game
+  A s_q 0.10 s_w 0.10 tau 0.1: training (cross-fitted, prequential) 665.07 mn/game
+  A s_q 0.10 s_w 0.15 tau 0.5: training (cross-fitted, prequential) 665.55 mn/game
+  A s_q 0.10 s_w 0.15 tau 0.1: training (cross-fitted, prequential) 665.13 mn/game
+  B s_q 0.30 s_w 0.15 tau 0.5: training (cross-fitted, prequential) 666.66 mn/game
+  B s_q 0.30 s_w 0.15 tau 0.1: training (cross-fitted, prequential) 665.39 mn/game
+  A s_q 0.20 s_w 0.10 tau 0.1: training (cross-fitted, prequential) 664.73 mn/game
+  A s_q 0.20 s_w 0.10 tau 0.5: training (cross-fitted, prequential) 664.96 mn/game
+  A s_q 0.20 s_w 0.05 tau 0.5: training (cross-fitted, prequential) 665.17 mn/game
+  A s_q 0.20 s_w 0.05 tau 0.1: training (cross-fitted, prequential) 665.07 mn/game
+  A s_q 0.20 s_w 0.15 tau 0.5: training (cross-fitted, prequential) 665.45 mn/game
+  A s_q 0.20 s_w 0.15 tau 0.1: training (cross-fitted, prequential) 664.81 mn/game
+  A s_q 0.30 s_w 0.05 tau 0.5: training (cross-fitted, prequential) 665.47 mn/game
+  A s_q 0.30 s_w 0.05 tau 0.1: training (cross-fitted, prequential) 665.19 mn/game
+  A s_q 0.30 s_w 0.10 tau 0.1: training (cross-fitted, prequential) 664.86 mn/game
+  A s_q 0.30 s_w 0.15 tau 0.1: training (cross-fitted, prequential) 664.95 mn/game
+  A s_q 0.30 s_w 0.10 tau 0.5: training (cross-fitted, prequential) 665.29 mn/game
+  A s_q 0.30 s_w 0.15 tau 0.5: training (cross-fitted, prequential) 665.80 mn/game
+lpo_statsid strict fold 0: B (leave-player-out) (0.2, 0.1, 0.1), A (all-past) (0.2, 0.1, 0.1) (s_q, s_w, tau)
+
+  held-out mn/game                  all    tourn   casual   training
+  statsid (batch)                660.12   630.93   668.36     664.07
+  B leave-player-out             662.68   638.57   669.49     665.01
+  A all-past identity            662.31   637.42   669.35     664.73
+  online ridge                   662.41   637.57   669.43     665.08
+  B leave-player-out - statsid: all +2.56 [+1.56, +3.60]; tourn +7.64 [+4.93, +10.42]; casual +1.13 [+0.12, +2.15]; 1st half +3.04 [+1.40, +4.67]; 2nd half +2.09 [+0.87, +3.33]
+  A all-past identity - statsid: all +2.20 [+1.22, +3.17]; tourn +6.48 [+3.92, +9.09]; casual +0.99 [+0.01, +2.00]; 1st half +2.49 [+0.90, +4.11]; 2nd half +1.91 [+0.73, +3.12]
+  online ridge - statsid: all +2.29 [+1.18, +3.38]; tourn +6.64 [+3.92, +9.38]; casual +1.07 [-0.03, +2.19]; 1st half +2.83 [+1.07, +4.62]; 2nd half +1.76 [+0.48, +3.01]
+done (373s)

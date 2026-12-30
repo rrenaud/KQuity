@@ -1,0 +1,10 @@
+start Sun Dec 27 08:03:33 PM PST 2026
+non-strict past_rates unchanged: {'q': 0.0, 'w': 0.0}
+{'q': (154058, 2, 43), 'w': (154058, 8, 58)}
+Traceback (most recent call last):
+  File "/home/rrenaud/.t3/worktrees/KQuity/t3-45da6126-b70cb86539babac4/state_seq/pregame_logits.py", line 34, in <module>
+    import session_memory as SM  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rrenaud/.t3/worktrees/KQuity/t3-45da6126-b70cb86539babac4/state_seq/session_memory.py", line 34, in <module>
+    import torch
+ModuleNotFoundError: No module named 'torch'

@@ -1,0 +1,3 @@
+scramble after the median time (77029 games): past_rates q same (max 2.4e-11), past_rates w same (max 4.9e-10), stat columns same (max 2.4e-10), online ridge logit same (max 1.5e-11), online ridge u same (max 5.3e-13), online ridge sd same (max 8.0e-15), online ridge n_seen (exact) same; max change of the scrambled games' own logits 4.314 (> 0: the scramble took effect)
+scramble held-out games (30766 games): past_rates q same (max 0.0e+00), past_rates w same (max 0.0e+00), stat columns same (max 0.0e+00), online ridge logit same (max 0.0e+00), online ridge u same (max 0.0e+00), online ridge sd same (max 0.0e+00), online ridge n_seen (exact) same; max change of the scrambled games' own logits 0.000 (> 0: the scramble took effect)
+PASS

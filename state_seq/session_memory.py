@@ -74,14 +74,28 @@ def build_index(gid, games, k=K):
     return dict(hist=hist, gap=gap.astype(np.float32), session=np.where(ok, sess_ch[np.maximum(pos, 0)], sess_ch[own]), row=row)
 
 
-def load_index(cache):
-    """build_index of a pool cache, cached next to it."""
-    f = os.path.join(cache, 'all', f'session_index_k{K}.npz')
+STRICT_FOLD = None  # the held-out fold k (train_gru_fast sets it): the model inputs' index never holds a fold-k game
+
+
+def strict_games(games, cache_gid, k):
+    """games.npz with the cache's fold-k games (game_id % 5 == k) taken out of the history chain: they never appear as
+    an earlier game of anything (their results and stats stay hidden); their own row is still found by game_id."""
+    g = dict(games)
+    g['chain'] = g['chain'] & ~np.isin(g['game_id'], cache_gid[cache_gid % 5 == k])
+    return g
+
+
+def load_index(cache, hide_fold=None):
+    """build_index of a pool cache, cached next to it. hide_fold=k: strict holdout (strict_games)."""
+    f = os.path.join(cache, 'all', f'session_index_k{K}' + ('' if hide_fold is None else f'_strict_f{hide_fold}') + '.npz')
     src = os.path.join(SESS, 'games.npz')
     if not os.path.exists(f) or os.path.getmtime(f) < os.path.getmtime(src):
         off = np.load(os.path.join(cache, 'all', 'game_offsets.npy'))
         gid = np.asarray(np.load(os.path.join(cache, 'all', 'game_ids.npy'), mmap_mode='r')[off[:-1]])
-        np.savez(f, **build_index(gid, dict(np.load(src))))
+        games = dict(np.load(src))
+        if hide_fold is not None:
+            games = strict_games(games, gid, hide_fold)
+        np.savez(f, **build_index(gid, games))
     return dict(np.load(f))
 
 
@@ -91,7 +105,8 @@ class SessionMemory(nn.Module):
         from build_session_stats import STATS
         self.kind, self.d, self.d_step, self.layers, self.hidden = kind, d, d_step, layers, hidden
         self.seat = kind.startswith('seat')
-        ix, g = load_index(cache), dict(np.load(os.path.join(SESS, 'games.npz')))
+        assert STRICT_FOLD is not None, 'set session_memory.STRICT_FOLD to the held-out fold'
+        ix, g = load_index(cache, STRICT_FOLD), dict(np.load(os.path.join(SESS, 'games.npz')))
         dev = data.dev
         to = lambda a, t=None: torch.as_tensor(a, dtype=t).to(dev)  # noqa: E731
         hist, gap = ix['hist'], np.minimum(ix['gap'], 1e6)
@@ -168,6 +183,77 @@ class SessionMemory(nn.Module):
         r = self.read(s)
         h0 = torch.tanh(self.to_h0(r)).view(len(r), self.layers, self.hidden).transpose(0, 1).contiguous()
         return h0, self.to_step(r)[None]
+
+
+class HistoryAttention(nn.Module):
+    """Pregame attention of each seat over its own earlier games in the session, keyed by map and match.
+
+    Tokens: one per (earlier game j, seat), up to K games: that seat's counts (standardized sqrt, as SessionMemory),
+    won or lost from the seat's side (and by win condition), the game's condition / map / length, the seat's role,
+    plus three relevance features: same map as the current game, log-odds that game j is in the current match
+    (sum over the gaps since j of logit-space keep, KEEP_GAP / KEEP_P), and age (games back / K).
+    Query per seat: its role and the current game's map (known at the start). heads x (d / heads) attention over the
+    seat's own K tokens (missing games masked), read-out d_out per seat, blue - gold sum. No team input, roles mirrored,
+    win from the seat's side: swapping teams negates the output exactly (applied with sw)."""
+
+    def __init__(self, cache, data, d=32, heads=4, d_out=8):
+        super().__init__()
+        from build_session_stats import STATS
+        assert STRICT_FOLD is not None, 'set session_memory.STRICT_FOLD to the held-out fold'
+        ix, g = load_index(cache, STRICT_FOLD), dict(np.load(os.path.join(SESS, 'games.npz')))
+        dev = data.dev
+        to = lambda a, t=None: torch.as_tensor(a, dtype=t).to(dev)  # noqa: E731
+        hist, gap = ix['hist'], np.minimum(ix['gap'], 1e6)
+        self.hist = to(hist)
+        kp = np.clip(np.interp(gap, KEEP_GAP, KEEP_P), 1e-4, 1 - 1e-4)
+        lk = np.log(kp)                                          # log P(same match) across each gap
+        # log P(game j still in the current match) = sum of log keep over the gaps after j (gap index j+1 .. K)
+        cum = np.cumsum(lk[:, ::-1], 1)[:, ::-1]                 # cum[:, j] = sum_{i >= j} lk[:, i]
+        self.same_match = to(np.clip(cum[:, 1:], -20, 0), torch.float32)   # (G, K)
+        self.cur_map = to(g['map'][ix['row']])
+        self.map = to(g['map'])
+        dur = np.clip(g['end'] - g['start'], 1, 1200)
+        eye = np.eye(8, dtype=np.float32)
+        self.win = to(np.where(g['blue_win'], 1.0, -1.0), torch.float32)
+        self.ctx = to(np.c_[eye[g['cond']][:, :3], eye[g['map']][:, :5], np.log(dur / 120), g['has_stats']], torch.float32)
+        self.stats = to(np.load(os.path.join(SESS, 'stats.npy')))
+        used = np.unique(hist[hist >= 0])
+        x = np.sqrt(np.load(os.path.join(SESS, 'stats.npy'), mmap_mode='r')[used[::7]].astype(np.float32))
+        self.register_buffer('smu', torch.as_tensor(x.mean((0, 1)))); self.register_buffer('ssd', torch.as_tensor(x.std((0, 1)) + 1e-3))
+        self.register_buffer('role', torch.eye(5).repeat(2, 1))
+        self.register_buffer('side', torch.tensor([1.0] * 5 + [-1.0] * 5))
+        d_tok = 1 + 3 + self.ctx.shape[1] + len(STATS) + 5 + 3
+        self.h, self.K = heads, hist.shape[1]
+        self.tok = nn.Sequential(nn.Linear(d_tok, d), nn.SiLU(), nn.Linear(d, 2 * d))   # keys and values
+        self.qry = nn.Linear(5 + 5, d)                                                   # role, current map
+        self.out = nn.Linear(d, d_out)
+        nn.init.zeros_(self.out.weight); nn.init.zeros_(self.out.bias)                  # starts as no attention
+
+    def forward(self, g, sw):
+        B, K = len(g), self.K
+        r = self.hist[g]                                   # (B, K)
+        has = r >= 0
+        r = r.clamp_min(0)
+        ctx = self.ctx[r]                                  # (B, K, c)
+        x = (self.stats[r].float().sqrt() - self.smu) / self.ssd * ctx[..., None, -1:]   # (B, K, 10, S)
+        win = (self.win[r][..., None] * self.side)[..., None]                            # (B, K, 10, 1)
+        rel = torch.stack([(self.map[r] == self.cur_map[g][:, None]).float(), self.same_match[g] / 5,
+                           (K - torch.arange(K, device=g.device)).float().expand(B, K) / K], -1)   # (B, K, 3)
+        z = torch.cat([win, win * ctx[..., None, :3], ctx[:, :, None].expand(-1, -1, 10, -1), x,
+                       self.role.expand(B, K, -1, -1), rel[:, :, None].expand(-1, -1, 10, -1)], -1)
+        kv = self.tok(z).permute(0, 2, 1, 3)               # (B, 10, K, 2d)
+        k, v = kv.chunk(2, -1)
+        d = k.shape[-1]; hd = d // self.h
+        cm = torch.nn.functional.one_hot(self.cur_map[g].long().clamp(0, 4), 5).float()
+        q = self.qry(torch.cat([self.role.expand(B, -1, -1), cm[:, None].expand(-1, 10, -1)], -1))   # (B, 10, d)
+        q, k, v = (t.reshape(*t.shape[:-1], self.h, hd) for t in (q, k, v))
+        a = torch.einsum('bshd,bskhd->bshk', q, k) / hd ** 0.5
+        a = a.masked_fill(~has[:, None, None, :], float('-inf'))
+        w = torch.nan_to_num(a.softmax(-1))                 # seats with no history read nothing
+        o = torch.einsum('bshk,bskhd->bshd', w, v).reshape(B, 10, d)
+        o = self.out(o) * has.any(1).float()[:, None, None]
+        t = (o * self.side[None, :, None]).sum(1)          # blue - gold, (B, d_out)
+        return torch.where(sw[:, None], -t, t)
 
 
 KINDS = ('outcome', 'seat', 'seat-hard', 'seat-never', 'seat-shuf')

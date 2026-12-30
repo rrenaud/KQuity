@@ -1,0 +1,12 @@
+online_ridge strict fold 0: s_q 0.2 s_w 0.1 tau 0.1 s_b 0.04
+
+  held-out mn/game              all    tourn   casual
+  online ridge               662.41   637.57   669.43
+  statsid (batch, strict)    660.12   630.93   668.36
+  online - statsid all       +2.29 [+1.19, +3.36]
+  online - statsid tourn     +6.63 [+3.96, +9.37]
+  online - statsid casual    +1.07 [-0.00, +2.18]
+  online - statsid 1st half   +2.88 [+1.11, +4.64]
+  online - statsid 2nd half   +1.71 [+0.44, +2.95]
+  visible (training) games, prequential online 665.09; statsid cross-fitted 664.07
+  corr(online, statsid) held-out 0.928; sd online 0.518 statsid 0.548

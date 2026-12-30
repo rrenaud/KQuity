@@ -1,0 +1,24 @@
+start Sun Dec 27 08:31:26 PM PST 2026
+fold 0: train states 1,868,879, held-out 4,681,575 (1s)
+0:	learn: 0.6841755	test: 0.6843206	best: 0.6843206 (0)	total: 156ms	remaining: 15m 38s
+500:	learn: 0.5401454	test: 0.5488857	best: 0.5488857 (500)	total: 44.1s	remaining: 8m 4s
+Stopped by overfitting detector  (40 iterations wait)
+
+bestTest = 0.5481924982
+bestIteration = 929
+
+Shrink model to first 930 iterations.
+  sid+tlogit: 930 rounds, 91s
+catboost_team_strict fold 0 (keep 0.1, depth 7, lr 0.05): held-out mn per state, 4,681,575 states; deltas paired game bootstrap 95%
+
+  cb60                       562.16
+  cb60+pre                   544.74
+  GRU best                   541.78
+  GRU best+team              541.17
+  GRU strict                 540.67
+  sid+tlogit                 542.53
+
+  sid+tlogit - GRU strict         all  +1.86 [+0.50, +3.25]  tournament  +2.98 [-0.28, +5.98]  casual  +1.42 [+0.14, +2.82]
+  sid+tlogit - GRU best+team      all  +1.37 [-0.13, +2.94]  tournament  +0.18 [-3.56, +4.00]  casual  +1.84 [+0.43, +3.32]
+  GRU best+team - GRU best        all  -0.61 [-1.46, +0.21]  tournament  -2.09 [-4.66, +0.64]  casual  -0.01 [-0.55, +0.54]
+end Sun Dec 27 08:33:04 PM PST 2026

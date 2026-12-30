@@ -1,0 +1,17 @@
+catboost_pregame: strict holdout, fold 0: held-out log loss, mn per state (4,681,575 states, 30,766 games). Deltas: paired game bootstrap 95%.
+
+  released catboost_nl90_cv                            562.81
+  GRU qw+ctx+time+head+seat+forms+wd8+anonsc           550.52
+  cb60                                                 562.16
+  cb60+clock                                           562.26
+  cb60+pre                                             544.74
+  cb60+pre+clock                                       544.90
+
+  cb60+clock - cb60                               all  +0.09 [-0.03, +0.22]  tournament  +0.20 [-0.09, +0.48]  <=2 logins  +0.07 [-0.12, +0.25]  >=8 logins  +0.15 [-0.22, +0.54]
+  cb60+pre - cb60                                 all -17.42 [-19.87, -15.00]  tournament -24.64 [-30.32, -19.14]  <=2 logins  -8.92 [-11.91, -5.91]  >=8 logins -39.17 [-46.96, -31.24]
+  cb60+pre+clock - cb60                           all -17.27 [-19.71, -14.82]  tournament -24.48 [-30.08, -19.06]  <=2 logins  -8.76 [-11.69, -5.67]  >=8 logins -39.02 [-47.03, -31.00]
+  cb60+pre - cb60+clock                           all -17.51 [-20.00, -15.12]  tournament -24.84 [-30.56, -19.31]  <=2 logins  -8.99 [-11.99, -5.98]  >=8 logins -39.32 [-47.02, -31.07]
+  cb60+pre+clock - cb60+clock                     all -17.36 [-19.80, -14.90]  tournament -24.68 [-30.30, -19.24]  <=2 logins  -8.83 [-11.72, -5.77]  >=8 logins -39.17 [-47.11, -31.16]
+  cb60 - released catboost_nl90_cv                all  -0.65 [-1.03, -0.28]  tournament  +0.12 [-0.54, +0.83]  <=2 logins  -1.58 [-2.19, -0.97]  >=8 logins  -0.32 [-1.25, +0.58]
+  cb60+pre - GRU qw+ctx+time+head+seat+fo         all  -5.77 [-7.98, -3.79]  tournament  -6.32 [-11.42, -1.50]  <=2 logins  -5.06 [-7.88, -2.26]  >=8 logins -14.70 [-22.58, -7.50]
+  cb60+pre+clock - GRU qw+ctx+time+head+seat+fo   all  -5.62 [-7.82, -3.60]  tournament  -6.17 [-11.39, -1.29]  <=2 logins  -4.91 [-7.71, -2.13]  >=8 logins -14.56 [-22.52, -7.27]

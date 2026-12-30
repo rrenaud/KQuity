@@ -89,7 +89,7 @@ def worker_form(seat):
 
 class PlayerGRU(nn.Module):
     def __init__(self, base, n_q, n_w, d, n_scene=0, scene_dim=8, n_vg=0, vg_dim=4, seat_in=False, head=False,
-                 head_hidden=128, d_w=None, w_dims=None, forms=False, anon_scene=False):
+                 head_hidden=128, d_w=None, w_dims=None, forms=False, anon_scene=False, n_ctx=SC.N_CTX):
         super().__init__()
         A = SC.N_ACT
         self.base = base
@@ -118,7 +118,8 @@ class PlayerGRU(nn.Module):
         if self.use_ctx:
             self.scene = nn.Embedding(n_scene, scene_dim)
             nn.init.normal_(self.scene.weight, std=0.1)
-            w = SC.N_CTX + scene_dim
+            w = n_ctx + scene_dim
+            self.register_buffer('ctx_swap', torch.as_tensor(np.roll(np.arange(n_ctx), n_ctx // 2)))
             if self.use_time:
                 self.vg = nn.Embedding(n_vg, vg_dim)
                 nn.init.normal_(self.vg.weight, std=0.1)
@@ -179,7 +180,7 @@ class PlayerGRU(nn.Module):
             s = self.scene(scene)
             if self.use_time:
                 s = torch.cat([s, ((era - SC.ERA_MID) / SC.ERA_SCALE)[:, None], self.vg(vg)], 1)
-            cb, cg = torch.cat([ctx, s], 1), torch.cat([ctx[:, SC.CTX_SWAP], s], 1)
+            cb, cg = torch.cat([ctx, s], 1), torch.cat([ctx[:, self.ctx_swap], s], 1)
             z = z + self.ctx_proj(cb)
         packed = pack_padded_sequence(RN.to_padded(z, lens), torch.as_tensor(lens), batch_first=True,
                                       enforce_sorted=False)
@@ -378,7 +379,7 @@ def train(cfg, k, a, pool, pl, I, nq, nw, tr, es, w_dims=None, te=None):
     model = PlayerGRU(base, nq, nw, a.emb_dim, pool.n_scene if use_ctx else 0, a.scene_dim,
                       pool.n_vg if use_time else 0, seat_in=seat, head=head, head_hidden=a.head_hidden,
                       d_w=cfg_wd(cfg, a.emb_dim), w_dims=w_dims, forms='+forms' in cfg,
-                      anon_scene='+anonsc' in cfg)
+                      anon_scene='+anonsc' in cfg, n_ctx=pool.n_ctx)
     model = model.to(dev)
     mask = masked_roles(who)
     groups = [{'params': list(model.base.parameters()), 'lr': a.lr},
@@ -456,6 +457,9 @@ def form_states(pl, I, games, n_w, chunk=200_000):
 
 
 def run_fold(a, k, pool, pl):
+    fk = a.context_file.rsplit('_f', 1)
+    if len(fk) == 2 and fk[1].isdigit():     # fold-specific context (pregame logits fitted on that fold's training games)
+        assert int(fk[1]) == k, f'--context-file {a.context_file} belongs to fold {fk[1]}, not fold {k}'
     tr_g, es_g, te_g = pool.fold(k)
     voc_g = pool.full_fold(k)[0] if hasattr(pool, 'full_fold') else tr_g   # smoke tests keep the full vocabulary
     vq, cq = pl.vocab(voc_g, 0, a.min_games)
