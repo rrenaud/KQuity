@@ -163,13 +163,16 @@ h2 { font-size: 18px; margin: 0 0 2px; }
 
 #changes { display: block; width: 100%; }
 #changes .axis { stroke: var(--line); }
+#changes .zero { stroke: var(--mut); }
 #changes text { fill: var(--ink2); font-size: 13px; }
-#changes .val { fill: var(--ink); font-size: 14px; font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--surface); stroke-width: 4; stroke-linejoin: round; }
+#changes .val { display: none; pointer-events: none; fill: var(--ink); font-size: 14px; font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--surface); stroke-width: 4; stroke-linejoin: round; }
+#changes .val.line { display: block; }
+#changes .val.exact { font-weight: 700; }
 #changes .dot { stroke: var(--surface); stroke-width: 2; }
 #changes .point { cursor: pointer; outline: none; }
 #changes .hit { fill: transparent; }
 #changes .point:hover .dot, .point:focus-visible .dot { stroke: var(--ink); }
-#changes.active .lines polyline, #changes.active .point:not(.shown) { opacity: .25; }
+#changes.active polyline:not(.line), #changes.active .point:not(.shown, .line) { opacity: .25; }
 #changes .stop circle { stroke: var(--surface); stroke-width: 1.5; }
 #changes .terminal circle { stroke: var(--ink); stroke-width: 2.5; }
 #changes .stop text { fill: #fff; font-size: 12px; font-weight: 700; }

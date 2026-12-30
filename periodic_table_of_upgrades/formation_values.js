@@ -54,7 +54,7 @@ const blocks = document.querySelector("#blocks");
 const detail = document.querySelector("#detail");
 const chart = document.querySelector("#changes");
 const cells = [];
-let chartScale = null; // { X, Y, width } of the current chart, for marking it without redrawing.
+let chartScale = null; // { X, Y, width } of the current plot, for marking it without redrawing.
 
 const warriorCount = ([, , w, sw]) => w + sw;
 const signed = value => {
@@ -506,36 +506,34 @@ const overlap = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0]
 function drawChart() {
   const series = changeSeries();
   const width = Math.max(300, chart.clientWidth);
-  const height = 395, left = 70, right = 6, top = 24, bottom = 44, size = 23;
+  const height = 395, left = 70, right = 30, top = 28, bottom = 44, size = 23;
   const values = [0, ...series.flatMap(({ points }) => points.map(({ y }) => y))];
   const max = Math.max(...values), min = Math.min(...values);
   const step = (width - left - right) / 4;
-  const X = x => left + step * (x + 0.4);
+  const X = x => left + step * (x + 0.52);
   const Y = y => top + (height - top - bottom) * (max - y) / (max - min || 1);
-  const out = [`<line class="axis" x1="${left}" x2="${width - right}" y1="${Y(0)}" y2="${Y(0)}"/>`,
-    `<text x="${left - 6}" y="${Y(0) + 4}" text-anchor="end">0</text>`];
+  const gap = max - min > 12 ? 5 : 2;
+  const out = [];
+  for (let tick = Math.ceil(min / gap) * gap; tick <= max; tick += gap) {
+    out.push(`<line class="axis${tick ? "" : " zero"}" x1="${left}" x2="${width - right}" y1="${Y(tick)}" y2="${Y(tick)}"/>` +
+      `<text x="${width}" y="${Y(tick) + 4}" text-anchor="end">${tick ? signed(tick).replace(".0", "") : 0}</text>`);
+  }
   for (let x = 0; x < 4; x++) {
     out.push(`<g role="img" aria-label="${plural(x, "other warrior")}"><title>${plural(x, "other warrior")}</title>` +
       `<text x="${X(x) - 3}" y="${height - 7}" text-anchor="end">${x}</text>${placed(GLYPHS[2], X(x), height - 22, 32, 19)}</g>`);
   }
-  for (const { color, death, points } of series) {
-    out.push(`<polyline fill="none" stroke-width="2.5"${death ? ' stroke-dasharray="6 5"' : ""} style="stroke:${color}" points="${points.map(({ x, y }) => X(x) + "," + Y(y)).join(" ")}"/>`);
+  for (const { type, color, death, points } of series) {
+    out.push(`<polyline data-type="${type}" fill="none" stroke-width="2.5"${death ? ' stroke-dasharray="6 5"' : ""} style="stroke:${color}" points="${points.map(({ x, y }) => X(x) + "," + Y(y)).join(" ")}"/>`);
   }
-  // Values go above their dot, or wherever nearby dots and values leave room.
-  const taken = series.flatMap(({ points }) => points.map(({ x, y }) => [X(x) - 6, Y(y) - 6, X(x) + 6, Y(y) + 6]));
-  const dots = [], names = [];
+  // A line's values show while the mouse is on it. They go left of the dot, on the side the line does
+  // not come from, because the rings go on the right.
+  const dots = [], numbers = [], names = [];
   for (const { type, color, points } of series) {
-    for (const { x, y, events } of points) {
-      const spots = [[0, -10], [0, 20], [-24, 5], [24, 5], [-24, -5], [24, -5], [-24, 15], [24, 15], [0, 34], [0, -24]].map(([dx, dy]) => {
-        const box = [X(x) + dx - 15, Y(y) + dy - 14, X(x) + dx + 15, Y(y) + dy + 4];
-        return { dx, dy, box, cost: taken.reduce((sum, other) => sum + overlap(box, other), 0) };
-      });
-      const spot = spots.reduce((best, next) => next.cost < best.cost ? next : best);
-      taken.push(spot.box);
+    points.forEach(({ x, y, events }, i) => {
       dots.push(`<g class="point" data-type="${type}" data-warriors="${x}" tabindex="0" role="button" aria-label="${changeName(type)}, ${plural(x, "other warrior")}: ${signed(y)} points, seen ${events.toLocaleString()} times">` +
-        `<circle class="hit" r="17" cx="${X(x)}" cy="${Y(y)}"/><circle class="dot" r="6" cx="${X(x)}" cy="${Y(y)}" style="fill:${color}"/>` +
-        `<text class="val" text-anchor="middle" x="${X(x) + spot.dx}" y="${Y(y) + spot.dy}">${signed(y)}</text></g>`);
-    }
+        `<circle class="hit" r="17" cx="${X(x)}" cy="${Y(y)}"/><circle class="dot" r="6" cx="${X(x)}" cy="${Y(y)}" style="fill:${color}"/></g>`);
+      numbers.push(`<text class="val" data-type="${type}" data-warriors="${x}" text-anchor="end" x="${X(x) + 4}" y="${Y(y) + (i && points[i - 1].y > y ? 20 : -10)}">${signed(y)}</text>`);
+    });
     names.push({ type, y: Y(points[0].y) - size / 2 });
   }
   // Icons in the left margin name each line, level with where it starts.
@@ -548,8 +546,8 @@ function drawChart() {
   });
   chart.setAttribute("viewBox", `0 0 ${width} ${height}`);
   chart.style.height = height + "px";
-  chart.innerHTML = `<g class="lines">${out.join("")}</g>${dots.join("")}<g id="marks"></g>`;
-  chartScale = { X, Y, width };
+  chart.innerHTML = `<g class="lines">${out.join("")}</g>${dots.join("")}<g id="marks"></g>${numbers.join("")}`;
+  chartScale = { X, Y, width: width - right };
 }
 
 const ring = (link, x = 14) => `<circle class="ring${faded(link) ? " faded" : ""}" r="5" cx="${chartScale.X(otherWarriors(link)) + x}" cy="${chartScale.Y(link.change)}" style="stroke:${linkColor(link)}"/>`;
@@ -569,8 +567,8 @@ function routeMarks(links) {
     return { x, y };
   };
   const spots = steps.map(place);
-  const busy = [...spots.map(({ x, y }) => [x - 9, y - 9, x + 9, y + 9]), ...[...chart.querySelectorAll(".shown .val")].map(text => {
-    const { x, y, width, height } = text.getBBox();
+  const busy = [...spots.map(({ x, y }) => [x - 9, y - 9, x + 9, y + 9]), ...[...chart.querySelectorAll(".shown .dot")].map(dot => {
+    const { x, y, width, height } = dot.getBBox();
     return [x, y, x + width, y + height];
   })];
   const badges = steps.map((link, i) => {
@@ -599,9 +597,13 @@ function markChart(links) {
     node.classList.toggle("shown", shown);
     node.classList.toggle("faded", shown && unit !== null && !routeShown() && Number(node.dataset.type[0]) !== unit);
   }
+  for (const node of chart.querySelectorAll("polyline, .point, .val")) {
+    node.classList.toggle("line", point?.type === node.dataset.type);
+    node.classList.toggle("exact", point?.type === node.dataset.type && point.warriors === Number(node.dataset.warriors));
+  }
   document.querySelector("#marks").innerHTML = routeShown() && !point ? routeMarks(links) : links.map(link => ring(link)).join("");
   // Never empty, so the chart below does not move.
-  document.querySelector("#chart-note").textContent = !links.length ? "Hover a point to see the formations behind it."
+  document.querySelector("#chart-note").textContent = !links.length ? "Hover a dot for numbers and formations."
     : point ? "Rings are the individual formations."
     : routeShown() ? "Numbers are this route. Dots are the average."
     : "Rings are this formation. Dots are the average.";
