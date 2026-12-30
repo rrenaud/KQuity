@@ -201,8 +201,6 @@ h2 { font-size: 18px; margin: 0 0 2px; }
 #marks { pointer-events: none; }
 .number { display: inline-grid; place-items: center; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; color: #fff; font-size: 11px; }
 #changes .ring { fill: none; stroke-width: 2; pointer-events: none; }
-/* What a death would cost, beside a path it is not part of. */
-#changes .extra { opacity: .6; }
 #chart-note { display: block; font-size: 13px; }
 .note { color: var(--ink2); font-size: 13px; margin: 12px 0 0; }
 @media (prefers-reduced-motion: reduce) { .tile { transition: none; } .hint svg { animation: none; translate: var(--x) var(--y); } }

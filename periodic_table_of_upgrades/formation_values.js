@@ -246,17 +246,19 @@ function buildBlocks() {
   blocks.append(hint);
 }
 
-// The type of worker in the slot under the mouse, or null when it is over the win rate.
+// The type of the worker whose icon is under the mouse, or null anywhere else on the tile.
 function typeAt(index, { clientX, clientY }) {
-  // Measured from the cell, which unlike the tile never changes size.
+  // Measured from the cell, which unlike the tile never changes size. In slots from the corner.
   const box = cells[index].getBoundingClientRect();
-  const height = cells[index].querySelector(".slots").offsetHeight;
-  if (clientY > box.top + height) return null;
-  return workerType(slots[index][2 * (clientY > box.top + height / 2) + (clientX > (box.left + box.right) / 2)]);
+  const x = (clientX - box.left) / box.width * 2;
+  const y = (clientY - box.top) / cells[index].querySelector(".slots").offsetHeight * 2;
+  const column = x < 1 ? 0 : 1, row = y < 1 ? 0 : 1;
+  if (Math.hypot(x - column - 0.5, y - row - 0.5) > 0.3) return null;
+  return workerType(slots[index][2 * row + column]);
 }
 
-// While one type of worker is picked, changes to the others fade back. A route stays clear.
-const faded = link => unit !== null && !routeShown() && changedTypes(link.from, link.to)[0] !== unit;
+// While one type of worker is picked, changes to the others fade back.
+const faded = link => unit !== null && changedTypes(link.from, link.to)[0] !== unit;
 
 // Red below zero, blue above, full strength at `limit`.
 function tint(value, limit) {
@@ -321,20 +323,12 @@ const compared = () => active !== null && active !== held.index ? active : targe
 
 const routeShown = () => held !== null && compared() !== null;
 
-// Beside a route, the death of the worker under the mouse.
-const pickedDeath = links => routeShown() && unit !== null
-  ? links.find(link => link.kind === "death" && link.from === active && changedTypes(link.from, link.to)[0] === unit) : undefined;
-
 function shownLinks() {
   const links = transitions(view());
   if (point) {
     return links.filter(link => changeType(link) === point.type && otherWarriors(link) === point.warriors);
   }
-  if (routeShown()) {
-    const steps = routesFrom(held.index, view()).get(compared())?.steps ?? [];
-    const death = pickedDeath(links);
-    return death ? [...steps, { ...death, extra: true }] : steps;
-  }
+  if (routeShown()) return routesFrom(held.index, view()).get(compared())?.steps ?? [];
   return links.filter(({ from }) => from === (held ? held.index : active));
 }
 
@@ -342,7 +336,7 @@ function drawFormations() {
   const links = shownLinks();
   blocks.classList.toggle("active", point !== null || unit !== null || (held ? compared() : active) !== null);
   detail.classList.toggle("held", held !== null);
-  if (held && !point) drawComparison(pickedDeath(links));
+  if (held && !point) drawComparison();
   else drawWinRates(links);
   const bands = rarities(view());
   cells.forEach((cell, i) => {
@@ -390,7 +384,7 @@ const ranges = numbers => numbers.length > 2 && numbers.at(-1) - numbers[0] === 
 
 // Every cell shows its combined change from the held formation. The formation under the
 // mouse, or the clicked one, also shows the route there.
-function drawComparison(death) {
+function drawComparison() {
   const start = held.index;
   const now = view();
   const routes = routesFrom(start, now);
@@ -400,8 +394,7 @@ function drawComparison(death) {
   const data = rates(now);
   cells.forEach((_, i) => {
     const found = routes.get(i);
-    const step = death?.to === i ? death
-      : route ? route.steps.find(({ to }) => to === i) : found?.steps.length === 1 && found.steps[0];
+    const step = route ? route.steps.find(({ to }) => to === i) : found?.steps.length === 1 && found.steps[0];
     const burst = step && step.kind === "death" ? BURST : "";
     setCell(i, {
       className: [i === start ? "source" : step ? step.kind : "", i === other && "target"].filter(Boolean).join(" "),
@@ -448,15 +441,14 @@ function drawComparison(death) {
       `<span>${numbers.length && other !== null ? `<b class="number" style="background:${changeColor(type)}">${ranges(numbers)}</b>` : ""}</span>` +
       `<strong>${numbers.length ? signed(change) : ""}</strong></div>`;
   }).join("");
-  const after = death ? `If ${GLYPHS[changeType(death)[0]]} dies <strong>${signed(death.change)}</strong>`
-    : other === null ? "" : route ? (route.best < route.weight * .995 ? `Likeliest path ${Math.round(100 * route.best / route.weight)}%` : "") : everywhere.has(other) ? `Over ${MAX_STEPS} steps apart` : "Too few events";
+  const after = other === null ? "" : route ? (route.best < route.weight * .995 ? `Likeliest path ${Math.round(100 * route.best / route.weight)}%` : "") : everywhere.has(other) ? `Over ${MAX_STEPS} steps apart` : "Too few events";
   detail.innerHTML = `<div>${table}</div><div class="who"><div><div class="ledger">${rows}</div>` +
     `<div class="step last"><button type="button" id="release">Release</button>${after}</div></div>${dialHtml(other ?? start, now)}</div>`;
 }
 
 function activate(index, type = null) {
   clearTimeout(leaving);
-  if (type === 0 && held && (index !== held.index || target !== null)) type = null; // Losing a plain drone changes nothing.
+  if (held && (index !== held.index || target !== null)) type = null; // A comparison is about whole formations.
   if (index !== null && index === active && type === unit) return;
   active = index;
   unit = type;
@@ -587,7 +579,7 @@ function drawChart() {
   chartScale = { X, Y, width: width - right };
 }
 
-const ring = link => `<circle class="ring${faded(link) ? " faded" : ""}${link.extra ? " extra" : ""}" r="5" cx="${chartScale.X(otherWarriors(link)) + 14}" cy="${chartScale.Y(link.change)}" style="stroke:${linkColor(link)}"/>`;
+const ring = link => `<circle class="ring${faded(link) ? " faded" : ""}" r="5" cx="${chartScale.X(otherWarriors(link)) + 14}" cy="${chartScale.Y(link.change)}" style="stroke:${linkColor(link)}"/>`;
 
 // Where each step's numbered badge goes. Steps worth about the same sit side by side, level
 // with their value, or failing that just above or below.
@@ -605,7 +597,7 @@ function badgeSpots(steps) {
 // Rings for single changes, or numbered badges for a route with white around its two ends.
 // Each has its value beside it, wherever there is room.
 function valueMarks(links) {
-  const route = routeShown() ? links.filter(({ extra }) => !extra) : [];
+  const route = routeShown() ? links : [];
   const spots = badgeSpots(route);
   const marks = links.map((link, i) => i < route.length ? { link, ...spots[i], r: 10 }
     : { link, x: chartScale.X(otherWarriors(link)) + 14, y: chartScale.Y(link.change), r: 6 });
@@ -622,7 +614,7 @@ function valueMarks(links) {
     const costs = spots.map(cost);
     const box = spots[costs.indexOf(Math.min(...costs))];
     busy.push(box);
-    return `<text class="value${faded(link) ? " faded" : ""}${link.extra ? " extra" : ""}" text-anchor="middle" x="${(box[0] + box[2]) / 2}" y="${box[1] + 12}" style="--line-color:${linkColor(link)}">${text}</text>`;
+    return `<text class="value${faded(link) ? " faded" : ""}" text-anchor="middle" x="${(box[0] + box[2]) / 2}" y="${box[1] + 12}" style="--line-color:${linkColor(link)}">${text}</text>`;
   });
   return marks.map(({ link, x, y }, i) => i >= route.length ? ring(link)
     : `<g class="stop${i === 0 || i === route.length - 1 ? " terminal" : ""}"><circle r="9" cx="${x}" cy="${y}" style="fill:${linkColor(link)}"/><text x="${x}" y="${y + 4}" text-anchor="middle">${i + 1}</text></g>`).join("") + values.join("");
@@ -635,7 +627,7 @@ function markChart(links) {
   for (const node of chart.querySelectorAll(".point")) {
     const shown = keys.has(`${node.dataset.type}|${node.dataset.warriors}`);
     node.classList.toggle("shown", shown);
-    node.classList.toggle("faded", shown && unit !== null && !routeShown() && Number(node.dataset.type[0]) !== unit);
+    node.classList.toggle("faded", shown && unit !== null && Number(node.dataset.type[0]) !== unit);
   }
   for (const node of chart.querySelectorAll("polyline, .point, .val")) {
     node.classList.toggle("line", point?.type === node.dataset.type);
