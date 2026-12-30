@@ -72,13 +72,31 @@ function rates({ cohort, map }) {
   return naive[map].map(([rate, count], i) => [rate, count, unique[map][i][1] >= MIN_SAMPLES]);
 }
 
+// How far the model is off just after each kind of change, judged by who went on to win. Measured
+// over all quality-filtered games, because one game's result is much noisier than a chance.
+let misses = null;
+function findMisses() {
+  const sums = {};
+  for (const [pairs, model] of [[upgrades, MODEL_CHANGES], [deaths, MODEL_DEATHS]]) {
+    pairs.forEach(([from, to], i) => {
+      const [, after, events, , won] = model.qf.naive.overall[i] ?? [0, 0, 0, 0, 0];
+      const sum = sums[changeType({ from, to })] ??= { off: 0, events: 0 };
+      sum.off += (won - after) * events;
+      sum.events += events;
+    });
+  }
+  return Object.fromEntries(Object.entries(sums).map(([type, { off, events }]) => [type, off / events]));
+}
+
 function allLinks({ cohort, map }) {
+  misses ??= findMisses();
   const wins = rates({ cohort, map });
   return [["upgrade", upgrades, MODEL_CHANGES], ["death", deaths, MODEL_DEATHS]].flatMap(([kind, pairs, model]) =>
     pairs.flatMap(([from, to], i) => {
       const estimate = model[cohort].naive[map][i];
       if (!estimate) return [];
-      const [before, after, events] = estimate;
+      const [before, modeled, events] = estimate;
+      const after = modeled + misses[changeType({ from, to })];
       // The gap in win rate between the two formations is head + change + later: how far these teams
       // were ahead of others in the old formation just before, and how far others in the new
       // formation are ahead of these just after.

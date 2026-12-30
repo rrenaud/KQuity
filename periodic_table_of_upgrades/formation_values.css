@@ -27,14 +27,15 @@ h2 { font-size: 18px; margin: 0 0 2px; }
 .foot { margin-top: 24px; max-width: 80ch; }
 .why .sub { max-width: 80ch; }
 .why p { margin: 0 0 10px; }
-.why .split { font-size: 14px; color: var(--ink2); }
+.why .split { overflow-x: auto; }
+.why .split, .why .notes { font-size: 14px; color: var(--ink2); }
 #gaps { border-collapse: collapse; font-variant-numeric: tabular-nums; margin-bottom: 16px; }
-#gaps th, #gaps td { padding: 3px 0 3px 14px; text-align: right; font-weight: 400; }
+#gaps th, #gaps td { padding: 3px 0 3px min(14px, 2.2cqw); text-align: right; font-weight: 400; }
 #gaps thead th { color: var(--mut); font-size: 13px; vertical-align: bottom; line-height: 1.2; }
 #gaps th:first-child { padding-left: 0; }
 #gaps .glyph { width: auto; height: 18px; flex: none; }
 #gaps .part-change { color: var(--ink); font-weight: 600; }
-#gaps .part-later { padding-right: 14px; }
+#gaps .part-later { padding-right: min(14px, 2.2cqw); }
 #gaps .part-observed { border-left: 1px solid var(--line); }
 .box { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-top: 16px; }
 
@@ -175,7 +176,8 @@ h2 { font-size: 18px; margin: 0 0 2px; }
 @container (min-width: 1060px) {
   .columns { display: grid; grid-template: auto 1fr / minmax(0, 1fr) clamp(390px, 31cqw, 620px); align-items: start; }
   .columns aside { grid-area: 1 / 2 / span 2; }
-  .why .split { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 32px; }
+  .why .split { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 32px; align-items: start; }
+  .why .notes { display: grid; grid-template-columns: 3fr 2fr; gap: 32px; margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--line); }
   .columns aside { display: flex; flex-direction: column; gap: 16px; }
   #detail { padding: 14px 20px; }
   .columns aside:has(#detail.held) .note { display: none; }

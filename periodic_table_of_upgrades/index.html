@@ -32,7 +32,7 @@
         <h2 id="chart-heading">Upgrades and deaths</h2>
         <p class="sub">Points gained or lost, by other warriors on the team. <span id="chart-note"></span></p>
         <svg id="changes" role="group" aria-labelledby="chart-heading"></svg>
-        <p class="note">Losing a warrior costs more than making one gains because the upgrade also spends a berry, worth about 1 to 1.5 points. A speed warrior's death loses two upgrades at once.</p>
+        <p class="note">One reason losing a warrior costs more than making one gains: the upgrade also spends a berry, worth about 1 to 1.5 points. A speed warrior's death loses two upgrades at once.</p>
       </section>
       <div id="detail" class="box"></div>
     </aside>
@@ -43,14 +43,18 @@
         <table id="gaps"></table>
         <div>
           <p><strong>Head start.</strong> Teams that upgrade a drone are usually already ahead of other teams in the same formation. Teams that lose a worker are usually already behind.</p>
-          <p><strong>Afterwards.</strong> A warrior who stays alive keeps building the lead, beyond what was expected at the upgrade. This part is often positive after a death too, because other teams in that formation haven't just lost someone.</p>
+          <p><strong>Afterwards.</strong> The change is measured right away, but the win rate covers the whole time teams spend in the new formation. A warrior who stays alive keeps building the lead. After a death, teams tend to recover a little. The rest comes from teams that got to that formation another way.</p>
           <p>Both happen again at every step, so longer paths differ more.</p>
         </div>
+      </div>
+      <div class="notes">
+        <p><strong>State equivalence cost: 84%.</strong> That is how much predictive power is lost by treating every team in a formation as equal, compared with a model that also sees the eggs, berries, snail, clock and other team. Knowing both teams' formations still loses 72%. The changes avoid most of this, because each one is scored with the full game state before averaging.</p>
+        <p><strong>Checked against results.</strong> The model alone overrates upgrades, by 1.7 points for a warrior. So each change here is shifted by how far the model misses who went on to win, averaged over every change of that kind.</p>
       </div>
     </section>
   </div></div>
 
-  <p class="foot"><span id="source"></span> Win % is the observed share of game events where a team with that formation went on to win. It reflects everything else going well for that team, not just its workers. Changes from upgrades and deaths are estimates from the KQuity win model just before and after recorded events, scored by a copy of the model that never trained on that game. With several steps, the changes are averaged over the shortest paths between two formations, weighted by how often teams take each step. It stops at 4 steps, because errors add up on longer paths. Anything seen fewer than 100 times is left out. The dial shows how often a team has that formation, as a share of game events: typical is at least 5%, common 2%, uncommon 0.5% and rare 0.1%. Rare and very rare formations are blurred until you point at them. For what each piece is worth when it dies, see <a href="https://rrenaud.github.io/KQuity/military_values/piece_values.html">piece values</a>.</p>
+  <p class="foot"><span id="source"></span> Win % is the observed share of game events where a team with that formation went on to win. It reflects everything else going well for that team, not just its workers. Changes from upgrades and deaths are estimates from the KQuity win model just before and after recorded events, scored by a copy of the model that never trained on that game, then shifted to match how games ended. With several steps, the changes are averaged over the shortest paths between two formations, weighted by how often teams take each step. It stops at 4 steps, because errors add up on longer paths. Anything seen fewer than 100 times is left out. The dial shows how often a team has that formation, as a share of game events: typical is at least 5%, common 2%, uncommon 0.5% and rare 0.1%. Rare and very rare formations are blurred until you point at them. For what each piece is worth when it dies, see <a href="https://rrenaud.github.io/KQuity/military_values/piece_values.html">piece values</a>.</p>
 </main>
 </body>
 </html>

@@ -1,5 +1,8 @@
 r"""Score recorded maiden upgrades or worker deaths with held-out CatBoost-60 classifiers.
 
+Each entry is [chance before, chance after, events, weight, share of the games won]. The page
+uses the last to correct the model where actual results disagree with it.
+
 Run with the current KQuity model checkout on PYTHONPATH and the game-ID
 files from build_cohorts.py for the same packed QF dataset:
 
@@ -73,7 +76,7 @@ def feature_row(game, timestamp, history, berry_weights, berries_at_event=None):
 
 
 def recorded_transitions(encoded, berry_weights, for_deaths, edges):
-    """Pair each recorded formation change with its immediate post-event state."""
+    """Pair each recorded formation change with its immediate post-event state. Also returns the winner."""
     tracker = HistoryTracker()
     pending = None
     transitions = []
@@ -108,28 +111,32 @@ def recorded_transitions(encoded, berry_weights, for_deaths, edges):
             after_history = tracker.row() if for_deaths else before_history
             berries = game.berries_available - (0 if for_deaths else 1)
             pending = (team, source, timestamp, after_history, berries, before)
-    return transitions if game is not None and game.winning_team is not None else []
+    if game is None or game.winning_team is None:
+        return [], None
+    return transitions, game.winning_team
 
 
 def summarize(entries):
     n_edges = len(edge_index)
-    gids, teams, keys, durations, before_rows, after_rows = [], [], [], [], [], []
+    gids, teams, keys, durations, before_rows, after_rows, won = [], [], [], [], [], [], []
     for game_id, encoded in entries:
         map_idx, _, _ = unpack_header(encoded[0])
-        for team, edge, duration, before, after in recorded_transitions(
-                encoded, models[0].berry_weights, score_deaths, edge_index):
+        transitions, winner = recorded_transitions(encoded, models[0].berry_weights, score_deaths, edge_index)
+        for team, edge, duration, before, after in transitions:
             gids.append(game_id)
             teams.append(team)
             keys.append(map_idx * n_edges + edge)
             durations.append(duration)
             before_rows.append(before)
             after_rows.append(after)
-    accum = np.zeros((len(COHORTS), len(MODES), len(MAPS), n_edges, 4))
+            won.append(winner.value == team)
+    accum = np.zeros((len(COHORTS), len(MODES), len(MAPS), n_edges, 5))
     if not gids:
         return accum
     gids = np.asarray(gids)
     keys = np.asarray(keys)
     gold = np.asarray(teams) == 1
+    won = np.asarray(won, dtype=float)
     before, after = np.split(predict_held_out(
         models, np.asarray(before_rows + after_rows, dtype=np.float32),
         np.tile(gids, 2), thread_count=1,
@@ -146,7 +153,7 @@ def summarize(entries):
         for mode, weight in enumerate((every, np.asarray(durations), every)):
             usable = included & (weight > 0)
             w = weight[usable]
-            for col, values in enumerate((w, w * before[usable], w * after[usable], None)):
+            for col, values in enumerate((w, w * before[usable], w * after[usable], None, w * won[usable])):
                 accum[cohort, mode, :, :, col] = np.bincount(
                     keys[usable], weights=values, minlength=len(MAPS) * n_edges,
                 ).reshape(len(MAPS), n_edges)
@@ -160,9 +167,9 @@ def batches(entries, size):
 
 def rates(totals):
     return [
-        [round(float(before / weight), 8), round(float(after / weight), 8), int(count), float(weight)]
+        [round(float(before / weight), 8), round(float(after / weight), 8), int(count), float(weight), round(float(wins / weight), 8)]
         if weight else None
-        for weight, before, after, count in totals
+        for weight, before, after, count, wins in totals
     ]
 
 
@@ -180,7 +187,7 @@ def main():
     late = set(map(int, args.late_tournament_ids.read_text().split()))
     entries = islice(read_packed_games(args.data), args.limit)
     edges = edge_pairs(args.event)
-    totals = np.zeros((len(COHORTS), len(MODES), len(MAPS), len(edges), 4))
+    totals = np.zeros((len(COHORTS), len(MODES), len(MAPS), len(edges), 5))
     with ProcessPoolExecutor(args.workers, initializer=initialize,
                              initargs=(tournament, late, args.event, edges)) as pool:
         for index, result in enumerate(pool.map(summarize, batches(entries, 1000)), 1):
