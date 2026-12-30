@@ -6,10 +6,11 @@ Uses the full unfiltered game table, not the quality-filtered pool: the game bef
 Writes state_seq/cache_scale/sessions/:
   games.npz   one row per game, sorted by (cabinet, start): game_id, cabinet, start, end (unix s), blue_win, cond (0 military,
               1 economic, 2 snail), map (0-3, 4 other), chain (True = usable as history: overlapping records are duplicates of
-              one game under two ids, 99.6% with the same winner, so all but the first are left out)
+              one game under two ids, 99.6% with the same winner, so all but the first are left out), has_stats (the
+              game has events), gold_on_left (from its gamestart event; False without events)
   stats.npy   uint8 (n_games, 10, len(STATS)) counts per seat, clipped at 255
-Seat order (SEATS): blue queen, blue workers 4 6 8 10, gold queen, gold workers 9 7 5 3. The gold workers are mirrored
-(inner / outer seats match across teams), so the team swap is a roll by 5.
+Seat order (SEATS): blue queen, blue workers by seat role, gold queen, gold workers by seat role (seat_roles.py), so a slot
+means the same seat habits for both teams and the team swap is a roll by 5.
 
 usage: python state_seq/build_session_stats.py [--workers 28] [--limit-files 4 --out DIR]
 """
@@ -24,10 +25,13 @@ import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
+sys.path.insert(0, REPO)
+from seat_roles import ROLE_FROM_PID_SLOT, ROLES  # noqa: E402
+
 RAW = os.path.join(REPO, 'unfiltered_partitioned')
 OUT = os.path.join(HERE, 'cache_scale', 'sessions')
-SEATS = (2, 4, 6, 8, 10, 1, 9, 7, 5, 3)
-SLOT = np.full(11, -1); SLOT[list(SEATS)] = np.arange(10)
+SEATS = tuple(f'{t}_{s}' for t in ('blue', 'gold') for s in ('queen',) + ROLES)
+SLOT = np.array([-1, 5, 0, 6, 1, 7, 2, 8, 3, 9, 4])  # pid -> pid slot; one_file puts them in role order at the end
 STATS = ('bot', 'kill_queen', 'kill_soldier', 'kill_worker', 'die_queen', 'die_soldier', 'die_worker', 'pickup', 'deposit',
          'kick_in', 'speed', 'wings', 'snail_on', 'snail_dist', 'snail_eat', 'eaten')
 S = {k: i for i, k in enumerate(STATS)}
@@ -37,7 +41,7 @@ EVENTS = ('spawn', 'gamestart', 'playerKill', 'carryFood', 'berryDeposit', 'berr
 
 
 def one_file(path):
-    """(game ids, uint8 (n, 10, S)) of one gameevents csv."""
+    """(game ids, gold_on_left, uint8 (n, 10, S)) of one gameevents csv."""
     d = pd.read_csv(path, usecols=['id', 'event_type', 'values', 'game_id'], dtype={'values': str})
     d = d[d.event_type.isin(EVENTS)].sort_values(['game_id', 'id'], kind='stable')
     gid, g = np.unique(d.game_id.to_numpy(), return_inverse=True)
@@ -46,6 +50,7 @@ def one_file(path):
     start = np.full(len(gid), -1)  # row of gamestart; earlier events are the lobby
     gs = np.flatnonzero(et == 'gamestart'); start[g[gs]] = gs
     live = np.arange(len(d)) > start[g]
+    gol = np.zeros(len(gid), bool); gol[g[gs]] = (v.iloc[gs].str.split(',').str[1] == 'True').to_numpy()
 
     def rows(kind, lobby=False):
         m = (et == kind) & (live | lobby)
@@ -82,7 +87,8 @@ def one_file(path):
         on, gg = et[m] == 'getOnSnail', g[m]
         k = np.flatnonzero(~on[1:] & on[:-1] & (gg[1:] == gg[:-1]))
         add(gg[k], pid(p[2])[k], S['snail_dist'], np.abs(x[k + 1] - x[k]) / SNAIL_UNIT)
-    return gid, np.minimum(np.round(n), 255).astype(np.uint8)
+    n = np.take_along_axis(n, ROLE_FROM_PID_SLOT[gol.astype(int)][:, :, None], 1)
+    return gid, gol, np.minimum(np.round(n), 255).astype(np.uint8)
 
 
 def game_table():
@@ -115,14 +121,15 @@ def main(argv=None):
     files = [os.path.join(RAW, f) for f in files][:a.limit_files or None]
     order = np.argsort(T['game_id']); ids = T['game_id'][order]
     stats = np.zeros((len(ids), 10, len(STATS)), np.uint8); seen = np.zeros(len(ids), bool)
+    gold_on_left = np.zeros(len(ids), bool)
     with Pool(a.workers) as pool:
-        for i, (gid, n) in enumerate(pool.imap_unordered(one_file, files)):
+        for i, (gid, gol, n) in enumerate(pool.imap_unordered(one_file, files)):
             j = np.searchsorted(ids, gid); ok = (j < len(ids)) & (ids[np.minimum(j, len(ids) - 1)] == gid)
-            stats[order[j[ok]]] = n[ok]; seen[order[j[ok]]] = True
+            stats[order[j[ok]]] = n[ok]; gold_on_left[order[j[ok]]] = gol[ok]; seen[order[j[ok]]] = True
             if i % 200 == 0:
                 print(f'{i + 1}/{len(files)} files, {time.time() - t0:.0f}s', flush=True)
     os.makedirs(a.out, exist_ok=True)
-    np.savez(os.path.join(a.out, 'games.npz'), has_stats=seen, **T)
+    np.savez(os.path.join(a.out, 'games.npz'), has_stats=seen, gold_on_left=gold_on_left, **T)
     np.save(os.path.join(a.out, 'stats.npy'), stats)
     print(f'stats for {seen.sum()} of {len(ids)} games, {time.time() - t0:.0f}s')
     print('mean per seat (rows = SEATS order)\n' + pd.DataFrame(stats[seen].reshape(-1, 10, len(STATS)).mean(0), index=SEATS, columns=STATS).round(2).to_string())

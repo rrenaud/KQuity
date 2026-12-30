@@ -60,12 +60,12 @@ labelling explains (each `gold_on_left` value has equal weight and its own avera
 ## Encoding
 
 - `seat_roles.py`: role of a pid given `gold_on_left`, the inverse, the correct team swap, and the slot permutation.
-- `build_gold_on_left.py`: `gold_on_left` for every game in the session table. 342,079 come from the headers of the packed
-  datasets. The rest take the nearest known game on the same cabinet; on games with a header that rule is wrong once in
-  342,078. The 24,991 games on cabinets with no known game get the common value, blue on the left.
-- `train_gru_fast.py --seat-order role` (default): the next-action targets and the session memory use role-ordered slots, so
-  the team swap maps each role to itself. Runs are named `@role`. `--seat-order pid` is the old behaviour, whose swap trained
-  the snail seat's slot on the other team's early-warrior seat.
+- `build_session_stats.py`: the session table (`games.npz`) has `gold_on_left` for every game, from its raw `gamestart` event.
+  It is there for all 1,112,401 games with events and agrees with all 342,079 packed headers. `stats.npy` is in role order.
+- `train_gru_fast.py`: the next-action targets and the session memory use role-ordered slots, so the team swap maps each role
+  to itself. Runs are named `@role`. Before 2026-12-29 the slots were in pid order, whose swap trained the snail seat's slot on
+  the other team's early-warrior seat.
+- Files with one entry per player (targets, ids, rates) stay in pid slots. Role order is applied when they are read.
 
 ## Effect on the GRU
 
@@ -84,16 +84,17 @@ the old order, with 95% intervals from resampling 3,568 cabinet-days (seed-to-se
   role order alone.
 - **The attention hardly uses the inputs.** Weights stay close to even in every model (8.4 to 9.9 effective seats of 10), and the
   differences between seeds are as large as those between arms. Removing the inputs from the trained model costs 1.0, 0.3 and
-  2.2 mn by seed; trading the outside seats' roles changes nothing measurable on any seed (`seat_attention_probe.py`, 1,200
+  2.2 mn by seed; trading the outside seats' roles changes nothing measurable on any seed (`results_seat_attention_probe.txt`, 1,200
   held-out games with all ten players logged in).
 - A likely reason is that each player's token already has their past snail, berry and warrior rates, which mostly give away
   their usual seat.
 
-Role order is the default. The attention inputs are opt-in (`--rates attn-role`).
+The trainer now always uses role order. The attention inputs were removed.
 The split is random by game, so none of this tests future games.
 
 These runs used the strict holdout: no held-out game entered any input, but later training games could. `train_gru_fast.py` has
-since moved to the online holdout (earlier games only), and the comparison has not been rerun with it.
+since moved to the online holdout (earlier games only), and the comparison has not been rerun with it. For
+1,002 of the 1.3M history games `gold_on_left` was then a wrong guess from the cabinet's other games; it is now read from the events.
 
 ## Limits
 
@@ -109,10 +110,10 @@ since moved to the online holdout (earlier games only), and the comparison has n
 
 ```
 python state_seq/seat_role_check.py --data ~/projects/KQ_hivemind_data      # results_seat_roles.{json,txt}, the plot
-python state_seq/build_gold_on_left.py --data ~/projects/KQ_hivemind_data
+python state_seq/build_session_stats.py                                     # the session table
 pytest tests/test_seat_roles.py state_seq/tests/test_seat_order.py
-# need the queen cache and its online inputs (scripts/prep_online.sh). This reruns the arms with the online holdout, so the
-# numbers will differ from the table above:
-state_seq/scripts/seat_roles_queens.sh "0 1 2"
-python state_seq/seat_role_compare.py; python state_seq/seat_attention_probe.py --seeds 0,1,2
 ```
+
+The GRU comparison needs the old pid order and the attention inputs, which are only in commit f369ef2:
+`state_seq/scripts/seat_roles_queens.sh`, `seat_role_compare.py` and `seat_attention_probe.py`. It ran with the strict holdout,
+so a rerun there (online holdout) gives different numbers.

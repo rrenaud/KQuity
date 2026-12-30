@@ -99,15 +99,21 @@ def load_index(cache, hide_fold=None):
     return dict(np.load(f))
 
 
-def seat_stats(data):
-    """stats.npy, with the worker seats in role order (seat_roles.py) when data.seat_order is 'role'. The file's order
-    (build_session_stats.SEATS) is the role order of games with blue on the left; the others have each team reversed."""
-    s = np.load(os.path.join(SESS, 'stats.npy'))
-    if getattr(data, 'seat_order', 'pid') == 'role':
-        from build_gold_on_left import load as load_gol
-        g = np.flatnonzero(load_gol(np.load(os.path.join(SESS, 'games.npz'))['game_id'], SESS))
-        s[g] = s[g][:, [0, 4, 3, 2, 1, 5, 9, 8, 7, 6]]
-    return s
+def game_table():
+    """games.npz of build_session_stats.py. Tables from before 2026-12-29 have stats.npy in another seat order."""
+    g = dict(np.load(os.path.join(SESS, 'games.npz')))
+    if 'gold_on_left' not in g:
+        raise SystemExit(f'{SESS} is out of date: rerun state_seq/build_session_stats.py')
+    return g
+
+
+def gold_on_left(gids):
+    """gold_on_left (bool) of these game ids."""
+    g = game_table(); o = np.argsort(g['game_id'])
+    r = o[np.minimum(np.searchsorted(g['game_id'], gids, sorter=o), len(o) - 1)]
+    if not ((g['game_id'][r] == gids) & g['has_stats'][r]).all():
+        raise ValueError('some games have no events in the session table')
+    return g['gold_on_left'][r]
 
 
 class SessionMemory(nn.Module):
@@ -117,7 +123,7 @@ class SessionMemory(nn.Module):
         self.kind, self.d, self.d_step, self.layers, self.hidden = kind, d, d_step, layers, hidden
         self.seat = kind.startswith('seat')
         assert STRICT_FOLD is not None, 'set session_memory.STRICT_FOLD to the held-out fold'
-        ix, g = load_index(cache, STRICT_FOLD), dict(np.load(os.path.join(SESS, 'games.npz')))
+        ix, g = load_index(cache, STRICT_FOLD), game_table()
         dev = data.dev
         to = lambda a, t=None: torch.as_tensor(a, dtype=t).to(dev)  # noqa: E731
         hist, gap = ix['hist'], np.minimum(ix['gap'], 1e6)
@@ -132,11 +138,11 @@ class SessionMemory(nn.Module):
         self.ctx = to(np.c_[eye[g['cond']][:, :3], eye[g['map']][:, :5], np.log(dur / 120), g['has_stats']], torch.float32)
         n_ctx = self.ctx.shape[1]
         if self.seat:
-            self.stats = to(seat_stats(data))
+            self.stats = to(np.load(os.path.join(SESS, 'stats.npy')))
             used = np.unique(hist[hist >= 0])
             x = np.sqrt(np.load(os.path.join(SESS, 'stats.npy'), mmap_mode='r')[used[::7]].astype(np.float32))
             self.register_buffer('smu', torch.as_tensor(x.mean((0, 1)))); self.register_buffer('ssd', torch.as_tensor(x.std((0, 1)) + 1e-3))
-            # seat role: queen / the four worker seats, mirrored across teams (build_session_stats.SEATS)
+            # seat role: queen / the four worker roles (build_session_stats.SEATS)
             self.role = torch.eye(5).repeat(2, 1).to(dev)
             d_in = 1 + 3 + n_ctx + len(STATS) + 5
             self.read = nn.Sequential(nn.Linear(4 * d, d), nn.SiLU())
@@ -211,7 +217,7 @@ class HistoryAttention(nn.Module):
         super().__init__()
         from build_session_stats import STATS
         assert STRICT_FOLD is not None, 'set session_memory.STRICT_FOLD to the held-out fold'
-        ix, g = load_index(cache, STRICT_FOLD), dict(np.load(os.path.join(SESS, 'games.npz')))
+        ix, g = load_index(cache, STRICT_FOLD), game_table()
         dev = data.dev
         to = lambda a, t=None: torch.as_tensor(a, dtype=t).to(dev)  # noqa: E731
         hist, gap = ix['hist'], np.minimum(ix['gap'], 1e6)
@@ -227,7 +233,7 @@ class HistoryAttention(nn.Module):
         eye = np.eye(8, dtype=np.float32)
         self.win = to(np.where(g['blue_win'], 1.0, -1.0), torch.float32)
         self.ctx = to(np.c_[eye[g['cond']][:, :3], eye[g['map']][:, :5], np.log(dur / 120), g['has_stats']], torch.float32)
-        self.stats = to(seat_stats(data))
+        self.stats = to(np.load(os.path.join(SESS, 'stats.npy')))
         used = np.unique(hist[hist >= 0])
         x = np.sqrt(np.load(os.path.join(SESS, 'stats.npy'), mmap_mode='r')[used[::7]].astype(np.float32))
         self.register_buffer('smu', torch.as_tensor(x.mean((0, 1)))); self.register_buffer('ssd', torch.as_tensor(x.std((0, 1)) + 1e-3))
