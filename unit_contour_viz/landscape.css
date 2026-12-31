@@ -117,8 +117,6 @@ text.win.thin { opacity: .45; }
 #detail .mixes td:last-child { padding-right: 6px; }
 #detail .mixes th:first-child { padding-left: 6px; }
 .hold { margin-top: 10px; height: 28px; font-size: 13px; color: var(--mut); }
-#release { font: inherit; font-size: 13px; padding: 3px 11px; border: 1px solid var(--line); border-radius: 6px; background: none; color: var(--ink2); cursor: pointer; }
-#release:hover { border-color: var(--ink); color: var(--ink); }
 #reading { font-size: 14px; color: var(--ink2); }
 #reading p { margin: 0 0 10px; }
 #reading p:last-child { margin: 0; }

@@ -651,7 +651,7 @@ function drawDetail() {
     `<div class="big">${family.enough ? family.wins.toFixed(1) + "% wins" : "Too few games"}</div><div>${describeFamily(picked)}</div>` +
     `<table><thead><tr><th></th><th>Win rate gap</th><th>Itself</th></tr></thead><tbody>${found.map(change => `<tr><th><span>${change.icon}</span>${change.name}</th>${cell(change, "observed")}${cell(change, "value")}</tr>`).join("")}</tbody></table>` +
     (here.length > 1 ? `<table class="mixes"><thead><tr><th>Who has the speed</th><th>Seen</th><th>${column}</th></tr></thead><tbody>${here.map(({ index, share }) => ({ index, share, value: familyChance(index) })).map(({ index, share, value }) =>
-      `<tr${index === picked ? ' class="on"' : ""}><th aria-label="${describeFamily(index)}">${teams[index].map(worker => glyph(workerType(worker), false)).join("")}</th><td>${(100 * share).toFixed(0)}%</td><td>${value === null ? "–" : value.toFixed(1) + "%"}</td></tr>`).join("")}</tbody></table>` : "") + `<div class="hold">${held ? '<button type="button" id="release">Let go</button>' : "Click to hold this family."}</div>`;
+      `<tr${index === picked ? ' class="on"' : ""}><th aria-label="${describeFamily(index)}">${teams[index].map(worker => glyph(workerType(worker), false)).join("")}</th><td>${(100 * share).toFixed(0)}%</td><td>${value === null ? "–" : value.toFixed(1) + "%"}</td></tr>`).join("")}</tbody></table>` : "") + `<div class="hold">${held ? "Held. Click it again to let go." : "Click to hold this family."}</div>`;
 }
 
 const READING = {
@@ -849,7 +849,6 @@ svg.addEventListener("keydown", event => {
   hold(Number(event.target.dataset.family));
 });
 document.addEventListener("keydown", event => { if (event.key === "Escape") hold(null); });
-detail.addEventListener("click", event => { if (event.target.id === "release") hold(null); });
 function leave(event) {
   if (event.pointerType !== "mouse" || dragging) return;
   pointing = false;
