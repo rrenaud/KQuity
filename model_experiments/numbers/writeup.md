@@ -41,6 +41,7 @@ Indented rows are parts of the row above them, in the order they were added. The
 | &emsp;&emsp;↳ A fitted term per player (on top of past stats†) | 0.7 ± 0.7 |
 | &emsp;↳ Attention across the ten seats’ stats (third, on top of both†) | 5.3 ± 3.2 |
 | &emsp;↳ Making the GRU’s player and team inputs causal (a cost, not a fourth part: the 34 above already uses only the past‡) | −3.1 ± 1.9 |
+| &emsp;↳ Auxiliary losses: next event, players’ next intents, how the game ends (already in the new GRU; 5-fold CV, 33,727 tournament games, 2 seeds) | 2.3 ± 1.8 |
 | 128× the games: 1,425 → 182,447 (seven doublings) | 22 ± 2.8 |
 | &emsp;↳ Doubling the games at 5,701 (the third of the seven) | 3.6 ± 0.5 |
 | &emsp;↳ Doubling the games at 91,223 (the last of the seven) | 1.1 ± 0.2 |

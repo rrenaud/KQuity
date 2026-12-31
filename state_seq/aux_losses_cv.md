@@ -6,7 +6,9 @@ GPU runs on 2026-12-30 (Pacific): weight sweep 11:53 AM to 1:44 PM, 4 epochs 2:4
 - The runs used base commit a04dee4 plus the `--folds full` change committed here.
 - The full branch history, with the sweep's plot and the artifact, is on `t3/gru-win-prob-log-loss` (commit 0f2ff6e).
 - Artifact on the GRU's losses: https://claude.ai/artifact/NyPnitYEUz5AD69LU8PqF4
-- The 5-fold result is a row in the experiment log of the modelling decision ablations, [model_experiments/numbers/index.html](../model_experiments/numbers/index.html#log) (source `history.json`).
+- The modelling decision ablations ([public page](https://rrenaud.github.io/KQuity/model_experiments/numbers/), [source](../model_experiments/numbers/index.html)) show the result in two places:
+  - in the sheet, as a part of the new GRU: per-game mn on tournament games, 2.3 ± 1.8 (`model_experiments/numbers/gru_aux_cv.py`). That interval is wide because it adds a t interval over only 2 seeds.
+  - in the experiment log, as the per-state number below (source `history.json`).
 
 ## Summary
 

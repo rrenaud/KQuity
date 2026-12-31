@@ -46,9 +46,11 @@ rows += [('model', 'New GRU instead of CatBoost-60', ng('new_vs_cb60'), 'the GRU
          ('who', 'Attention across the ten seats’ stats', ng('attention'), 'third, on top of both†')]
 OC = json.load(open(H / 'online_cost.json')); oc = lambda k, s='tourn': (-OC['pairs'][k][s]['d'], OC['pairs'][k][s]['h'])   # player/team/session inputs from earlier games only, same test games before and after
 rows.append(('who', 'Making the GRU’s player and team inputs causal', oc('causal'), 'a cost, not a fourth part: the ' + f"{ng('new_vs_cb60')[0]:.0f}" + ' above already uses only the past‡'))
+AX = json.load(open(H / 'gru_aux_cv.json'))['pairs']['aux']; ax = lambda s='tourn': (-AX[s]['d'], AX[s]['h'])   # state_seq/aux_losses_cv.md
+rows.append(('model', 'Auxiliary losses: next event, players’ next intents, how the game ends', ax(), f"already in the new GRU; 5-fold CV, {AX['tourn']['n']:,} tournament games, 2 seeds"))
 # rows that are parts of another row, in build-up order: they sit under it, indented
 find = lambda t: next(r for r in rows if r[1].startswith(t)); KIDS = {
- 'New GRU': ['Memory of', 'Ridge player', 'Attention across', 'Making the GRU'], 'Ridge player': ['Each player’s', 'A fitted term'],
+ 'New GRU': ['Memory of', 'Ridge player', 'Attention across', 'Making the GRU', 'Auxiliary losses'], 'Ridge player': ['Each player’s', 'A fitted term'],
  '128×': [f'Doubling the games at {n_(5)}', f'Doubling the games at {n_(1)}'], 'Berry difficulty + game': ['Berry difficulty alone', 'Game history alone']}
 part = {find(t)[1] for v in KIDS.values() for t in v}; DEPTH, order_ = {}, []
 def place(r, d):
