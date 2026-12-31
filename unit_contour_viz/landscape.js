@@ -21,10 +21,10 @@ const CAMERAS = {
   solid: { yaw: 0.6, pitch: 0.62, lift: 1, scale: 103, distance: 8, x: 0, y: 0, z: -0.1, right: 0, down: -95 },
 };
 
-const state = { cohort: "qf", map: "overall", surface: "observed", axes: "straight", flow: false, slice: -1 };
+const state = { cohort: "qf", map: "overall", surface: "observed", axes: "straight", flow: false };
 let camera = { ...CAMERAS.straight };
 let ground = null; // Heights on screen, which glide from one surface to the next.
-let shares = null; // The shares on screen, which glide from one time to the next.
+let shares = null; // The shares on screen, which glide from one view to the next.
 // The family being read, as its place in the formations, and the spot it is at. A click holds it.
 let active = null, picked = null, held = false;
 let dragging = false;
@@ -268,13 +268,13 @@ function layFamilies() {
   const spots = members.map((families, i) => {
     const shown = families.map(({ index, share }) => ({ index, share: share * shares[i], unit: unitOf(share * shares[i]) }));
     const heights = shown.map(({ unit, index }) => familyWidths[index] && unit * familyHeights[index]);
-    // Families too big for their spot shrink together, mostly at the very start of a game.
+    // Families too big for their spot shrink together.
     const total = shown.reduce((sum, { unit, index }) => sum + unit * familyWidths[index], 0) + GAP * (shown.length - 1), fit = Math.min(1, 0.98 / total, 0.56 / Math.max(...heights));
     return shown.map(({ index, share, unit }, n) => ({
       index, home: [i % 5, Math.floor(i / 5)], at: [...stands?.[index] ?? [i % 5, Math.floor(i / 5)]], stretch,
       half: familyWidths[index] && unit * TILE[0] / 2 * fit, tall: heights[n] * fit * stretch,
       wide: Math.max(digits, unit * familyWidths[index] * fit) + GAP / 2, high: heights[n] * fit * stretch + below + GAP / 2,
-      // Faint while nobody has it, at this point in the game.
+      // Faint where nobody has it.
       strength: 0.35 + 0.65 * Math.min(1, share / 1e-4),
     }));
   });
@@ -641,7 +641,7 @@ const describeFamily = index => formations[index].map((n, type) => n && (type ||
 function drawDetail() {
   const data = view();
   if (active === null) {
-    detail.innerHTML = `<h2>Point at a family</h2><p>See how often it wins, and what each upgrade and death would do to it. <b>Click</b> to hold it, then turn the map or switch maps to compare.</p><p>“Itself” is the upgrade or death alone, counting the berry an upgrade costs. The win rate gap also includes being ahead or behind already.</p><p>Icons together are a <b>family</b>, the upgraded workers a team has: bolts are speed, wings are warriors, and any others are plain drones. The number under a family is its own, and it stands where the map is that high. Bigger families are more common${state.slice >= 0 ? " at this point in the game" : ""}.</p>`;
+    detail.innerHTML = `<h2>Point at a family</h2><p>See how often it wins, and what each upgrade and death would do to it. <b>Click</b> to hold it, then turn the map or switch maps to compare.</p><p>“Itself” is the upgrade or death alone, counting the berry an upgrade costs. The win rate gap also includes being ahead or behind already.</p><p>Icons together are a <b>family</b>, the upgraded workers a team has: bolts are speed, wings are warriors, and any others are plain drones. The number under a family is its own, and it stands where the map is that high. Bigger families are more common.</p>`;
     return;
   }
   const here = mixes(active), found = changes(), family = here.find(({ index }) => index === picked), column = mainSurface() === "value" ? "Value" : "Wins";
@@ -666,12 +666,6 @@ function drawReading() {
     (state.axes === "turned" ? "<p><b>Turned:</b> right is more upgrades of any kind, up is more warriors than speed. A line that leans shows which mix is better for the same number of upgrades.</p>" : "");
 }
 
-const sliceName = slice => {
-  if (slice < 0) return "Whole game";
-  const part = 100 / view().slices.length;
-  return `${100 - part * slice}–${100 - part * (slice + 1)}% left`;
-};
-
 // Draws until every family has slid to its place.
 let settling = 0;
 function settle() {
@@ -683,9 +677,6 @@ function redraw() {
   settle();
   drawDetail();
   drawReading();
-  $("#when").textContent = sliceName(state.slice);
-  $("#clock").setAttribute("aria-valuetext", sliceName(state.slice));
-  $("#clock").value = state.slice;
 }
 
 // Move the shares, the ground and the camera to where they belong.
@@ -698,7 +689,7 @@ let frame = 0, home = CAMERAS.straight; // Home is where the camera is or is hea
 function glide(time = 350, cameraTime = time) {
   cancelAnimationFrame(frame);
   cancelAnimationFrame(settling);
-  const goal = state.slice < 0 ? view().share : view().slices[state.slice], land = sheetOf(mainSurface());
+  const goal = view().share, land = sheetOf(mainSurface());
   const goalAims = aimsOf(), fromAims = aims ?? goalAims, fromShares = shares ?? goal, fromLand = ground ?? land, fromCamera = { ...camera }, start = performance.now();
   if (still) time = cameraTime = 0;
   let settled = false;
@@ -753,12 +744,6 @@ buildTabs("#map", MAP_NAMES, "map", undefined, reload);
 buildTabs("#surface", SURFACES, "surface", undefined, () => { glide(600, 0); redrawText(); });
 buildTabs("#turn", terrain ? VIEWS : { straight: VIEWS.straight, turned: VIEWS.turned }, "axes", undefined, () => setAxes(state.axes));
 $("#flow").addEventListener("change", event => { state.flow = event.target.checked; redraw(); });
-
-$("#clock").max = view().slices.length - 1;
-$("#clock").addEventListener("input", event => {
-  state.slice = Number(event.target.value);
-  glide(200);
-});
 
 function activate(family) {
   if (family === picked) return;

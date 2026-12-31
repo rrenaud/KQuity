@@ -100,10 +100,6 @@ text.win.thin { opacity: .45; }
 .arrow { stroke: var(--ink); stroke-width: 2.4; fill: none; }
 .arrowhead { fill: var(--ink); }
 
-.time { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
-.time input { flex: 1; min-width: 0; accent-color: var(--ink); }
-output { width: 13ch; white-space: nowrap; font-size: 13px; color: var(--ink2); font-variant-numeric: tabular-nums; }
-
 
 #detail { min-height: 500px; font-size: 14px; color: var(--ink2); }
 #detail .big { color: var(--ink); font-size: 24px; font-weight: 700; line-height: 1.3; }
