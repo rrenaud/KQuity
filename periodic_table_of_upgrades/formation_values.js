@@ -368,6 +368,23 @@ function rarities(filters) {
   });
 }
 
+// The share of teams still playing that have a formation in each slice of game time, on the same
+// color scale as the dial.
+const clock = slice => `${Math.floor(slice * FORMATION_TIMES.slice / 60)}:${String(slice * FORMATION_TIMES.slice % 60).padStart(2, "0")}`;
+function whenHtml(index, { cohort, map }) {
+  const seconds = FORMATION_TIMES[cohort][map];
+  const shares = seconds[index].map((time, slice) => time / seconds.reduce((sum, times) => sum + times[slice], 0));
+  const most = Math.max(...shares), last = shares.length - 1;
+  if (!most) return "";
+  const span = slice => slice === last ? `after ${clock(last)}` : `${clock(slice)}–${clock(slice + 1)}`;
+  const bars = shares.map((share, slice) => {
+    const band = RARITY.findIndex(([low]) => share >= low);
+    return `<i class="band${band < 0 ? RARITY.length - 1 : band}" style="height:${(100 * share / most).toFixed(1)}%" title="${span(slice)}: ${(100 * share).toPrecision(2)}% of teams"></i>`;
+  }).join("");
+  const ticks = shares.flatMap((_, slice) => slice * FORMATION_TIMES.slice % 60 ? [] : `<span style="left:${100 * slice / shares.length}%">${clock(slice)}${slice === last ? "+" : ""}</span>`).join("");
+  const peak = `Most common ${span(shares.indexOf(most))}`;
+  return `<div class="when" role="img" aria-label="Share of teams by game time. ${peak}"><div>${peak}</div><div class="bars">${bars}</div><div class="ticks">${ticks}</div></div>`;
+}
 function dialHtml(index, filters) {
   const { share, band } = rarities(filters)[index];
   const high = band ? RARITY[band - 1][0] : DIAL_START, low = RARITY[band][0];
@@ -457,7 +474,7 @@ function drawWinRates(links) {
     return;
   }
   detail.innerHTML = `<div class="who">${teamHtml(teams[active], unit)}${dialHtml(active, view())}</div>` +
-    `<div><strong>${data[active][2] ? percent(data[active]) + " wins" : "Too few samples"}</strong></div>`;
+    `<div><strong>${data[active][2] ? percent(data[active]) + " wins" : "Too few samples"}</strong></div>` + whenHtml(active, view());
 }
 
 // Upgrades, then the death that undoes each.
@@ -525,7 +542,7 @@ function drawComparison() {
       `<strong>${numbers.length ? signed(change) : ""}</strong></div>`;
   }).join("");
   const after = other === null ? "" : route ? (route.best < route.weight * .995 ? `Likeliest path ${Math.round(100 * route.best / route.weight)}%` : "") : everywhere.has(other) ? `Over ${MAX_STEPS} steps apart` : "Too few events";
-  detail.innerHTML = `<div>${table}</div><div class="who"><div><div class="ledger">${rows}</div>` +
+  detail.innerHTML = `<div class="tally${changed ? " wide" : ""}">${table}</div>${whenHtml(other ?? start, now)}<div class="who"><div><div class="ledger">${rows}</div>` +
     `<div class="step last"><button type="button" id="release">Release</button>${after}</div></div>${dialHtml(other ?? start, now)}</div>`;
 }
 
