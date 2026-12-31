@@ -25,6 +25,9 @@ Holdout (always on): fold k's games (game_id % 5 == k) are only predicted. Every
 a cabinet session is online: it comes only from visible games that ended before this game, so no held-out game and no
 later game enters any other game's input. The model weights, input standardizers and the inputs' few
 hyperparameters are still fitted on all of the fold's training games. Run names end in @online.
+--folds full trains one model on every game (inputs built with nothing held out: the *_f5.npz files of
+scripts/prep_online.sh 5, as game_id % 5 is never 5). There is no test set: the run keeps the usual 10% early-stopping
+games, saves the weights and info, and its npz holds no predictions. Run names end in _full_s<seed>.
 
 Memory across games (--memory, see SESSION_MEMORY.md) adds a slow per-cabinet state built from the previous games
 (session_memory.STRICT_FOLD = k: fold-k games are left out of every history chain).
@@ -462,11 +465,14 @@ def folds_of(data):
     return data.gid % 5, (data.gid // 5) % 10 == 0
 
 
+FULL = 5   # --folds full: game_id % 5 is never 5, so every input builder hides nothing
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--cache', required=True)
     ap.add_argument('--tag', required=True)
-    ap.add_argument('--folds', default='0')
+    ap.add_argument('--folds', default='0', help="comma list of held-out folds 0-4, or 'full' (no holdout)")
     ap.add_argument('--seeds', default='0')
     ap.add_argument('--configs', default='control=', help='name=aux spec, comma separated; empty spec = WP only')
     ap.add_argument('--memory', default='none', help='none, or a comma list of session_memory.py kinds: one arm each')
@@ -497,7 +503,8 @@ def main(argv=None):
     d = run_dir(a.tag)
     now = lambda: subprocess.check_output(['date'], env={**os.environ, 'TZ': 'America/Los_Angeles'}, text=True).strip()  # noqa: E731
     git = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=REPO, capture_output=True, text=True).stdout.strip()
-    for k in map(int, a.folds.split(',')):
+    for fk in a.folds.split(','):
+        k = FULL if fk == 'full' else int(fk); lab = 'full' if k == FULL else f'f{k}'
         tr, es, te = (np.flatnonzero(m) for m in ((fold != k) & ~is_es, (fold != k) & is_es, fold == k))
         if a.limit_games:
             tr = np.random.default_rng(0).choice(tr, a.limit_games, replace=False)
@@ -514,7 +521,7 @@ def main(argv=None):
                 for seed in map(int, a.seeds.split(',')):
                     name = (f'{c}{"" if mem == "none" else "@" + mem}{"" if pre == "none" else "@pre-" + pre}'
                             f'{"" if rt == "none" else "@rates-" + rt}{"" if ha == "none" else "@hist-" + ha}'
-                            f'{"" if lt == "none" else "@late-" + lt}@online@role_f{k}_s{seed}')
+                            f'{"" if lt == "none" else "@late-" + lt}@online@role_{lab}_s{seed}')
                     if os.path.exists(os.path.join(d, name + '.npz')):
                         continue
                     start = now()
@@ -529,14 +536,18 @@ def main(argv=None):
                                     hist_attn=None if ha == 'none' else SM.HistoryAttention(a.cache, data),
                                     n_late=len(lcols)).to(data.dev)
                     info = train(model, data, tr, es, terms, a, seed, lambda s: print(s, flush=True))
-                    rows, z = predict(model, data, te, a.amp, a.predict_cells)
-                    info.update(test_logloss=float(1000 * bce(z, data.y_np[rows]).mean()), config=c, aux=spec, memory=mem, pregame=pre, rates=rt, hist_attn=ha, late=lt, holdout='online',
+                    if len(te):
+                        rows, z = predict(model, data, te, a.amp, a.predict_cells)
+                        test_ll = float(1000 * bce(z, data.y_np[rows]).mean())
+                    else:   # --folds full: nothing held out
+                        rows, z, test_ll = np.zeros(0, np.int64), np.zeros(0, np.float32), None
+                    info.update(test_logloss=test_ll, config=c, aux=spec, memory=mem, pregame=pre, rates=rt, hist_attn=ha, late=lt, holdout='online',
                                 fold=k, seed=seed, args=vars(a), git=git, start=start, end=now(),
                                 peak_gb=torch.cuda.max_memory_allocated() / 1e9)
-                    print(f'   {name}: test {info["test_logloss"]:.2f} mn, {info["seconds"]:.0f}s, '
+                    print(f'   {name}: test {"none" if test_ll is None else f"{test_ll:.2f}"} mn, {info["seconds"]:.0f}s, '
                           f'{info["ms_per_step"]:.1f} ms/step, peak {info["peak_gb"]:.1f} GB', flush=True)
                     extra = {}
-                    if model.intent is not None:
+                    if model.intent is not None and len(te):
                         ce = intent_loss(model, data, te, a.amp, a.predict_cells)
                         extra = dict(intent_games=te, intent_ce=ce.astype(np.float32))
                         info['test_intent_ce'] = float(ce.sum() / (N_PLAYERS * data.len_np[te].sum()))

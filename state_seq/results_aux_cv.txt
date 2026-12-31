@@ -1,0 +1,14 @@
+Control vs aux1 (next_event:0.3+intent_next:1+game_end:0.3), current online recipe (seat memory, rates-attn, oridge pregame), 2 epochs, 5-fold CV, mean logit of seeds 0-1 per fold;
+held-out mn/state; paired game bootstrap 95% (2000 replicates, games pooled across folds)
+
+per fold
+  fold 0:  30766 games  4681575 states  control  544.17  aux1  541.57  aux1-control  -2.60
+  fold 1:  30720 games  4668404 states  control  547.09  aux1  543.70  aux1-control  -3.39
+  fold 2:  30859 games  4657230 states  control  543.36  aux1  540.47  aux1-control  -2.89
+  fold 3:  30789 games  4653669 states  control  545.04  aux1  542.08  aux1-control  -2.96
+  fold 4:  30924 games  4708004 states  control  548.40  aux1  545.26  aux1-control  -3.15
+
+pooled
+  all        154058 games  control  545.62  aux1  542.62  aux1-control  -3.00 [-3.30, -2.72]
+  tournament  33727 games  control  519.69  aux1  517.10  aux1-control  -2.60 [-3.27, -1.88]
+  casual     120331 games  control  556.01  aux1  552.85  aux1-control  -3.16 [-3.48, -2.85]

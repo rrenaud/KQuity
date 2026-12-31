@@ -42,6 +42,8 @@ def main():
     ok = True
     for name, sel, keep in (('after the median time', D.era > np.median(D.era), lambda: D.era <= np.median(D.era)),
                             ('held-out games', hide, lambda: ~hide)):
+        if not sel.any():   # --fold 5 (train_gru_fast --folds full): nothing is held out
+            print(f'scramble {name}: none (nothing held out)'); continue
         before = keep()
         D2, y2 = scrambled(D, sel, 1)
         S2 = O.prepare(k, D=D2, y=y2); r2 = O.run(S2, *hp, keep=True)

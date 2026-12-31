@@ -508,5 +508,32 @@
   "hi": 5.01,
   "yard": "random split, 6,778 tournament games, 1 seed, per game",
   "src": "state_seq/results_team_logit_overnight.md"
+ },
+ {
+  "group": "Model and training",
+  "change": "Auxiliary losses (next event, players’ next intents, how the game ends) on the online session-memory GRU",
+  "d": -3.0,
+  "lo": -3.3,
+  "hi": -2.72,
+  "yard": "5-fold online holdout, 154,058 games, 2 seeds, per state",
+  "src": "state_seq/aux_losses_cv.md"
+ },
+ {
+  "group": "Model and training",
+  "change": "Same auxiliary losses on the GRU without cross-game history",
+  "d": -2.36,
+  "lo": -2.84,
+  "hi": -1.86,
+  "yard": "fold 0, 30,766 games, 2 seeds, per state",
+  "src": "state_seq/aux_losses_cv.md"
+ },
+ {
+  "group": "Model and training",
+  "change": "Training the session-memory GRU 4 epochs instead of 2 (no aux)",
+  "d": -1.0,
+  "lo": -1.91,
+  "hi": -0.09,
+  "yard": "fold 0, 30,766 games, 2 seeds, per state",
+  "src": "state_seq/aux_losses_cv.md"
  }
 ]
