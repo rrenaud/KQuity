@@ -130,11 +130,11 @@ const signed = value => {
 const plural = (count, noun) => `${count} ${noun}${count === 1 ? "" : "s"}`;
 const describe = formation => formation.map((n, i) => n && plural(n, TYPES[i])).filter(Boolean).join(", ");
 
-// [win rate, observations, enough samples]. Consecutive events in one formation are not
-// independent, so the sample check counts continuous stretches of the formation instead.
+// [win rate against a typical opponent, observations, enough samples]. Consecutive events in one
+// formation are not independent, so the sample check counts continuous stretches of it instead.
 function rates({ cohort, map }) {
   const { naive, unique } = cohorts[cohort].samples;
-  return naive[map].map(([rate, count], i) => [rate, count, unique[map][i][1] >= MIN_SAMPLES]);
+  return WIN_RATES.rates[`${cohort} ${map}`].map((rate, i) => [rate, naive[map][i][1], unique[map][i][1] >= MIN_SAMPLES]);
 }
 
 // How far the model is off just after each kind of change, judged by who went on to win. Measured
@@ -155,7 +155,7 @@ function findMisses() {
 
 function allLinks({ cohort, map }) {
   misses ??= findMisses();
-  const wins = rates({ cohort, map });
+  const wins = cohorts[cohort].samples.naive[map]; // Against the opponents these teams really had.
   return [["upgrade", upgrades, MODEL_CHANGES], ["death", deaths, MODEL_DEATHS]].flatMap(([kind, pairs, model]) =>
     pairs.flatMap(([from, to], i) => {
       const estimate = model[cohort].naive[map][i];
@@ -178,7 +178,7 @@ function routesFrom(start, filters, limit = MAX_STEPS) {
   const links = transitions(filters);
   const leaving = {};
   for (const { from, events } of links) leaving[from] = (leaving[from] ?? 0) + events;
-  const routes = new Map([[start, { steps: [], best: 1, weight: 1, change: 0, head: 0, later: 0, types: {}, into: [] }]]);
+  const routes = new Map([[start, { steps: [], best: 1, weight: 1, change: 0, types: {}, into: [] }]]);
   for (let frontier = [start], length = 0; frontier.length && length < limit; length++) {
     const next = new Map();
     for (const link of links) {
@@ -195,11 +195,11 @@ function routesFrom(start, filters, limit = MAX_STEPS) {
       }
     }
     for (const [index, route] of next) {
-      route.change = route.head = route.later = 0;
+      route.change = 0;
       route.types = {};
       for (const { link, weight } of route.into) {
         const before = routes.get(link.from), share = weight / route.weight;
-        for (const part of ["head", "change", "later"]) route[part] += share * (before[part] + link[part]);
+        route.change += share * (before.change + link.change);
         for (const [type, change] of [...Object.entries(before.types), [changeType(link), link.change]]) {
           route.types[type] = (route.types[type] ?? 0) + share * change;
         }
@@ -468,7 +468,7 @@ function drawSwitch() {
   const { from } = switched, to = view();
   const [before, after] = [from, to].map(rates);
   const key = ({ cohort, map }) => `${cohort} ${map}`;
-  const clear = CLEAR_SWITCHES[`${key(from)}|${key(to)}`] ?? CLEAR_SWITCHES[`${key(to)}|${key(from)}`];
+  const clear = WIN_RATES.clear[`${key(from)}|${key(to)}`] ?? WIN_RATES.clear[`${key(to)}|${key(from)}`];
   let shown = 0, marked = 0;
   after.forEach((row, i) => {
     const enough = row[2] && before[i][2], change = 100 * (row[0] - before[i][0]);

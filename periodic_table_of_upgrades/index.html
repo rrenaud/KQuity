@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="formation_values.css">
 <script defer src="formation_data.js"></script>
 <script defer src="formation_times.js"></script>
-<script defer src="clear_switches.js"></script>
+<script defer src="win_rates.js"></script>
 <script defer src="model_changes.js"></script>
 <script defer src="model_deaths.js"></script>
 <script defer src="formation_values.js"></script>
@@ -16,7 +16,7 @@
 <main>
   <nav><a href="../">KQuity</a> / <a href="../worker_state_values/worker_state_values.html">Worker State Values</a></nav>
   <h1>Periodic table of upgrades</h1>
-  <p class="lede">How often a team wins with each mix of workers, what an upgrade is worth, and what a death costs.</p>
+  <p class="lede">How often a team wins with each mix of workers against a typical opponent, what an upgrade is worth, and what a death costs.</p>
 
   <div class="filters">
     <div id="cohort" class="tabs" role="group" aria-label="Games"></div>
@@ -38,7 +38,7 @@
     </aside>
     <section class="box why" aria-labelledby="why-heading">
       <h2 id="why-heading">Why the observed gap isn't just the changes</h2>
-      <p class="sub">The changes count only the jump in win chance at the moment of an upgrade or death. The observed gap compares every team in one formation with every team in the other, so it also includes what happened before and after. When you compare two formations, that part is “Everything else”.</p>
+      <p class="sub">The changes count only the jump in win chance at the moment of an upgrade or death. The observed gap compares every team in one formation with every team in the other, whoever they faced, so it also includes what happened before and after. When you compare two formations, that part is “Everything else”.</p>
       <div class="split">
         <table id="gaps"></table>
         <div>
@@ -54,7 +54,7 @@
     </section>
   </div></div>
 
-  <p class="foot"><span id="source"></span> Win % is the observed share of game events where a team with that formation went on to win. It reflects everything else going well for that team, not just its workers. Changes from upgrades and deaths are estimates from the KQuity win model just before and after recorded events, scored by a copy of the model that never trained on that game, then shifted to match how games ended. With several steps, the changes are averaged over the shortest paths between two formations, weighted by how often teams take each step. It stops at 4 steps, because errors add up on longer paths. Anything seen fewer than 100 times is left out. The dial shows how often a team has that formation, as a share of game events: typical is at least 5%, common 2%, uncommon 0.5% and rare 0.1%. The bars below it show the same thing at each point in the game, as a share of the teams still playing. Rare and very rare formations are blurred until you point at them. Just after you switch maps or games, the table shows how each win % changed, but only where the change is clearly bigger than chance. That test counts each game once, however many events it has, and about 5% of the changes shown may still be chance. For what each piece is worth when it dies, see <a href="https://rrenaud.github.io/KQuity/military_values/piece_values.html">piece values</a>.</p>
+  <p class="foot"><span id="source"></span> Win % is how often a team with that formation goes on to win against a typical opponent: the mix of formations seen across all quality-filtered games. Using the same opponents everywhere makes maps and sets of games comparable, because on a map where everyone has more speed, every team would otherwise look worse. It still reflects everything else going well for that team, not just its workers. Changes from upgrades and deaths are estimates from the KQuity win model just before and after recorded events, scored by a copy of the model that never trained on that game, then shifted to match how games ended. With several steps, the changes are averaged over the shortest paths between two formations, weighted by how often teams take each step. It stops at 4 steps, because errors add up on longer paths. Anything seen fewer than 100 times is left out. The dial shows how often a team has that formation, as a share of game events: typical is at least 5%, common 2%, uncommon 0.5% and rare 0.1%. The bars below it show the same thing at each point in the game, as a share of the teams still playing. Rare and very rare formations are blurred until you point at them. Just after you switch maps or games, the table shows how each win % changed, but only where the change is clearly bigger than chance. About 5% of the changes shown may still be chance. For what each piece is worth when it dies, see <a href="https://rrenaud.github.io/KQuity/military_values/piece_values.html">piece values</a>.</p>
 </main>
 </body>
 </html>
