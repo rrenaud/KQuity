@@ -41,7 +41,8 @@ aside { display: grid; gap: 16px; }
 #stage.solid svg { overflow: visible; clip-path: inset(0 -100vw); }
 #stage.solid { cursor: grab; touch-action: pan-y; user-select: none; }
 #stage.solid:active { cursor: grabbing; }
-#stage.solid .spot { cursor: inherit; }
+/* Redrawing replaces everything in here, so touches must land on what stays. */
+#stage.solid svg { pointer-events: none; }
 #stage:focus { outline: none; }
 #stage text { fill: var(--ink2); font-size: 13px; font-family: inherit; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 #stage .title { fill: var(--ink); font-weight: 600; font-size: 14px; }

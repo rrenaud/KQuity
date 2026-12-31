@@ -13,7 +13,7 @@ const FULL_COLOR = 0.8; // Log-odds this far from even get the full color.
 
 const RISE = 1.35; // How tall the terrain is for each unit of log-odds.
 const BASE = -1.35; // Where its floor is.
-const VIEWS = { straight: "Speed × warriors", turned: "Total × mix", solid: "3D" };
+const VIEWS = { solid: "3D", straight: "Speed × warriors", turned: "Total × mix" };
 // Where the camera looks from. Flat views look straight down. Lift raises the terrain and adds perspective.
 const CAMERAS = {
   straight: { yaw: 0, pitch: Math.PI / 2, lift: 0, scale: STEP, distance: 8, x: 0, y: 0, z: 0, right: 44, down: -30 },
@@ -21,8 +21,8 @@ const CAMERAS = {
   solid: { yaw: 0.6, pitch: 0.62, lift: 1, scale: 103, distance: 8, x: 0, y: 0, z: -0.1, right: 0, down: -95 },
 };
 
-const state = { cohort: "qf", map: "overall", surface: "observed", axes: "straight", flow: false };
-let camera = { ...CAMERAS.straight };
+const state = { cohort: "qf", map: "overall", surface: "observed", axes: "solid", flow: false };
+let camera = { ...CAMERAS.solid };
 let ground = null; // Heights on screen, which glide from one surface to the next.
 let shares = null; // The shares on screen, which glide from one view to the next.
 // The family being read, as its place in the formations, and the spot it is at. A click holds it.
@@ -180,6 +180,10 @@ let colors = null;
 const sheet = document.createElement("canvas");
 sheet.width = sheet.height = SHEET;
 const terrain = makeTerrain($("#solid"), SHEET, RIM, FINE);
+if (!terrain) {
+  state.axes = "straight";
+  camera = { ...CAMERAS.straight };
+}
 let dense = new Float32Array(SHEET * SHEET);
 function spreadDensity() {
   const alpha = shares.map(solid);
@@ -662,7 +666,7 @@ const READING = {
 };
 function drawReading() {
   $("#reading").innerHTML = READING[state.surface === "both" && state.axes === "solid" ? "bothSolid" : state.surface]() + (state.flow ? "<p><b>Arrows</b> show the average next step from each spot, counting upgrades and deaths. Longer is more one-sided.</p>" : "") +
-    (state.axes === "solid" ? "<p><b>3D:</b> higher ground wins more. Drag to turn it, scroll or pinch to zoom.</p>" : "") +
+    (state.axes === "solid" ? "<p><b>3D:</b> higher ground wins more. Drag to turn it, scroll to zoom. With two fingers, twist to spin it, pinch to zoom, or slide up and down to tilt.</p>" : "") +
     (state.axes === "turned" ? "<p><b>Turned:</b> right is more upgrades of any kind, up is more warriors than speed. A line that leans shows which mix is better for the same number of upgrades.</p>" : "");
 }
 
@@ -685,7 +689,7 @@ const between = (from, to, t) => {
   const spin = Math.atan2(Math.sin(to.yaw - from.yaw), Math.cos(to.yaw - from.yaw));
   return { ...out, yaw: from.yaw + spin * t };
 };
-let frame = 0, home = CAMERAS.straight; // Home is where the camera is or is heading.
+let frame = 0, home = CAMERAS.solid; // Home is where the camera is or is heading.
 function glide(time = 350, cameraTime = time) {
   cancelAnimationFrame(frame);
   cancelAnimationFrame(settling);
@@ -789,6 +793,12 @@ const fingers = new Map(); // Where each finger or the mouse button is held.
 stage.addEventListener("pointerdown", event => {
   if (state.axes !== "solid" || event.button) return;
   fingers.set(event.pointerId, [event.clientX, event.clientY]);
+  // A second finger always means turning or zooming, never a tap.
+  if (fingers.size > 1) {
+    dragging = true;
+    if (!held) activate(null);
+    for (const id of fingers.keys()) stage.setPointerCapture(id);
+  }
   if (event.pointerType === "mouse") event.preventDefault();
 });
 stage.addEventListener("pointermove", event => {
@@ -810,8 +820,11 @@ stage.addEventListener("pointermove", event => {
   const others = [...fingers].filter(([id]) => id !== event.pointerId).map(([, spot]) => spot);
   fingers.set(event.pointerId, [event.clientX, event.clientY]);
   if (others.length) {
-    const apart = spot => Math.hypot(spot[0] - others[0][0], spot[1] - others[0][1]);
-    return zoomBy(apart([event.clientX, event.clientY]) / Math.max(1, apart(grip)));
+    // The ground follows both fingers: twisting spins it, pinching zooms, and sliding turns and tilts.
+    const reach = ([x, y]) => [x - others[0][0], y - others[0][1]], before = reach(grip), after = reach([event.clientX, event.clientY]);
+    const twist = Math.atan2(before[0] * after[1] - before[1] * after[0], before[0] * after[0] + before[1] * after[1]);
+    home = { ...home, scale: zoomed(Math.hypot(...after) / Math.max(1, Math.hypot(...before))) };
+    return orbit(dx * 0.004 - twist, dy * 0.003);
   }
   orbit(dx * 0.008, dy * 0.006);
 });
@@ -819,8 +832,9 @@ function orbit(yaw, pitch) {
   home = { ...home, yaw: home.yaw + yaw, pitch: Math.min(1.5, Math.max(0.12, home.pitch + pitch)) };
   glide(0, 0);
 }
+const zoomed = factor => Math.min(300, Math.max(80, home.scale * factor));
 function zoomBy(factor) {
-  home = { ...home, scale: Math.min(300, Math.max(80, home.scale * factor)) };
+  home = { ...home, scale: zoomed(factor) };
   glide(0, 0);
 }
 for (const type of ["pointerup", "pointercancel"]) stage.addEventListener(type, event => {
@@ -828,6 +842,10 @@ for (const type of ["pointerup", "pointercancel"]) stage.addEventListener(type, 
   if (!fingers.size) dragging = false;
   if (type === "pointerup" && (tapped || state.axes !== "solid")) hold(familyUnder(event));
 });
+// One finger can still scroll the page up and down. Two fingers never do.
+for (const type of ["touchstart", "touchmove"]) stage.addEventListener(type, event => {
+  if (state.axes === "solid" && event.touches.length > 1 && event.cancelable) event.preventDefault();
+}, { passive: false });
 stage.addEventListener("wheel", event => {
   if (state.axes !== "solid") return;
   // At either limit, the page scrolls instead.
@@ -861,7 +879,7 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { co
 
 stage.tabIndex = -1;
 prepare();
-glide(0);
+setAxes(state.axes);
 drawFamilies();
 new ResizeObserver(() => {
   const panel = stage.parentElement.clientWidth;
