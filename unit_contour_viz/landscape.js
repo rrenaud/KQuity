@@ -10,7 +10,6 @@ const RIM = 10; // Fine steps of color beyond the outer points.
 const SHEET = SIDE + 2 * RIM;
 const DIAMOND = 0.76; // How much smaller the map gets when it stands on its corner.
 const FULL_COLOR = 0.8; // Log-odds this far from even get the full color.
-const TICK = 420; // Time each slice stays up while playing, in ms.
 
 const RISE = 1.35; // How tall the terrain is for each unit of log-odds.
 const BASE = -1.35; // Where its floor is.
@@ -26,8 +25,8 @@ const state = { cohort: "qf", map: "overall", surface: "observed", axes: "straig
 let camera = { ...CAMERAS.straight };
 let ground = null; // Heights on screen, which glide from one surface to the next.
 let shares = null; // The shares on screen, which glide from one time to the next.
-let active = null;
-let playing = null;
+// The family being read, as its place in the formations, and the spot it is at. A click holds it.
+let active = null, picked = null, held = false;
 let dragging = false;
 let pointing = false; // The mouse is over the drawing.
 let drawn = null; // Surfaces for the current games and map.
@@ -169,8 +168,8 @@ function eyeAt({ yaw, pitch, distance, x, y, z }) {
   return [2 + x - back * Math.sin(yaw), 2 + y - back * Math.cos(yaw), z + distance * Math.sin(pitch)];
 }
 
-// How solid the color is: full where teams spend over 5% of their time, gone below 0.05%.
-const solid = share => Math.min(1, Math.max(0, (Math.log10(share + 1e-7) + 3.3) / 2));
+// How solid the color is: full where teams spend over 5% of their time, less than half below 0.05%.
+const solid = share => 0.45 + 0.55 * Math.min(1, Math.max(0, (Math.log10(share + 1e-7) + 3.3) / 2));
 function color(name) {
   const probe = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
   probe.fillStyle = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -193,11 +192,11 @@ function spreadDensity() {
 }
 
 // A family is one mix of four workers. Each spot shows its families, which differ in who holds the
-// speed. Area is the share of all time that teams spend as that family; rare ones are left out.
+// speed. Families that teams spend more time as are bigger, but the rarest can still be read.
 // Only upgraded workers are drawn, in one or two rows. A team without upgrades has no picture.
-const RARE = 0.005, GAP = 0.05, STRETCH = 0.2;
+const GAP = 0.05, STRETCH = 0.2;
 const TILE = [124, 74], ROW = 35, COLUMNS = 6, DETAIL = 3; // A family's picture, in icon units, and pixels in each.
-const PER_UNIT = 0.017; // How wide an icon unit is on the ground for a family that is there all the time.
+const unitOf = share => 0.0024 + 0.0116 * Math.sqrt(share); // How wide an icon unit is on the ground.
 const iconWidth = type => type === 1 ? 27 : 60;
 const familyRows = teams.map(team => {
   const speedy = team.map(workerType).filter(type => type === 1), winged = team.map(workerType).filter(type => type > 1);
@@ -252,50 +251,85 @@ async function drawFamilies() {
 let members = []; // For each spot, its families, most common first.
 function layFamilies() {
   // In 3D they are drawn longer, like markings on a road, because the ground is seen from low down.
-  const known = view()[KNOWN[mainSurface()]], stretch = 1 + STRETCH * camera.lift;
+  const stretch = 1 + STRETCH * camera.lift;
   return members.map((families, i) => {
-    const shown = known[i] ? families.map(family => ({ ...family, share: family.share * shares[i] })).filter(({ share, index }) => share > RARE * 0.8 && familyWidths[index]) : [];
-    const widths = shown.map(({ share, index }) => PER_UNIT * Math.sqrt(share) * familyWidths[index]);
+    const shown = families.map(({ index, share }) => ({ index, share: share * shares[i], unit: unitOf(share * shares[i]) }));
+    const widths = shown.map(({ unit, index }) => unit * familyWidths[index]), heights = shown.map(({ unit, index }) => familyWidths[index] && unit * familyHeights[index]);
     // Families too big for their spot shrink together, mostly at the very start of a game.
-    const total = widths.reduce((sum, width) => sum + width, 0) + GAP * Math.max(0, shown.length - 1), fit = Math.min(1, 0.98 / total, 0.56 / Math.max(...shown.map(({ share, index }) => PER_UNIT * Math.sqrt(share) * familyHeights[index]), 0));
-    const tall = Math.max(0, ...shown.map(({ share, index }) => PER_UNIT * Math.sqrt(share) * familyHeights[index])) * fit * stretch;
+    const total = widths.reduce((sum, width) => sum + width, 0) + GAP * (shown.length - 1), fit = Math.min(1, 0.98 / total, 0.56 / Math.max(...heights));
+    const tall = Math.max(...heights) * fit * stretch;
     let left = -total * fit / 2;
     return {
       wide: total * fit, tall,
-      number: shown.length ? LIFT_UP - tall / 2 : 0, // It goes under them, on the viewer's side.
-      families: shown.map(({ index, share }, n) => {
+      number: tall ? LIFT_UP - tall / 2 : 0, // It goes under them, on the viewer's side.
+      families: shown.map(({ index, share, unit }, n) => {
         const x = left + widths[n] * fit / 2;
         left += (widths[n] + GAP) * fit;
-        // Fades in and out around the limit, as the clock runs.
-        return { index, x, y: LIFT_UP, half: PER_UNIT * Math.sqrt(share) * TILE[0] / 2 * fit, stretch, strength: Math.min(1, Math.max(0, (share / RARE - 0.8) / 0.4)) };
+        // Faint while nobody has it, at this point in the game.
+        return { index, x, y: tall ? LIFT_UP : 0, half: widths[n] && unit * TILE[0] / 2 * fit, stretch, strength: 0.35 + 0.65 * Math.min(1, share / 1e-4) };
       }),
     };
   });
 }
 const LIFT_UP = 0.07; // Families sit a little above the middle of the spot, to leave room for the number.
-let laid = []; // The families on screen.
+let laid = [], teamNumbers = []; // The families on screen, and the numbers under them.
 // A place near a spot, across and up as the viewer sees it, as speed and warriors.
 const beside = (s, m, across, up) => [s + across * Math.cos(camera.yaw) + up * Math.sin(camera.yaw), m - across * Math.sin(camera.yaw) + up * Math.cos(camera.yaw)];
-// Other families fade while a spot is read or arrows are shown, most of all under the labels.
-function fade(i) {
-  if (active === null) return state.flow ? 0.35 : 1;
-  return active === i ? 1 : changes(active).some(({ to, value }) => to === i && value !== null) ? 0.15 : 0.35;
+// While a family is read, the others step back, except where it can go next.
+function fade(index) {
+  if (picked === null) return state.flow ? 0.35 : 1;
+  return index === picked || changes().some(({ to, value }) => to === index && value !== null) ? 1 : 0.25;
 }
 function ink() {
   const families = new Float32Array(75), frames = new Float32Array(300);
   if (inkReady) laid.forEach(({ families: shown }, i) => shown.forEach(({ index, x, y, half, strength }, n) => {
     families[3 * i + n] = index;
-    frames.set([x, y, half, fade(i) * strength * Math.max(0, 1.5 * camera.lift - 0.5)], 4 * (3 * i + n));
+    if (half) frames.set([x, y, half, fade(index) * strength * Math.max(0, 1.5 * camera.lift - 0.5)], 4 * (3 * i + n));
   }));
   return { families, frames, facing: camera.yaw, shape: TILE[1] / TILE[0] * (1 + STRETCH * camera.lift) };
+}
+// Where a family's picture is on the drawing: its middle, width and height.
+const pointOf = index => 5 * (formations[index][2] + formations[index][3]) + formations[index][1] + formations[index][3];
+function boxOf(index) {
+  const i = pointOf(index), { x, y, half, stretch } = laid[i].families.find(family => family.index === index);
+  const [s, m] = beside(i % 5, Math.floor(i / 5), x, y), [u, v, , w] = project(s, m, heightAt(s, m)), scale = 2 * half * camera.scale / w / TILE[0];
+  return [u, v, scale * familyWidths[index], scale * familyHeights[index] * stretch * lerp(1, Math.sin(camera.pitch), camera.lift)];
+}
+// The circle around a family and its number: its middle and radius.
+const phone = matchMedia("(max-width: 600px)");
+function ringOf(index) {
+  const [u, v, wide, high] = boxOf(index), below = high ? phone.matches ? 26 : 16 : 0;
+  return [u, v + below / 2, Math.max(15, Math.hypot(wide, high + below) / 2 + 2)];
 }
 // The same families for the flat views.
 function familiesFlat(i) {
   const strong = Math.max(0, 1 - 3 * camera.lift);
-  return `<g class="team" data-point="${i}" opacity="${fade(i)}">` + laid[i].families.map(({ index, x, y, half, stretch, strength }) => {
+  return laid[i].families.filter(({ half }) => half).map(({ index, x, y, half, stretch, strength }) => {
     const [u, v] = place(...beside(i % 5, Math.floor(i / 5), x, y)), w = 2 * half * camera.scale, h = w * TILE[1] / TILE[0] * stretch;
-    return `<use href="#family${index}" opacity="${(strength * strong).toFixed(2)}" x="${(u - w / 2).toFixed(1)}" y="${(v - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"/>`;
-  }).join("") + "</g>";
+    return `<g class="team" data-family="${index}" opacity="${fade(index)}"><use href="#family${index}" opacity="${(strength * strong).toFixed(2)}" x="${(u - w / 2).toFixed(1)}" y="${(v - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"/></g>`;
+  }).join("");
+}
+
+// How often a family wins, or what its workers alone are worth, as a win chance.
+function familyChance(index) {
+  if (mainSurface() === "observed") return cohorts[state.cohort].samples.unique[state.map][index][1] >= 100 ? 100 * WIN_RATES.rates[`${state.cohort} ${state.map}`][index] : null;
+  const height = view().families[index];
+  return height === null ? null : chance(height);
+}
+// Every family has its number under it. Small families get small numbers.
+function numbersAt(i) {
+  const s = i % 5, m = Math.floor(i / 5), { families, number } = laid[i];
+  const largest = Math.max(...families.map(({ half }) => half));
+  const labels = families.map(({ index, x, half, strength }) => {
+    const [u, v] = place(...beside(s, m, x, number)), small = half < 0.6 * largest;
+    return { index, at: [u, half ? v + 8 : v], value: familyChance(index), small, strength, wide: (phone.matches ? 30 : 19) * (small ? 0.8 : 1) };
+  });
+  // Numbers wider than their families move apart, around the same middle.
+  const middle = () => labels.reduce((sum, { at }) => sum + at[0], 0) / labels.length, before = middle();
+  for (let n = 1; n < labels.length; n++) labels[n].at[0] = Math.max(labels[n].at[0], labels[n - 1].at[0] + (labels[n - 1].wide + labels[n].wide) / 2 + 2);
+  const moved = middle() - before;
+  for (const label of labels) label.at[0] -= moved;
+  return labels;
 }
 
 let stale = true; // The ground or the shares changed since the terrain was last sent to the graphics card.
@@ -311,7 +345,7 @@ function drawColor() {
       terrain.set(1, sheetOf("value"), dense);
     }
     stale = false;
-    terrain.draw({ camera, rise: RISE, base: BASE, colors, ghost: state.surface === "both", ...ink() });
+    terrain.draw({ camera, rise: RISE, base: BASE, colors: { ...colors, stroke: state.surface === "value" ? colors.wire : colors.ink }, ghost: state.surface === "both", ...ink() });
     return;
   }
   const paint = sheet.getContext("2d"), image = paint.createImageData(SHEET, SHEET);
@@ -386,12 +420,14 @@ function draw() {
   const names = state.surface === "both" ? ["observed", "value"] : [state.surface];
   let lines = "", levels = "";
   seen = Array.from({ length: 25 }, (_, i) => visible(i % 5, Math.floor(i / 5)));
-  const taken = [];
+  const taken = [], known = data[KNOWN[mainSurface()]];
+  teamNumbers = laid.map((_, i) => numbersAt(i));
+  const room = phone.matches ? [38, 22] : [28, 14]; // Between a number's middle and a label's.
   for (const name of names) for (const { level, line } of drawn[name].lines) {
-    const known = data[KNOWN[name]];
-    const kind = `${state.surface === "both" && name === "value" ? " value" : ""}${level === 50 ? " even" : ""}`;
+    const enough = data[KNOWN[name]];
+    const kind = `${name === "value" ? " value" : ""}${name === "value" && state.surface === "both" ? " dashed" : ""}${level === 50 ? " even" : ""}`;
     const spots = line.map(([s, m]) => place(s, m));
-    const sure = line.map(spot => backed(known, spot));
+    const sure = line.map(spot => backed(enough, spot));
     // On the terrain, contours are part of the ground.
     for (let from = solidity > 0 ? Infinity : 0, to; from < line.length - 1; from = to) {
       for (to = from + 1; to < line.length - 1 && sure[to] === sure[from]; to++);
@@ -403,11 +439,12 @@ function draw() {
     line.forEach(([s, m], i) => {
       if (!sure[i] || (solidity > 0 && (i % 6 || !visible(s, m)))) return;
       const [x, y] = spots[i];
+      if (teamNumbers.some((labels, at) => seen[at] && labels.some(label => Math.abs(label.at[0] - x) < room[0] && Math.abs(label.at[1] - y) < room[1]))) return;
       const crowd = Math.min(Math.hypot(s - Math.round(s), m - Math.round(m)) * 100, 52) + Math.min(...taken.map(spot => Math.hypot(spot[0] - x, spot[1] - y)), 90);
       const edge = Math.min(s, m, 4 - s, 4 - m) < 0.12 ? 40 : 0;
       const [ds, dm] = [s - Math.round(s), m - Math.round(m)], [cos, sin] = [Math.cos(camera.yaw), Math.sin(camera.yaw)];
       const team = laid[5 * Math.round(m) + Math.round(s)], aside = Math.abs(ds * cos - dm * sin), up = ds * sin + dm * cos;
-      if (team.families.length && aside < team.wide / 2 + 0.14 && up > team.number - 0.2 && up < LIFT_UP + team.tall / 2 + 0.06) return; // On a family.
+      if (team.tall && aside < team.wide / 2 + 0.14 && up > team.number - 0.2 && up < LIFT_UP + team.tall / 2 + 0.06) return; // On a family.
       if (!best || crowd - edge > best.score) best = { score: crowd - edge, x, y };
     });
     if (!best) continue;
@@ -416,16 +453,17 @@ function draw() {
   }
 
   let bubbles = "", numbers = "", spots = "", arrows = "";
-  const shown = data[state.surface === "value" ? "value" : "observed"], known = data[KNOWN[mainSurface()]];
   // Far spots first, so near ones are on top.
   const order = [...seen.keys()].sort((a, b) => project(a % 5, Math.floor(a / 5), 0)[2] - project(b % 5, Math.floor(b / 5), 0)[2]);
   for (const i of solidity > 0 ? order : seen.keys()) {
     const s = i % 5, m = Math.floor(i / 5), [x, y] = place(s, m);
     if (!seen[i]) continue;
     if (solidity < 0.34) bubbles += familiesFlat(i);
-    const [a, b] = place(...beside(s, m, 0, laid[i].number));
-    numbers += text(a, laid[i].families.length ? b + 8 : b, known[i] ? chance(shown[i]).toFixed(0) : "–", `data-point="${i}" class="win${solid(shares[i]) < 0.35 || !known[i] ? " thin" : ""}"`);
-    spots += `<circle class="spot${i === active ? " on" : ""}" data-point="${i}" tabindex="0" role="button" aria-label="${describe(i)}: ${known[i] ? chance(shown[i]).toFixed(1) + "%" : "too few games"}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(46 * Math.min(1.2, zoom())).toFixed(1)}"/>`;
+    for (const { index, at, value, small, strength } of teamNumbers[i]) {
+      numbers += `<g opacity="${strength.toFixed(2)}">` + text(...at, value === null ? "–" : value.toFixed(0), `data-family="${index}" class="win${small ? " small" : ""}${value === null ? " thin" : ""}"`) + "</g>";
+      const [u, v, around] = ringOf(index);
+      spots += `<circle class="spot${index === picked ? " on" : ""}" data-family="${index}" tabindex="0" role="button" aria-pressed="${held && index === picked}" aria-label="${describeFamily(index)}: ${value === null ? "too few games" : value.toFixed(1) + "%"}" cx="${u.toFixed(1)}" cy="${v.toFixed(1)}" r="${around.toFixed(1)}"/>`;
+    }
     if (state.flow && known[i]) {
       const [ds, dm] = data.flow[i], length = Math.hypot(ds, dm);
       if (length < 0.04) continue;
@@ -455,27 +493,33 @@ function mixes(point) {
     .sort((a, b) => b.share - a.share);
 }
 
-// Every upgrade and death from a spot: where it leads, its icon, and what it does to win chance.
-// An upgrade also spends a berry.
-function changes(point) {
-  const data = view(), s = point % 5, m = Math.floor(point / 5);
-  const holds = type => mixes(point).some(({ index, share }) => share > 0.02 && formations[index][type]);
-  return [
-    m < 4 && { name: "One more warrior", icon: GLYPHS[2], to: point + 5, upgrade: true },
-    s < 4 && { name: "One more speed", icon: GLYPHS[1], to: point + 1, upgrade: true },
-    holds(2) && { name: "Warrior dies", icon: DEATHS[2], to: point - 5 },
-    holds(1) && { name: "Speed drone dies", icon: DEATHS[1], to: point - 1 },
-    holds(3) && { name: "Speed warrior dies", icon: DEATHS[3], to: point - 6 },
-  ].filter(Boolean).map(change => {
-    const gap = (name, cost) => data[KNOWN[name]][point] && data[KNOWN[name]][change.to] ? chance(data[name][change.to] - cost) - chance(data[name][point]) : null;
-    return { ...change, observed: gap("observed", 0), value: gap("value", change.upgrade ? LANDSCAPE.berry : 0) };
+// Every upgrade and death of the family being read: the family it leads to, its icon, and what it
+// does to win chance. An upgrade also spends a berry.
+const STEPS = [
+  { name: "Drone gets speed", icon: GLYPHS[1], from: 0, into: 1, upgrade: true },
+  { name: "Drone to warrior", icon: GLYPHS[2], from: 0, into: 2, upgrade: true },
+  { name: "Speed drone to warrior", icon: GLYPHS[3], from: 1, into: 3, upgrade: true },
+  { name: "Speed drone dies", icon: DEATHS[1], from: 1, into: 0 },
+  { name: "Warrior dies", icon: DEATHS[2], from: 2, into: 0 },
+  { name: "Speed warrior dies", icon: DEATHS[3], from: 3, into: 0 },
+];
+function changes(index = picked) {
+  const rates = WIN_RATES.rates[`${state.cohort} ${state.map}`], samples = cohorts[state.cohort].samples.unique[state.map], heights = view().families;
+  return STEPS.filter(({ from }) => formations[index][from]).map(step => {
+    const after = formations[index].map((n, type) => n - (type === step.from) + (type === step.into));
+    const to = formations.findIndex(formation => formation.every((n, type) => n === after[type]));
+    return {
+      ...step, to,
+      observed: Math.min(samples[index][1], samples[to][1]) >= 100 ? 100 * (rates[to] - rates[index]) : null,
+      value: heights[index] === null || heights[to] === null ? null : chance(heights[to] - (step.upgrade ? LANDSCAPE.berry : 0)) - chance(heights[index]),
+    };
   });
 }
 
-// Around the spot under the mouse, each upgrade and death takes over the number where it leads.
-// Labels sit on their spots, unless those are too close together on screen. Then they move apart,
-// and off the spot being read.
-function spread(labels, wide, tall, [x, y]) {
+// Around the family being read, each upgrade and death takes over the number of the family it leads to.
+// Labels sit under their families, unless those are too close together on screen. Then they move apart,
+// and off the family being read.
+function spread(labels, wide, tall, [x, y], around, pictures) {
   const push = (a, b, width, height, share) => {
     const dx = b[0] - a[0], dy = b[1] - a[1], across = width - Math.abs(dx), down = height - Math.abs(dy);
     if (across <= 0 || down <= 0) return;
@@ -486,8 +530,10 @@ function spread(labels, wide, tall, [x, y]) {
   for (let round = 0; round < 60; round++) {
     labels.forEach((label, i) => {
       for (const other of labels.slice(i + 1)) push(label, other, wide + 3, tall + 3, 0.5);
-      push([x, y], label, wide / 2 + 16, tall / 2 + 12, 1);
+      for (const [u, v, width, height] of pictures) if (height) push([u, v], label, (wide + width) / 2, (tall + height) / 2, 1);
+      push([x, y], label, wide / 2 + around, tall / 2 + around, 1);
       label[0] = Math.min(SIZE / 2 + halfWidth - wide / 2 - 4, Math.max(SIZE / 2 - halfWidth + wide / 2 + 4, label[0]));
+      label[1] = Math.max(tall / 2 + 2, label[1]);
     });
   }
   return labels;
@@ -500,27 +546,37 @@ function drawChanges() {
     layer.innerHTML = "";
     return;
   }
+  const below = phone.matches ? 26 : 16; // Room for a number under a picture.
   const small = svg.clientWidth < 480, tall = small ? 34 : 24, wide = small ? 100 : 74;
-  const [x, y] = place(active % 5, Math.floor(active / 5));
-  const shown = changes(active).filter(({ value, to }) => value !== null && seen[to]);
-  const labels = spread(shown.map(({ to }) => place(to % 5, Math.floor(to / 5))), wide, tall, [x, y]);
+  const [x, y, start] = ringOf(picked);
+  const shown = seen[active] ? changes().filter(({ value, to }) => value !== null && seen[pointOf(to)]) : [];
+  // A label goes on the far side of its family: above it, or below it in place of its number.
+  const boxes = shown.map(({ to }) => boxOf(to)), above = boxes.map(([, v]) => v < y - 45);
+  const labels = spread(shown.map(({ to }, i) => above[i] && boxes[i][3] ? [boxes[i][0], boxes[i][1] - boxes[i][3] / 2 - tall / 2 - 1] : [...teamNumbers[pointOf(to)].find(({ index }) => index === to).at]), wide, tall, [x, y], start - 2, boxes);
   layer.innerHTML = shown.map(({ icon, upgrade, value }, i) => {
     const [u, v] = labels[i];
-    const length = Math.hypot(u - x, v - y), a = (u - x) / length, b = (v - y) / length;
     const box = icon.match(/viewBox="\S+ \S+ (\S+) (\S+)"/).slice(1).map(Number), high = tall - 6, across = high * box[0] / box[1];
     const left = u - wide / 2;
-    // The arrow stops at the edge of the label.
-    const gap = 5 + Math.min(wide / 2 / Math.max(Math.abs(a), 1e-6), tall / 2 / Math.max(Math.abs(b), 1e-6)), end = [u - a * gap, v - b * gap];
-    const arrow = length - gap < 26 ? "" : `<path d="M${x + a * 20} ${y + b * 20}L${end[0] - a * 8} ${end[1] - b * 8}"/>` +
+    // The arrow points at the family and stops short of it, its number and the label.
+    const [p, q, broad, deep] = boxes[i], under = above[i] && deep ? below : 0;
+    const aim = deep ? [p, q + under / 2] : [u, v], length = Math.hypot(aim[0] - x, aim[1] - y), a = (aim[0] - x) / length, b = (aim[1] - y) / length;
+    const enters = (cx, cy, w, h) => {
+      const sides = [[cx - x, w, a || 1e-9], [cy - y, h, b || 1e-9]].map(([away, size, by]) => [(away - size / 2) / by, (away + size / 2) / by].sort((from, to) => from - to));
+      const near = Math.max(sides[0][0], sides[1][0]), far = Math.min(sides[0][1], sides[1][1]);
+      return near < far && far > 0 ? near : Infinity;
+    };
+    const reach = Math.min(length, enters(u, v, wide, tall), enters(p, q + under / 2, broad, deep + under)) - 5, end = [x + a * reach, y + b * reach];
+    const arrow = reach < start + 12 ? "" : `<path d="M${x + a * start} ${y + b * start}L${end[0] - a * 8} ${end[1] - b * 8}"/>` +
       `<path class="tip" d="M${end[0]} ${end[1]}l${-a * 11 - b * 6} ${-b * 11 + a * 6}l${b * 12} ${-a * 12}z"/>`;
     return `<g class="${upgrade ? "gain" : "loss"}">${arrow}` +
       `<rect x="${left}" y="${v - tall / 2}" width="${wide}" height="${tall}" rx="${tall / 2}"/>` +
       placed(icon, left + wide * 0.27 - across / 2, v - high / 2, across, high) + `<text x="${left + wide * 0.7}" y="${v + 1}">${signed(value)}</text></g>`;
   }).join("");
-  const covered = shown.map(({ to }) => to);
+  const covered = shown.filter((_, i) => !above[i] || !boxes[i][3]).map(({ to }) => to);
   for (const node of svg.querySelectorAll("text.win")) {
-    node.classList.toggle("near", Number(node.dataset.point) === active);
-    node.classList.toggle("covered", covered.includes(Number(node.dataset.point)));
+    const index = Number(node.dataset.family);
+    node.classList.toggle("near", index === picked);
+    node.classList.toggle("covered", covered.includes(index));
   }
 }
 
@@ -543,28 +599,29 @@ function dialHtml(share) {
     `<text x="60" y="77" class="name">${RARITY[band][1]}</text><text x="60" y="92">${odds}</text></svg>`;
 }
 
-const describe = i => `${plural(Math.floor(i / 5), "warrior")}, ${i % 5} with speed`;
+// Plain drones go without saying, unless there is nothing else.
+const describeFamily = index => formations[index].map((n, type) => n && (type || n === 4) ? plural(n, ["drone", "speed drone", "warrior", "speed warrior"][type]) : "").filter(Boolean).join(", ");
 function drawDetail() {
   const data = view();
   if (active === null) {
-    detail.innerHTML = `<h2>Point at a spot</h2><p>See how often teams there win, and what one more warrior or one more speed is worth from there.</p><p>“Itself” is the upgrade or death alone, counting the berry an upgrade costs. The win rate gap also includes being ahead or behind already.</p><p>Icons together are a <b>family</b>, the upgraded workers a team has: bolts are speed, wings are warriors, and any others are plain drones. Bigger families are more common${state.slice >= 0 ? " at this point in the game. The dotted line is the average team since the start" : ""}.</p>`;
+    detail.innerHTML = `<h2>Point at a family</h2><p>See how often it wins, and what each upgrade and death would do to it. <b>Click</b> to hold it, then turn the map or switch maps to compare.</p><p>“Itself” is the upgrade or death alone, counting the berry an upgrade costs. The win rate gap also includes being ahead or behind already.</p><p>Icons together are a <b>family</b>, the upgraded workers a team has: bolts are speed, wings are warriors, and any others are plain drones. The number under a family is its own. Bigger families are more common${state.slice >= 0 ? " at this point in the game. The dotted line is the average team since the start" : ""}.</p>`;
     return;
   }
-  const here = mixes(active), found = changes(active);
+  const here = mixes(active), found = changes(), family = here.find(({ index }) => index === picked), column = mainSurface() === "value" ? "Value" : "Wins";
   const best = key => Math.max(...found.filter(({ upgrade }) => upgrade).map(change => change[key] ?? -Infinity));
   const cell = (change, key) => `<td${change.upgrade && change[key] === best(key) ? ' class="best"' : ""}>${change[key] === null ? "–" : signed(change[key])}</td>`;
-  detail.innerHTML = `<div class="who">${teamHtml(teams[here[0].index])}${dialHtml(shares[active])}</div>` +
-    `<div class="big">${data.enough[active] ? chance(data.observed[active]).toFixed(1) + "% wins" : "Too few games"}</div><div>${describe(active)}</div>` +
+  detail.innerHTML = `<div class="who">${teamHtml(teams[picked])}${dialHtml(shares[active] * family.share)}</div>` +
+    `<div class="big">${family.enough ? family.wins.toFixed(1) + "% wins" : "Too few games"}</div><div>${describeFamily(picked)}</div>` +
     `<table><thead><tr><th></th><th>Win rate gap</th><th>Itself</th></tr></thead><tbody>${found.map(change => `<tr><th><span>${change.icon}</span>${change.name}</th>${cell(change, "observed")}${cell(change, "value")}</tr>`).join("")}</tbody></table>` +
-    (here.length > 1 ? `<table class="mixes"><thead><tr><th>Who has the speed</th><th>Seen</th><th>Wins</th></tr></thead><tbody>${here.map(({ index, share, wins, enough }) =>
-      `<tr><th aria-label="${formations[index].map((n, type) => n ? plural(n, ["drone", "speed drone", "warrior", "speed warrior"][type]) : "").filter(Boolean).join(", ")}">${teams[index].map(worker => glyph(workerType(worker), false)).join("")}</th><td>${(100 * share).toFixed(0)}%</td><td>${enough ? wins.toFixed(0) + "%" : "–"}</td></tr>`).join("")}</tbody></table>` : "");
+    (here.length > 1 ? `<table class="mixes"><thead><tr><th>Who has the speed</th><th>Seen</th><th>${column}</th></tr></thead><tbody>${here.map(({ index, share }) => ({ index, share, value: familyChance(index) })).map(({ index, share, value }) =>
+      `<tr${index === picked ? ' class="on"' : ""}><th aria-label="${describeFamily(index)}">${teams[index].map(worker => glyph(workerType(worker), false)).join("")}</th><td>${(100 * share).toFixed(0)}%</td><td>${value === null ? "–" : value.toFixed(1) + "%"}</td></tr>`).join("")}</tbody></table>` : "") + `<div class="hold">${held ? '<button type="button" id="release">Let go</button>' : "Click to hold this family."}</div>`;
 }
 
 const READING = {
   observed: () => `<h2>How to read it</h2><p><b>Follow a line</b> to trade speed for warriors without changing your win chance. <b>Cross lines</b> to gain or lose. Close together means steep.</p><p>The thick line is an even game.</p>`,
-  value: () => `<h2>How to read it</h2><p>This is what the <b>workers themselves</b> are worth, without the head start of teams that already had them.</p><p>It is flatter than the win rate map, and four warriors is no longer a cliff.</p>`,
-  both: () => `<h2>How to read it</h2><p><span class="key"></span>Win rate<br><span class="key value"></span>Upgrade value</p><p>Where the solid lines are <b>packed tighter</b> than the dashed ones, much of the win rate gap is teams already being ahead or behind, not the upgrade.</p>`,
-  bothSolid: () => `<h2>How to read it</h2><p><span class="key"></span>Win rate: the ground<br><span class="key value mesh"></span>Upgrade value: the mesh</p><p>Where the ground is <b>above the mesh</b>, teams there win more than their workers explain, so they were already ahead. Below it, they were already behind.</p>`,
+  value: () => `<h2>How to read it</h2><p><span class="key value"></span>Upgrade value</p><p>This is what the <b>workers themselves</b> are worth, without the head start of teams that already had them.</p><p>It is flatter than the win rate map, and four warriors is no longer a cliff.</p>`,
+  both: () => `<h2>How to read it</h2><p><span class="key"></span>Win rate<br><span class="key value dashed"></span>Upgrade value</p><p>Where the win rate lines are <b>packed tighter</b> than the green ones, much of the win rate gap is teams already being ahead or behind, not the upgrade.</p>`,
+  bothSolid: () => `<h2>How to read it</h2><p><span class="key"></span>Win rate: the ground<br><span class="key value"></span>Upgrade value: the mesh</p><p>Where the ground is <b>above the mesh</b>, teams there win more than their workers explain, so they were already ahead. Below it, they were already behind.</p>`,
 };
 function drawReading() {
   $("#reading").innerHTML = READING[state.surface === "both" && state.axes === "solid" ? "bothSolid" : state.surface]() + (state.flow ? "<p><b>Arrows</b> show the average next step from each spot, counting upgrades and deaths. Longer is more one-sided.</p>" : "") +
@@ -574,8 +631,8 @@ function drawReading() {
 
 const sliceName = slice => {
   if (slice < 0) return "Whole game";
-  const clock = seconds => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-  return slice === view().slices.length - 1 ? `After ${clock(slice * LANDSCAPE.slice)}` : `${clock(slice * LANDSCAPE.slice)}–${clock((slice + 1) * LANDSCAPE.slice)}`;
+  const part = 100 / view().slices.length;
+  return `${100 - part * slice}–${100 - part * (slice + 1)}% left`;
 };
 
 function redraw() {
@@ -651,49 +708,48 @@ buildTabs("#surface", SURFACES, "surface", undefined, () => { glide(600, 0); red
 buildTabs("#turn", terrain ? VIEWS : { straight: VIEWS.straight, turned: VIEWS.turned }, "axes", undefined, () => setAxes(state.axes));
 $("#flow").addEventListener("change", event => { state.flow = event.target.checked; redraw(); });
 
-function stop() {
-  clearInterval(playing);
-  playing = null;
-  $("#play").textContent = "▶";
-  $("#play").setAttribute("aria-label", "Play the game clock");
-}
 $("#clock").max = view().slices.length - 1;
 $("#clock").addEventListener("input", event => {
-  stop();
   state.slice = Number(event.target.value);
   glide(200);
 });
-$("#play").addEventListener("click", () => {
-  if (playing) return stop();
-  const last = view().slices.length - 1;
-  if (state.slice === last) state.slice = -1;
-  $("#play").textContent = "❚❚";
-  $("#play").setAttribute("aria-label", "Pause");
-  const next = () => {
-    if (state.slice >= last) return stop();
-    state.slice++;
-    glide(TICK * 0.9);
-  };
-  next();
-  playing = setInterval(next, TICK);
-});
 
-function activate(index) {
-  if (index === active) return;
-  active = index;
-  for (const node of svg.querySelectorAll(".spot")) node.classList.toggle("on", Number(node.dataset.point) === active);
-  for (const node of svg.querySelectorAll(".team")) node.setAttribute("opacity", fade(Number(node.dataset.point)));
+function activate(family) {
+  if (family === picked) return;
+  picked = family;
+  active = family === null ? null : pointOf(family);
+  mark();
+}
+// Holding keeps a family up while the mouse moves on. Another click lets go.
+function hold(family) {
+  held = family !== null && !(held && family === picked);
+  picked = family;
+  active = family === null ? null : pointOf(family);
+  mark();
+}
+function mark() {
+  for (const node of svg.querySelectorAll(".spot")) {
+    node.classList.toggle("on", Number(node.dataset.family) === picked);
+    node.setAttribute("aria-pressed", held && Number(node.dataset.family) === picked);
+  }
+  svg.classList.toggle("held", held);
+  for (const node of svg.querySelectorAll(".team")) node.setAttribute("opacity", fade(Number(node.dataset.family)));
   if (camera.lift > 0) drawColor();
   drawChanges();
   drawDetail();
 }
-// The nearest spot in sight under the mouse. Checked by distance, because circles overlap in 3D.
-function spotUnder(event) {
+// The nearest family in sight under the mouse, measured from the sides of its picture.
+function familyUnder(event) {
   const box = svg.getBoundingClientRect(), x = (event.clientX - box.left) * SIZE / box.width, y = (event.clientY - box.top) * SIZE / box.height;
-  let best = null, least = 46 * Math.min(1.2, zoom());
-  seen.forEach((shown, i) => {
-    const spot = place(i % 5, Math.floor(i / 5)), away = Math.hypot(spot[0] - x, spot[1] - y);
-    if (shown && away < least) [best, least] = [i, away];
+  let best = null, least = Infinity;
+  const reach = 24 * Math.max(0.8, Math.min(1.2, zoom()));
+  formations.forEach((_, index) => {
+    if (!seen[pointOf(index)]) return;
+    const [u, v, wide, high] = boxOf(index), under = v + high / 2 + 14; // Its number counts too.
+    const away = Math.hypot(Math.max(0, Math.abs(x - u) - wide / 2), Math.max(0, v - high / 2 - y, y - under));
+    // Where pictures overlap, the one with the nearer middle.
+    const score = away + Math.hypot(x - u, y - v) / 100;
+    if (away < reach && score < least) [best, least] = [index, score];
   });
   return best;
 }
@@ -706,25 +762,25 @@ stage.addEventListener("pointerdown", event => {
 });
 stage.addEventListener("pointermove", event => {
   pointing = true;
-  const held = fingers.get(event.pointerId);
-  if (!held) {
-    const spot = spotUnder(event);
-    // On the terrain, leaving a spot shows every family again. Flat, the last spot stays.
-    if (spot !== null || state.axes === "solid") activate(spot);
+  const grip = fingers.get(event.pointerId);
+  if (!grip) {
+    const family = held ? picked : familyUnder(event);
+    // On the terrain, leaving a family shows every one again. Flat, the last one stays.
+    if (family !== null || state.axes === "solid") activate(family);
     return;
   }
-  const [dx, dy] = [event.clientX - held[0], event.clientY - held[1]];
+  const [dx, dy] = [event.clientX - grip[0], event.clientY - grip[1]];
   if (!dragging && Math.hypot(dx, dy) < 4) return;
   if (!dragging) {
     dragging = true;
     stage.setPointerCapture(event.pointerId);
-    activate(null);
+    if (!held) activate(null);
   }
   const others = [...fingers].filter(([id]) => id !== event.pointerId).map(([, spot]) => spot);
   fingers.set(event.pointerId, [event.clientX, event.clientY]);
   if (others.length) {
     const apart = spot => Math.hypot(spot[0] - others[0][0], spot[1] - others[0][1]);
-    return zoomBy(apart([event.clientX, event.clientY]) / Math.max(1, apart(held)));
+    return zoomBy(apart([event.clientX, event.clientY]) / Math.max(1, apart(grip)));
   }
   orbit(dx * 0.008, dy * 0.006);
 });
@@ -739,7 +795,7 @@ function zoomBy(factor) {
 for (const type of ["pointerup", "pointercancel"]) stage.addEventListener(type, event => {
   const tapped = fingers.delete(event.pointerId) && !dragging;
   if (!fingers.size) dragging = false;
-  if (type === "pointerup" && (tapped || state.axes !== "solid")) activate(spotUnder(event) ?? (state.axes === "solid" ? null : active));
+  if (type === "pointerup" && (tapped || state.axes !== "solid")) hold(familyUnder(event));
 });
 stage.addEventListener("wheel", event => {
   if (state.axes !== "solid") return;
@@ -755,11 +811,18 @@ stage.addEventListener("keydown", event => {
   if (turns) orbit(...turns);
   else zoomBy(event.key === "+" ? 1.1 : 1 / 1.1);
 });
-svg.addEventListener("focusin", event => { if (event.target.dataset?.point) activate(Number(event.target.dataset.point)); });
+svg.addEventListener("focusin", event => { if (event.target.dataset?.family && !held) activate(Number(event.target.dataset.family)); });
+svg.addEventListener("keydown", event => {
+  if ((event.key !== "Enter" && event.key !== " ") || !event.target.dataset?.family) return;
+  event.preventDefault();
+  hold(Number(event.target.dataset.family));
+});
+document.addEventListener("keydown", event => { if (event.key === "Escape") hold(null); });
+detail.addEventListener("click", event => { if (event.target.id === "release") hold(null); });
 function leave(event) {
   if (event.pointerType !== "mouse" || dragging) return;
   pointing = false;
-  activate(null);
+  if (!held) activate(null);
 }
 stage.addEventListener("pointerleave", leave);
 // Redrawing removes what is under the mouse, and then the browser may not say that it left.

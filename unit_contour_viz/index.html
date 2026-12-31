@@ -32,8 +32,7 @@
       </div>
       <div id="stage"><canvas id="flat"></canvas><canvas id="solid"></canvas><svg viewBox="0 0 720 720" role="img" aria-label="Contour map of win chance by speed and warriors"></svg></div>
       <div class="time">
-        <button type="button" id="play" aria-label="Play the game clock">▶</button>
-        <input type="range" id="clock" min="-1" step="1" value="-1" aria-label="Time in the game">
+        <input type="range" id="clock" min="-1" step="1" value="-1" aria-label="How much of the game is left">
         <output id="when"></output>
       </div>
     </section>
@@ -43,7 +42,7 @@
     </aside>
   </div>
 
-  <p class="foot">The 35 mixes of four workers are flattened to 25 points by counting speed and warriors. That loses 0.2% of the variation in win rate, because who holds the speed barely matters. <b>Win rate</b> is against a typical opponent, and includes everything else going well for teams that get there. <b>Upgrade value</b> gives each mix one height, chosen so the steps between heights match how much each upgrade and death moved the KQuity win model, corrected for how games ended. Those heights and a fixed berry cost explain 97% of all the measured changes. Both use the same average height. Contours between the points are drawn in, since nobody has half a warrior. Color fades where teams spend little time; a dash means fewer than 100 examples, and dotted contours run through spots like that. Each family of icons is one mix of four workers, without the plain drones, and the area of its icons is the share of all time teams spend as that mix. Mixes under about 0.5% are left out. Families change size with the clock, but how each spot splits between its families is for the whole game.</p>
+  <p class="foot">The 35 mixes of four workers are flattened to 25 points by counting speed and warriors. That loses 0.2% of the variation in win rate, because who holds the speed barely matters. <b>Win rate</b> is against a typical opponent, and includes everything else going well for teams that get there. <b>Upgrade value</b> gives each mix one height, chosen so the steps between heights match how much each upgrade and death moved the KQuity win model, corrected for how games ended. Those heights and a fixed berry cost explain 97% of all the measured changes. Both use the same average height. Contours between the points are drawn in, since nobody has half a warrior. Color fades where teams spend little time; a dash means fewer than 100 examples, and dotted contours run through spots like that. Each family of icons is one mix of four workers, without the plain drones, and bigger ones are mixes teams spend more time as, with a smallest size so that rare ones can still be read. The number under a family is that mix's own; the ground and contours are the average of all the mixes at a spot. Families change size with the time slider, which goes by how much of each game is left, so that short and long games line up, but how each spot splits between its families is for the whole game.</p>
 </main>
 </body>
 </html>

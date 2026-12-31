@@ -16,7 +16,7 @@ void main() {
 const FRAGMENT = `#version 300 es
 precision highp float;
 in float h; in float dense; in vec3 normal; in vec2 at; in float wall;
-uniform vec3 mid, above, below, ink, wire; uniform float lift; uniform bool ghost;
+uniform vec3 mid, above, below, ink, wire, stroke; uniform float lift; uniform bool ghost;
 // Up to three families at each spot, inked into the ground: which picture, then where the
 // family is, half its width and how strong its ink is. Facing says which way is up.
 uniform sampler2D atlas; uniform float families[75]; uniform float shape; uniform vec4 frames[75]; uniform vec2 facing;
@@ -40,7 +40,7 @@ void main() {
   if (wall > 0.001) paint = mix(mid, ink, 0.22);
   else {
     float even = line((percent - 50.0) / 100.0, 1.6);
-    paint = mix(paint, ink, max(even * 0.95, line(percent / 5.0, 0.7) * 0.5) * lift * (0.25 + 0.75 * dense) * (1.0 - smoothstep(0.0, 0.03, max(off.x, off.y))));
+    paint = mix(paint, stroke, max(even * 0.95, line(percent / 5.0, 0.7) * 0.5) * lift * (0.25 + 0.75 * dense) * (1.0 - smoothstep(0.0, 0.03, max(off.x, off.y))));
   }
   vec2 across = turn(dFdx(at)), down = turn(dFdy(at));
   // A family can reach past the middle between two spots, so look at all four around here.
