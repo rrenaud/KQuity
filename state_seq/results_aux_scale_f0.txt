@@ -1,0 +1,16 @@
+GRU aux-loss weight sweep, fold 0, mean logit of seeds 0-1; held-out mn/state; paired game bootstrap 95%
+auxS = next_event 0.3S + intent_next 1S + game_end 0.3S; control = win probability only
+
+with cross-game history (seat memory, stat attention, online ridge pregame)
+  control   544.17  (seeds 544.87, 544.78)
+  aux0.25   541.97  (seeds 542.52, 542.49)  all -2.20 [-2.71, -1.65]  tourn -1.08 [-2.26, +0.02]  casual -2.66 [-3.19, -2.10]
+  aux0.5    541.71  (seeds 542.18, 542.44)  all -2.47 [-3.11, -1.83]  tourn -0.95 [-2.38, +0.32]  casual -3.07 [-3.68, -2.46]
+  aux1      541.57  (seeds 542.31, 542.13)  all -2.60 [-3.33, -1.91]  tourn -2.08 [-3.60, -0.58]  casual -2.81 [-3.52, -2.09]
+  aux2      542.92  (seeds 543.61, 543.70)  all -1.26 [-2.26, -0.31]  tourn -1.58 [-3.45, +0.20]  casual -1.13 [-2.13, -0.07]
+  aux4      542.39  (seeds 543.24, 543.26)  all -1.78 [-2.67, -0.98]  tourn -1.81 [-3.63, -0.00]  casual -1.78 [-2.60, -0.89]
+
+no cross-game history
+  control   564.92  (seeds 565.15, 565.22)
+  aux1      562.56  (seeds 562.80, 562.93)  all -2.36 [-2.84, -1.86]  tourn -2.27 [-3.22, -1.32]  casual -2.40 [-2.88, -1.83]
+  aux2      562.50  (seeds 562.80, 562.99)  all -2.42 [-2.93, -1.89]  tourn -2.37 [-3.37, -1.36]  casual -2.44 [-2.97, -1.85]
+

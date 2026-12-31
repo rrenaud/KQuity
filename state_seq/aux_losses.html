@@ -44,6 +44,20 @@ table{border-collapse:collapse;width:100%;margin-top:14px}
 th,td{text-align:start;padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top;font-size:15px}
 th{color:var(--soft);font-weight:600}
 td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.lc{position:relative;margin-top:10px}
+.lc svg{display:block;width:100%;height:auto;overflow:visible}
+.lc svg text{fill:var(--soft);font:13px "Hanken Grotesk",system-ui,sans-serif}
+.lc .grid{stroke:var(--rule);stroke-width:1}
+.lc .hair{stroke:var(--soft);stroke-width:1;opacity:0}
+.lc .tip{position:absolute;pointer-events:none;background:#06182b;border:1px solid var(--rule);border-radius:6px;padding:6px 9px;font-size:13px;line-height:1.35;opacity:0;transition:opacity .1s;white-space:nowrap;z-index:2}
+.lc .tip b{font-variant-numeric:tabular-nums;color:var(--ink)}
+.lc .tip span{color:var(--soft)}
+.pan{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,26em),1fr));gap:28px}
+.pan h3{margin:14px 0 0}
+.leg{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:14px;color:var(--soft)}
+.leg i{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-inline-end:6px}
+.leg i.d{border-top-style:dashed}
+details{margin-top:12px}summary{cursor:pointer;color:var(--sky);font-size:14px}
 .tag{display:inline-block;padding:0 8px;border-radius:10px;font-size:13px;background:#1d4266;color:var(--sky)}
 .tag.p{color:var(--pink)}
 ul{padding-inline-start:1.2em}
@@ -57,13 +71,13 @@ ul{padding-inline-start:1.2em}
 
 <section class="band">
 <nav class="scroll">
-<a href="#effects">Measured effects</a><a href="#losses">The losses and weights</a><a href="#scale">At full scale</a><a href="#skeptical">How skeptical to be</a><a href="#time">Time to end</a><a href="#rule">Decision rule</a>
+<a href="#effects">Measured effects</a><a href="#losses">The losses and weights</a><a href="#scale">At full scale</a><a href="#sweep">With history, and the weight</a><a href="#skeptical">How skeptical to be</a><a href="#time">Time to end</a><a href="#rule">Decision rule</a>
 </nav>
 <h1 style="margin-top:24px">Auxiliary losses buy about 2 mn/state, and a fourth should be expected to add much less</h1>
-<p class="lede">The win-probability GRU learns from one bit per game. Its auxiliary heads, which predict what happens next, give it a denser signal. Three of them together were worth −2.1 mn/state at full scale, consistently on every fold. But on tournament games the gain was much smaller, and it was never re-measured on today's model, which has session memory and pregame inputs.</p>
+<p class="lede">The win-probability GRU learns from one bit per game. Its auxiliary heads, which predict what happens next, give it a denser signal. Three of them together were worth −2.1 mn/state at full scale, consistently on every fold. Re-measured on today's model, which has session memory and pregame inputs, they are still worth −2.6 mn/state on fold 0, and the current weights are at the top of a flat range.</p>
 <div class="figs">
 <div class="fig"><b>−2.14</b><span>mn/state, three auxiliary heads, 5-fold CV on 212K games [−2.33, −1.95]</span></div>
-<div class="fig"><b class="pk">−0.0 to −0.8</b><span>the same heads on tournament games only (old and 2026 tournaments)</span></div>
+<div class="fig"><b>−2.60</b><span>mn/state on today's model with session memory and pregame inputs, fold 0, 2 seeds [−3.33, −1.91]</span></div>
 <div class="fig"><b>86%</b><span>of the training objective is auxiliary: total loss 3.80 nats/state, of which win probability is about 0.54</span></div>
 </div>
 </section>
@@ -104,7 +118,44 @@ ul{padding-inline-start:1.2em}
 <div class="chart" id="c2"></div>
 <div class="axis"><div></div><div><span>−3 mn</span><span>0</span><span>+1 mn</span></div><div></div></div>
 <p>Every fold improved (−1.73 to −2.69). The −2.14 is the same size as the gap between this plain GRU and CatBoost-60 (−2.17). A continuation run (<code>results_cv_n200000_cont.txt</code>) gave −2.24, with older tournaments at −0.69.</p>
-<p><strong>Not measured:</strong> the auxiliary gain on top of session memory, player rates and the online ridge. Every run since then has kept <code>ne+in+end</code>, so we don't know whether those inputs absorbed part of the −2.1.</p>
+<p>Those inputs did not absorb the gain: see <a href="#sweep">the next section</a>.</p>
+</section>
+
+<section class="band alt" id="sweep">
+<h2>With session memory and pregame inputs the heads still pay, and ×0.25 to ×1 weights do about equally well</h2>
+<p>gpuq run-20261230T195316Z-c879f19e9b, 11:53 AM–1:44 PM PST Dec 30, fold 0, seeds 0 and 1. <strong>auxS</strong> is the current recipe <code>ne+in+end</code> with every weight times S (next event 0.3S, next action 1S, game ending 0.3S). <strong>Control</strong> has no auxiliary heads. Two models: today's (seat session memory, per-player stat attention, online ridge pregame logit) and the same GRU with no history across games. Held-out win-probability loss of the mean logit of the two seeds, against that model's control, paired game bootstrap:</p>
+<div class="chart" id="c3"></div>
+<div class="axis"><div></div><div><span>−4 mn</span><span>0</span><span>+1 mn</span></div><div></div></div>
+<div class="scroll"><table class="stack">
+<thead><tr><th>model</th><th>weight</th><th>mn/state</th><th>vs control, all</th><th>tournament</th><th>casual</th></tr></thead>
+<tbody id="t3"></tbody></table></div>
+<ul>
+<li><strong>History does not replace the heads.</strong> History is worth about 23 mn/state (564.9 → 541.6 with ×1), and the gain from the heads is the same with it (−2.60) as without (−2.36). History says who is playing. The heads teach what matters within the game.</li>
+<li><strong>The weight barely matters from ×0.25 to ×1.</strong> At ×0.25 the auxiliary terms are about 3 times the win-probability term, not 6, and they still give most of the gain.</li>
+<li><strong>Heavier weights cost about 1 mn, but only with history.</strong> ×2 and ×4 are worse than ×1 there. Without history, ×2 does as well as ×1. ×4 beating ×2 is within noise.</li>
+<li><strong>Tournaments:</strong> only ×1 is clearly better than control (−2.08 [−3.60, −0.58]). The lighter weights are near −1, with intervals that reach zero.</li>
+</ul>
+
+<h3>Loss curves: every model was still improving when training stopped</h3>
+<p>Win-probability log loss on the early-stopping games (12,190 games from the training folds, not the held-out fold 0) at each of the 8 evaluations, 4 per epoch over 2 epochs. Mean of the two seeds. Both panels use the same number of mn per pixel, so their slopes compare directly. Hover for values.</p>
+<div class="pan">
+<div><h3>With history</h3><div class="lc" id="lc1"></div></div>
+<div><h3>No history</h3><div class="lc" id="lc2"></div></div>
+</div>
+<div class="leg" id="leg1"></div>
+
+<h3>The gap to control during training</h3>
+<p>Each model minus its control at the same evaluation. Below zero means the heads help at that point.</p>
+<div class="lc" id="lc3"></div>
+<div class="leg" id="leg3"></div>
+<details><summary>Show the curves as a table</summary><div class="scroll"><table><thead id="t4h"></thead><tbody id="t4"></tbody></table></div></details>
+<ul>
+<li><strong>Still improving at the end.</strong> Every curve was still falling at the last evaluation, by about 0.5–0.8 mn/state over the last quarter epoch. Longer training would help every arm.</li>
+<li><strong>The gap opens early and stays.</strong> The heads lead by 3–5 mn from half an epoch on (×4 starts 3.6 mn behind at the first evaluation). It ends at about 3 mn, so it is not steadily shrinking.</li>
+<li><strong>The bump at 1 epoch is noise, not the epoch boundary.</strong> Per seed, the curves jump by 3–8 mn at a single evaluation while the learning rate is still high: seed 0 at 0.75 epochs, seed 1 at 1 epoch. Arms with the same seed see their batches in the same order, so they jump together, and averaging the two seeds puts seed 1's jump at 1 epoch. A 4-epoch run with seed 0's batch order jumps at the same step (0.75 epochs, +10.7 mn for control, at a higher learning rate there), and falls at every epoch boundary. Mid-training evaluations are single snapshots of a weight vector still moving fast. By the end, with the learning rate near zero, the two seeds agree within 0.5 mn.</li>
+<li><strong>Not a head start.</strong> Trained 4 epochs instead of 2 (cosine schedule over all steps; gpuq run-20261230T224647Z-a93ce877e2, 2:47–3:37 PM PST Dec 30, same seeds), ×1 still beats control by −2.53 [−3.57, −1.49] mn/state held out, against −2.60 at 2 epochs. Both arms gain about 1 mn from the extra epochs: control 544.17 → 543.17 (−1.00 [−1.91, −0.09]), ×1 541.57 → 540.64 (−0.93 [−1.91, +0.06]). Results: <code>state_seq/results_aux_ep4_f0.txt</code>, <code>runs/mem_aux_ep4/</code>.</li>
+</ul>
+<p class="note">Results: <code>state_seq/results_aux_scale_f0.txt</code>; models, predictions and per-run JSON with the curves in <code>runs/mem_aux_scale/</code>; script <code>scripts/mem_aux_scale_f0.sh</code>. ×1 with history reproduces the earlier time-to-end baseline exactly (541.57).</p>
 </section>
 
 <section class="band" id="skeptical">
@@ -120,7 +171,7 @@ ul{padding-inline-start:1.2em}
 <li><strong>Targets that are a function of the outcome add little information.</strong> Time to the end is one number per game, known only at the end, like the win label. It is per state only because the clock moves, so it is nearly as sparse as the label itself. The version conditioned on the winner is even closer to the win label. Compare next action: ten fresh labels at every event.</li>
 <li><strong>Overlap with existing heads.</strong> How long a game has left is largely set by how it ends (snail and economic wins run long), which <code>game_end</code> already predicts, and by the next-event gap head.</li>
 <li><strong>Null targets are common.</strong> Of 7 targets tried, 3 helped clearly (next event, next action, game ending), 1 a little (stat rates, 1 seed), and 3 did nothing or hurt (action window, snail, heat map).</li>
-<li><strong>The model is now much stronger.</strong> Session memory alone was worth about 10 mn, and the player and pregame inputs about 10 more. Auxiliary losses mostly help representation learning when data or inputs are short. The new inputs leave less of that to do.</li>
+<li><strong>The model is now much stronger.</strong> Session memory alone was worth about 10 mn, and the player and pregame inputs about 10 more. Auxiliary losses mostly help representation learning when data or inputs are short, so the new inputs might leave less of that to do. <em>Since measured: they don't. The three existing heads are worth as much with these inputs as without (<a href="#sweep">below</a>).</em></li>
 <li><strong>Selection.</strong> The current weights were chosen on the validation set they were then scored on. Their gains there are slightly optimistic.</li>
 </ul>
 <h3>What the noise allows us to see</h3>
@@ -154,9 +205,9 @@ ul{padding-inline-start:1.2em}
 <ul>
 <li><strong>Screen</strong> on fold 0 with 2 seeds. Drop the head if it is worse by more than 0.5 or its time-to-train cost is large. Keep it for confirmation if it is better by 0.5 or more.</li>
 <li><strong>Confirm</strong> on 5 folds × 2 seeds, pooled, with a paired game bootstrap. Adopt only if the overall interval excludes zero and tournament games are not worse.</li>
-<li><strong>Re-measure the existing heads first.</strong> One run of the current recipe without auxiliary heads (<code>control</code>) on 5 folds would show what <code>ne+in+end</code> is still worth with memory and pregame inputs. That tells us how much room any new head has.</li>
+<li><strong>The existing heads still pay.</strong> On fold 0 the current recipe without them (<code>control</code>) is 2.6 mn/state worse, and still 2.5 worse when both train twice as long. Confirming on 5 folds is what remains.</li>
 </ul>
-<p class="note">Numbers: milli-nats (mn) of held-out win-probability log loss per state; negative change is better. Dec 29, 2026.</p>
+<p class="note">Numbers: milli-nats (mn) of held-out win-probability log loss per state; negative change is better. Dec 29–30, 2026.</p>
 </section>
 
 <script>
@@ -187,6 +238,58 @@ document.getElementById('t2').innerHTML=t2.map(r=>`<tr><td><code>${r[0]}</code> 
 const lo2=-3,hi2=1,x2=v=>(v-lo2)/(hi2-lo2)*100;
 const e2=[['All held-out games','212K games, 5 folds',-2.14,-2.33,-1.95,'good'],['Training-pool games','',-2.15,null,null,'good'],['Validation games','10K',-2.53,null,null,'good'],['2026 tournaments','1,231 games',-0.80,null,null,'flat'],['Older tournaments','693 games',-0.01,null,null,'flat']];
 document.getElementById('c2').innerHTML=e2.map(([l,s,v,a,b,c])=>`<div class="row"><div class="lab">${l}<small>${s}</small></div><div class="track"><div class="zero" style="left:${x2(0)}%"></div><div class="bar ${c}" style="left:${x2(Math.min(v,0))}%;width:${Math.abs(x2(v)-x2(0))}%"></div>${a==null?'':`<div class="ci" style="left:${x2(a)}%;width:${x2(b)-x2(a)}%"></div>`}</div><div class="val">${v.toFixed(2)}</div></div>`).join('');
+}
+</script>
+<script>
+{
+const lo3=-4,hi3=1,x3=v=>(v-lo3)/(hi3-lo3)*100;
+const e3=[['×0.25','with history',-2.20,-2.71,-1.65],['×0.5','with history',-2.47,-3.11,-1.83],['×1 (current)','with history',-2.60,-3.33,-1.91],['×2','with history',-1.26,-2.26,-0.31],['×4','with history',-1.78,-2.67,-0.98],['×1','no history',-2.36,-2.84,-1.86],['×2','no history',-2.42,-2.93,-1.89]];
+document.getElementById('c3').innerHTML=e3.map(([l,s,v,a,b])=>`<div class="row"><div class="lab">${l}<small>${s}</small></div><div class="track"><div class="zero" style="left:${x3(0)}%"></div><div class="bar good" style="left:${x3(Math.min(v,0))}%;width:${Math.abs(x3(v)-x3(0))}%"></div><div class="ci" style="left:${x3(a)}%;width:${x3(b)-x3(a)}%"></div></div><div class="val">${v.toFixed(2)}</div></div>`).join('');
+const t3=[['with history','control','544.17','–','–','–'],['','×0.25','541.97','−2.20 [−2.71, −1.65]','−1.08 [−2.26, +0.02]','−2.66 [−3.19, −2.10]'],['','×0.5','541.71','−2.47 [−3.11, −1.83]','−0.95 [−2.38, +0.32]','−3.07 [−3.68, −2.46]'],['','×1 (current)','541.57','−2.60 [−3.33, −1.91]','−2.08 [−3.60, −0.58]','−2.81 [−3.52, −2.09]'],['','×2','542.92','−1.26 [−2.26, −0.31]','−1.58 [−3.45, +0.20]','−1.13 [−2.13, −0.07]'],['','×4','542.39','−1.78 [−2.67, −0.98]','−1.81 [−3.63, −0.00]','−1.78 [−2.60, −0.89]'],['no history','control','564.92','–','–','–'],['','×1','562.56','−2.36 [−2.84, −1.86]','−2.27 [−3.22, −1.32]','−2.40 [−2.88, −1.83]'],['','×2','562.50','−2.42 [−2.93, −1.89]','−2.37 [−3.37, −1.36]','−2.44 [−2.97, −1.85]']];
+document.getElementById('t3').innerHTML=t3.map(r=>'<tr>'+r.map((c,i)=>`<td${i>1?' class="n"':''}>${c}</td>`).join('')+'</tr>').join('');
+
+// validation curves, mean of 2 seeds (es_logloss at steps 213..1701; 4 evaluations per epoch)
+const D={h:{control:[563.69,556.28,555.95,552.12,547.91,545.77,544.87,544.08],'×0.25':[563.97,553.34,552.97,551.91,546.83,544.35,542.07,541.3],'×0.5':[563.01,552.82,551.57,552.17,546.42,544.15,541.87,541.19],'×1':[561.79,552.28,550.45,552.33,546.35,543.83,541.57,540.93],'×2':[563.66,552.11,550.63,554.13,547.53,545.53,543.34,542.72],'×4':[567.3,552.37,551.63,554.09,547.77,545.04,542.52,541.85]},
+ n:{control:[581.26,574.72,574.46,571.01,566.42,564.74,563.2,562.37],'×1':[579.19,571.48,568.07,571.54,564.46,562.78,560.4,559.81],'×2':[578.88,569.81,568.13,570.61,564.64,562.94,560.48,559.94]}};
+const EP=[0.25,0.5,0.75,1,1.25,1.5,1.75,2];
+const COL={control:'#c3cfdb','×0.25':'#2370cd','×0.5':'#338ced','×1':'#6aabf1','×2':'#9dc8f7','×4':'#cce3fd'};
+function chart(el,series,ymin,ymax,unit){
+  const W=600,H=300,L=52,R=12,T=12,B=40,xs=i=>L+(EP[i]-0.25)/1.75*(W-L-R),ys=v=>T+(ymax-v)/(ymax-ymin)*(H-T-B);
+  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  svg.setAttribute('role','img');svg.setAttribute('aria-label',el.dataset.label||'line chart');
+  const mk=(t,a)=>{const e=document.createElementNS(ns,t);for(const k in a)e.setAttribute(k,a[k]);svg.appendChild(e);return e};
+  const step=(ymax-ymin)>12?5:1;
+  for(let v=Math.ceil(ymin/step)*step;v<=ymax+1e-9;v+=step){mk('line',{x1:L,x2:W-R,y1:ys(v),y2:ys(v),class:'grid'});const t=mk('text',{x:L-8,y:ys(v)+4,'text-anchor':'end'});t.textContent=(v>0&&unit==='d'?'+':'')+String(v).replace('-','−')}
+  if(unit==='d')mk('line',{x1:L,x2:W-R,y1:ys(0),y2:ys(0),stroke:'#b9cfe4','stroke-width':1.5});
+  EP.forEach((e,i)=>{const t=mk('text',{x:xs(i),y:H-B+18,'text-anchor':'middle'});t.textContent=e});
+  const xt=mk('text',{x:(L+W-R)/2,y:H-4,'text-anchor':'middle'});xt.textContent='epochs trained';
+  for(const s of series){mk('polyline',{points:s.v.map((v,i)=>`${xs(i)},${ys(v)}`).join(' '),fill:'none',stroke:s.c,'stroke-width':2,'stroke-dasharray':s.dash?'6 4':'none','stroke-linejoin':'round'});
+    s.v.forEach((v,i)=>mk('circle',{cx:xs(i),cy:ys(v),r:2.5,fill:s.c}))}
+  const hair=mk('line',{y1:T,y2:H-B,class:'hair'}),hit=mk('rect',{x:L-10,y:0,width:W-L-R+20,height:H,fill:'transparent'});
+  el.appendChild(svg);const tip=document.createElement('div');tip.className='tip';el.appendChild(tip);
+  const show=i=>{hair.setAttribute('x1',xs(i));hair.setAttribute('x2',xs(i));hair.style.opacity=.7;tip.replaceChildren();
+    const h=document.createElement('span');h.textContent=`after ${EP[i]} epochs`;tip.appendChild(h);
+    for(const s of [...series].sort((a,b)=>a.v[i]-b.v[i])){const d=document.createElement('div'),b=document.createElement('b'),n=document.createElement('span');
+      b.textContent=(unit==='d'&&s.v[i]>0?'+':'')+s.v[i].toFixed(2).replace('-','−');n.textContent=' '+s.n;d.append(b,n);tip.appendChild(d)}
+    tip.style.opacity=1;const r=svg.getBoundingClientRect(),px=xs(i)/W*r.width;tip.style.top='8px';
+    tip.style.left=(px>r.width/2?px-tip.offsetWidth-12:px+12)+'px'};
+  const near=ev=>{const r=svg.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*W;let b=0;EP.forEach((_,i)=>{if(Math.abs(xs(i)-x)<Math.abs(xs(b)-x))b=i});return b};
+  hit.addEventListener('pointermove',ev=>show(near(ev)));hit.addEventListener('pointerleave',()=>{hair.style.opacity=0;tip.style.opacity=0});
+  svg.setAttribute('tabindex','0');let k=7;svg.addEventListener('focus',()=>show(k));svg.addEventListener('blur',()=>{hair.style.opacity=0;tip.style.opacity=0});
+  svg.addEventListener('keydown',ev=>{if(ev.key==='ArrowRight')k=Math.min(7,k+1);else if(ev.key==='ArrowLeft')k=Math.max(0,k-1);else return;ev.preventDefault();show(k)});
+}
+const ser=g=>Object.entries(D[g]).map(([n,v])=>({n:n==='control'?'control':'aux '+n,v,c:COL[n],dash:n==='control'}));
+const el1=document.getElementById('lc1'),el2=document.getElementById('lc2');
+el1.dataset.label='Validation log loss by epoch, with history';el2.dataset.label='Validation log loss by epoch, no history';
+chart(el1,ser('h'),538,568,'mn');chart(el2,ser('n'),556,586,'mn');
+const leg=(id,items)=>{const L=document.getElementById(id);for(const [n,c,d] of items){const s=document.createElement('span'),i=document.createElement('i');i.style.borderColor=c;if(d)i.className='d';s.append(i,document.createTextNode(n));L.appendChild(s)}};
+leg('leg1',[['control (no heads)',COL.control,1],['aux ×0.25',COL['×0.25']],['aux ×0.5',COL['×0.5']],['aux ×1 (current)',COL['×1']],['aux ×2',COL['×2']],['aux ×4',COL['×4']]]);
+const gap=[];for(const n of ['×0.25','×0.5','×1','×2','×4'])gap.push({n:'aux '+n+', with history',v:D.h[n].map((v,i)=>+(v-D.h.control[i]).toFixed(2)),c:COL[n]});
+gap.push({n:'aux ×1, no history',v:D.n['×1'].map((v,i)=>+(v-D.n.control[i]).toFixed(2)),c:'#c3cfdb',dash:1});
+const el3=document.getElementById('lc3');el3.dataset.label='Gap to control by epoch';chart(el3,gap,-7,4,'d');
+leg('leg3',[['aux ×0.25',COL['×0.25']],['aux ×0.5',COL['×0.5']],['aux ×1 (current)',COL['×1']],['aux ×2',COL['×2']],['aux ×4',COL['×4']],['aux ×1, no history','#c3cfdb',1]]);
+document.getElementById('t4h').innerHTML='<tr><th>model</th><th>arm</th>'+EP.map(e=>`<th>${e}</th>`).join('')+'</tr>';
+document.getElementById('t4').innerHTML=[['h','with history'],['n','no history']].flatMap(([g,l])=>Object.entries(D[g]).map(([n,v])=>`<tr><td>${l}</td><td>${n}</td>`+v.map(x=>`<td class="n">${x.toFixed(2)}</td>`).join('')+'</tr>')).join('');
 }
 </script>
 </body>
