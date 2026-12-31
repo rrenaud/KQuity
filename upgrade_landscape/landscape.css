@@ -107,6 +107,7 @@ text.win.thin { opacity: .45; }
 #detail .big { color: var(--ink); font-size: 22px; font-weight: 700; line-height: 1.1; }
 #detail .big small { display: block; max-width: 66px; color: var(--ink2); font-size: 12px; font-weight: 400; }
 #detail .variants { min-height: 86px; }
+#detail .variants p { margin: 10px 0 0; padding-left: 6px; color: var(--mut); font-size: 12px; line-height: 1.25; }
 #detail table { border-collapse: collapse; width: 100%; margin-top: 10px; font-variant-numeric: tabular-nums; }
 #detail th { font-weight: 400; text-align: left; padding: 1px 0; }
 #detail thead th { color: var(--mut); font-size: 12px; line-height: 1.25; vertical-align: bottom; }

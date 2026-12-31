@@ -704,8 +704,8 @@ function drawDetail() {
   const wins = family.enough ? `${family.wins.toFixed(1)}%<small>wins</small>` : "–<small>too few examples</small>";
   // The variants keep room for three rows, so the steps below them stay put from lineup to lineup.
   detail.innerHTML = `<div class="who"><div class="big">${wins}</div><div class="team" role="img" aria-label="${describeFamily(picked)}">${teamHtml(teams[picked])}</div>${dialHtml(shares[active] * family.share)}</div>` +
-    `<div class="variants"><table class="mixes"><thead><tr><th>Lineup variants</th><th>Seen</th><th>${column}</th></tr></thead><tbody>${here.map(({ index, share }) => ({ index, share, value: familyChance(index) })).map(({ index, share, value }) =>
-      `<tr data-family="${index}"${index === picked ? ' class="on"' : ""}><th><button type="button" aria-label="${describeFamily(index)}" aria-pressed="${index === picked}">${teams[index].map(worker => glyph(workerType(worker), false)).join("")}</button></th><td>${(100 * share).toFixed(0)}%</td><td>${value === null ? "–" : value.toFixed(1) + "%"}</td></tr>`).join("")}</tbody></table></div>` +
+    `<div class="variants">${here.length < 2 ? "<p>No variants</p>" : `<table class="mixes"><thead><tr><th>Lineup variants</th><th>Seen</th><th>${column}</th></tr></thead><tbody>${here.map(({ index, share }) => ({ index, share, value: familyChance(index) })).map(({ index, share, value }) =>
+      `<tr data-family="${index}"${index === picked ? ' class="on"' : ""}><th><button type="button" aria-label="${describeFamily(index)}" aria-pressed="${index === picked}">${teams[index].map(worker => glyph(workerType(worker), false)).join("")}</button></th><td>${(100 * share).toFixed(0)}%</td><td>${value === null ? "–" : value.toFixed(1) + "%"}</td></tr>`).join("")}</tbody></table>`}</div>` +
     `<table class="steps"><thead><tr><td></td>${steps.map(({ name, icon, change }) => `<th${change ? "" : ' class="never"'} aria-label="${name}" title="${name}">${icon}</th>`).join("")}</tr></thead><tbody>${row("Swing", "value", signed)}${row("Lineup", "wins", wins => wins.toFixed(0))}</tbody></table>`;
 }
 
