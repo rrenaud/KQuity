@@ -240,19 +240,24 @@ function teamHtml(lineup, picked = null) {
 }
 
 // Follow the first team's workers along a route. Returns the same characters as they end up, and
-// what happened to each: the wings or speed it gained, or how it died.
-function followWorkers(start, steps) {
-  const workers = teams[start].map(worker => ({ character: worker[0], type: workerType(worker), marks: [] }));
-  for (const step of steps) {
-    const [from, to] = changeType(step).split("-").map(Number);
+// what happened to each: the wings or speed it gained, or how it died, and the points that brought.
+// Workers that change the same way share those points evenly, whichever went first.
+function followWorkers(start, { steps, types }) {
+  const workers = teams[start].map(worker => ({ character: worker[0], type: workerType(worker), marks: [], points: 0 }));
+  const kinds = steps.map(changeType);
+  for (const kind of kinds) {
+    const [from, to] = kind.split("-").map(Number);
     // Where several could change, stay with one that already has.
     const worker = workers.filter(({ type }) => type === from).sort((a, b) => b.marks.length - a.marks.length)[0];
     worker.marks.push(to === 0 ? DEATHS[from] : GLYPHS[to - from]);
+    worker.points += types[kind] / kinds.filter(other => other === kind).length;
     worker.type = to;
   }
+  // A lone worker's points are the total, which is already beside it.
+  const several = workers.filter(({ marks }) => marks.length).length > 1;
   return {
     lineup: workers.map(({ character, type }) => [character, type >> 1, type & 1]),
-    marks: `<div class="team marks" aria-hidden="true">${workers.map(({ marks }) => `<span>${marks.join("")}</span>`).join("")}</div>`,
+    marks: `<div class="team marks" aria-hidden="true">${workers.map(({ marks, points }) => `<div><span>${marks.join("")}</span>${several && marks.length ? signed(points) : ""}</div>`).join("")}</div>`,
   };
 }
 
@@ -479,9 +484,6 @@ function drawWinRates(links) {
 
 // Upgrades, then the death that undoes each.
 const LEDGER = ["1-3", "0-2", "0-1", "3-0", "2-0", "1-0"];
-// 1, 2, 4 as "1,2,4" and 1, 2, 3 as "1–3".
-const ranges = numbers => numbers.length > 2 && numbers.at(-1) - numbers[0] === numbers.length - 1
-  ? `${numbers[0]}–${numbers.at(-1)}` : numbers.join(",");
 
 // Every cell shows its combined change from the held formation. The formation under the
 // mouse, or the clicked one, also shows the route there.
@@ -506,44 +508,32 @@ function drawComparison() {
   });
 
   // One column for the filters in force when the formation was held, plus one for any new filters.
+  // Each reads down from one team's win rate to the other's: the upgrades and deaths between them,
+  // then everything else. Rounding first makes the shown numbers add up.
   const changed = now.cohort !== held.cohort || now.map !== held.map;
+  const rounded = value => Math.round(10 * value) / 10;
   const columns = (changed ? [held, now] : [now]).map(filters => {
     const wins = rates(filters);
-    const from = wins[start], to = other === null ? null : wins[other];
-    const observed = to && from[2] && to[2] ? 100 * (to[0] - from[0]) : null;
+    const winRate = ([rate, , enough]) => enough ? rounded(100 * rate) : null;
+    const from = winRate(wins[start]), to = other === null ? null : winRate(wins[other]);
     const path = other === null ? null : routesFrom(start, filters).get(other);
-    const part = key => path && observed !== null ? path[key] : null;
-    return { name: filterName(filters, filters === held ? now : held), from, to, observed, head: part("head"), change: path?.change ?? null, later: part("later") };
+    const change = path && from !== null && to !== null ? rounded(path.change) : null;
+    return { name: filterName(filters, filters === held ? now : held), from, change, rest: change === null ? null : to - from - change, to };
   });
-  const difference = values => changed
-    ? `<td>${values.every(value => value !== null) ? signed(values[1] - values[0]) : "–"}</td>` : "";
-  const span = columns.length + 1 + changed;
-  const followed = followWorkers(start, route?.steps ?? []);
-  const winRow = (index, key) => `<tr class="pair"><th>${teamHtml(route && index === other ? followed.lineup : teams[index], index === active ? unit : null)}</th>` +
-    columns.map(column => `<td>${percent(column[key])}</td>`).join("") +
-    difference(columns.map(column => column[key][2] ? 100 * column[key][0] : null)) + "</tr>";
-  const changeRow = (label, key) => `<tr class="part-${key}"><th>${label}</th>` +
-    columns.map(column => `<td>${column[key] === null ? "–" : signed(column[key])}</td>`).join("") +
-    difference(columns.map(column => column[key])) + "</tr>";
-  const table = `<table><thead><tr><th>Win %</th>${columns.map(({ name }) => `<th>${name}</th>`).join("")}${changed ? "<th>Diff</th>" : ""}</tr></thead><tbody>` +
-    winRow(start, "from") + `<tr class="between"><th colspan="${span}">${followed.marks}</th></tr>` +
-    (other === null ? `<tr class="pair empty"><th colspan="${span}">Drag to another to compare</th></tr>` : winRow(other, "to")) +
-    changeRow("Head start", "head") + changeRow("The changes", "change") + changeRow("Afterwards", "later") + changeRow("Observed gap", "observed") +
-    "</tbody></table>";
-
-  // Every kind of change keeps its own row, so nothing moves with the mouse. Repeats add up. With
-  // nothing to compare, the rows are the held formation's own next changes.
-  const steps = other === null ? transitions(now).filter(({ from }) => from === start) : route?.steps ?? [];
-  const rows = LEDGER.map(type => {
-    const numbers = steps.flatMap((step, n) => changeType(step) === type ? [n + 1] : []);
-    const change = other === null ? steps[numbers[0] - 1]?.change : route?.types[type];
-    return `<div class="step${numbers.length ? "" : " unused"}">${changeHtml(type)}` +
-      `<span>${numbers.length && other !== null ? `<b class="number" style="background:${changeColor(type)}">${ranges(numbers)}</b>` : ""}</span>` +
-      `<strong>${numbers.length ? signed(change) : ""}</strong></div>`;
-  }).join("");
-  const after = other === null ? "" : route ? (route.best < route.weight * .995 ? `Likeliest path ${Math.round(100 * route.best / route.weight)}%` : "") : everywhere.has(other) ? `Over ${MAX_STEPS} steps apart` : "Too few events";
-  detail.innerHTML = `<div class="tally${changed ? " wide" : ""}">${table}</div>${whenHtml(other ?? start, now)}<div class="who"><div><div class="ledger">${rows}</div>` +
-    `<div class="step last"><button type="button" id="release">Release</button>${after}</div></div>${dialHtml(other ?? start, now)}</div>`;
+  const row = (key, label, name) => {
+    const values = columns.map(column => column[key]);
+    const show = value => value === null ? "–" : key === "from" || key === "to" ? value.toFixed(1) + "%" : signed(value);
+    return `<tr class="row-${key}"><th${name ? ` aria-label="${name}" title="${name}"` : ""}>${label}</th>${values.map(value => `<td>${show(value)}</td>`).join("")}` +
+      (changed ? `<td>${values.includes(null) ? "–" : signed(values[1] - values[0])}</td>` : "") + "</tr>";
+  };
+  const followed = route && followWorkers(start, route);
+  const between = route ? followed.marks : everywhere.has(other) ? `Over ${MAX_STEPS} steps apart` : "Too few events";
+  const rows = other === null ? `<tr class="row-empty"><th colspan="${columns.length + 1 + changed}">Drag to another to compare</th></tr>`
+    : row("change", between, route?.steps.map(step => changeName(changeType(step))).join(", ")) + row("rest", "Everything else") + row("to", teamHtml(route ? followed.lineup : teams[other]), describe(formations[other]));
+  detail.innerHTML = `<button type="button" id="release" aria-label="Release" title="Release">×</button>` +
+    `<table><thead><tr><th></th>${columns.map(({ name }) => `<th>${changed ? name : "Win %"}</th>`).join("")}${changed ? "<th>Diff</th>" : ""}</tr></thead>` +
+    `<tbody>${row("from", teamHtml(teams[start], start === active ? unit : null), describe(formations[start]))}${rows}</tbody></table>` +
+    `<div class="seen">${whenHtml(other ?? start, now)}${dialHtml(other ?? start, now)}</div>`;
 }
 
 function activate(index, type = null) {
