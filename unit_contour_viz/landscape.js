@@ -249,29 +249,80 @@ async function drawFamilies() {
 }
 
 let members = []; // For each spot, its families, most common first.
+// How high each family belongs on the ground: at its own win chance. With too few games, at its spot.
+const aimsOf = () => formations.map((_, index) => {
+  const own = familyChance(index);
+  return own === null ? view()[mainSurface()][pointOf(index)] : oddsOf(own);
+});
+let aims = null; // Those heights on screen, which glide along with the ground.
+const REACH = 0.5; // How far from its spot a family may go.
+let stands = null, moving = 0; // Where each family is, and how far the last drawing moved one.
+// Each family sits where the ground is as high as its own win chance, as near its spot as it can
+// without covering another. So of two families at a spot, the better one is further uphill.
+// What covers what depends on where the camera is, so they slide a little as the map turns.
 function layFamilies() {
   // In 3D they are drawn longer, like markings on a road, because the ground is seen from low down.
-  const stretch = 1 + STRETCH * camera.lift;
-  return members.map((families, i) => {
+  const stretch = 1 + STRETCH * camera.lift, cos = Math.cos(camera.yaw), sin = Math.sin(camera.yaw);
+  // The room a number takes on the ground, across and down.
+  const digits = (phone.matches ? 28 : 19) / camera.scale, below = (phone.matches ? 26 : 16) / camera.scale / lerp(1, Math.sin(camera.pitch), camera.lift);
+  const spots = members.map((families, i) => {
     const shown = families.map(({ index, share }) => ({ index, share: share * shares[i], unit: unitOf(share * shares[i]) }));
-    const widths = shown.map(({ unit, index }) => unit * familyWidths[index]), heights = shown.map(({ unit, index }) => familyWidths[index] && unit * familyHeights[index]);
+    const heights = shown.map(({ unit, index }) => familyWidths[index] && unit * familyHeights[index]);
     // Families too big for their spot shrink together, mostly at the very start of a game.
-    const total = widths.reduce((sum, width) => sum + width, 0) + GAP * (shown.length - 1), fit = Math.min(1, 0.98 / total, 0.56 / Math.max(...heights));
-    const tall = Math.max(...heights) * fit * stretch;
-    let left = -total * fit / 2;
-    return {
-      wide: total * fit, tall,
-      number: tall ? LIFT_UP - tall / 2 : 0, // It goes under them, on the viewer's side.
-      families: shown.map(({ index, share, unit }, n) => {
-        const x = left + widths[n] * fit / 2;
-        left += (widths[n] + GAP) * fit;
-        // Faint while nobody has it, at this point in the game.
-        return { index, x, y: tall ? LIFT_UP : 0, half: widths[n] && unit * TILE[0] / 2 * fit, stretch, strength: 0.35 + 0.65 * Math.min(1, share / 1e-4) };
-      }),
-    };
+    const total = shown.reduce((sum, { unit, index }) => sum + unit * familyWidths[index], 0) + GAP * (shown.length - 1), fit = Math.min(1, 0.98 / total, 0.56 / Math.max(...heights));
+    return shown.map(({ index, share, unit }, n) => ({
+      index, home: [i % 5, Math.floor(i / 5)], at: [...stands?.[index] ?? [i % 5, Math.floor(i / 5)]], stretch,
+      half: familyWidths[index] && unit * TILE[0] / 2 * fit, tall: heights[n] * fit * stretch,
+      wide: Math.max(digits, unit * familyWidths[index] * fit) + GAP / 2, high: heights[n] * fit * stretch + below + GAP / 2,
+      // Faint while nobody has it, at this point in the game.
+      strength: 0.35 + 0.65 * Math.min(1, share / 1e-4),
+    }));
   });
+  const all = spots.flat(), move = (family, across, up) => { family.at[0] += across * cos + up * sin; family.at[1] += up * cos - across * sin; };
+  const slopeAt = ([s, m], d = 0.06) => [(groundAt(s + d, m) - groundAt(s - d, m)) / (2 * d), (groundAt(s, m + d) - groundAt(s, m - d)) / (2 * d)];
+  for (let round = 0; round < (stands ? 10 : 120); round++) {
+    for (const family of all) {
+      const { at, home, index } = family, slope = family.slope = slopeAt(at), steep = slope[0] ** 2 + slope[1] ** 2 + 0.01;
+      if (round % 10 > 5) continue; // Every so often, only keep them apart.
+      const climb = Math.max(-0.1, Math.min(0.1, 0.5 * (aims[index] - groundAt(...at)) / Math.sqrt(steep))) / Math.sqrt(steep);
+      // Up or down to its height, and along the contour back toward its spot.
+      const away = [home[0] - at[0], home[1] - at[1]], uphill = (away[0] * slope[0] + away[1] * slope[1]) / steep;
+      for (const axis of [0, 1]) at[axis] += climb * slope[axis] + 0.08 * (away[axis] - uphill * slope[axis]);
+      const gone = Math.hypot(at[0] - home[0], at[1] - home[1]);
+      if (gone > REACH) for (const axis of [0, 1]) at[axis] = home[axis] + (at[axis] - home[axis]) * REACH / gone;
+    }
+    all.forEach((a, n) => {
+      for (const b of all.slice(n + 1)) {
+        const ds = b.at[0] - a.at[0], dm = b.at[1] - a.at[1];
+        if (Math.abs(ds) + Math.abs(dm) > 1.6) continue;
+        const across = ds * cos - dm * sin, up = ds * sin + dm * cos + (a.high - b.high - a.tall + b.tall) / 2;
+        const x = (a.wide + b.wide) / 2 - Math.abs(across), y = (a.high + b.high) / 2 - Math.abs(up);
+        if (x <= 0 || y <= 0) continue;
+        // Part them sideways or lengthways, whichever is shorter and changes their height less.
+        const g = [a.slope[0] + b.slope[0], a.slope[1] + b.slope[1]], steep = Math.hypot(...g) + 0.05;
+        const sideways = x * (0.4 + Math.abs(g[0] * cos - g[1] * sin) / steep) < y * (0.4 + Math.abs(g[0] * sin + g[1] * cos) / steep);
+        const by = sideways ? [x * (across < 0 ? -1 : 1), 0] : [0, y * (up < 0 ? -1 : 1)];
+        // The rarer one gives way more.
+        const give = a.half / (a.half + b.half || 1);
+        move(b, by[0] * give, by[1] * give);
+        move(a, by[0] * (give - 1), by[1] * (give - 1));
+      }
+    });
+  }
+  moving = 0;
+  for (const { index, at } of all) if (stands) {
+    const [s, m] = stands[index], gone = Math.hypot(at[0] - s, at[1] - m), slow = Math.min(1, 0.05 / gone);
+    if (slow < 1) [at[0], at[1]] = [lerp(s, at[0], slow), lerp(m, at[1], slow)];
+    moving = Math.max(moving, Math.min(gone, 0.05));
+  }
+  stands = Object.fromEntries(all.map(({ index, at }) => [index, at]));
+  return spots.map(families => ({
+    families: families.map(({ at, home, ...family }) => {
+      const ds = at[0] - home[0], dm = at[1] - home[1];
+      return { ...family, x: ds * cos - dm * sin, y: ds * sin + dm * cos };
+    }),
+  }));
 }
-const LIFT_UP = 0.07; // Families sit a little above the middle of the spot, to leave room for the number.
 let laid = [], teamNumbers = []; // The families on screen, and the numbers under them.
 // A place near a spot, across and up as the viewer sees it, as speed and warriors.
 const beside = (s, m, across, up) => [s + across * Math.cos(camera.yaw) + up * Math.sin(camera.yaw), m - across * Math.sin(camera.yaw) + up * Math.cos(camera.yaw)];
@@ -318,18 +369,12 @@ function familyChance(index) {
 }
 // Every family has its number under it. Small families get small numbers.
 function numbersAt(i) {
-  const s = i % 5, m = Math.floor(i / 5), { families, number } = laid[i];
+  const s = i % 5, m = Math.floor(i / 5), { families } = laid[i];
   const largest = Math.max(...families.map(({ half }) => half));
-  const labels = families.map(({ index, x, half, strength }) => {
-    const [u, v] = place(...beside(s, m, x, number)), small = half < 0.6 * largest;
-    return { index, at: [u, half ? v + 8 : v], value: familyChance(index), small, strength, wide: (phone.matches ? 30 : 19) * (small ? 0.8 : 1) };
+  return families.map(({ index, x, y, half, tall, strength }) => {
+    const [u, v] = place(...beside(s, m, x, y - tall / 2));
+    return { index, at: [u, half ? v + 8 : v], value: familyChance(index), small: half < 0.6 * largest, strength };
   });
-  // Numbers wider than their families move apart, around the same middle.
-  const middle = () => labels.reduce((sum, { at }) => sum + at[0], 0) / labels.length, before = middle();
-  for (let n = 1; n < labels.length; n++) labels[n].at[0] = Math.max(labels[n].at[0], labels[n - 1].at[0] + (labels[n - 1].wide + labels[n].wide) / 2 + 2);
-  const moved = middle() - before;
-  for (const label of labels) label.at[0] -= moved;
-  return labels;
 }
 
 let stale = true; // The ground or the shares changed since the terrain was last sent to the graphics card.
@@ -414,6 +459,7 @@ function backed(known, [speed, warriors]) {
 }
 
 function draw() {
+  if (still) stands = null;
   laid = layFamilies();
   drawColor();
   const data = view(), solidity = camera.lift;
@@ -422,6 +468,7 @@ function draw() {
   seen = Array.from({ length: 25 }, (_, i) => visible(i % 5, Math.floor(i / 5)));
   const taken = [], known = data[KNOWN[mainSurface()]];
   teamNumbers = laid.map((_, i) => numbersAt(i));
+  const pictures = formations.map((_, index) => index).filter(index => seen[pointOf(index)]).map(boxOf);
   const room = phone.matches ? [38, 22] : [28, 14]; // Between a number's middle and a label's.
   for (const name of names) for (const { level, line } of drawn[name].lines) {
     const enough = data[KNOWN[name]];
@@ -442,9 +489,7 @@ function draw() {
       if (teamNumbers.some((labels, at) => seen[at] && labels.some(label => Math.abs(label.at[0] - x) < room[0] && Math.abs(label.at[1] - y) < room[1]))) return;
       const crowd = Math.min(Math.hypot(s - Math.round(s), m - Math.round(m)) * 100, 52) + Math.min(...taken.map(spot => Math.hypot(spot[0] - x, spot[1] - y)), 90);
       const edge = Math.min(s, m, 4 - s, 4 - m) < 0.12 ? 40 : 0;
-      const [ds, dm] = [s - Math.round(s), m - Math.round(m)], [cos, sin] = [Math.cos(camera.yaw), Math.sin(camera.yaw)];
-      const team = laid[5 * Math.round(m) + Math.round(s)], aside = Math.abs(ds * cos - dm * sin), up = ds * sin + dm * cos;
-      if (team.tall && aside < team.wide / 2 + 0.14 && up > team.number - 0.2 && up < LIFT_UP + team.tall / 2 + 0.06) return; // On a family.
+      if (pictures.some(([u, v, wide, high]) => wide && Math.abs(u - x) < wide / 2 + room[0] / 2 && Math.abs(v - y) < high / 2 + room[1] / 2)) return;
       if (!best || crowd - edge > best.score) best = { score: crowd - edge, x, y };
     });
     if (!best) continue;
@@ -472,16 +517,8 @@ function draw() {
       arrows += `<g opacity="${fade.toFixed(2)}"><path class="arrow" d="M${x + a * from} ${y + b * from}L${tip[0] - a * 8} ${tip[1] - b * 8}"/><path class="arrowhead" d="M${tip[0]} ${tip[1]}L${tip[0] - a * 12 - b * 6} ${tip[1] - b * 12 + a * 6}L${tip[0] - a * 12 + b * 6} ${tip[1] - b * 12 - a * 6}z"/></g>`;
     }
   }
-  svg.innerHTML = lines + bubbles + axes() + levels + arrows + (state.slice >= 0 ? trail(data) : "") + numbers + '<g id="changes"></g>' + spots;
+  svg.innerHTML = lines + bubbles + axes() + levels + arrows + numbers + '<g id="changes"></g>' + spots;
   drawChanges();
-}
-
-// The average team so far, as a line from the start of the game.
-function trail(data) {
-  const middle = share => [0, 1].map(axis => share.reduce((sum, value, i) => sum + value * (axis ? Math.floor(i / 5) : i % 5), 0));
-  const path = data.slices.slice(0, state.slice).map(middle).concat([middle(shares)]).map(([s, m]) => place(s, m));
-  const [x, y] = path.at(-1);
-  return `<path class="trail" d="M${path.map(spot => spot.map(value => value.toFixed(1)).join(" ")).join("L")}"/><circle class="center" cx="${x}" cy="${y}" r="8"/>`;
 }
 
 // The formations at a spot, commonest first. They differ in how many warriors hold the speed.
@@ -566,7 +603,7 @@ function drawChanges() {
       return near < far && far > 0 ? near : Infinity;
     };
     const reach = Math.min(length, enters(u, v, wide, tall), enters(p, q + under / 2, broad, deep + under)) - 5, end = [x + a * reach, y + b * reach];
-    const arrow = reach < start + 12 ? "" : `<path d="M${x + a * start} ${y + b * start}L${end[0] - a * 8} ${end[1] - b * 8}"/>` +
+    const arrow = reach < start + 20 ? "" : `<path d="M${x + a * start} ${y + b * start}L${end[0] - a * 8} ${end[1] - b * 8}"/>` +
       `<path class="tip" d="M${end[0]} ${end[1]}l${-a * 11 - b * 6} ${-b * 11 + a * 6}l${b * 12} ${-a * 12}z"/>`;
     return `<g class="${upgrade ? "gain" : "loss"}">${arrow}` +
       `<rect x="${left}" y="${v - tall / 2}" width="${wide}" height="${tall}" rx="${tall / 2}"/>` +
@@ -604,7 +641,7 @@ const describeFamily = index => formations[index].map((n, type) => n && (type ||
 function drawDetail() {
   const data = view();
   if (active === null) {
-    detail.innerHTML = `<h2>Point at a family</h2><p>See how often it wins, and what each upgrade and death would do to it. <b>Click</b> to hold it, then turn the map or switch maps to compare.</p><p>“Itself” is the upgrade or death alone, counting the berry an upgrade costs. The win rate gap also includes being ahead or behind already.</p><p>Icons together are a <b>family</b>, the upgraded workers a team has: bolts are speed, wings are warriors, and any others are plain drones. The number under a family is its own. Bigger families are more common${state.slice >= 0 ? " at this point in the game. The dotted line is the average team since the start" : ""}.</p>`;
+    detail.innerHTML = `<h2>Point at a family</h2><p>See how often it wins, and what each upgrade and death would do to it. <b>Click</b> to hold it, then turn the map or switch maps to compare.</p><p>“Itself” is the upgrade or death alone, counting the berry an upgrade costs. The win rate gap also includes being ahead or behind already.</p><p>Icons together are a <b>family</b>, the upgraded workers a team has: bolts are speed, wings are warriors, and any others are plain drones. The number under a family is its own, and it stands where the map is that high. Bigger families are more common${state.slice >= 0 ? " at this point in the game" : ""}.</p>`;
     return;
   }
   const here = mixes(active), found = changes(), family = here.find(({ index }) => index === picked), column = mainSurface() === "value" ? "Value" : "Wins";
@@ -635,8 +672,15 @@ const sliceName = slice => {
   return `${100 - part * slice}–${100 - part * (slice + 1)}% left`;
 };
 
+// Draws until every family has slid to its place.
+let settling = 0;
+function settle() {
+  cancelAnimationFrame(settling);
+  if (!still && moving > 0.004) settling = requestAnimationFrame(() => { draw(); settle(); });
+}
 function redraw() {
   draw();
+  settle();
   drawDetail();
   drawReading();
   $("#when").textContent = sliceName(state.slice);
@@ -653,8 +697,9 @@ const between = (from, to, t) => {
 let frame = 0, home = CAMERAS.straight; // Home is where the camera is or is heading.
 function glide(time = 350, cameraTime = time) {
   cancelAnimationFrame(frame);
+  cancelAnimationFrame(settling);
   const goal = state.slice < 0 ? view().share : view().slices[state.slice], land = sheetOf(mainSurface());
-  const fromShares = shares ?? goal, fromLand = ground ?? land, fromCamera = { ...camera }, start = performance.now();
+  const goalAims = aimsOf(), fromAims = aims ?? goalAims, fromShares = shares ?? goal, fromLand = ground ?? land, fromCamera = { ...camera }, start = performance.now();
   if (still) time = cameraTime = 0;
   let settled = false;
   const step = now => {
@@ -664,6 +709,7 @@ function glide(time = 350, cameraTime = time) {
     };
     const t = past(time), c = past(cameraTime);
     if (!settled) {
+      aims = goalAims.map((value, i) => lerp(fromAims[i], value, t));
       shares = goal.map((value, i) => lerp(fromShares[i], value, t));
       ground = t === 1 ? land : land.map((value, i) => lerp(fromLand[i], value, t));
       stale = true;
