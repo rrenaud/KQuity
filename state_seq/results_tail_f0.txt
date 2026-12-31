@@ -1,0 +1,9 @@
+GRU data order: finish training on a subset (--tail), fold 0, mean logit of seeds 0-1; held-out mn/state; paired game bootstrap 95%
+recipe aux1 @seat @pre-oridge @rates-attn @online @role; baseline = random order (runs/mem_aux_scale, last snapshot = best)
+tail arms: last X of the steps drawn only from the subset, last snapshot (--select last); gpuq run-20261230T225619Z-03e6aa9c83
+subsets: tourn = tournament games (team.npz), topq22 = top 22% quality rank (qf_rank.npy < 0.22)
+
+  random        541.57  (seeds 542.31, 542.13)  all 541.57  tourn 516.12  casual 551.74  topq22 550.69
+  tourn0.25     542.76  (seeds 544.89, 543.02)  all +1.19 [+0.52, +1.80]  tourn -0.16 [-1.63, +1.24]  casual +1.73 [+1.08, +2.38]  topq22 +1.80 [+0.36, +3.21]
+  qual0.25      543.57  (seeds 545.20, 544.24)  all +2.00 [+1.38, +2.58]  tourn +1.13 [-0.14, +2.32]  casual +2.35 [+1.71, +3.00]  topq22 +1.09 [-0.12, +2.41]
+  qual0.5       548.40  (seeds 550.09, 550.44)  all +6.83 [+5.41, +8.22]  tourn +2.79 [-0.38, +6.03]  casual +8.45 [+7.01, +10.02]  topq22 +3.14 [-0.09, +6.19]

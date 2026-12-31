@@ -1,0 +1,195 @@
+diff --git a/state_seq/build_quality_rank.py b/state_seq/build_quality_rank.py
+new file mode 100644
+index 0000000..7edb499
+--- /dev/null
++++ b/state_seq/build_quality_rank.py
+@@ -0,0 +1,38 @@
++#!/usr/bin/env python3
++"""Per-game quality rank for a state_seq cache: position in quality_filtered/encoded/all_games.kqg, whose file order
++is quality score descending, as a fraction (0 = best). Games not in that file (the logged-in-only source) get NaN.
++
++Writes <cache>/all/qf_rank.npy (float32, one per cache game, in cache game order).
++usage: ~/envs/kquity/bin/python state_seq/build_quality_rank.py [--cache state_seq/cache_scale/queens]
++"""
++import argparse
++import os
++import sys
++
++import numpy as np
++
++HERE = os.path.dirname(os.path.abspath(__file__))
++sys.path.insert(0, os.path.dirname(HERE))
++from packed_games import read_game_ids  # noqa: E402
++
++QF = '/home/rrenaud/KQ_hivemind_data/quality_filtered/encoded/all_games.kqg'
++
++
++def main(argv=None):
++    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
++    ap.add_argument('--cache', default=os.path.join(HERE, 'cache_scale', 'queens'))
++    ap.add_argument('--qf', default=QF)
++    a = ap.parse_args(argv)
++    d = os.path.join(a.cache, 'all')
++    off = np.load(os.path.join(d, 'game_offsets.npy'))
++    gid = np.load(os.path.join(d, 'game_ids.npy'), mmap_mode='r')[off[:-1]].astype(np.int64)
++    qf = read_game_ids(a.qf)
++    pos = {g: i for i, g in enumerate(qf.tolist())}
++    r = np.array([pos.get(g, -1) for g in gid.tolist()], np.float64)
++    q = np.where(r >= 0, r / len(qf), np.nan).astype(np.float32)
++    np.save(os.path.join(d, 'qf_rank.npy'), q)
++    print(f'{len(gid):,} games, {np.isfinite(q).mean():.1%} ranked; wrote {d}/qf_rank.npy')
++
++
++if __name__ == '__main__':
++    main()
+diff --git a/state_seq/scripts/mem_tail_f0.sh b/state_seq/scripts/mem_tail_f0.sh
+new file mode 100755
+index 0000000..8407e5f
+--- /dev/null
++++ b/state_seq/scripts/mem_tail_f0.sh
+@@ -0,0 +1,15 @@
++#!/bin/bash
++# Does finishing training on tournament or high-quality games help? Fold 0, seeds 0 and 1, tag mem_tail, current online
++# recipe with aux x1 (= ne+in+end). The last FRAC of the training steps (same total steps and cosine LR) use only:
++#   tourn0.25  tournament games        qual0.25 / qual0.5  the top 22% of quality_filtered by quality score
++# --select last (final weights). Baseline: mem_aux_scale aux1 (random order; its last snapshot was also its best).
++# usage: state_seq/scripts/mem_tail_f0.sh [extra train_gru_fast args, e.g. --limit-games 2000]   (through gpuq)
++set -euo pipefail
++cd "$(dirname "$0")/../.."
++P=/home/rrenaud/envs/pytorch/bin/python
++C=state_seq/cache_scale/queens
++echo "git $(git rev-parse HEAD) (+ uncommitted: $(git status --short | tr '\n' ' ')); start $(TZ=America/Los_Angeles date)"
++$P -u state_seq/train_gru_fast.py --cache $C --folds 0 --seeds 0,1 --configs "aux1=next_event:0.3+intent_next:1+game_end:0.3" \
++  --memory seat --predict-cells 100000 --tag mem_tail --pregame oridge --rates attn \
++  --tail tourn0.25,qual0.25,qual0.5 --select last "$@"
++echo "end $(TZ=America/Los_Angeles date)"
+diff --git a/state_seq/train_gru_fast.py b/state_seq/train_gru_fast.py
+index 5fc44c7..85406ff 100644
+--- a/state_seq/train_gru_fast.py
++++ b/state_seq/train_gru_fast.py
+@@ -26,6 +26,13 @@ a cabinet session is online: it comes only from visible games that ended before
+ later game enters any other game's input. The model weights, input standardizers and the inputs' few
+ hyperparameters are still fitted on all of the fold's training games. Run names end in @online.
+ 
++Data order: each epoch shuffles all training games (and their team swaps) at random, so no quality or tournament
++order. --tail (comma list of arms, default none) replaces the last FRAC of all training steps with batches drawn only
++from a subset of the training games, at the same total steps and learning-rate schedule:
++  tourn<FRAC>  tournament games (team.npz tournament >= 0)
++  qual<FRAC>   the top 22% of quality_filtered by quality score (qf_rank.npy < 0.22, build_quality_rank.py)
++e.g. tourn0.25. --select last keeps the final weights instead of the best early-stopping snapshot (the early-stopping
++games are a random sample, so they would undo a tail aimed at tournaments).
+ Memory across games (--memory, see SESSION_MEMORY.md) adds a slow per-cabinet state built from the previous games
+ (session_memory.STRICT_FOLD = k: fold-k games are left out of every history chain).
+ History attention (--hist-attn map, session_memory.HistoryAttention): each seat attends over its own earlier games in
+@@ -67,6 +74,7 @@ import argparse
+ import json
+ import math
+ import os
++import re
+ import subprocess
+ import sys
+ import time
+@@ -429,8 +437,31 @@ def bce(z, y):
+     return np.logaddexp(0, z) - y * z
+ 
+ 
+-def train(model, data, tr, es, terms, a, seed, log=print):
+-    """Train on games tr (original + swapped), keep the snapshot with the best WP loss on es."""
++TAIL_SETS = ('tourn', 'qual')
++
++
++def tail_mask(cache, kind):
++    """Per-game mask of a --tail subset."""
++    d = os.path.join(cache, SPLIT)
++    if kind == 'tourn':
++        return np.load(os.path.join(d, 'team.npz'))['tournament'] >= 0
++    if kind == 'qual':
++        q = np.load(os.path.join(d, 'qf_rank.npy'))
++        return np.isfinite(q) & (q < 0.22)
++    raise SystemExit(f'unknown --tail set {kind}')
++
++
++def parse_tail(tl):
++    if tl == 'none':
++        return None, 0.0
++    m = re.fullmatch(r'([a-z]+)([0-9.]+)', tl)
++    if not m or m.group(1) not in TAIL_SETS or not 0 < float(m.group(2)) <= 1:
++        raise SystemExit(f'bad --tail arm {tl}: want e.g. tourn0.25 or qual0.5')
++    return m.group(1), float(m.group(2))
++
++
++def train(model, data, tr, es, terms, a, seed, log=print, tail='none'):
++    """Train on games tr (original + swapped), keep the snapshot with the best WP loss on es (or the last, --select)."""
+     torch.manual_seed(seed)
+     rng = np.random.default_rng(seed)
+     both = np.r_[tr, tr + data.G]
+@@ -441,6 +472,19 @@ def train(model, data, tr, es, terms, a, seed, log=print):
+         bs = batches(data.len_np, both, cells // a.micro, a.pool * a.micro, rng)
+         plan.append([bs[i:i + a.micro] for i in range(0, len(bs), a.micro)])
+     total = sum(map(len, plan))
++    kind, frac = parse_tail(tail)
++    if kind:   # the last frac of all steps: batches of the subset only (own rng, so the earlier steps are unchanged)
++        sub = tr[tail_mask(a.cache, kind)[tr]]
++        n_tail, trng, tsteps = int(round(frac * total)), np.random.default_rng(seed + 7919), []
++        while len(tsteps) < n_tail:
++            tb = batches(data.len_np, np.r_[sub, sub + data.G], cells // a.micro, a.pool * a.micro, trng)
++            tsteps += [tb[i:i + a.micro] for i in range(0, len(tb), a.micro)]
++        flat = [st for ep in plan for st in ep][:total - n_tail] + tsteps[:n_tail]
++        sizes = list(map(len, plan)); plan = []
++        for n in sizes:
++            plan.append(flat[:n]); flat = flat[n:]
++        log(f'  tail {tail}: last {n_tail} of {total} steps from {len(sub):,} {kind} training games '
++            f'(about {n_tail * cells / max(1, 2 * int(data.len_np[sub].sum())):.1f} passes over them)')
+     decay = [p for n, p in model.named_parameters() if not n.startswith('memory.gate')]
+     gate = [p for n, p in model.named_parameters() if n.startswith('memory.gate')]
+     opt = torch.optim.AdamW([dict(params=decay, weight_decay=a.wd)] + ([dict(params=gate, weight_decay=0.0)] if gate else []),
+@@ -475,7 +519,10 @@ def train(model, data, tr, es, terms, a, seed, log=print):
+                 t_eval += time.time() - te
+                 log(f'  step {step}/{total} ep {ep} train {hist[-1][2]:.4f} es {v:.2f} (best {best:.2f}) '
+                     f'{time.time() - t0:.0f}s (eval {t_eval:.0f}s)')
+-    model.load_state_dict(best_state)
++    if a.select == 'best':
++        model.load_state_dict(best_state)
++    else:
++        best = hist[-1][1]
+     return dict(es_logloss=best, steps=step, seconds=time.time() - t0, eval_seconds=t_eval, history=hist,
+                 ms_per_step=1000 * (time.time() - t0 - t_eval) / step, scale=float(scaler.get_scale()))
+ 
+@@ -534,6 +581,8 @@ def main(argv=None):
+                     'pregame_online_f<k>.npz columns (oridge, oridge_noteam)')
+     ap.add_argument('--late', default='none', help="none, or a comma list of arms, each a '+' list of "
+                     "pregame_online_f<k>.npz columns added to the output through a learned gate (late fusion)")
++    ap.add_argument('--tail', default='none', help='none, or a comma list of arms: tourn<FRAC>, qual<FRAC> (see above)')
++    ap.add_argument('--select', default='best', choices=('best', 'last'), help='snapshot kept: best early-stopping or last')
+     ap.add_argument('--epochs', type=int, default=2)
+     ap.add_argument('--evals-per-epoch', type=int, default=4)
+     ap.add_argument('--batch-games', type=int, default=256, help='average games per batch')
+@@ -567,11 +616,13 @@ def main(argv=None):
+             lcols = [] if lt == 'none' else lt.split('+')
+             data.late = data.pregame_logits(a.cache, k, lcols)
+             rates = None if rt == 'none' else (rt, *data.set_rates(a.cache, k, tr, rt.endswith('-or')))
+-            for c, spec in configs.items():
+-                for seed in map(int, a.seeds.split(',')):
++            for c, spec, tl, seed in ((c, spec, tl, sd) for c, spec in configs.items() for tl in a.tail.split(',')
++                                      for sd in map(int, a.seeds.split(','))):
++                if True:
+                     name = (f'{c}{"" if mem == "none" else "@" + mem}{"" if pre == "none" else "@pre-" + pre}'
+                             f'{"" if rt == "none" else "@rates-" + rt}{"" if ha == "none" else "@hist-" + ha}'
+-                            f'{"" if lt == "none" else "@late-" + lt}@online@role_f{k}_s{seed}')
++                            f'{"" if lt == "none" else "@late-" + lt}{"" if tl == "none" else "@tail-" + tl}'
++                            f'{"" if a.select == "best" else "@sel-" + a.select}@online@role_f{k}_s{seed}')
+                     if os.path.exists(os.path.join(d, name + '.npz')):
+                         continue
+                     start = now()
+@@ -585,9 +636,9 @@ def main(argv=None):
+                                     n_pre=len(cols), rates=rates,
+                                     hist_attn=None if ha == 'none' else SM.HistoryAttention(a.cache, data),
+                                     n_late=len(lcols)).to(data.dev)
+-                    info = train(model, data, tr, es, terms, a, seed, lambda s: print(s, flush=True))
++                    info = train(model, data, tr, es, terms, a, seed, lambda s: print(s, flush=True), tail=tl)
+                     rows, z = predict(model, data, te, a.amp, a.predict_cells)
+-                    info.update(test_logloss=float(1000 * bce(z, data.y_np[rows]).mean()), config=c, aux=spec, memory=mem, pregame=pre, rates=rt, hist_attn=ha, late=lt, holdout='online',
++                    info.update(test_logloss=float(1000 * bce(z, data.y_np[rows]).mean()), config=c, aux=spec, memory=mem, pregame=pre, rates=rt, hist_attn=ha, late=lt, tail=tl, select=a.select, holdout='online',
+                                 fold=k, seed=seed, args=vars(a), git=git, start=start, end=now(),
+                                 peak_gb=torch.cuda.max_memory_allocated() / 1e9)
+                     print(f'   {name}: test {info["test_logloss"]:.2f} mn, {info["seconds"]:.0f}s, '
