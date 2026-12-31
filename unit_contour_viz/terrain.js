@@ -17,9 +17,11 @@ const FRAGMENT = `#version 300 es
 precision highp float;
 in float h; in float dense; in vec3 normal; in vec2 at; in float wall;
 uniform vec3 mid, above, below, ink, wire; uniform float lift; uniform bool ghost;
-// The team at each spot, inked into the ground: which four pictures, how strongly, and which way is up.
-uniform sampler2D atlas; uniform vec4 teams[25]; uniform float inked[25]; uniform vec2 facing;
+// Up to three families at each spot, inked into the ground: which picture, then where the
+// family is, half its width and how strong its ink is. Facing says which way is up.
+uniform sampler2D atlas; uniform float families[75]; uniform float shape; uniform vec4 frames[75]; uniform vec2 facing;
 out vec4 color;
+vec2 turn(vec2 v) { return vec2(v.x * facing.x - v.y * facing.y, v.x * facing.y + v.y * facing.x); }
 float line(float value, float width) { float step_ = fwidth(value), f = abs(fract(value - 0.5) - 0.5) / step_;
   // Fades out where lines would run together, such as at the edge of a hill.
   return (1.0 - smoothstep(width - 0.5, width + 0.5, f)) * (1.0 - smoothstep(0.12, 0.3, step_)); }
@@ -40,16 +42,23 @@ void main() {
     float even = line((percent - 50.0) / 100.0, 1.6);
     paint = mix(paint, ink, max(even * 0.95, line(percent / 5.0, 0.7) * 0.5) * lift * (0.25 + 0.75 * dense) * (1.0 - smoothstep(0.0, 0.03, max(off.x, off.y))));
   }
-  vec2 spot = clamp(floor(at + 2.5), 0.0, 4.0), away = at + 2.0 - spot;
-  vec2 grid = vec2(away.x * facing.x - away.y * facing.y, away.x * facing.y + away.y * facing.x) / 0.35 + 1.0;
-  vec2 across = dFdx(grid) / 4.0, down = dFdy(grid) / 4.0;
-  if (wall < 0.001 && min(grid.x, grid.y) > 0.0 && max(grid.x, grid.y) < 2.0) {
-    int here = int(spot.y * 5.0 + spot.x), place = int(grid.x) + (grid.y < 1.0 ? 2 : 0);
-    float cell = teams[here][place];
-    vec2 inside = fract(grid);
-    vec4 ink = textureGrad(atlas, (vec2(mod(cell, 4.0), floor(cell / 4.0)) + vec2(inside.x, 1.0 - inside.y)) / 4.0, across, down);
-    // The slope's own light falls on the ink, and a little of the ground shows through.
-    paint = mix(paint, ink.rgb / max(ink.a, 0.001) * mix(light, 1.0, 0.3), ink.a * inked[here] * 0.92);
+  vec2 across = turn(dFdx(at)), down = turn(dFdy(at));
+  // A family can reach past the middle between two spots, so look at all four around here.
+  for (int corner = 0; corner < 4; corner++) {
+    vec2 spot = floor(at + 2.0) + vec2(corner % 2, corner / 2);
+    if (wall > 0.001 || min(spot.x, spot.y) < 0.0 || max(spot.x, spot.y) > 4.0) continue;
+    vec2 here = turn(at + 2.0 - spot);
+    for (int n = 0; n < 3; n++) {
+      int family = int(spot.y * 5.0 + spot.x) * 3 + n;
+      vec4 frame = frames[family];
+      if (frame.w <= 0.0) continue;
+      vec2 off = here - frame.xy, size = vec2(frame.z, frame.z * shape);
+      vec2 inside = (off / size + 1.0) / 2.0;
+      if (min(inside.x, inside.y) <= 0.0 || max(inside.x, inside.y) >= 1.0) continue;
+      float which = families[family];
+      vec4 ink = textureGrad(atlas, (vec2(mod(which, 6.0), floor(which / 6.0)) + vec2(inside.x, 1.0 - inside.y)) / 6.0, across / size / 12.0, down / size / 12.0);
+      paint = mix(paint, ink.rgb / max(ink.a, 0.001) * mix(light, 1.0, 0.5), ink.a * frame.w);
+    }
   }
   float a = mix(dense, 1.0, lift);
   color = vec4(paint * a, a);
@@ -114,7 +123,7 @@ function makeTerrain(canvas, side, rim, fine) {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, picture);
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   }
   function fill(layer, heights, dense) {
     const { data } = layer;
@@ -140,7 +149,7 @@ function makeTerrain(canvas, side, rim, fine) {
   return {
     dress,
     set: (which, heights, dense) => fill(layers[which], heights, dense),
-    draw({ camera, rise, base, colors, ghost, teams, inked, facing }) {
+    draw({ camera, rise, base, colors, ghost, families, frames, facing, shape }) {
       const [width, height] = [canvas.clientWidth, canvas.clientHeight].map(size => Math.round(size * (devicePixelRatio || 1)));
       if (canvas.width !== width || canvas.height !== height) [canvas.width, canvas.height] = [width, height];
       gl.viewport(0, 0, width, height);
@@ -158,8 +167,9 @@ function makeTerrain(canvas, side, rim, fine) {
       gl.uniform1f(uniform("base"), base);
       gl.uniform1f(uniform("lift"), camera.lift);
       for (const [name, value] of Object.entries(colors)) gl.uniform3f(uniform(name), ...value.map(channel => channel / 255));
-      gl.uniform4fv(uniform("teams"), teams);
-      gl.uniform1fv(uniform("inked"), inked);
+      gl.uniform1fv(uniform("families"), families);
+      gl.uniform1f(uniform("shape"), shape);
+      gl.uniform4fv(uniform("frames"), frames);
       gl.uniform2f(uniform("facing"), Math.cos(facing), Math.sin(facing));
       gl.uniform1i(uniform("ghost"), 0);
       show(layers[0], camera.lift > 0 ? indices.length : top);

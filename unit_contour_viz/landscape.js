@@ -121,7 +121,7 @@ function prepare() {
     surfaces[name] = { grid, lines: LEVELS.flatMap(level => contour(grid, oddsOf(level)).map(line => ({ level, line }))) };
   }
   drawn = surfaces;
-  crews = Array.from({ length: 25 }, (_, i) => teams[mixes(i)[0].index]);
+  members = Array.from({ length: 25 }, (_, i) => mixes(i).map(({ index, share }) => ({ share, index })));
 }
 
 // A surface as one height per mesh point. Across the rim it levels off smoothly.
@@ -199,45 +199,106 @@ function spreadDensity() {
   }
 }
 
-// One picture with every character: a column for each player, a row for each kind of worker.
-const CELL = 150, PLAYERS = Object.keys(sprites);
-let characters = null; // Set once they are drawn.
-async function drawCharacters() {
-  const picture = document.createElement("canvas"), context = picture.getContext("2d");
-  picture.width = picture.height = 4 * CELL;
-  const load = async source => {
+// A family is one mix of four workers. Each spot shows its families, which differ in who holds the
+// speed. Area is the share of all time that teams spend as that family; rare ones are left out.
+// They are laid out in two rows, with plain drones and speed drones, which are narrow, on the left.
+const RARE = 0.005, GAP = 0.05, STRETCH = 0.2;
+const TILE = [124, 74], ROW = 35, COLUMNS = 6, DETAIL = 3; // A family's picture, in icon units, and pixels in each.
+const PER_UNIT = 0.0165; // How wide an icon unit is on the ground for a family that is there all the time.
+const iconWidth = type => type < 2 ? 27 : 60;
+const familyRows = teams.map(team => {
+  const [narrow, wide] = [0, 1].map(big => team.map(workerType).filter(type => (type > 1) === Boolean(big)));
+  return wide.length === 2 ? [[narrow[0], wide[0]], [narrow[1], wide[1]]] : [[...narrow, ...wide].slice(0, 2), [...narrow, ...wide].slice(2)];
+});
+const familyWidths = familyRows.map(rows => Math.max(...rows.map(row => iconWidth(row[0]) + iconWidth(row[1]))));
+
+// One picture with every family. Each has a dark outline, so that it shows on any ground.
+let inkReady = false;
+async function drawFamilies() {
+  const picture = document.createElement("canvas"), context = picture.getContext("2d"), [width, height] = TILE.map(size => size * DETAIL);
+  [picture.width, picture.height] = [COLUMNS * width, COLUMNS * height];
+  const style = "<style>.bolt{fill:#ffd92e}.none{fill:none;stroke:#f1efe6;stroke-width:4.5}.ink0{fill:#0f0f0f}.ink1{fill:#8a8a8a}.ink2{fill:#c8c8c8}.ink3{fill:#e4e4e4}.ink4{fill:#fff}</style>";
+  const shapes = [SHAPES[0].replace('r="5.5"', 'r="9.5"'), ...SHAPES.slice(1)];
+  const icons = await Promise.all(shapes.map(async shape => {
     const image = new Image();
-    image.src = source;
+    image.src = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${60 * DETAIL}" height="${36 * DETAIL}" viewBox="6 -8 60 36">${style}${shape}</svg>`);
     await image.decode();
     return image;
-  };
-  const [, across, down] = GLYPHS[1].match(/viewBox="\S+ \S+ (\S+) (\S+)"/).map(Number);
-  const bolt = await load("data:image/svg+xml," + encodeURIComponent(GLYPHS[1].replace("<svg", `<svg xmlns="http://www.w3.org/2000/svg" width="${across * 4}" height="${down * 4}"`)
-    .replace('class="bolt"', 'fill="#ffd92e" stroke="#222" stroke-width="2" paint-order="stroke"').replace('class="back"', 'fill="none"')));
-  for (const [column, player] of PLAYERS.entries()) for (const type of [0, 1, 2, 3]) {
-    // Each character is centered in its cell and kept clear of the edges, so that nothing shows up in the next one.
-    const image = await load(sprites[player][type > 1 ? "warrior" : "drone"]), grow = 1.18, [middle, bottom] = type > 1 ? [88, 131] : [75, 115];
-    context.save();
-    context.beginPath();
-    context.rect(column * CELL + 4, type * CELL + 4, CELL - 8, CELL - 8);
-    context.clip();
-    context.drawImage(image, (column + 0.5) * CELL - middle * grow, (type + 1) * CELL - 6 - bottom * grow, CELL * grow, CELL * grow);
-    context.restore();
-    if (type % 2) context.drawImage(bolt, (column + 0.98) * CELL - 0.48 * CELL * across / down, (type + 0.5) * CELL, 0.48 * CELL * across / down, 0.48 * CELL);
-  }
-  terrain.dress(picture);
-  characters = picture;
+  }));
+  let symbols = "";
+  familyRows.forEach((rows, family) => {
+    const [cell, plain] = [0, 1].map(() => Object.assign(document.createElement("canvas"), { width, height }));
+    const draw = cell.getContext("2d"), ink = plain.getContext("2d");
+    rows.forEach((row, r) => {
+      // Rows line up on the left, so that the narrow icons make a column.
+      let left = (TILE[0] - familyWidths[family]) / 2;
+      for (const type of row) {
+        ink.drawImage(icons[type], (left + iconWidth(type) / 2 - 30) * DETAIL, (1.5 + r * ROW) * DETAIL);
+        left += iconWidth(type);
+      }
+    });
+    for (let turn = 0; turn < 24; turn++) draw.drawImage(plain, 1.3 * DETAIL * Math.cos(turn * Math.PI / 12), 1.3 * DETAIL * Math.sin(turn * Math.PI / 12));
+    draw.globalCompositeOperation = "source-in";
+    draw.fillStyle = "#141414";
+    draw.fillRect(0, 0, width, height);
+    draw.globalCompositeOperation = "source-over";
+    draw.drawImage(plain, 0, 0);
+    context.drawImage(cell, family % COLUMNS * width, Math.floor(family / COLUMNS) * height);
+    symbols += `<symbol id="family${family}" viewBox="0 0 ${width} ${height}"><image width="${width}" height="${height}" href="${cell.toDataURL()}"/></symbol>`;
+  });
+  document.body.insertAdjacentHTML("beforeend", `<svg width="0" height="0" class="icons" aria-hidden="true">${symbols}</svg>`);
+  terrain?.dress(picture);
+  inkReady = true;
   redraw();
 }
-// The most common team at each spot is inked around its number, turned to stay upright for the viewer.
-let crews = [];
+
+let members = []; // For each spot, its families, most common first.
+function layFamilies() {
+  // In 3D they are drawn longer, like markings on a road, because the ground is seen from low down.
+  const known = view()[KNOWN[mainSurface()]], stretch = 1 + STRETCH * camera.lift;
+  return members.map((families, i) => {
+    const shown = known[i] ? families.map(family => ({ ...family, share: family.share * shares[i] })).filter(({ share }) => share > RARE * 0.8) : [];
+    const widths = shown.map(({ share, index }) => PER_UNIT * Math.sqrt(share) * familyWidths[index]);
+    // Families too big for their spot shrink together, mostly at the very start of a game.
+    const total = widths.reduce((sum, width) => sum + width, 0) + GAP * Math.max(0, shown.length - 1), fit = Math.min(1, 0.98 / total, 0.56 / (PER_UNIT * TILE[1] * Math.sqrt(shown[0]?.share ?? 0)));
+    const tall = shown.length ? PER_UNIT * Math.sqrt(shown[0].share) * TILE[1] * fit * stretch : 0;
+    let left = -total * fit / 2;
+    return {
+      wide: total * fit, tall,
+      number: shown.length ? LIFT_UP - tall / 2 : 0, // It goes under them, on the viewer's side.
+      families: shown.map(({ index, share }, n) => {
+        const x = left + widths[n] * fit / 2;
+        left += (widths[n] + GAP) * fit;
+        // Fades in and out around the limit, as the clock runs.
+        return { index, x, y: LIFT_UP, half: PER_UNIT * Math.sqrt(share) * TILE[0] / 2 * fit, stretch, strength: Math.min(1, Math.max(0, (share / RARE - 0.8) / 0.4)) };
+      }),
+    };
+  });
+}
+const LIFT_UP = 0.07; // Families sit a little above the middle of the spot, to leave room for the number.
+let laid = []; // The families on screen.
+// A place near a spot, across and up as the viewer sees it, as speed and warriors.
+const beside = (s, m, across, up) => [s + across * Math.cos(camera.yaw) + up * Math.sin(camera.yaw), m - across * Math.sin(camera.yaw) + up * Math.cos(camera.yaw)];
+// Other families fade while a spot is read or arrows are shown, most of all under the labels.
+function fade(i) {
+  if (active === null) return state.flow ? 0.35 : 1;
+  return active === i ? 1 : changes(active).some(({ to, value }) => to === i && value !== null) ? 0.15 : 0.35;
+}
 function ink() {
-  const known = view()[KNOWN[mainSurface()]];
-  return {
-    facing: camera.yaw,
-    teams: new Float32Array(crews.flatMap(crew => crew.map(worker => 4 * workerType(worker) + PLAYERS.indexOf(worker[0])))),
-    inked: new Float32Array(crews.map((_, i) => characters && known[i] ? camera.lift * lerp(0.3, 1, solid(shares[i])) * (active === null || active === i ? 1 : 0.35) : 0)),
-  };
+  const families = new Float32Array(75), frames = new Float32Array(300);
+  if (inkReady) laid.forEach(({ families: shown }, i) => shown.forEach(({ index, x, y, half, strength }, n) => {
+    families[3 * i + n] = index;
+    frames.set([x, y, half, fade(i) * strength * Math.max(0, 1.5 * camera.lift - 0.5)], 4 * (3 * i + n));
+  }));
+  return { families, frames, facing: camera.yaw, shape: TILE[1] / TILE[0] * (1 + STRETCH * camera.lift) };
+}
+// The same families for the flat views.
+function familiesFlat(i) {
+  const strong = Math.max(0, 1 - 3 * camera.lift);
+  return `<g class="team" data-point="${i}" opacity="${fade(i)}">` + laid[i].families.map(({ index, x, y, half, stretch, strength }) => {
+    const [u, v] = place(...beside(i % 5, Math.floor(i / 5), x, y)), w = 2 * half * camera.scale, h = w * TILE[1] / TILE[0] * stretch;
+    return `<use href="#family${index}" opacity="${(strength * strong).toFixed(2)}" x="${(u - w / 2).toFixed(1)}" y="${(v - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"/>`;
+  }).join("") + "</g>";
 }
 
 let stale = true; // The ground or the shares changed since the terrain was last sent to the graphics card.
@@ -278,9 +339,6 @@ function drawColor() {
 }
 
 const text = (x, y, content, extra = "") => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" ${extra}>${content}</text>`;
-const radius = share => 53 * Math.sqrt(share / 0.16) * zoom();
-// A circle lying on the ground.
-const draped = (s, m, size) => `<path class="bubble" d="M${Array.from({ length: 40 }, (_, i) => place(s + size * Math.cos(i * Math.PI / 20), m + size * Math.sin(i * Math.PI / 20)).map(value => value.toFixed(1)).join(" ")).join("L")}z"/>`;
 
 function axes() {
   const turn = Math.min(1, Math.abs(camera.yaw) / (Math.PI / 4)), flat = Math.max(0, 1 - 3 * camera.lift);
@@ -325,6 +383,7 @@ function backed(known, [speed, warriors]) {
 }
 
 function draw() {
+  laid = layFamilies();
   drawColor();
   const data = view(), solidity = camera.lift;
   const names = state.surface === "both" ? ["observed", "value"] : [state.surface];
@@ -350,7 +409,8 @@ function draw() {
       const crowd = Math.min(Math.hypot(s - Math.round(s), m - Math.round(m)) * 100, 52) + Math.min(...taken.map(spot => Math.hypot(spot[0] - x, spot[1] - y)), 90);
       const edge = Math.min(s, m, 4 - s, 4 - m) < 0.12 ? 40 : 0;
       const [ds, dm] = [s - Math.round(s), m - Math.round(m)], [cos, sin] = [Math.cos(camera.yaw), Math.sin(camera.yaw)];
-      if (solidity > 0 && Math.max(Math.abs(ds * cos - dm * sin), Math.abs(ds * sin + dm * cos)) < 0.36) return; // On a team.
+      const team = laid[5 * Math.round(m) + Math.round(s)], aside = Math.abs(ds * cos - dm * sin), up = ds * sin + dm * cos;
+      if (team.families.length && aside < team.wide / 2 + 0.14 && up > team.number - 0.2 && up < LIFT_UP + team.tall / 2 + 0.06) return; // On a family.
       if (!best || crowd - edge > best.score) best = { score: crowd - edge, x, y };
     });
     if (!best) continue;
@@ -365,8 +425,9 @@ function draw() {
   for (const i of solidity > 0 ? order : seen.keys()) {
     const s = i % 5, m = Math.floor(i / 5), [x, y] = place(s, m);
     if (!seen[i]) continue;
-    bubbles += solidity > 0 ? draped(s, m, Math.max(0.02, radius(shares[i]) / camera.scale)) : `<circle class="bubble" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${Math.max(1.5, radius(shares[i])).toFixed(1)}"/>`;
-    numbers += text(x, y, known[i] ? chance(shown[i]).toFixed(0) : "–", `data-point="${i}" class="win${solid(shares[i]) < 0.35 || !known[i] ? " thin" : ""}"`);
+    if (solidity < 0.34) bubbles += familiesFlat(i);
+    const [a, b] = place(...beside(s, m, 0, laid[i].number));
+    numbers += text(a, laid[i].families.length ? b + 8 : b, known[i] ? chance(shown[i]).toFixed(0) : "–", `data-point="${i}" class="win${solid(shares[i]) < 0.35 || !known[i] ? " thin" : ""}"`);
     spots += `<circle class="spot${i === active ? " on" : ""}" data-point="${i}" tabindex="0" role="button" aria-label="${describe(i)}: ${known[i] ? chance(shown[i]).toFixed(1) + "%" : "too few games"}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(46 * Math.min(1.2, zoom())).toFixed(1)}"/>`;
     if (state.flow && known[i]) {
       const [ds, dm] = data.flow[i], length = Math.hypot(ds, dm);
@@ -489,7 +550,7 @@ const describe = i => `${plural(Math.floor(i / 5), "warrior")}, ${i % 5} with sp
 function drawDetail() {
   const data = view();
   if (active === null) {
-    detail.innerHTML = `<h2>Point at a spot</h2><p>See how often teams there win, and what one more warrior or one more speed is worth from there.</p><p>“Itself” is the upgrade or death alone, counting the berry an upgrade costs. The win rate gap also includes being ahead or behind already.</p><p>Circles show how much time teams spend at each spot${state.slice >= 0 ? " at this point in the game. The dotted line is the average team since the start" : ""}.</p>`;
+    detail.innerHTML = `<h2>Point at a spot</h2><p>See how often teams there win, and what one more warrior or one more speed is worth from there.</p><p>“Itself” is the upgrade or death alone, counting the berry an upgrade costs. The win rate gap also includes being ahead or behind already.</p><p>Four icons together are a <b>family</b>, the four workers a team has: rings are drones, bolts have speed, wings are warriors. Bigger families are more common${state.slice >= 0 ? " at this point in the game. The dotted line is the average team since the start" : ""}.</p>`;
     return;
   }
   const here = mixes(active), found = changes(active);
@@ -661,6 +722,8 @@ function activate(index) {
   if (index === active) return;
   active = index;
   for (const node of svg.querySelectorAll(".spot")) node.classList.toggle("on", Number(node.dataset.point) === active);
+  for (const node of svg.querySelectorAll(".team")) node.setAttribute("opacity", fade(Number(node.dataset.point)));
+  if (camera.lift > 0) drawColor();
   drawChanges();
   drawDetail();
 }
@@ -748,7 +811,7 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { co
 stage.tabIndex = -1;
 prepare();
 glide(0);
-if (terrain) drawCharacters();
+drawFamilies();
 new ResizeObserver(() => {
   const panel = stage.parentElement.clientWidth;
   stage.parentElement.style.setProperty("--panel", `${panel}px`);

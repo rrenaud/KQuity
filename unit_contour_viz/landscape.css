@@ -58,7 +58,7 @@ aside { display: grid; gap: 16px; }
 .contour.guess { stroke-dasharray: 1 5; stroke-linecap: round; opacity: .4; }
 text.level { font-size: 12px; font-weight: 600; fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
 text.level.value { fill: var(--value); }
-.bubble { fill: var(--ink); fill-opacity: .1; stroke: var(--ink); stroke-opacity: .45; }
+.icons { position: absolute; }
 .spot { fill: transparent; cursor: pointer; outline: none; }
 .spot:is(:hover, :focus-visible, .on) { stroke: var(--ink); stroke-width: 2; }
 text.win { fill: var(--ink); font-size: 15px; font-weight: 650; paint-order: stroke; stroke: var(--surface); stroke-width: 3.5px; stroke-opacity: .75; }
