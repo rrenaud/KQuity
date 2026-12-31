@@ -16,7 +16,7 @@
 <main>
   <nav><a href="../">KQuity</a> / <a href="../periodic_table_of_upgrades/">Periodic table of upgrades</a></nav>
   <h1>Upgrade landscape</h1>
-  <p class="lede">Win chance as a map: more speed to the right, more warriors up. A speed warrior counts as both.</p>
+  <p class="lede">Win rate as a map: more speed to the right, more warriors up. A speed warrior counts as both.</p>
 
   <div class="filters">
     <div id="cohort" class="tabs" role="group" aria-label="Games"></div>
@@ -26,11 +26,11 @@
   <div class="columns">
     <section class="box plot" aria-label="The landscape">
       <div class="filters inner">
-        <div id="surface" class="tabs" role="group" aria-label="Contours"></div>
+        <div id="surface" class="tabs" role="group" aria-label="What the map shows"></div>
         <div id="turn" class="tabs" role="group" aria-label="Axes"></div>
         <label><input type="checkbox" id="flow"> Where teams go next</label>
       </div>
-      <div id="stage"><canvas id="flat"></canvas><canvas id="solid"></canvas><svg viewBox="0 0 720 720" role="img" aria-label="Contour map of win chance by speed and warriors"></svg></div>
+      <div id="stage"><canvas id="flat"></canvas><canvas id="solid"></canvas><svg viewBox="0 0 720 720" role="img" aria-label="Contour map of win rate by speed and warriors"></svg></div>
     </section>
     <aside>
       <section id="detail" class="box" aria-live="polite"></section>
@@ -38,7 +38,7 @@
     </aside>
   </div>
 
-  <p class="foot">The 35 mixes of four workers are flattened to 25 points by counting speed and warriors. That loses 0.2% of the variation in win rate, because who holds the speed barely matters. <b>Win rate</b> is against a typical opponent, and includes everything else going well for teams that get there. <b>Upgrade value</b> gives each mix one height, chosen so the steps between heights match how much each upgrade and death moved the KQuity win model, corrected for how games ended. Those heights and a fixed berry cost explain 97% of all the measured changes. Both use the same average height. Contours between the points are drawn in, since nobody has half a warrior. Color fades where teams spend little time; a dash means fewer than 100 examples, and dotted contours run through spots like that. Each family of icons is one mix of four workers, without the plain drones, and bigger ones are mixes teams spend more time as, with a smallest size so that rare ones can still be read. The number under a family is that mix's own; the ground and contours are the average of all the mixes at a spot. Mixes at the same spot stand apart, each as near as it can get to where the map matches its own number, up to half a step away.</p>
+  <p class="foot">A <b>lineup</b> is one set of four workers. There are 35, and they share 25 spots on the map, counted by speed and warriors. Lineups at the same spot are <b>variants</b>: they differ only in who holds the speed. Treating them as one loses 0.2% of the variation in win rate. <b>Win rate</b> is against a typical opponent, and includes everything else going well for teams that get there. <b>Upgrade value</b> gives each lineup one height, chosen so the differences between heights match how much each upgrade and death moved the KQuity win model, corrected for how games ended. Those heights and a fixed berry cost explain 97% of all the measured changes. Both maps have the same average height. Lines between the spots are drawn in, since nobody has half a warrior. Color fades where teams spend little time; a dash means fewer than 100 examples, and dotted lines run through spots like that. Lineups are drawn without their plain drones. Bigger ones are those teams spend more time as, with a smallest size so that rare ones can still be read. The number under a lineup is its own; the colors and lines are the average of all the variants at a spot. Variants stand apart, each as near as it can get to where the map matches its own number, up to half a square away.</p>
 </main>
 </body>
 </html>

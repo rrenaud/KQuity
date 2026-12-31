@@ -45,7 +45,7 @@ aside { display: grid; gap: 16px; }
 #stage.solid svg { pointer-events: none; }
 #stage:focus { outline: none; }
 #stage text { fill: var(--ink2); font-size: 13px; font-family: inherit; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
-#stage .title { fill: var(--ink); font-weight: 600; font-size: 14px; }
+#stage .title { fill: var(--ink); font-weight: 600; font-size: 15.5px; }
 #stage .side { text-anchor: start; }
 #stage .end { text-anchor: end; }
 .contour { fill: none; stroke: var(--ink); stroke-width: 1.3; opacity: .55; }
@@ -85,39 +85,43 @@ text.win.thin { opacity: .45; }
 .back { fill: var(--slots); }
 .none { fill: none; stroke: #a5a39b; stroke-width: 3; }
 .who { display: flex; align-items: center; gap: 10px; }
-.team { flex: 1; display: flex; justify-content: space-around; min-width: 0; }
-.worker { position: relative; width: 46px; height: 46px; }
+.team { flex: 1; display: flex; min-width: 0; max-width: 184px; }
+.worker { position: relative; flex: 1; aspect-ratio: 1; }
 .worker img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
 .worker .glyph { position: absolute; right: -3%; bottom: -3%; width: 48%; height: 48%; }
 .worker .back { display: none; }
-.dial { flex: none; width: 92px; }
+.dial { flex: none; width: 82px; }
 .dial path[class^="band"] { opacity: .35; fill: var(--band); }
 .dial path.on { opacity: 1; }
 .band0 { --band: #35a04a; } .band1 { --band: #3b82d8; } .band2 { --band: #f2c230; } .band3 { --band: #ee7d22; } .band4 { --band: #d8342b; }
 .dial .needle { fill: var(--ink); stroke: var(--surface); stroke-width: 1.5; }
-.dial text { fill: var(--ink2); font-size: 13px; text-anchor: middle; }
-.dial .name { fill: var(--ink); font-weight: 600; font-size: 14px; }
+.dial text { fill: var(--ink2); font-size: 14.5px; text-anchor: middle; }
+.dial .name { fill: var(--ink); font-weight: 600; font-size: 15.5px; }
 
 .arrow { stroke: var(--ink); stroke-width: 2.4; fill: none; }
 .arrowhead { fill: var(--ink); }
 
 
-#detail { min-height: 500px; font-size: 14px; color: var(--ink2); }
-#detail .big { color: var(--ink); font-size: 24px; font-weight: 700; line-height: 1.3; }
+#detail { min-height: 275px; font-size: 14px; color: var(--ink2); }
+#detail .big { color: var(--ink); font-size: 22px; font-weight: 700; line-height: 1.1; text-align: center; }
+#detail .big small { display: block; max-width: 66px; color: var(--ink2); font-size: 12px; font-weight: 400; }
+#detail .variants { min-height: 86px; }
 #detail table { border-collapse: collapse; width: 100%; margin-top: 10px; font-variant-numeric: tabular-nums; }
 #detail th { font-weight: 400; text-align: left; padding: 1px 0; }
 #detail thead th { color: var(--mut); font-size: 12px; line-height: 1.25; vertical-align: bottom; }
 #detail :is(td, thead th:not(:first-child)) { text-align: right; padding-left: 10px; }
 #detail td { color: var(--ink); }
 #detail tbody th { white-space: nowrap; }
-#detail tbody th span { display: inline-flex; justify-content: center; width: 40px; margin-right: 8px; vertical-align: middle; }
-#detail tbody .glyph { height: 20px; width: auto; }
+#detail .steps { table-layout: fixed; }
+#detail .steps thead td { width: 54px; }
+#detail .steps :is(th, td):not(:first-child) { text-align: center; padding: 1px 0; }
+#detail .steps .glyph { height: 21px; width: auto; vertical-align: middle; }
+#detail .steps .never { opacity: .2; }
 #detail .mixes .glyph { height: 17px; margin-right: 1px; vertical-align: middle; }
 #detail .best { font-weight: 700; }
 #detail .mixes .on > * { background: color-mix(in srgb, var(--ink) 12%, transparent); }
 #detail .mixes td:last-child { padding-right: 6px; }
 #detail .mixes th:first-child { padding-left: 6px; }
-.hold { margin-top: 10px; height: 28px; font-size: 13px; color: var(--mut); }
 #reading { font-size: 14px; color: var(--ink2); }
 #reading p { margin: 0 0 10px; }
 #reading p:last-child { margin: 0; }
@@ -128,6 +132,7 @@ text.win.thin { opacity: .45; }
 @media (max-width: 900px) {
   .columns { grid-template-columns: minmax(0, 1fr); }
   .box { padding: 12px; }
+  #detail { min-height: 267px; }
 }
 /* The drawing shrinks on a phone, but its text should not. */
 @media (max-width: 600px) {

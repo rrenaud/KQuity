@@ -13,7 +13,7 @@ const FULL_COLOR = 0.8; // Log-odds this far from even get the full color.
 
 const RISE = 1.35; // How tall the terrain is for each unit of log-odds.
 const BASE = -1.35; // Where its floor is.
-const VIEWS = { solid: "3D", straight: "Speed × warriors", turned: "Total × mix" };
+const VIEWS = { solid: "3D", straight: "Speed × warriors", turned: "Total × balance" };
 // Where the camera looks from. Flat views look straight down. Lift raises the terrain and adds perspective.
 const CAMERAS = {
   straight: { yaw: 0, pitch: Math.PI / 2, lift: 0, scale: STEP, distance: 8, x: 0, y: 0, z: 0, right: 44, down: -30 },
@@ -43,8 +43,8 @@ const { formations, lineups, sprites, cohorts } = FORMATION_DATA;
 const workerType = ([, isWarrior, hasSpeed]) => 2 * isWarrior + hasSpeed;
 // The characters go from plain drone to speed warrior.
 const teams = lineups.map(lineup => [...lineup].sort((a, b) => workerType(a) - workerType(b)));
-const teamHtml = lineup => '<div class="team" aria-hidden="true">' + lineup.map(worker =>
-  `<span class="worker"><img alt="" src="${sprites[worker[0]][worker[1] ? "warrior" : "drone"]}">${worker[2] ? GLYPHS[1] : ""}</span>`).join("") + "</div>";
+const teamHtml = lineup => lineup.map(worker =>
+  `<span class="worker"><img alt="" src="${sprites[worker[0]][worker[1] ? "warrior" : "drone"]}">${worker[2] ? GLYPHS[1] : ""}</span>`).join("");
 const lerp = (a, b, t) => a + (b - a) * t;
 
 // A curve through five heights that never overshoots them, so it draws no hills between points.
@@ -253,7 +253,7 @@ async function drawFamilies() {
 }
 
 let members = []; // For each spot, its families, most common first.
-// How high each family belongs on the ground: at its own win chance. With too few games, at its spot.
+// How high each family belongs on the ground: at its own win chance. With too few examples, at its spot.
 const aimsOf = () => formations.map((_, index) => {
   const own = familyChance(index);
   return own === null ? view()[mainSurface()][pointOf(index)] : oddsOf(own);
@@ -511,7 +511,7 @@ function draw() {
     for (const { index, at, value, small, strength } of teamNumbers[i]) {
       numbers += `<g opacity="${strength.toFixed(2)}">` + text(...at, value === null ? "–" : value.toFixed(0), `data-family="${index}" class="win${small ? " small" : ""}${value === null ? " thin" : ""}"`) + "</g>";
       const [u, v, around] = ringOf(index);
-      spots += `<circle class="spot${index === picked ? " on" : ""}" data-family="${index}" tabindex="0" role="button" aria-pressed="${held && index === picked}" aria-label="${describeFamily(index)}: ${value === null ? "too few games" : value.toFixed(1) + "%"}" cx="${u.toFixed(1)}" cy="${v.toFixed(1)}" r="${around.toFixed(1)}"/>`;
+      spots += `<circle class="spot${index === picked ? " on" : ""}" data-family="${index}" tabindex="0" role="button" aria-pressed="${held && index === picked}" aria-label="${describeFamily(index)}: ${value === null ? "too few examples" : value.toFixed(1) + "%"}" cx="${u.toFixed(1)}" cy="${v.toFixed(1)}" r="${around.toFixed(1)}"/>`;
     }
     if (state.flow && known[i]) {
       const [ds, dm] = data.flow[i], length = Math.hypot(ds, dm);
@@ -537,9 +537,9 @@ function mixes(point) {
 // Every upgrade and death of the family being read: the family it leads to, its icon, and what it
 // does to win chance. An upgrade also spends a berry.
 const STEPS = [
-  { name: "Drone gets speed", icon: GLYPHS[1], from: 0, into: 1, upgrade: true },
+  { name: "Drone to speed drone", icon: GLYPHS[1], from: 0, into: 1, upgrade: true },
   { name: "Drone to warrior", icon: GLYPHS[2], from: 0, into: 2, upgrade: true },
-  { name: "Speed drone to warrior", icon: GLYPHS[3], from: 1, into: 3, upgrade: true },
+  { name: "Speed drone to speed warrior", icon: GLYPHS[3], from: 1, into: 3, upgrade: true },
   { name: "Speed drone dies", icon: DEATHS[1], from: 1, into: 0 },
   { name: "Warrior dies", icon: DEATHS[2], from: 2, into: 0 },
   { name: "Speed warrior dies", icon: DEATHS[3], from: 3, into: 0 },
@@ -551,7 +551,7 @@ function changes(index = picked) {
     const to = formations.findIndex(formation => formation.every((n, type) => n === after[type]));
     return {
       ...step, to,
-      observed: Math.min(samples[index][1], samples[to][1]) >= 100 ? 100 * (rates[to] - rates[index]) : null,
+      wins: samples[to][1] >= 100 ? 100 * rates[to] : null, // How often teams win with the lineup it leads to.
       value: heights[index] === null || heights[to] === null ? null : chance(heights[to] - (step.upgrade ? LANDSCAPE.berry : 0)) - chance(heights[index]),
     };
   });
@@ -568,7 +568,7 @@ function spread(labels, wide, tall, [x, y], around, pictures) {
     b[axis] += by * share;
     a[axis] -= by * (1 - share);
   };
-  for (let round = 0; round < 60; round++) {
+  for (let round = 0; round < 150; round++) {
     labels.forEach((label, i) => {
       for (const other of labels.slice(i + 1)) push(label, other, wide + 3, tall + 3, 0.5);
       for (const [u, v, width, height] of pictures) if (height) push([u, v], label, (wide + width) / 2, (tall + height) / 2, 1);
@@ -588,7 +588,7 @@ function drawChanges() {
     return;
   }
   const below = phone.matches ? 26 : 16; // Room for a number under a picture.
-  const small = svg.clientWidth < 480, tall = small ? 34 : 24, wide = small ? 100 : 74;
+  const small = svg.clientWidth < 480, tall = small ? 34 : 24, wide = small ? 106 : 74;
   const [x, y, start] = ringOf(picked);
   const shown = seen[active] ? changes().filter(({ value, to }) => value !== null && seen[pointOf(to)]) : [];
   // A label goes on the far side of its family: above it, or below it in place of its number.
@@ -611,7 +611,7 @@ function drawChanges() {
       `<path class="tip" d="M${end[0]} ${end[1]}l${-a * 11 - b * 6} ${-b * 11 + a * 6}l${b * 12} ${-a * 12}z"/>`;
     return `<g class="${upgrade ? "gain" : "loss"}">${arrow}` +
       `<rect x="${left}" y="${v - tall / 2}" width="${wide}" height="${tall}" rx="${tall / 2}"/>` +
-      placed(icon, left + wide * 0.27 - across / 2, v - high / 2, across, high) + `<text x="${left + wide * 0.7}" y="${v + 1}">${signed(value)}</text></g>`;
+      placed(icon, left + wide * (small ? 0.24 : 0.27) - across / 2, v - high / 2, across, high) + `<text x="${left + wide * (small ? 0.72 : 0.7)}" y="${v + 1}">${signed(value)}</text></g>`;
   }).join("");
   const covered = shown.filter((_, i) => !above[i] || !boxes[i][3]).map(({ to }) => to);
   for (const node of svg.querySelectorAll("text.win")) {
@@ -635,9 +635,9 @@ function dialHtml(share) {
     const from = (i + 0.03) / RARITY.length, to = (i + 0.97) / RARITY.length;
     return `<path class="band${i}${i === band ? " on" : ""}" d="M${onDial(from, 54)}A54 54 0 0 1 ${onDial(to, 54)}L${onDial(to, 32)}A32 32 0 0 0 ${onDial(from, 32)}z"/>`;
   }).join("");
-  return `<svg class="dial" viewBox="0 0 120 94" role="img" aria-label="${RARITY[band][1]}: ${odds}">${wedges}` +
+  return `<svg class="dial" viewBox="0 0 120 97" role="img" aria-label="${RARITY[band][1]}: ${odds}">${wedges}` +
     `<path class="needle" d="M${onDial(needle, 48)}L${onDial(needle + 0.5, 4)}L${onDial(needle - 0.5, 4)}z"/><circle class="needle" cx="60" cy="58" r="5"/>` +
-    `<text x="60" y="77" class="name">${RARITY[band][1]}</text><text x="60" y="92">${odds}</text></svg>`;
+    `<text x="60" y="77" class="name">${RARITY[band][1]}</text><text x="60" y="94">${odds}</text></svg>`;
 }
 
 // Plain drones go without saying, unless there is nothing else.
@@ -645,29 +645,34 @@ const describeFamily = index => formations[index].map((n, type) => n && (type ||
 function drawDetail() {
   const data = view();
   if (active === null) {
-    detail.innerHTML = `<h2>Point at a family</h2><p>See how often it wins, and what each upgrade and death would do to it. <b>Click</b> to hold it, then turn the map or switch maps to compare.</p><p>“Itself” is the upgrade or death alone, counting the berry an upgrade costs. The win rate gap also includes being ahead or behind already.</p><p>Icons together are a <b>family</b>, the upgraded workers a team has: bolts are speed, wings are warriors, and any others are plain drones. The number under a family is its own, and it stands where the map is that high. Bigger families are more common.</p>`;
+    detail.innerHTML = `<h2>Pick a lineup</h2><p>See what each upgrade and death would do to it. <b>Click or tap</b> to hold it while you turn the map or switch maps.</p><p>Bolts are speed, wings are warriors. Bigger lineups are more common.</p>`;
     return;
   }
   const here = mixes(active), found = changes(), family = here.find(({ index }) => index === picked), column = mainSurface() === "value" ? "Value" : "Wins";
   const best = key => Math.max(...found.filter(({ upgrade }) => upgrade).map(change => change[key] ?? -Infinity));
-  const cell = (change, key) => `<td${change.upgrade && change[key] === best(key) ? ' class="best"' : ""}>${change[key] === null ? "–" : signed(change[key])}</td>`;
-  detail.innerHTML = `<div class="who">${teamHtml(teams[picked])}${dialHtml(shares[active] * family.share)}</div>` +
-    `<div class="big">${family.enough ? family.wins.toFixed(1) + "% wins" : "Too few games"}</div><div>${describeFamily(picked)}</div>` +
-    `<table><thead><tr><th></th><th>Win rate gap</th><th>Itself</th></tr></thead><tbody>${found.map(change => `<tr><th><span>${change.icon}</span>${change.name}</th>${cell(change, "observed")}${cell(change, "value")}</tr>`).join("")}</tbody></table>` +
-    (here.length > 1 ? `<table class="mixes"><thead><tr><th>Who has the speed</th><th>Seen</th><th>${column}</th></tr></thead><tbody>${here.map(({ index, share }) => ({ index, share, value: familyChance(index) })).map(({ index, share, value }) =>
-      `<tr${index === picked ? ' class="on"' : ""}><th aria-label="${describeFamily(index)}">${teams[index].map(worker => glyph(workerType(worker), false)).join("")}</th><td>${(100 * share).toFixed(0)}%</td><td>${value === null ? "–" : value.toFixed(1) + "%"}</td></tr>`).join("")}</tbody></table>` : "") + `<div class="hold">${held ? "Held. Click it again to let go." : "Click to hold this family."}</div>`;
+  // Every upgrade and death keeps its column. Those that this family cannot have are left empty.
+  const steps = STEPS.map(step => ({ ...step, change: found.find(({ name }) => name === step.name) }));
+  const row = (name, key, format) => `<tr><th>${name}</th>${steps.map(({ change }) =>
+    `<td${change?.upgrade && change[key] === best(key) ? ' class="best"' : ""}>${!change ? "" : change[key] === null ? "–" : format(change[key])}</td>`).join("")}</tr>`;
+  const wins = family.enough ? `${family.wins.toFixed(1)}%<small>wins</small>` : "–<small>too few examples</small>";
+  // The variants keep room for three rows, so the steps below them stay put from lineup to lineup.
+  detail.innerHTML = `<div class="who"><div class="team" role="img" aria-label="${describeFamily(picked)}">${teamHtml(teams[picked])}</div><div class="big">${wins}</div>${dialHtml(shares[active] * family.share)}</div>` +
+    `<div class="variants"><table class="mixes"><thead><tr><th>Lineup variants</th><th>Seen</th><th>${column}</th></tr></thead><tbody>${here.map(({ index, share }) => ({ index, share, value: familyChance(index) })).map(({ index, share, value }) =>
+      `<tr${index === picked ? ' class="on"' : ""}><th aria-label="${describeFamily(index)}">${teams[index].map(worker => glyph(workerType(worker), false)).join("")}</th><td>${(100 * share).toFixed(0)}%</td><td>${value === null ? "–" : value.toFixed(1) + "%"}</td></tr>`).join("")}</tbody></table></div>` +
+    `<table class="steps"><thead><tr><td></td>${steps.map(({ name, icon, change }) => `<th${change ? "" : ' class="never"'} aria-label="${name}" title="${name}">${icon}</th>`).join("")}</tr></thead><tbody>${row("Swing", "value", signed)}${row("Lineup", "wins", wins => wins.toFixed(0))}</tbody></table>`;
 }
 
 const READING = {
-  observed: () => `<h2>How to read it</h2><p><b>Follow a line</b> to trade speed for warriors without changing your win chance. <b>Cross lines</b> to gain or lose. Close together means steep.</p><p>The thick line is an even game.</p>`,
-  value: () => `<h2>How to read it</h2><p><span class="key value"></span>Upgrade value</p><p>This is what the <b>workers themselves</b> are worth, without the head start of teams that already had them.</p><p>It is flatter than the win rate map, and four warriors is no longer a cliff.</p>`,
+  observed: () => `<h2>How to read it</h2><p><b>Follow a line</b> to trade speed for warriors at the same win rate. <b>Cross lines</b> to win more or less. Lines close together mean a steep change.</p><p>The thick line is an even game.</p>`,
+  value: () => `<h2>How to read it</h2><p><span class="key value"></span>Upgrade value</p><p>This is what the <b>workers themselves</b> are worth, without the head start of teams that already had them.</p><p>It is flatter than the win rate map, and four warriors no longer drops off a cliff.</p>`,
   both: () => `<h2>How to read it</h2><p><span class="key"></span>Win rate<br><span class="key value dashed"></span>Upgrade value</p><p>Where the win rate lines are <b>packed tighter</b> than the green ones, much of the win rate gap is teams already being ahead or behind, not the upgrade.</p>`,
   bothSolid: () => `<h2>How to read it</h2><p><span class="key"></span>Win rate: the ground<br><span class="key value"></span>Upgrade value: the mesh</p><p>Where the ground is <b>above the mesh</b>, teams there win more than their workers explain, so they were already ahead. Below it, they were already behind.</p>`,
 };
 function drawReading() {
-  $("#reading").innerHTML = READING[state.surface === "both" && state.axes === "solid" ? "bothSolid" : state.surface]() + (state.flow ? "<p><b>Arrows</b> show the average next step from each spot, counting upgrades and deaths. Longer is more one-sided.</p>" : "") +
-    (state.axes === "solid" ? "<p><b>3D:</b> higher ground wins more. Drag to turn it, scroll to zoom. With two fingers, twist to spin it, pinch to zoom, or slide up and down to tilt.</p>" : "") +
-    (state.axes === "turned" ? "<p><b>Turned:</b> right is more upgrades of any kind, up is more warriors than speed. A line that leans shows which mix is better for the same number of upgrades.</p>" : "");
+  $("#reading").innerHTML = READING[state.surface === "both" && state.axes === "solid" ? "bothSolid" : state.surface]() +
+    "<p><b>Swing</b> is how much an upgrade or death moves your win chance as it happens, counting the berry an upgrade costs. <b>Lineup</b> is the win rate of the lineup you would end up with. Many of those teams were already ahead or behind, so the gap to your own win rate is usually bigger than the swing.</p>" + (state.flow ? "<p><b>Arrows</b> show where teams go next from each spot, averaging their upgrades and deaths. Longer is more one-sided.</p>" : "") +
+    (state.axes === "solid" ? "<p><b>3D:</b> higher ground wins more. Drag to turn it, scroll to zoom. With two fingers, twist to turn it, pinch to zoom, or slide up and down to tilt.</p>" : "") +
+    (state.axes === "turned" ? "<p><b>Total × balance:</b> right is more upgrades of any kind, up is more warriors than speed. Where a line leans, one of the two is worth more for the same number of upgrades.</p>" : "");
 }
 
 // Draws until every family has slid to its place.
