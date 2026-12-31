@@ -1,0 +1,143 @@
+/* Colors match the periodic table of upgrades. */
+:root {
+  color-scheme: light dark;
+  --plane: #f9f9f7; --surface: #fcfcfb; --ink: #0b0b0b; --ink2: #52514e; --mut: #6f6d67; --line: #e1e0d9;
+  --slots: #3f3f3c; --mid: #ecebe6; --above: #2a78d6; --below: #e34948; --value: #b45a00; --speed: #257de0; --warrior: #00866b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --plane: #0d0d0d; --surface: #1a1a19; --ink: #fff; --ink2: #c3c2b7; --mut: #98968e; --line: #2c2c2a;
+    --slots: none; --mid: #383836; --value: #ffb454; --speed: #5aa5f5; --warrior: #1fc7a4;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--plane); color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.5; }
+main { padding: 18px clamp(14px, 3vw, 44px) 60px; max-width: 1400px; }
+nav, .foot { color: var(--mut); font-size: 13px; }
+.foot { margin-top: 24px; max-width: 90ch; }
+.foot b { color: var(--ink2); }
+a { color: var(--ink2); }
+h1 { font-size: 28px; line-height: 1.25; margin: 8px 0 2px; letter-spacing: -.01em; }
+h2 { font-size: 16px; margin: 0 0 6px; }
+.lede { color: var(--ink2); font-size: 16px; margin: 0 0 4px; }
+.box { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; }
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 10px 0; }
+.filters.inner { padding: 0 0 8px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.tabs[hidden] { display: none; }
+.tabs button { font: inherit; font-size: 13px; padding: 4px 11px; border: 1px solid var(--line); border-radius: 6px; background: none; color: var(--ink2); cursor: pointer; }
+.tabs button:hover:not([aria-pressed="true"]) { border-color: var(--ink); color: var(--ink); }
+.tabs button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--plane); }
+label { font-size: 13px; color: var(--ink2); display: flex; gap: 6px; align-items: center; cursor: pointer; }
+.columns { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+aside { display: grid; gap: 16px; }
+
+#stage { position: relative; width: min(100%, 100vh - 300px); min-width: min(100%, 460px); aspect-ratio: 1; margin: 0 auto; }
+#stage > * { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#stage [hidden] { display: none; }
+/* In 3D, the terrain fills the panel. */
+.plot { overflow: clip; --panel: 100%; }
+#stage #solid { left: calc(50% - var(--panel) / 2); width: var(--panel); }
+#stage.solid svg { overflow: visible; clip-path: inset(0 -100vw); }
+@media (max-width: 640px) { #stage.solid { margin-top: 36px; } #stage #move { top: -36px !important; } }
+#stage #move { inset: 0 0 auto; width: auto; height: auto; justify-content: center; }
+#stage #move:not([hidden]) { display: flex; }
+#move button:not([aria-pressed="true"]) { background: var(--surface); }
+#stage.solid { cursor: grab; touch-action: pan-y; user-select: none; }
+#stage.solid:active { cursor: grabbing; }
+#stage.solid .spot { cursor: inherit; }
+#stage:focus { outline: none; }
+#stage text { fill: var(--ink2); font-size: 13px; font-family: inherit; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+#stage .title { fill: var(--ink); font-weight: 600; font-size: 14px; }
+#stage .side { text-anchor: start; }
+#stage .end { text-anchor: end; }
+.contour { fill: none; stroke: var(--ink); stroke-width: 1.3; opacity: .55; }
+.contour.even { stroke-width: 3; opacity: .9; }
+.contour.value { stroke: var(--value); stroke-dasharray: 6 4; stroke-width: 1.8; opacity: .95; }
+.contour.value.even { stroke-width: 3.4; }
+.contour.guess { stroke-dasharray: 1 5; stroke-linecap: round; opacity: .4; }
+text.level { font-size: 12px; font-weight: 600; fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
+text.level.value { fill: var(--value); }
+.bubble { fill: var(--ink); fill-opacity: .1; stroke: var(--ink); stroke-opacity: .45; }
+.spot { fill: transparent; cursor: pointer; outline: none; }
+.spot:is(:hover, :focus-visible, .on) { stroke: var(--ink); stroke-width: 2; }
+text.win { fill: var(--ink); font-size: 15px; font-weight: 650; paint-order: stroke; stroke: var(--surface); stroke-width: 3.5px; stroke-opacity: .75; }
+text.win.thin { opacity: .45; }
+/* Around the spot under the mouse. */
+#changes { pointer-events: none; }
+#changes > g > path { stroke: var(--ink); stroke-width: 2; fill: none; }
+#changes .loss > path:not(.tip) { stroke-dasharray: 5 4; }
+#changes .loss > path { stroke: #d8342b; }
+#changes .gain .tip { fill: var(--ink); stroke: none; }
+#changes .loss .tip { fill: #d8342b; stroke: none; }
+#changes > g > rect { fill: var(--surface); stroke: var(--line); }
+#changes text { fill: var(--ink); font-weight: 650; font-size: 14px; }
+.active text.level, .active text.win:not(.near), .active .contour:not(.even), .active .arrow, .active .arrowhead { opacity: .3; }
+.active text.win.near { opacity: 1; }
+.active text.win.covered { opacity: 0; }
+
+/* Icons, as in the periodic table of upgrades. */
+.glyph { overflow: visible; }
+.bolt { fill: #ffd92e; stroke: #222; stroke-width: 2; paint-order: stroke; }
+.wings { shape-rendering: geometricPrecision; }
+.ink0 { fill: #0f0f0f; } .ink1 { fill: #8a8a8a; } .ink2 { fill: #c8c8c8; } .ink3 { fill: #e4e4e4; } .ink4 { fill: #fff; }
+/* On the light theme, white wings need something dark behind them. */
+.back { fill: var(--slots); }
+.none { fill: none; stroke: #a5a39b; stroke-width: 3; }
+.who { display: flex; align-items: center; gap: 10px; }
+.team { flex: 1; display: flex; justify-content: space-around; min-width: 0; }
+.worker { position: relative; width: 46px; height: 46px; }
+.worker img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.worker .glyph { position: absolute; right: -3%; bottom: -3%; width: 48%; height: 48%; }
+.worker .back { display: none; }
+.dial { flex: none; width: 92px; }
+.dial path[class^="band"] { opacity: .35; fill: var(--band); }
+.dial path.on { opacity: 1; }
+.band0 { --band: #35a04a; } .band1 { --band: #3b82d8; } .band2 { --band: #f2c230; } .band3 { --band: #ee7d22; } .band4 { --band: #d8342b; }
+.dial .needle { fill: var(--ink); stroke: var(--surface); stroke-width: 1.5; }
+.dial text { fill: var(--ink2); font-size: 13px; text-anchor: middle; }
+.dial .name { fill: var(--ink); font-weight: 600; font-size: 14px; }
+
+.arrow { stroke: var(--ink); stroke-width: 2.4; fill: none; }
+.arrowhead { fill: var(--ink); }
+.trail { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; stroke-dasharray: 1 5; stroke-linecap: round; }
+.center { fill: var(--ink); stroke: var(--surface); stroke-width: 3; }
+
+.time { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+.time input { flex: 1; min-width: 0; accent-color: var(--ink); }
+.time button { width: 32px; height: 32px; border: 1px solid var(--line); border-radius: 50%; background: none; color: var(--ink); font-size: 12px; cursor: pointer; }
+.time button:hover { border-color: var(--ink); }
+output { width: 11ch; white-space: nowrap; font-size: 13px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+
+#detail { min-height: 444px; font-size: 14px; color: var(--ink2); }
+#detail .big { color: var(--ink); font-size: 24px; font-weight: 700; line-height: 1.3; }
+#detail table { border-collapse: collapse; width: 100%; margin-top: 10px; font-variant-numeric: tabular-nums; }
+#detail th { font-weight: 400; text-align: left; padding: 3px 0; }
+#detail thead th { color: var(--mut); font-size: 12px; line-height: 1.25; vertical-align: bottom; }
+#detail :is(td, thead th:not(:first-child)) { text-align: right; padding-left: 10px; }
+#detail td { color: var(--ink); }
+#detail tbody th { white-space: nowrap; }
+#detail tbody th span { display: inline-flex; justify-content: center; width: 40px; margin-right: 8px; vertical-align: middle; }
+#detail tbody .glyph { height: 20px; width: auto; }
+#detail .mixes .glyph { height: 17px; margin-right: 1px; vertical-align: middle; }
+#detail .best { font-weight: 700; }
+#reading { font-size: 14px; color: var(--ink2); }
+#reading p { margin: 0 0 10px; }
+#reading p:last-child { margin: 0; }
+#reading b { color: var(--ink); }
+.key { display: inline-block; width: 26px; height: 0; border-top: 3px solid var(--ink); vertical-align: middle; margin-right: 6px; }
+.key.value { border-top: 3px dashed var(--value); }
+.key.mesh { border-top-style: solid; }
+@media (max-width: 900px) {
+  .columns { grid-template-columns: minmax(0, 1fr); }
+  .box { padding: 12px; }
+}
+/* The drawing shrinks on a phone, but its text should not. */
+@media (max-width: 600px) {
+  #stage text { font-size: 23px; }
+  #stage .title { font-size: 24px; }
+  text.level { font-size: 19px; }
+  text.win { font-size: 25px; }
+  .contour { stroke-width: 2; }
+  .contour.even { stroke-width: 5; }
+}

@@ -63,6 +63,7 @@ nav:
     - Combined Scaling: model_experiments/combined_li_qf/combined_scaling_report.md
   - Piece Values: military_values/piece_values.html
   - Periodic Table of Upgrades: periodic_table_of_upgrades/index.html
+  - Upgrade Landscape: unit_contour_viz/index.html
   - Worker State Values: worker_state_values/worker_state_values.html
   - Queen-death Heatmap: death_heatmap_analysis/report.html
   - Break-even Combat Value: combat_value/break_even_vdecomp.html

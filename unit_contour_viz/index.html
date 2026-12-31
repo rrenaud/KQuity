@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Upgrade landscape – KQuity</title>
+<link rel="stylesheet" href="landscape.css">
+<script defer src="../periodic_table_of_upgrades/formation_data.js"></script>
+<script defer src="../periodic_table_of_upgrades/win_rates.js"></script>
+<script defer src="landscape_data.js"></script>
+<script defer src="icons.js"></script>
+<script defer src="terrain.js"></script>
+<script defer src="landscape.js"></script>
+</head>
+<body>
+<main>
+  <nav><a href="../">KQuity</a> / <a href="../periodic_table_of_upgrades/">Periodic table of upgrades</a></nav>
+  <h1>Upgrade landscape</h1>
+  <p class="lede">Win chance as a map: more speed to the right, more warriors up. A speed warrior counts as both.</p>
+
+  <div class="filters">
+    <div id="cohort" class="tabs" role="group" aria-label="Games"></div>
+    <div id="map" class="tabs" role="group" aria-label="Map"></div>
+  </div>
+
+  <div class="columns">
+    <section class="box plot" aria-label="The landscape">
+      <div class="filters inner">
+        <div id="surface" class="tabs" role="group" aria-label="Contours"></div>
+        <div id="turn" class="tabs" role="group" aria-label="Axes"></div>
+        <label><input type="checkbox" id="flow"> Where teams go next</label>
+      </div>
+      <div id="stage"><canvas id="flat"></canvas><canvas id="solid"></canvas><svg viewBox="0 0 720 720" role="img" aria-label="Contour map of win chance by speed and warriors"></svg><div id="move" class="tabs" role="group" aria-label="Movement"></div></div>
+      <div class="time">
+        <button type="button" id="play" aria-label="Play the game clock">▶</button>
+        <input type="range" id="clock" min="-1" step="1" value="-1" aria-label="Time in the game">
+        <output id="when"></output>
+      </div>
+    </section>
+    <aside>
+      <section id="detail" class="box" aria-live="polite"></section>
+      <section class="box" id="reading"></section>
+    </aside>
+  </div>
+
+  <p class="foot">The 35 mixes of four workers are flattened to 25 points by counting speed and warriors. That loses 0.2% of the variation in win rate, because who holds the speed barely matters. <b>Win rate</b> is against a typical opponent, and includes everything else going well for teams that get there. <b>Upgrade value</b> gives each mix one height, chosen so the steps between heights match how much each upgrade and death moved the KQuity win model, corrected for how games ended. Those heights and a fixed berry cost explain 97% of all the measured changes. Both use the same average height. Contours between the points are drawn in, since nobody has half a warrior. Color fades where teams spend little time; a dash means fewer than 100 examples, and dotted contours run through spots like that. Circles are the share of time teams spend at each point. In 3D, the characters inked on the ground are the most common mix at each spot.</p>
+</main>
+</body>
+</html>
