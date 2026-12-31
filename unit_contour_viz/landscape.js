@@ -14,24 +14,17 @@ const TICK = 420; // Time each slice stays up while playing, in ms.
 
 const RISE = 1.35; // How tall the terrain is for each unit of log-odds.
 const BASE = -1.35; // Where its floor is.
-const HOVER = 0.16; // How fast it turns by itself, in radians a second.
-const LAP = 34; // Seconds to fly around once.
 const VIEWS = { straight: "Speed × warriors", turned: "Total × mix", solid: "3D" };
-const MOVES = { still: "Still", hover: "Hover", fly: "Fly" };
 // Where the camera looks from. Flat views look straight down. Lift raises the terrain and adds perspective.
 const CAMERAS = {
   straight: { yaw: 0, pitch: Math.PI / 2, lift: 0, scale: STEP, distance: 8, x: 0, y: 0, z: 0, right: 44, down: -30 },
   turned: { yaw: -Math.PI / 4, pitch: Math.PI / 2, lift: 0, scale: STEP * DIAMOND, distance: 8, x: 0, y: 0, z: 0, right: 0, down: 0 },
   solid: { yaw: 0.6, pitch: 0.62, lift: 1, scale: 103, distance: 8, x: 0, y: 0, z: -0.1, right: 0, down: -95 },
 };
-// The flight: up from no upgrades along the busy middle, over the top, and back down past all speed.
-const COURSE = [[-1.7, -1.7], [-1.1, -0.2], [-0.2, 1.0], [1.1, 1.5], [1.8, 0.6], [1.3, -0.7], [0.4, -1.6], [-0.9, -2.0]];
 
-const state = { cohort: "qf", map: "overall", surface: "observed", axes: "straight", move: "still", flow: false, slice: -1 };
+const state = { cohort: "qf", map: "overall", surface: "observed", axes: "straight", flow: false, slice: -1 };
 let camera = { ...CAMERAS.straight };
 let ground = null; // Heights on screen, which glide from one surface to the next.
-let flown = 0; // How far around the course, from 0 to 1.
-let look = { yaw: 0, pitch: 0 }; // Dragging while flying looks around.
 let shares = null; // The shares on screen, which glide from one time to the next.
 let active = null;
 let playing = null;
@@ -201,16 +194,22 @@ function spreadDensity() {
 
 // A family is one mix of four workers. Each spot shows its families, which differ in who holds the
 // speed. Area is the share of all time that teams spend as that family; rare ones are left out.
-// They are laid out in two rows, with plain drones and speed drones, which are narrow, on the left.
+// Only upgraded workers are drawn, in one or two rows. A team without upgrades has no picture.
 const RARE = 0.005, GAP = 0.05, STRETCH = 0.2;
 const TILE = [124, 74], ROW = 35, COLUMNS = 6, DETAIL = 3; // A family's picture, in icon units, and pixels in each.
-const PER_UNIT = 0.0165; // How wide an icon unit is on the ground for a family that is there all the time.
-const iconWidth = type => type < 2 ? 27 : 60;
+const PER_UNIT = 0.017; // How wide an icon unit is on the ground for a family that is there all the time.
+const iconWidth = type => type === 1 ? 27 : 60;
 const familyRows = teams.map(team => {
-  const [narrow, wide] = [0, 1].map(big => team.map(workerType).filter(type => (type > 1) === Boolean(big)));
-  return wide.length === 2 ? [[narrow[0], wide[0]], [narrow[1], wide[1]]] : [[...narrow, ...wide].slice(0, 2), [...narrow, ...wide].slice(2)];
+  const speedy = team.map(workerType).filter(type => type === 1), winged = team.map(workerType).filter(type => type > 1);
+  if (speedy.length === 2 && winged.length === 2) return [[1, winged[0]], [1, winged[1]]];
+  if (speedy.length === 2 && winged.length === 1) return [speedy, winged];
+  const all = [...speedy, ...winged];
+  if (all.length === 2 && !speedy.length) return [[all[0]], [all[1]]];
+  return all.length === 3 ? [all.slice(0, 2), all.slice(2)] : [all.slice(0, 2), all.slice(2)].filter(row => row.length);
 });
-const familyWidths = familyRows.map(rows => Math.max(...rows.map(row => iconWidth(row[0]) + iconWidth(row[1]))));
+const rowWidth = row => row.reduce((sum, type) => sum + iconWidth(type), 0);
+const familyWidths = familyRows.map(rows => Math.max(0, ...rows.map(rowWidth)));
+const familyHeights = familyRows.map(rows => ROW * rows.length + 4);
 
 // One picture with every family. Each has a dark outline, so that it shows on any ground.
 let inkReady = false;
@@ -218,8 +217,7 @@ async function drawFamilies() {
   const picture = document.createElement("canvas"), context = picture.getContext("2d"), [width, height] = TILE.map(size => size * DETAIL);
   [picture.width, picture.height] = [COLUMNS * width, COLUMNS * height];
   const style = "<style>.bolt{fill:#ffd92e}.none{fill:none;stroke:#f1efe6;stroke-width:4.5}.ink0{fill:#0f0f0f}.ink1{fill:#8a8a8a}.ink2{fill:#c8c8c8}.ink3{fill:#e4e4e4}.ink4{fill:#fff}</style>";
-  const shapes = [SHAPES[0].replace('r="5.5"', 'r="9.5"'), ...SHAPES.slice(1)];
-  const icons = await Promise.all(shapes.map(async shape => {
+  const icons = await Promise.all(SHAPES.map(async shape => {
     const image = new Image();
     image.src = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${60 * DETAIL}" height="${36 * DETAIL}" viewBox="6 -8 60 36">${style}${shape}</svg>`);
     await image.decode();
@@ -230,10 +228,9 @@ async function drawFamilies() {
     const [cell, plain] = [0, 1].map(() => Object.assign(document.createElement("canvas"), { width, height }));
     const draw = cell.getContext("2d"), ink = plain.getContext("2d");
     rows.forEach((row, r) => {
-      // Rows line up on the left, so that the narrow icons make a column.
-      let left = (TILE[0] - familyWidths[family]) / 2;
+      let left = (TILE[0] - rowWidth(row)) / 2;
       for (const type of row) {
-        ink.drawImage(icons[type], (left + iconWidth(type) / 2 - 30) * DETAIL, (1.5 + r * ROW) * DETAIL);
+        ink.drawImage(icons[type], (left + iconWidth(type) / 2 - 30) * DETAIL, ((TILE[1] - ROW * rows.length) / 2 + r * ROW) * DETAIL);
         left += iconWidth(type);
       }
     });
@@ -257,11 +254,11 @@ function layFamilies() {
   // In 3D they are drawn longer, like markings on a road, because the ground is seen from low down.
   const known = view()[KNOWN[mainSurface()]], stretch = 1 + STRETCH * camera.lift;
   return members.map((families, i) => {
-    const shown = known[i] ? families.map(family => ({ ...family, share: family.share * shares[i] })).filter(({ share }) => share > RARE * 0.8) : [];
+    const shown = known[i] ? families.map(family => ({ ...family, share: family.share * shares[i] })).filter(({ share, index }) => share > RARE * 0.8 && familyWidths[index]) : [];
     const widths = shown.map(({ share, index }) => PER_UNIT * Math.sqrt(share) * familyWidths[index]);
     // Families too big for their spot shrink together, mostly at the very start of a game.
-    const total = widths.reduce((sum, width) => sum + width, 0) + GAP * Math.max(0, shown.length - 1), fit = Math.min(1, 0.98 / total, 0.56 / (PER_UNIT * TILE[1] * Math.sqrt(shown[0]?.share ?? 0)));
-    const tall = shown.length ? PER_UNIT * Math.sqrt(shown[0].share) * TILE[1] * fit * stretch : 0;
+    const total = widths.reduce((sum, width) => sum + width, 0) + GAP * Math.max(0, shown.length - 1), fit = Math.min(1, 0.98 / total, 0.56 / Math.max(...shown.map(({ share, index }) => PER_UNIT * Math.sqrt(share) * familyHeights[index]), 0));
+    const tall = Math.max(0, ...shown.map(({ share, index }) => PER_UNIT * Math.sqrt(share) * familyHeights[index])) * fit * stretch;
     let left = -total * fit / 2;
     return {
       wide: total * fit, tall,
@@ -360,7 +357,7 @@ function axes() {
     out += text(SIZE / 2, bottom + 25, "Total upgrades →", 'class="title"');
     out += text(8, 40, "↑ More warriors", 'class="title side"') + text(8, SIZE - 86, "↓ More speed", 'class="title side"') + "</g>";
   }
-  if (camera.lift > 0.7 && state.move !== "fly") {
+  if (camera.lift > 0.7) {
     // Along the two edges nearest the camera, at the floor.
     const nearer = (a, b) => project(...a, BASE)[2] > project(...b, BASE)[2];
     const front = nearer([2, 0], [2, 4]) ? -0.75 : 4.75, side = nearer([0, 2], [4, 2]) ? -0.75 : 4.75;
@@ -437,7 +434,7 @@ function draw() {
       arrows += `<g opacity="${fade.toFixed(2)}"><path class="arrow" d="M${x + a * from} ${y + b * from}L${tip[0] - a * 8} ${tip[1] - b * 8}"/><path class="arrowhead" d="M${tip[0]} ${tip[1]}L${tip[0] - a * 12 - b * 6} ${tip[1] - b * 12 + a * 6}L${tip[0] - a * 12 + b * 6} ${tip[1] - b * 12 - a * 6}z"/></g>`;
     }
   }
-  svg.innerHTML = lines + bubbles + axes() + levels + arrows + (state.slice >= 0 && state.move !== "fly" ? trail(data) : "") + numbers + '<g id="changes"></g>' + spots;
+  svg.innerHTML = lines + bubbles + axes() + levels + arrows + (state.slice >= 0 ? trail(data) : "") + numbers + '<g id="changes"></g>' + spots;
   drawChanges();
 }
 
@@ -550,7 +547,7 @@ const describe = i => `${plural(Math.floor(i / 5), "warrior")}, ${i % 5} with sp
 function drawDetail() {
   const data = view();
   if (active === null) {
-    detail.innerHTML = `<h2>Point at a spot</h2><p>See how often teams there win, and what one more warrior or one more speed is worth from there.</p><p>“Itself” is the upgrade or death alone, counting the berry an upgrade costs. The win rate gap also includes being ahead or behind already.</p><p>Four icons together are a <b>family</b>, the four workers a team has: rings are drones, bolts have speed, wings are warriors. Bigger families are more common${state.slice >= 0 ? " at this point in the game. The dotted line is the average team since the start" : ""}.</p>`;
+    detail.innerHTML = `<h2>Point at a spot</h2><p>See how often teams there win, and what one more warrior or one more speed is worth from there.</p><p>“Itself” is the upgrade or death alone, counting the berry an upgrade costs. The win rate gap also includes being ahead or behind already.</p><p>Icons together are a <b>family</b>, the upgraded workers a team has: bolts are speed, wings are warriors, and any others are plain drones. Bigger families are more common${state.slice >= 0 ? " at this point in the game. The dotted line is the average team since the start" : ""}.</p>`;
     return;
   }
   const here = mixes(active), found = changes(active);
@@ -571,7 +568,7 @@ const READING = {
 };
 function drawReading() {
   $("#reading").innerHTML = READING[state.surface === "both" && state.axes === "solid" ? "bothSolid" : state.surface]() + (state.flow ? "<p><b>Arrows</b> show the average next step from each spot, counting upgrades and deaths. Longer is more one-sided.</p>" : "") +
-    (state.axes === "solid" ? `<p><b>3D:</b> higher ground wins more. ${state.move === "fly" ? "Drag to look around." : "Drag to turn it, scroll or pinch to zoom."}</p>` : "") +
+    (state.axes === "solid" ? "<p><b>3D:</b> higher ground wins more. Drag to turn it, scroll or pinch to zoom.</p>" : "") +
     (state.axes === "turned" ? "<p><b>Turned:</b> right is more upgrades of any kind, up is more warriors than speed. A line that leans shows which mix is better for the same number of upgrades.</p>" : "");
 }
 
@@ -590,8 +587,7 @@ function redraw() {
   $("#clock").value = state.slice;
 }
 
-// Move the shares, the ground and the camera to where they belong. While hovering or flying, the
-// camera then keeps going.
+// Move the shares, the ground and the camera to where they belong.
 const between = (from, to, t) => {
   const out = Object.fromEntries(Object.keys(to).map(key => [key, lerp(from[key], to[key], t)]));
   const spin = Math.atan2(Math.sin(to.yaw - from.yaw), Math.cos(to.yaw - from.yaw));
@@ -603,49 +599,26 @@ function glide(time = 350, cameraTime = time) {
   const goal = state.slice < 0 ? view().share : view().slices[state.slice], land = sheetOf(mainSurface());
   const fromShares = shares ?? goal, fromLand = ground ?? land, fromCamera = { ...camera }, start = performance.now();
   if (still) time = cameraTime = 0;
-  let last = start, settled = false;
+  let settled = false;
   const step = now => {
     const past = length => {
       const t = length ? Math.min(1, Math.max(0, now - start) / length) : 1;
       return t * t * (3 - 2 * t);
     };
-    const t = past(time), c = past(cameraTime), seconds = Math.min(0.1, Math.max(0, now - last) / 1000);
-    last = now;
+    const t = past(time), c = past(cameraTime);
     if (!settled) {
       shares = goal.map((value, i) => lerp(fromShares[i], value, t));
       ground = t === 1 ? land : land.map((value, i) => lerp(fromLand[i], value, t));
       stale = true;
       settled = t === 1;
     }
-    // Hovering waits while a spot is being read.
-    if (state.move === "hover" && active === null && !dragging) home = { ...home, yaw: home.yaw + HOVER * seconds };
-    if (state.move === "fly") home = flight(seconds);
     camera = c === 1 ? { ...home } : between(fromCamera, home, c);
-    const moving = state.move !== "still" && state.axes === "solid";
-    if (t < 1 || c < 1 || moving) {
+    if (t < 1 || c < 1) {
       draw();
       frame = requestAnimationFrame(step);
     } else redraw();
   };
   step(start);
-}
-
-// The next moment of the flight: low over a closed curve through the course, looking ahead.
-function flight(seconds) {
-  if (active === null || !pointing) flown = (flown + seconds / LAP) % 1;
-  const curve = at => {
-    const n = COURSE.length, u = (at % 1) * n, i = Math.floor(u), t = u - i, [a, b, c, d] = [-1, 0, 1, 2].map(k => COURSE[(i + k + n) % n]);
-    return [0, 1].map(k => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t ** 3));
-  };
-  const [x, y] = curve(flown), ahead = curve(flown + 0.03);
-  const to = { ...CAMERAS.solid, x, y, z: groundAt(x + 2, y + 2) * RISE + 0.15, yaw: Math.atan2(ahead[0] - x, ahead[1] - y) + look.yaw, pitch: Math.min(1.3, Math.max(0.15, 0.42 + look.pitch)), distance: 2.3, scale: 235, down: -70 };
-  // Never fly into the hill behind.
-  for (let i = 0; i < 12; i++) {
-    const [s, m, z] = eyeAt(to);
-    if (z > groundAt(s, m) * RISE + 0.3) break;
-    to.pitch += 0.06;
-  }
-  return to;
 }
 
 function buildTabs(id, names, key, value = name => name, after = () => glide()) {
@@ -665,21 +638,10 @@ function buildTabs(id, names, key, value = name => name, after = () => glide()) 
 const redrawText = () => { drawDetail(); drawReading(); };
 const reload = () => { prepare(); glide(600, 0); redrawText(); };
 // Changing what is shown keeps the camera where it is.
-function setMove(move) {
-  state.move = move;
-  for (const button of $("#move").children) button.setAttribute("aria-pressed", button.textContent === MOVES[move]);
-  if (move === "fly") look = { yaw: 0, pitch: 0 };
-  else if (state.axes === "solid" && camera.distance < 4) home = { ...CAMERAS.solid, yaw: camera.yaw };
-  glide(0, 900);
-  drawReading();
-}
 function setAxes(axes) {
   state.axes = axes;
-  $("#move").hidden = axes !== "solid";
   $("#stage").classList.toggle("solid", axes === "solid");
   home = CAMERAS[axes];
-  state.move = "still";
-  if (axes === "solid") return setMove(still ? "still" : "hover");
   glide(0, 800);
   drawReading();
 }
@@ -687,8 +649,6 @@ buildTabs("#cohort", COHORT_NAMES, "cohort", undefined, reload);
 buildTabs("#map", MAP_NAMES, "map", undefined, reload);
 buildTabs("#surface", SURFACES, "surface", undefined, () => { glide(600, 0); redrawText(); });
 buildTabs("#turn", terrain ? VIEWS : { straight: VIEWS.straight, turned: VIEWS.turned }, "axes", undefined, () => setAxes(state.axes));
-buildTabs("#move", MOVES, "move", undefined, () => setMove(state.move));
-$("#move").hidden = true;
 $("#flow").addEventListener("change", event => { state.flow = event.target.checked; redraw(); });
 
 function stop() {
@@ -727,7 +687,7 @@ function activate(index) {
   drawChanges();
   drawDetail();
 }
-// The nearest spot in sight under the mouse. Checked by distance, because the drawing may be moving.
+// The nearest spot in sight under the mouse. Checked by distance, because circles overlap in 3D.
 function spotUnder(event) {
   const box = svg.getBoundingClientRect(), x = (event.clientX - box.left) * SIZE / box.width, y = (event.clientY - box.top) * SIZE / box.height;
   let best = null, least = 46 * Math.min(1.2, zoom());
@@ -740,7 +700,7 @@ function spotUnder(event) {
 const stage = $("#stage");
 const fingers = new Map(); // Where each finger or the mouse button is held.
 stage.addEventListener("pointerdown", event => {
-  if (state.axes !== "solid" || event.button || event.target.closest("button")) return;
+  if (state.axes !== "solid" || event.button) return;
   fingers.set(event.pointerId, [event.clientX, event.clientY]);
   if (event.pointerType === "mouse") event.preventDefault();
 });
@@ -749,7 +709,7 @@ stage.addEventListener("pointermove", event => {
   const held = fingers.get(event.pointerId);
   if (!held) {
     const spot = spotUnder(event);
-    // On the terrain, leaving a spot lets it move again. Flat, the last spot stays.
+    // On the terrain, leaving a spot shows every family again. Flat, the last spot stays.
     if (spot !== null || state.axes === "solid") activate(spot);
     return;
   }
@@ -769,14 +729,12 @@ stage.addEventListener("pointermove", event => {
   orbit(dx * 0.008, dy * 0.006);
 });
 function orbit(yaw, pitch) {
-  if (state.move === "fly") look = { yaw: look.yaw - yaw, pitch: Math.min(0.9, Math.max(-0.3, look.pitch + pitch)) };
-  else home = { ...home, yaw: home.yaw + yaw, pitch: Math.min(1.5, Math.max(0.12, home.pitch + pitch)) };
-  if (state.move === "still") glide(0, 0);
+  home = { ...home, yaw: home.yaw + yaw, pitch: Math.min(1.5, Math.max(0.12, home.pitch + pitch)) };
+  glide(0, 0);
 }
 function zoomBy(factor) {
-  if (state.move === "fly") return;
   home = { ...home, scale: Math.min(300, Math.max(80, home.scale * factor)) };
-  if (state.move === "still") glide(0, 0);
+  glide(0, 0);
 }
 for (const type of ["pointerup", "pointercancel"]) stage.addEventListener(type, event => {
   const tapped = fingers.delete(event.pointerId) && !dragging;
@@ -784,7 +742,7 @@ for (const type of ["pointerup", "pointercancel"]) stage.addEventListener(type, 
   if (type === "pointerup" && (tapped || state.axes !== "solid")) activate(spotUnder(event) ?? (state.axes === "solid" ? null : active));
 });
 stage.addEventListener("wheel", event => {
-  if (state.axes !== "solid" || state.move === "fly") return;
+  if (state.axes !== "solid") return;
   // At either limit, the page scrolls instead.
   if (event.deltaY > 0 ? home.scale <= 80 : home.scale >= 300) return;
   event.preventDefault();
@@ -797,7 +755,7 @@ stage.addEventListener("keydown", event => {
   if (turns) orbit(...turns);
   else zoomBy(event.key === "+" ? 1.1 : 1 / 1.1);
 });
-svg.addEventListener("focusin", event => { if (event.target.dataset?.point && state.move === "still") activate(Number(event.target.dataset.point)); });
+svg.addEventListener("focusin", event => { if (event.target.dataset?.point) activate(Number(event.target.dataset.point)); });
 function leave(event) {
   if (event.pointerType !== "mouse" || dragging) return;
   pointing = false;

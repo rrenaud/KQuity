@@ -39,10 +39,6 @@ aside { display: grid; gap: 16px; }
 .plot { overflow: clip; --panel: 100%; }
 #stage #solid { left: calc(50% - var(--panel) / 2); width: var(--panel); }
 #stage.solid svg { overflow: visible; clip-path: inset(0 -100vw); }
-@media (max-width: 640px) { #stage.solid { margin-top: 36px; } #stage #move { top: -36px !important; } }
-#stage #move { inset: 0 0 auto; width: auto; height: auto; justify-content: center; }
-#stage #move:not([hidden]) { display: flex; }
-#move button:not([aria-pressed="true"]) { background: var(--surface); }
 #stage.solid { cursor: grab; touch-action: pan-y; user-select: none; }
 #stage.solid:active { cursor: grabbing; }
 #stage.solid .spot { cursor: inherit; }
