@@ -85,7 +85,7 @@ text.win.thin { opacity: .45; }
 .back { fill: var(--slots); }
 .none { fill: none; stroke: #a5a39b; stroke-width: 3; }
 .who { display: flex; align-items: center; gap: 10px; }
-.team { flex: 1; display: flex; min-width: 0; max-width: 184px; }
+.team { flex: 1; display: flex; min-width: 0; max-width: 184px; margin: 0 auto; }
 .worker { position: relative; flex: 1; aspect-ratio: 1; }
 .worker img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
 .worker .glyph { position: absolute; right: -3%; bottom: -3%; width: 48%; height: 48%; }
@@ -103,7 +103,7 @@ text.win.thin { opacity: .45; }
 
 
 #detail { min-height: 275px; font-size: 14px; color: var(--ink2); }
-#detail .big { color: var(--ink); font-size: 22px; font-weight: 700; line-height: 1.1; text-align: center; }
+#detail .big { color: var(--ink); font-size: 22px; font-weight: 700; line-height: 1.1; }
 #detail .big small { display: block; max-width: 66px; color: var(--ink2); font-size: 12px; font-weight: 400; }
 #detail .variants { min-height: 86px; }
 #detail table { border-collapse: collapse; width: 100%; margin-top: 10px; font-variant-numeric: tabular-nums; }

@@ -15,11 +15,11 @@ and filled in from a quadratic, only so that contours have somewhere to go; the 
 
 Reads the periodic table's data files. Run with the KQuity checkout on PYTHONPATH:
 
-    PYTHONPATH=/path/to/KQuity python unit_contour_viz/build_landscape.py \
+    PYTHONPATH=/path/to/KQuity python upgrade_landscape/build_landscape.py \
         --data quality_filtered/encoded/all_games.kqg \
         --tournament-ids /tmp/formation-stats/tournament_ids.txt \
         --late-tournament-ids /tmp/formation-stats/late_tournament_ids.txt \
-        --table periodic_table_of_upgrades --output unit_contour_viz/landscape_data.js
+        --table periodic_table_of_upgrades --output upgrade_landscape/landscape_data.js
 """
 
 import argparse

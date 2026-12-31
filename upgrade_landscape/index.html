@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Upgrade landscape – KQuity</title>
+<link rel="stylesheet" href="landscape.css">
+<script defer src="../periodic_table_of_upgrades/formation_data.js"></script>
+<script defer src="../periodic_table_of_upgrades/win_rates.js"></script>
+<script defer src="landscape_data.js"></script>
+<script defer src="icons.js"></script>
+<script defer src="terrain.js"></script>
+<script defer src="landscape.js"></script>
+</head>
+<body>
+<main>
+  <nav><a href="../">KQuity</a> / <a href="../periodic_table_of_upgrades/">Periodic table of upgrades</a></nav>
+  <h1>Upgrade landscape</h1>
+  <p class="lede">Win rate as a map: more speed to the right, more warriors up. A speed warrior counts as both.</p>
+
+  <div class="filters">
+    <div id="cohort" class="tabs" role="group" aria-label="Games"></div>
+    <div id="map" class="tabs" role="group" aria-label="Map"></div>
+  </div>
+
+  <div class="columns">
+    <section class="box plot" aria-label="The landscape">
+      <div class="filters inner">
+        <div id="surface" class="tabs" role="group" aria-label="What the map shows"></div>
+        <div id="turn" class="tabs" role="group" aria-label="Axes"></div>
+        <label><input type="checkbox" id="flow"> Where teams go next</label>
+      </div>
+      <div id="stage"><canvas id="flat"></canvas><canvas id="solid"></canvas><svg viewBox="0 0 720 720" role="img" aria-label="Contour map of win rate by speed and warriors"></svg></div>
+    </section>
+    <aside>
+      <section id="detail" class="box" aria-live="polite"></section>
+      <section class="box" id="reading"></section>
+    </aside>
+  </div>
+
+  <p class="foot">A <b>lineup</b> is one set of four workers. There are 35, and they share 25 spots on the map, counted by speed and warriors. Lineups at the same spot are <b>variants</b>: they differ only in who holds the speed. Treating them as one loses 0.2% of the variation in win rate. <b>Win rate</b> is against a typical opponent, and includes everything else going well for teams that get there. <b>Swing value</b> gives each lineup one height, chosen so the differences between heights match how much each upgrade and death moved the KQuity win model, corrected for how games ended. Those heights and a fixed berry cost explain 97% of all the measured changes. Both maps have the same average height. Lines between the spots are drawn in, since nobody has half a warrior. Color fades where teams spend little time; a dash means fewer than 100 examples, and dotted lines run through spots like that. Lineups are drawn without their plain drones, and set out like the axes: warriors toward theirs, speed toward its own, and speed warriors furthest out. Bigger ones are those teams spend more time as, with a smallest size so that rare ones can still be read. The number under a lineup is its own; the colors and lines are the average of all the variants at a spot. Variants stand apart, each as near as it can get to where the map matches its own number, up to half a square away.</p>
+</main>
+</body>
+</html>

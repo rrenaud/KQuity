@@ -499,7 +499,7 @@ function drawSwitch() {
     });
   });
   detail.innerHTML = `<div><strong>${filterName(from, to)} → ${filterName(to, from)}</strong></div>` +
-    `<div>${marked ? `Win % clearly changes for ${marked} of ${plural(shown, "formation")}.` : "No formation's win % clearly changes."} ≈ could be chance.</div>` +
+    `<div>${marked ? `Win % clearly changes for ${marked} of ${plural(shown, "lineup")}.` : "No lineup's win % clearly changes."} ≈ could be chance.</div>` +
     scale(`−${BIG_SWITCH}`, `+${BIG_SWITCH} points or more`);
 }
 
@@ -535,7 +535,7 @@ function drawWinRates(links) {
     return;
   }
   if (active === null) {
-    detail.innerHTML = "<div>Hover a formation for its upgrades and deaths. Point at one of its icons to pick out that worker. Click to hold it and compare.</div>" +
+    detail.innerHTML = "<div>Hover a lineup for its upgrades and deaths. Point at one of its icons to pick out that worker. Click to hold it and compare.</div>" +
       scale("Loses more", "Wins more") +
       (data.every(([, , enough]) => enough) ? "" : `<div class="scale">– Seen fewer than ${MIN_SAMPLES} times</div>`);
     return;
@@ -547,7 +547,7 @@ function drawWinRates(links) {
 // Upgrades, then the death that undoes each.
 const LEDGER = ["1-3", "0-2", "0-1", "3-0", "2-0", "1-0"];
 
-// Every cell shows its combined change from the held formation. The formation under the
+// Every cell shows its combined change from the held lineup. The formation under the
 // mouse, or the clicked one, also shows the route there.
 function drawComparison() {
   const start = held.index;
@@ -565,7 +565,7 @@ function drawComparison() {
       link: step || undefined,
       background: i === start || !found ? "none" : tint(found.change, 15),
       text: i === start ? percent(data[i]) : deathIcon(step) + (found ? signed(found.change) : "–"),
-      label: i === start ? "held, " + percent(data[i]) + " wins" : found ? signed(found.change) + " points from the held formation" : everywhere.has(i) ? `more than ${MAX_STEPS} steps from the held formation` : "too few samples",
+      label: i === start ? "held, " + percent(data[i]) + " wins" : found ? signed(found.change) + " points from the held lineup" : everywhere.has(i) ? `more than ${MAX_STEPS} steps from the held lineup` : "too few samples",
     });
   });
 
@@ -631,7 +631,7 @@ for (const type of ["pointerup", "pointercancel"]) document.addEventListener(typ
   blocks.classList.remove("dragging");
 });
 
-// After the first click, a ghost cursor shows the way from the held formation to a nearby one.
+// After the first click, a ghost cursor shows the way from the held lineup to a nearby one.
 const hint = document.createElement("div");
 hint.className = "hint";
 hint.hidden = true;
@@ -796,10 +796,10 @@ function markChart(links) {
   }
   document.querySelector("#marks").innerHTML = point ? links.map(ring).join("") : valueMarks(links);
   // Never empty, so the chart below does not move.
-  document.querySelector("#chart-note").textContent = !links.length ? "Hover a dot for numbers and formations."
-    : point ? "Rings are the individual formations."
+  document.querySelector("#chart-note").textContent = !links.length ? "Hover a dot for numbers and lineups."
+    : point ? "Rings are the individual lineups."
     : routeShown() ? "Numbers are the likeliest path. Dots are averages."
-    : "Rings are this formation. Dots are the average.";
+    : "Rings are this lineup. Dots are the average.";
 }
 
 // The same split for each kind of change, averaged over every time it happened.

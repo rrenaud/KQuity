@@ -17,9 +17,10 @@ const FRAGMENT = `#version 300 es
 precision highp float;
 in float h; in float dense; in vec3 normal; in vec2 at; in float wall;
 uniform vec3 mid, above, below, ink, wire, stroke; uniform float lift; uniform bool ghost;
-// Up to three families at each spot, inked into the ground: which picture, then where the
-// family is, half its width and how strong its ink is. Facing says which way is up.
-uniform sampler2D atlas; uniform float families[75]; uniform float shape; uniform vec4 frames[75]; uniform vec2 facing;
+// Up to three families at each spot, inked into the ground: which one, then where it is, half
+// its width and how strong its ink is. Places has up to four icons for each: where it is from the
+// middle and which picture. Tile is the room for a family, then for an icon. Facing says which way is up.
+uniform sampler2D atlas; uniform highp sampler2D places; uniform vec4 tile; uniform float families[75]; uniform float shape; uniform vec4 frames[75]; uniform vec2 facing;
 out vec4 color;
 vec2 turn(vec2 v) { return vec2(v.x * facing.x - v.y * facing.y, v.x * facing.y + v.y * facing.x); }
 float line(float value, float width) { float step_ = fwidth(value), f = abs(fract(value - 0.5) - 0.5) / step_;
@@ -53,10 +54,18 @@ void main() {
       vec4 frame = frames[family];
       if (frame.w <= 0.0) continue;
       vec2 off = here - frame.xy, size = vec2(frame.z, frame.z * shape);
-      vec2 inside = (off / size + 1.0) / 2.0;
-      if (min(inside.x, inside.y) <= 0.0 || max(inside.x, inside.y) >= 1.0) continue;
-      float which = families[family];
-      vec4 ink = textureGrad(atlas, (vec2(mod(which, 6.0), floor(which / 6.0)) + vec2(inside.x, 1.0 - inside.y)) / 6.0, across / size / 12.0, down / size / 12.0);
+      if (abs(off.x) >= size.x || abs(off.y) >= size.y) continue;
+      vec2 unit = tile.xy / 2.0 / size, at_ = off * unit; // In icon units.
+      vec4 ink = vec4(0.0);
+      for (int k = 0; k < 4; k++) {
+        vec4 icon = texelFetch(places, ivec2(k, int(families[family] + 0.5)), 0);
+        if (icon.w < 0.5) break;
+        vec2 inside = (at_ - icon.xy) / tile.zw + 0.5;
+        if (min(inside.x, inside.y) <= 0.0 || max(inside.x, inside.y) >= 1.0) continue;
+        vec2 zoom = unit / tile.zw / vec2(3.0, 1.0);
+        vec4 one = textureGrad(atlas, vec2((icon.z + inside.x) / 3.0, 1.0 - inside.y), across * zoom, down * zoom);
+        ink = one + ink * (1.0 - one.a);
+      }
       paint = mix(paint, ink.rgb / max(ink.a, 0.001) * mix(light, 1.0, 0.5), ink.a * frame.w);
     }
   }
@@ -116,12 +125,22 @@ function makeTerrain(canvas, side, rim, fine) {
   const attributes = [["spot", 2, 0], ["height", 1, 2], ["solid", 1, 3], ["slope", 2, 4], ["floor_", 1, 6]].map(([name, size, at]) => [gl.getAttribLocation(program, name), size, at]);
   for (const [location] of attributes) gl.enableVertexAttribArray(location);
 
-  const atlas = gl.createTexture();
+  const atlas = gl.createTexture(), places = gl.createTexture();
+  // The atlas stays in slot 0, and where the icons go in slot 1.
+  function arrange(icons) {
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, places);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 4, icons.length / 16, 0, gl.RGBA, gl.FLOAT, icons);
+    for (const filter of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, filter, gl.NEAREST);
+    gl.activeTexture(gl.TEXTURE0);
+  }
   function dress(picture) {
     gl.bindTexture(gl.TEXTURE_2D, atlas);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, picture);
     gl.generateMipmap(gl.TEXTURE_2D);
+    for (const edge of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, edge, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   }
@@ -149,7 +168,7 @@ function makeTerrain(canvas, side, rim, fine) {
   return {
     dress,
     set: (which, heights, dense) => fill(layers[which], heights, dense),
-    draw({ camera, rise, base, colors, ghost, families, frames, facing, shape }) {
+    draw({ camera, rise, base, colors, ghost, families, frames, icons, tile, facing, shape }) {
       const [width, height] = [canvas.clientWidth, canvas.clientHeight].map(size => Math.round(size * (devicePixelRatio || 1)));
       if (canvas.width !== width || canvas.height !== height) [canvas.width, canvas.height] = [width, height];
       gl.viewport(0, 0, width, height);
@@ -167,6 +186,10 @@ function makeTerrain(canvas, side, rim, fine) {
       gl.uniform1f(uniform("base"), base);
       gl.uniform1f(uniform("lift"), camera.lift);
       for (const [name, value] of Object.entries(colors)) gl.uniform3f(uniform(name), ...value.map(channel => channel / 255));
+      arrange(icons);
+      gl.uniform1i(uniform("atlas"), 0);
+      gl.uniform1i(uniform("places"), 1);
+      gl.uniform4fv(uniform("tile"), tile);
       gl.uniform1fv(uniform("families"), families);
       gl.uniform1f(uniform("shape"), shape);
       gl.uniform4fv(uniform("frames"), frames);

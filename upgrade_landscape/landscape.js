@@ -1,6 +1,6 @@
 const COHORT_NAMES = { qf: "Quality-filtered", tournament: "Tournament", late_tournament: "Late tournament" };
 const MAP_NAMES = { overall: "All maps", day: "Day", night: "Night", dusk: "Dusk", twilight: "Twilight" };
-const SURFACES = { observed: "Win rate", value: "Upgrade value", both: "Compare" };
+const SURFACES = { observed: "Win rate", value: "Swing value", both: "Compare" };
 const KNOWN = { observed: "enough", value: "valued" };
 const LEVELS = [30, 35, 40, 45, 50, 55, 60, 65, 70, 75]; // Win chances with a contour.
 const FINE = 24; // Steps between neighboring points when drawing the surface.
@@ -197,55 +197,95 @@ function spreadDensity() {
 
 // A family is one mix of four workers. Each spot shows its families, which differ in who holds the
 // speed. Families that teams spend more time as are bigger, but the rarest can still be read.
-// Only upgraded workers are drawn, in one or two rows. A team without upgrades has no picture.
+// Only upgraded workers are drawn. A team without upgrades has no picture.
 const GAP = 0.05, STRETCH = 0.2;
-const TILE = [124, 74], ROW = 35, COLUMNS = 6, DETAIL = 3; // A family's picture, in icon units, and pixels in each.
+const TILE = [124, 74], ROW = 35, ICON = [64, 40], DETAIL = 4; // The room for a family and for one icon, in icon units, and pixels in each.
 const unitOf = share => 0.0024 + 0.0116 * Math.sqrt(share); // How wide an icon unit is on the ground.
 const iconWidth = type => type === 1 ? 27 : 60;
-const familyRows = teams.map(team => {
-  const speedy = team.map(workerType).filter(type => type === 1), winged = team.map(workerType).filter(type => type > 1);
-  if (speedy.length === 2 && winged.length === 2) return [[1, winged[0]], [1, winged[1]]];
-  if (speedy.length === 2 && winged.length === 1) return [speedy, winged];
-  const all = [...speedy, ...winged];
-  if (all.length === 2 && !speedy.length) return [[all[0]], [all[1]]];
-  return all.length === 3 ? [all.slice(0, 2), all.slice(2)] : [all.slice(0, 2), all.slice(2)].filter(row => row.length);
+const familyIcons = teams.map(team => team.map(workerType).filter(Boolean).sort());
+// Every way to set out a family's icons in one or two rows: where the middle of each one is.
+const orders = list => list.length < 2 ? [list] : [...new Set(list)].flatMap(first => {
+  const rest = [...list];
+  rest.splice(rest.indexOf(first), 1);
+  return orders(rest).map(order => [first, ...order]);
 });
-const rowWidth = row => row.reduce((sum, type) => sum + iconWidth(type), 0);
-const familyWidths = familyRows.map(rows => Math.max(0, ...rows.map(rowWidth)));
-const familyHeights = familyRows.map(rows => ROW * rows.length + 4);
-
-// One picture with every family. Each has a dark outline, so that it shows on any ground.
-let inkReady = false;
-async function drawFamilies() {
-  const picture = document.createElement("canvas"), context = picture.getContext("2d"), [width, height] = TILE.map(size => size * DETAIL);
-  [picture.width, picture.height] = [COLUMNS * width, COLUMNS * height];
-  const style = "<style>.bolt{fill:#ffd92e}.none{fill:none;stroke:#f1efe6;stroke-width:4.5}.ink0{fill:#0f0f0f}.ink1{fill:#8a8a8a}.ink2{fill:#c8c8c8}.ink3{fill:#e4e4e4}.ink4{fill:#fff}</style>";
-  const icons = await Promise.all(SHAPES.map(async shape => {
-    const image = new Image();
-    image.src = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${60 * DETAIL}" height="${36 * DETAIL}" viewBox="6 -8 60 36">${style}${shape}</svg>`);
-    await image.decode();
-    return image;
-  }));
-  let symbols = "";
-  familyRows.forEach((rows, family) => {
-    const [cell, plain] = [0, 1].map(() => Object.assign(document.createElement("canvas"), { width, height }));
-    const draw = cell.getContext("2d"), ink = plain.getContext("2d");
-    rows.forEach((row, r) => {
-      let left = (TILE[0] - rowWidth(row)) / 2;
-      for (const type of row) {
-        ink.drawImage(icons[type], (left + iconWidth(type) / 2 - 30) * DETAIL, ((TILE[1] - ROW * rows.length) / 2 + r * ROW) * DETAIL);
-        left += iconWidth(type);
-      }
+const familyLayouts = familyIcons.map(icons => orders(icons).flatMap(order => {
+  const splits = [[], [1], [1, 2], [1, 2], [2]][order.length], out = [];
+  if (order.length === 1 || order.length === 2) splits.push(order.length);
+  for (const split of new Set(splits)) {
+    const rows = [order.slice(0, split), order.slice(split)].filter(row => row.length);
+    const widths = rows.map(row => row.reduce((sum, type) => sum + iconWidth(type), 0)), width = Math.max(...widths), height = ROW * rows.length;
+    for (const lean of widths[0] === widths.at(-1) ? [0] : [0, -1, 1]) {
+      const spots = rows.flatMap((row, r) => {
+        let left = -widths[r] / 2 + lean * (width - widths[r]) / 2;
+        return row.map(type => [type, (left += iconWidth(type)) - iconWidth(type) / 2, height / 2 - ROW * (r + 0.5)]);
+      });
+      // Icons in the order of familyIcons, so that each can slide from one layout to the next.
+      out.push({ spots: spots.sort((a, b) => a[0] - b[0]), size: width + height });
+    }
+  }
+  return out;
+}));
+const familyWidths = teams.map(() => 0), familyHeights = teams.map(() => 0);
+let poses = null, posing = false; // How each family is set out now, and whether an icon is still on its way.
+// The icons are set out like the axes: warriors toward theirs, speed toward its own, and speed
+// warriors, which are both, furthest out. So the layout depends on where the map is turned.
+function poseFamilies(fresh) {
+  const speed = [Math.cos(camera.yaw), Math.sin(camera.yaw)], warrior = [-speed[1], speed[0]];
+  const toward = [null, speed, warrior, [speed[0] + warrior[0], speed[1] + warrior[1]]];
+  const fits = ({ spots, size }) => {
+    let sum = 0, pairs = 0;
+    spots.forEach(([type, x, y], i) => spots.slice(i + 1).forEach(([other, u, v]) => {
+      if (type === other) return;
+      const want = [toward[other][0] - toward[type][0], toward[other][1] - toward[type][1]];
+      sum += (want[0] * (u - x) + want[1] * (v - y)) / Math.hypot(...want) / Math.hypot(u - x, v - y);
+      pairs++;
+    }));
+    return sum / (pairs || 1) - 0.012 * size; // Small layouts let the icons be bigger.
+  };
+  if (fresh) poses = null;
+  posing = false;
+  poses = familyLayouts.map((layouts, family) => {
+    const old = poses?.[family], scores = layouts.map(fits);
+    let best = scores.indexOf(Math.max(...scores));
+    // Not back and forth between two that are about as good.
+    if (old && scores[best] < scores[old.best] + 0.08) best = old.best;
+    const goal = layouts[best]?.spots ?? [];
+    const spots = goal.map(([type, x, y], i) => {
+      const from = old?.spots[i] ?? [type, x, y], near = Math.hypot(x - from[1], y - from[2]) < 0.5;
+      if (!near) posing = true;
+      return near ? [type, x, y] : [type, lerp(from[1], x, 0.25), lerp(from[2], y, 0.25)];
     });
-    for (let turn = 0; turn < 24; turn++) draw.drawImage(plain, 1.3 * DETAIL * Math.cos(turn * Math.PI / 12), 1.3 * DETAIL * Math.sin(turn * Math.PI / 12));
+    // Around the middle of the picture, whatever its icons are doing.
+    const range = (axis, half) => spots.length ? [Math.min(...spots.map(spot => spot[axis] - half(spot[0]))), Math.max(...spots.map(spot => spot[axis] + half(spot[0])))] : [0, 0];
+    const [left, right] = range(1, type => iconWidth(type) / 2), [bottom, top] = range(2, () => ROW / 2);
+    familyWidths[family] = right - left;
+    familyHeights[family] = spots.length ? top - bottom + 4 : 0;
+    return { best, spots, icons: spots.map(([type, x, y]) => [type, x - (left + right) / 2, y - (bottom + top) / 2]) };
+  });
+}
+
+// One picture with the three icons side by side. Each has a dark outline, so that it shows on any ground.
+let inkReady = false;
+async function drawIcons() {
+  const picture = document.createElement("canvas"), context = picture.getContext("2d"), [width, height] = ICON.map(size => size * DETAIL);
+  [picture.width, picture.height] = [3 * width, height];
+  const style = "<style>.bolt{fill:#ffd92e}.none{fill:none;stroke:#f1efe6;stroke-width:4.5}.ink0{fill:#0f0f0f}.ink1{fill:#8a8a8a}.ink2{fill:#c8c8c8}.ink3{fill:#e4e4e4}.ink4{fill:#fff}</style>";
+  let symbols = "";
+  for (const type of [1, 2, 3]) {
+    const image = new Image();
+    image.src = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="4 -10 ${ICON.join(" ")}">${style}${SHAPES[type]}</svg>`);
+    await image.decode();
+    const cell = Object.assign(document.createElement("canvas"), { width, height }), draw = cell.getContext("2d");
+    for (let turn = 0; turn < 24; turn++) draw.drawImage(image, 1.3 * DETAIL * Math.cos(turn * Math.PI / 12), 1.3 * DETAIL * Math.sin(turn * Math.PI / 12));
     draw.globalCompositeOperation = "source-in";
     draw.fillStyle = "#141414";
     draw.fillRect(0, 0, width, height);
     draw.globalCompositeOperation = "source-over";
-    draw.drawImage(plain, 0, 0);
-    context.drawImage(cell, family % COLUMNS * width, Math.floor(family / COLUMNS) * height);
-    symbols += `<symbol id="family${family}" viewBox="0 0 ${width} ${height}"><image width="${width}" height="${height}" href="${cell.toDataURL()}"/></symbol>`;
-  });
+    draw.drawImage(image, 0, 0);
+    context.drawImage(cell, (type - 1) * width, 0);
+    symbols += `<symbol id="icon${type}" viewBox="0 0 ${width} ${height}"><image width="${width}" height="${height}" href="${cell.toDataURL()}"/></symbol>`;
+  }
   document.body.insertAdjacentHTML("beforeend", `<svg width="0" height="0" class="icons" aria-hidden="true">${symbols}</svg>`);
   terrain?.dress(picture);
   inkReady = true;
@@ -265,6 +305,7 @@ let stands = null, moving = 0; // Where each family is, and how far the last dra
 // without covering another. So of two families at a spot, the better one is further uphill.
 // What covers what depends on where the camera is, so they slide a little as the map turns.
 function layFamilies() {
+  poseFamilies(!stands);
   // In 3D they are drawn longer, like markings on a road, because the ground is seen from low down.
   const stretch = 1 + STRETCH * camera.lift, cos = Math.cos(camera.yaw), sin = Math.sin(camera.yaw);
   // The room a number takes on the ground, across and down.
@@ -319,6 +360,7 @@ function layFamilies() {
     if (slow < 1) [at[0], at[1]] = [lerp(s, at[0], slow), lerp(m, at[1], slow)];
     moving = Math.max(moving, Math.min(gone, 0.05));
   }
+  if (posing) moving = Math.max(moving, 0.01);
   stands = Object.fromEntries(all.map(({ index, at }) => [index, at]));
   return spots.map(families => ({
     families: families.map(({ at, home, ...family }) => {
@@ -341,7 +383,9 @@ function ink() {
     families[3 * i + n] = index;
     if (half) frames.set([x, y, half, fade(index) * strength * Math.max(0, 1.5 * camera.lift - 0.5)], 4 * (3 * i + n));
   }));
-  return { families, frames, facing: camera.yaw, shape: TILE[1] / TILE[0] * (1 + STRETCH * camera.lift) };
+  const icons = new Float32Array(4 * 4 * teams.length); // For each family, up to four of: across, up, which icon, 1.
+  poses.forEach((pose, family) => pose.icons.forEach(([type, x, y], n) => icons.set([x, y, type - 1, 1], 4 * (4 * family + n))));
+  return { families, frames, icons, tile: [...TILE, ...ICON], facing: camera.yaw, shape: TILE[1] / TILE[0] * (1 + STRETCH * camera.lift) };
 }
 // Where a family's picture is on the drawing: its middle, width and height.
 const pointOf = index => 5 * (formations[index][2] + formations[index][3]) + formations[index][1] + formations[index][3];
@@ -350,18 +394,20 @@ function boxOf(index) {
   const [s, m] = beside(i % 5, Math.floor(i / 5), x, y), [u, v, , w] = project(s, m, heightAt(s, m)), scale = 2 * half * camera.scale / w / TILE[0];
   return [u, v, scale * familyWidths[index], scale * familyHeights[index] * stretch * lerp(1, Math.sin(camera.pitch), camera.lift)];
 }
-// The circle around a family and its number: its middle and radius.
+// The circle around a family and its number, clear of both: its middle and radius.
 const phone = matchMedia("(max-width: 600px)");
 function ringOf(index) {
-  const [u, v, wide, high] = boxOf(index), below = high ? phone.matches ? 26 : 16 : 0;
-  return [u, v + below / 2, Math.max(15, Math.hypot(wide, high + below) / 2 + 2)];
+  const [u, v, wide, high] = boxOf(index), [p, q] = teamNumbers[pointOf(index)].find(number => number.index === index).at, [w, h] = phone.matches ? [16, 11] : [10, 7];
+  const left = Math.min(u - wide / 2, p - w), right = Math.max(u + wide / 2, p + w), top = Math.min(v - high / 2, q - h), bottom = Math.max(v + high / 2, q + h);
+  return [(left + right) / 2, (top + bottom) / 2, Math.max(15, Math.hypot(right - left, bottom - top) / 2 + (phone.matches ? 5 : 4))];
 }
 // The same families for the flat views.
 function familiesFlat(i) {
   const strong = Math.max(0, 1 - 3 * camera.lift);
   return laid[i].families.filter(({ half }) => half).map(({ index, x, y, half, stretch, strength }) => {
-    const [u, v] = place(...beside(i % 5, Math.floor(i / 5), x, y)), w = 2 * half * camera.scale, h = w * TILE[1] / TILE[0] * stretch;
-    return `<g class="team" data-family="${index}" opacity="${fade(index)}"><use href="#family${index}" opacity="${(strength * strong).toFixed(2)}" x="${(u - w / 2).toFixed(1)}" y="${(v - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"/></g>`;
+    const [u, v] = place(...beside(i % 5, Math.floor(i / 5), x, y)), unit = 2 * half * camera.scale / TILE[0], [w, h] = [unit * ICON[0], unit * ICON[1] * stretch];
+    return `<g class="team" data-family="${index}" opacity="${fade(index)}"><g opacity="${(strength * strong).toFixed(2)}">` + poses[index].icons.map(([type, across, up]) =>
+      `<use href="#icon${type}" x="${(u + across * unit - w / 2).toFixed(1)}" y="${(v - up * unit * stretch - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"/>`).join("") + "</g></g>";
   }).join("");
 }
 
@@ -648,7 +694,7 @@ function drawDetail() {
     detail.innerHTML = `<h2>Pick a lineup</h2><p>See what each upgrade and death would do to it. <b>Click or tap</b> to hold it while you turn the map or switch maps.</p><p>Bolts are speed, wings are warriors. Bigger lineups are more common.</p>`;
     return;
   }
-  const here = mixes(active), found = changes(), family = here.find(({ index }) => index === picked), column = mainSurface() === "value" ? "Value" : "Wins";
+  const here = mixes(active), found = changes(), family = here.find(({ index }) => index === picked), column = mainSurface() === "value" ? "Swing value" : "Wins";
   const best = key => Math.max(...found.filter(({ upgrade }) => upgrade).map(change => change[key] ?? -Infinity));
   // Every upgrade and death keeps its column. Those that this family cannot have are left empty.
   const steps = STEPS.map(step => ({ ...step, change: found.find(({ name }) => name === step.name) }));
@@ -656,7 +702,7 @@ function drawDetail() {
     `<td${change?.upgrade && change[key] === best(key) ? ' class="best"' : ""}>${!change ? "" : change[key] === null ? "–" : format(change[key])}</td>`).join("")}</tr>`;
   const wins = family.enough ? `${family.wins.toFixed(1)}%<small>wins</small>` : "–<small>too few examples</small>";
   // The variants keep room for three rows, so the steps below them stay put from lineup to lineup.
-  detail.innerHTML = `<div class="who"><div class="team" role="img" aria-label="${describeFamily(picked)}">${teamHtml(teams[picked])}</div><div class="big">${wins}</div>${dialHtml(shares[active] * family.share)}</div>` +
+  detail.innerHTML = `<div class="who"><div class="big">${wins}</div><div class="team" role="img" aria-label="${describeFamily(picked)}">${teamHtml(teams[picked])}</div>${dialHtml(shares[active] * family.share)}</div>` +
     `<div class="variants"><table class="mixes"><thead><tr><th>Lineup variants</th><th>Seen</th><th>${column}</th></tr></thead><tbody>${here.map(({ index, share }) => ({ index, share, value: familyChance(index) })).map(({ index, share, value }) =>
       `<tr${index === picked ? ' class="on"' : ""}><th aria-label="${describeFamily(index)}">${teams[index].map(worker => glyph(workerType(worker), false)).join("")}</th><td>${(100 * share).toFixed(0)}%</td><td>${value === null ? "–" : value.toFixed(1) + "%"}</td></tr>`).join("")}</tbody></table></div>` +
     `<table class="steps"><thead><tr><td></td>${steps.map(({ name, icon, change }) => `<th${change ? "" : ' class="never"'} aria-label="${name}" title="${name}">${icon}</th>`).join("")}</tr></thead><tbody>${row("Swing", "value", signed)}${row("Lineup", "wins", wins => wins.toFixed(0))}</tbody></table>`;
@@ -664,13 +710,13 @@ function drawDetail() {
 
 const READING = {
   observed: () => `<h2>How to read it</h2><p><b>Follow a line</b> to trade speed for warriors at the same win rate. <b>Cross lines</b> to win more or less. Lines close together mean a steep change.</p><p>The thick line is an even game.</p>`,
-  value: () => `<h2>How to read it</h2><p><span class="key value"></span>Upgrade value</p><p>This is what the <b>workers themselves</b> are worth, without the head start of teams that already had them.</p><p>It is flatter than the win rate map, and four warriors no longer drops off a cliff.</p>`,
-  both: () => `<h2>How to read it</h2><p><span class="key"></span>Win rate<br><span class="key value dashed"></span>Upgrade value</p><p>Where the win rate lines are <b>packed tighter</b> than the green ones, much of the win rate gap is teams already being ahead or behind, not the upgrade.</p>`,
-  bothSolid: () => `<h2>How to read it</h2><p><span class="key"></span>Win rate: the ground<br><span class="key value"></span>Upgrade value: the mesh</p><p>Where the ground is <b>above the mesh</b>, teams there win more than their workers explain, so they were already ahead. Below it, they were already behind.</p>`,
+  value: () => `<h2>How to read it</h2><p><span class="key value"></span>Swing value</p><p>What the <b>swings add up to</b> from lineup to lineup, leaving out berries. It is what the workers themselves are worth, without the head start of teams that already had them.</p><p>It is flatter than the win rate map, and four warriors no longer drops off a cliff.</p>`,
+  both: () => `<h2>How to read it</h2><p><span class="key"></span>Win rate<br><span class="key value dashed"></span>Swing value</p><p>Where the win rate lines are <b>packed tighter</b> than the green ones, much of the win rate gap is teams already being ahead or behind, not the upgrade.</p>`,
+  bothSolid: () => `<h2>How to read it</h2><p><span class="key"></span>Win rate: the ground<br><span class="key value"></span>Swing value: the mesh</p><p>Where the ground is <b>above the mesh</b>, teams there win more than their workers explain, so they were already ahead. Below it, they were already behind.</p>`,
 };
 function drawReading() {
   $("#reading").innerHTML = READING[state.surface === "both" && state.axes === "solid" ? "bothSolid" : state.surface]() +
-    "<p><b>Swing</b> is how much an upgrade or death moves your win chance as it happens, counting the berry an upgrade costs. <b>Lineup</b> is the win rate of the lineup you would end up with. Many of those teams were already ahead or behind, so the gap to your own win rate is usually bigger than the swing.</p>" + (state.flow ? "<p><b>Arrows</b> show where teams go next from each spot, averaging their upgrades and deaths. Longer is more one-sided.</p>" : "") +
+    "<p><b>Swing</b> is how much an upgrade or death moves your win chance as it happens, counting the berry an upgrade costs.</p><p><b>Lineup</b> is the win rate of the lineup you would end up with. Many of those teams were already ahead or behind, so the gap to your own win rate is usually bigger than the swing.</p>" + (state.flow ? "<p><b>Arrows</b> show where teams go next from each spot, averaging their upgrades and deaths. Longer is more one-sided.</p>" : "") +
     (state.axes === "solid" ? "<p><b>3D:</b> higher ground wins more. Drag to turn it, scroll to zoom. With two fingers, twist to turn it, pinch to zoom, or slide up and down to tilt.</p>" : "") +
     (state.axes === "turned" ? "<p><b>Total × balance:</b> right is more upgrades of any kind, up is more warriors than speed. Where a line leans, one of the two is worth more for the same number of upgrades.</p>" : "");
 }
@@ -885,7 +931,7 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { co
 stage.tabIndex = -1;
 prepare();
 setAxes(state.axes);
-drawFamilies();
+drawIcons();
 new ResizeObserver(() => {
   const panel = stage.parentElement.clientWidth;
   stage.parentElement.style.setProperty("--panel", `${panel}px`);
