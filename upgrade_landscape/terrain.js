@@ -16,7 +16,7 @@ void main() {
 const FRAGMENT = `#version 300 es
 precision highp float;
 in float h; in float dense; in vec3 normal; in vec2 at; in float wall;
-uniform vec3 mid, above, below, ink, wire, stroke; uniform float lift; uniform bool ghost;
+uniform vec3 mid, above, below, ink, wire, stroke; uniform float lift; uniform float full; uniform bool ghost;
 // Up to three families at each spot, inked into the ground: which one, then where it is, half
 // its width and how strong its ink is. Places has up to four icons for each: where it is from the
 // middle and which picture. Tile is the room for a family, then for an icon. Facing says which way is up.
@@ -35,7 +35,7 @@ void main() {
     color = vec4(wire * a, a);
     return;
   }
-  vec3 paint = mix(mid, h > 0.0 ? above : below, min(1.0, abs(h) / 0.8) * 0.85);
+  vec3 paint = mix(mid, h > 0.0 ? above : below, min(1.0, abs(percent - 50.0) / full));
   paint = mix(paint, mix(mid, paint, 0.12 + 0.88 * dense), lift) * light;
   vec2 off = max(abs(at) - 2.0, 0.0); // Beyond the outer points, which are 2 from the middle.
   if (wall > 0.001) paint = mix(mid, ink, 0.22);
@@ -168,7 +168,7 @@ function makeTerrain(canvas, side, rim, fine) {
   return {
     dress,
     set: (which, heights, dense) => fill(layers[which], heights, dense),
-    draw({ camera, rise, base, colors, ghost, families, frames, icons, tile, facing, shape }) {
+    draw({ full, camera, rise, base, colors, ghost, families, frames, icons, tile, facing, shape }) {
       const [width, height] = [canvas.clientWidth, canvas.clientHeight].map(size => Math.round(size * (devicePixelRatio || 1)));
       if (canvas.width !== width || canvas.height !== height) [canvas.width, canvas.height] = [width, height];
       gl.viewport(0, 0, width, height);
@@ -185,6 +185,7 @@ function makeTerrain(canvas, side, rim, fine) {
       gl.uniform1f(uniform("rise"), rise * camera.lift);
       gl.uniform1f(uniform("base"), base);
       gl.uniform1f(uniform("lift"), camera.lift);
+      gl.uniform1f(uniform("full"), full);
       for (const [name, value] of Object.entries(colors)) gl.uniform3f(uniform(name), ...value.map(channel => channel / 255));
       arrange(icons);
       gl.uniform1i(uniform("atlas"), 0);

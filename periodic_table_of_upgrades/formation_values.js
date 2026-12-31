@@ -352,9 +352,9 @@ function spotAt(index, { clientX, clientY }) {
 // While one type of worker is picked, changes to the others fade back.
 const faded = link => unit !== null && changedTypes(link.from, link.to)[0] !== unit;
 
-// Red below zero, blue above, full strength at `limit`.
+// Like the two hives in the game, seen from blue: the gold side's orange below zero, blue above, full strength at `limit`.
 function tint(value, limit) {
-  const strength = Math.min(1, Math.abs(value) / limit) * 70;
+  const strength = Math.min(1, Math.abs(value) / limit) * 100;
   return `color-mix(in oklab, var(${value >= 0 ? "--above" : "--below"}) ${strength}%, var(--mid))`;
 }
 
@@ -525,7 +525,7 @@ function drawWinRates(links) {
     setCell(i, {
       className: point ? (link ? link.kind : links.some(({ from }) => from === i) ? "from" : "") : i === active ? "source" : link?.kind,
       link,
-      background: row[2] ? tint(row[0] - 0.5, 0.25) : "none",
+      background: row[2] ? tint(row[0] - 0.5, 0.2) : "none",
       text: link ? deathIcon(link) + signed(link.change) : row[2] ? (100 * row[0]).toFixed(0) : "–",
       label: row[2] ? percent(row) + " wins" : "too few samples",
     });

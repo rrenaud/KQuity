@@ -14,7 +14,7 @@
 </head>
 <body>
 <main>
-  <nav><a href="../">KQuity</a> / <a href="../periodic_table_of_upgrades/">Periodic table of upgrades</a></nav>
+  <nav aria-label="KQuity pages"><a href="../">KQuity</a><a href="../worker_state_values/worker_state_values.html">Lineup values</a><a href="../periodic_table_of_upgrades/">Periodic table of upgrades</a><a href="../upgrade_landscape/" aria-current="page">Upgrade landscape</a></nav>
   <h1>Upgrade landscape</h1>
   <p class="lede">Win rate as a map: more speed to the right, more warriors up. A speed warrior counts as both.</p>
 
@@ -29,6 +29,7 @@
         <div id="surface" class="tabs" role="group" aria-label="What the map shows"></div>
         <div id="turn" class="tabs" role="group" aria-label="Axes"></div>
         <label><input type="checkbox" id="flow"> Where teams go next</label>
+        <div class="scale">Loses more <i></i> Wins more</div>
       </div>
       <div id="stage"><canvas id="flat"></canvas><canvas id="solid"></canvas><svg viewBox="0 0 720 720" role="img" aria-label="Contour map of win rate by speed and warriors"></svg></div>
     </section>

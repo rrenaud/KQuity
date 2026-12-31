@@ -4,6 +4,10 @@ body {
   font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
   padding: 24px 32px;
 }
+nav { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-bottom: 14px; font: 13px system-ui, -apple-system, "Segoe UI", sans-serif; }
+nav a { padding: 2px 0; color: #c3c2b7; text-decoration: none; }
+nav a:hover { text-decoration: underline; }
+nav a[aria-current] { color: #fff; font-weight: 650; box-shadow: 0 2px 0 #fff; }
 h1 { font-size: 20px; margin-bottom: 16px; font-weight: 600; }
 .methodology {
   margin-bottom: 20px; padding: 14px 18px;

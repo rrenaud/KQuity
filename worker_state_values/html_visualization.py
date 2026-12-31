@@ -193,7 +193,7 @@ def _render_tab_content(
             rare_str = f'{rare_count:,.1f}'
         rows.append(
             f'<tr class="rare-separator"><td colspan="5">'
-            f'Low frequency states ({len(rare)}) &mdash; fewer than 0.1% of '
+            f'Low frequency lineups ({len(rare)}) &mdash; fewer than 0.1% of '
             f'observations each &mdash; '
             f'{rare_str} / {total_str} total ({rare_pct:.2f}%)'
             f'</td></tr>')
@@ -218,7 +218,7 @@ def _render_tab_content(
 WEIGHTING_MODE_LABELS = {
     'naive': 'Naive',
     'time': 'Time-weighted',
-    'unique': 'Unique formations',
+    'unique': 'Unique lineups',
 }
 
 
@@ -377,16 +377,17 @@ def generate_html(
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Worker State Values — KQuity</title>
+<title>Lineup values — KQuity</title>
 <link rel="stylesheet" href="worker_state_values.css">
 </head>
 <body>
-<h1>Worker State Values</h1>
+<nav aria-label="KQuity pages"><a href="../">KQuity</a><a href="../worker_state_values/worker_state_values.html" aria-current="page">Lineup values</a><a href="../periodic_table_of_upgrades/">Periodic table of upgrades</a><a href="../upgrade_landscape/">Upgrade landscape</a></nav>
+<h1>Lineup values</h1>
 <div class="methodology">
   <h2>How this works</h2>
   <p>
-  For each worker formation, we computed the empirical win rate: the actual
-  fraction of games won by teams with that formation, across all
+  For each lineup of four workers, we computed the empirical win rate: the actual
+  fraction of games won by teams with that lineup, across all
   {total_obs:,} game-state observations from {games_blurb}.
   Each observation contributes once as blue and once as gold,
   marginalizing over all other factors (berries, snail, maidens, queen lives, opponents).
@@ -395,14 +396,14 @@ def generate_html(
   <strong>Weighting modes:</strong>
   <ul class="mode-list">
     <li><strong>Naive</strong> &mdash; treats every event equally.</li>
-    <li><strong>Time-weighted</strong> &mdash; weights each formation by how long it lasted before the next event.</li>
-    <li><strong>Unique formations</strong> &mdash; counts each formation only once per continuous stretch
-    (ignoring repeated events that don&rsquo;t change a team&rsquo;s worker composition).</li>
+    <li><strong>Time-weighted</strong> &mdash; weights each lineup by how long it lasted before the next event.</li>
+    <li><strong>Unique lineups</strong> &mdash; counts each lineup only once per continuous stretch
+    (ignoring repeated events that don&rsquo;t change a team&rsquo;s lineup).</li>
   </ul>
   </p>
   <p>
   Hover over a worker icon to see how the win rate changes when that worker
-  dies or gets upgraded, and how the formation performs on each map.
+  dies or gets upgraded, and how the lineup performs on each map.
   </p>
 </div>
 <div class="tab-bar map-bar">

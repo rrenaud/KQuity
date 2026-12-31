@@ -2,12 +2,14 @@
 :root {
   color-scheme: light dark;
   --plane: #f9f9f7; --surface: #fcfcfb; --ink: #0b0b0b; --ink2: #52514e; --mut: #6f6d67; --line: #e1e0d9;
-  --slots: #3f3f3c; --mid: #ecebe6; --above: #2a78d6; --below: #e34948; --value: #007a3d; --speed: #257de0; --warrior: #00866b;
+  --slots: #3f3f3c; --mid: #ecebe6; --above: #2a78d6; --below: #ec6a12; --value: #4b7a00;
+  --c1: #a3286f; --c2: #6a4ce2; --c3: #00a383;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --plane: #0d0d0d; --surface: #1a1a19; --ink: #fff; --ink2: #c3c2b7; --mut: #98968e; --line: #2c2c2a;
-    --slots: none; --mid: #383836; --value: #4fe08c; --speed: #5aa5f5; --warrior: #1fc7a4;
+    --slots: none; --mid: #383836; --above: #0a5bd0; --below: #b24700; --value: #a5d84a;
+    --c1: #ffe23d; --c2: #9887ef; --c3: #00a888;
   }
 }
 * { box-sizing: border-box; }
@@ -17,6 +19,10 @@ nav, .foot { color: var(--mut); font-size: 13px; }
 .foot { margin-top: 24px; max-width: 90ch; }
 .foot b { color: var(--ink2); }
 a { color: var(--ink2); }
+nav { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-bottom: 6px; }
+nav a { padding: 2px 0; text-decoration: none; }
+nav a:hover { text-decoration: underline; }
+nav a[aria-current] { color: var(--ink); font-weight: 650; box-shadow: 0 2px 0 var(--ink); }
 h1 { font-size: 28px; line-height: 1.25; margin: 8px 0 2px; letter-spacing: -.01em; }
 h2 { font-size: 16px; margin: 0 0 6px; }
 .lede { color: var(--ink2); font-size: 16px; margin: 0 0 4px; }
@@ -57,6 +63,8 @@ aside { display: grid; gap: 16px; }
 text.level { font-size: 12px; font-weight: 600; fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
 #stage .level.value { fill: var(--value); }
 .icons { position: absolute; }
+.scale { display: flex; align-items: center; gap: 8px; color: var(--mut); font-size: 12px; white-space: nowrap; }
+.scale i { width: 70px; height: 10px; border-radius: 5px; background: linear-gradient(90deg in oklab, var(--below), var(--mid), var(--above)); }
 .spot { fill: transparent; cursor: pointer; outline: none; }
 .spot:is(:focus-visible, .on) { stroke: var(--ink); stroke-width: 2; }
 .held .spot.on { stroke-width: 4; }
@@ -66,12 +74,11 @@ text.win.small { font-size: 12px; }
 text.win.thin { opacity: .45; }
 /* Around the spot under the mouse. */
 #changes { pointer-events: none; }
-#changes > g > path { stroke: var(--ink); stroke-width: 2; fill: none; }
+#changes > g > path { stroke: var(--link); stroke-width: 2.5; fill: none; }
 #changes .loss > path:not(.tip) { stroke-dasharray: 5 4; }
-#changes .loss > path { stroke: #d8342b; }
-#changes .gain .tip { fill: var(--ink); stroke: none; }
-#changes .loss .tip { fill: #d8342b; stroke: none; }
-#changes > g > rect { fill: var(--surface); stroke: var(--line); }
+#changes > g > .tip { fill: var(--link); stroke: none; }
+#changes > g > rect { fill: var(--surface); stroke: var(--link); stroke-width: 2; }
+#changes .loss > rect { stroke-dasharray: 5 3; }
 #changes text { fill: var(--ink); font-weight: 650; font-size: 14px; }
 .active text.level, .active text.win:not(.near), .active .contour:not(.even), .active .arrow, .active .arrowhead { opacity: .3; }
 .active text.win:is(.near, .peek) { opacity: 1; }

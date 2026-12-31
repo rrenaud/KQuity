@@ -64,7 +64,7 @@ nav:
   - Piece Values: military_values/piece_values.html
   - Periodic Table of Upgrades: periodic_table_of_upgrades/index.html
   - Upgrade Landscape: upgrade_landscape/index.html
-  - Worker State Values: worker_state_values/worker_state_values.html
+  - Lineup Values: worker_state_values/worker_state_values.html
   - Queen-death Heatmap: death_heatmap_analysis/report.html
   - Break-even Combat Value: combat_value/break_even_vdecomp.html
   - Drone Bump Stats: drone_bump_stats/index.html

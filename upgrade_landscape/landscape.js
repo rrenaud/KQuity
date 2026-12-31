@@ -9,7 +9,7 @@ const SIZE = 720, STEP = 130; // The drawing's size, and the distance between po
 const RIM = 10; // Fine steps of color beyond the outer points.
 const SHEET = SIDE + 2 * RIM;
 const DIAMOND = 0.76; // How much smaller the map gets when it stands on its corner.
-const FULL_COLOR = 0.8; // Log-odds this far from even get the full color.
+const FULL_COLOR = 20; // Win rates this many points from even get the full color, as in the periodic table.
 
 const RISE = 1.35; // How tall the terrain is for each unit of log-odds.
 const BASE = -1.35; // Where its floor is.
@@ -441,12 +441,12 @@ function drawColor() {
       terrain.set(1, sheetOf("value"), dense);
     }
     stale = false;
-    terrain.draw({ camera, rise: RISE, base: BASE, colors: { ...colors, stroke: state.surface === "value" ? colors.wire : colors.ink }, ghost: state.surface === "both", ...ink() });
+    terrain.draw({ full: FULL_COLOR, camera, rise: RISE, base: BASE, colors: { ...colors, stroke: state.surface === "value" ? colors.wire : colors.ink }, ghost: state.surface === "both", ...ink() });
     return;
   }
   const paint = sheet.getContext("2d"), image = paint.createImageData(SHEET, SHEET);
   for (let row = 0; row < SHEET; row++) for (let column = 0; column < SHEET; column++) {
-    const from = (SHEET - 1 - row) * SHEET + column, height = ground[from], strength = Math.min(1, Math.abs(height) / FULL_COLOR) * 0.85;
+    const from = (SHEET - 1 - row) * SHEET + column, height = ground[from], strength = Math.min(1, Math.abs(chance(height) - 50) / FULL_COLOR);
     const to = height > 0 ? colors.above : colors.below, spot = 4 * (row * SHEET + column);
     for (let c = 0; c < 3; c++) image.data[spot + c] = lerp(colors.mid[c], to[c], strength);
     image.data[spot + 3] = 255 * dense[from];
@@ -583,13 +583,14 @@ function mixes(point) {
 
 // Every upgrade and death of the family being read: the family it leads to, its icon, and what it
 // does to win chance. An upgrade also spends a berry.
+// Each kind of upgrade has its color from the periodic table, and so do deaths, with dashed lines.
 const STEPS = [
-  { name: "Drone to speed drone", icon: GLYPHS[1], from: 0, into: 1, upgrade: true },
-  { name: "Drone to warrior", icon: GLYPHS[2], from: 0, into: 2, upgrade: true },
-  { name: "Speed drone to speed warrior", icon: GLYPHS[3], from: 1, into: 3, upgrade: true },
-  { name: "Speed drone dies", icon: DEATHS[1], from: 1, into: 0 },
-  { name: "Warrior dies", icon: DEATHS[2], from: 2, into: 0 },
-  { name: "Speed warrior dies", icon: DEATHS[3], from: 3, into: 0 },
+  { name: "Drone to speed drone", icon: GLYPHS[1], color: "--c1", from: 0, into: 1, upgrade: true },
+  { name: "Drone to warrior", icon: GLYPHS[2], color: "--c3", from: 0, into: 2, upgrade: true },
+  { name: "Speed drone to speed warrior", icon: GLYPHS[3], color: "--c2", from: 1, into: 3, upgrade: true },
+  { name: "Speed drone dies", icon: DEATHS[1], color: "--c1", from: 1, into: 0 },
+  { name: "Warrior dies", icon: DEATHS[2], color: "--c3", from: 2, into: 0 },
+  { name: "Speed warrior dies", icon: DEATHS[3], color: "--c2", from: 3, into: 0 },
 ];
 function changes(index = picked) {
   const rates = WIN_RATES.rates[`${state.cohort} ${state.map}`], samples = cohorts[state.cohort].samples.unique[state.map], heights = view().families;
@@ -641,7 +642,7 @@ function drawChanges() {
   // A label goes on the far side of its family: above it, or below it in place of its number.
   const boxes = shown.map(({ to }) => boxOf(to)), above = boxes.map(([, v]) => v < y - 45);
   const labels = spread(shown.map(({ to }, i) => above[i] && boxes[i][3] ? [boxes[i][0], boxes[i][1] - boxes[i][3] / 2 - tall / 2 - 1] : [...teamNumbers[pointOf(to)].find(({ index }) => index === to).at]), wide, tall, [x, y], start - 2, boxes);
-  layer.innerHTML = shown.map(({ icon, upgrade, value }, i) => {
+  layer.innerHTML = shown.map(({ icon, color, upgrade, value }, i) => {
     const [u, v] = labels[i];
     const box = icon.match(/viewBox="\S+ \S+ (\S+) (\S+)"/).slice(1).map(Number), high = tall - 6, across = high * box[0] / box[1];
     const left = u - wide / 2;
@@ -656,7 +657,7 @@ function drawChanges() {
     const reach = Math.min(length, enters(u, v, wide, tall), enters(p, q + under / 2, broad, deep + under)) - 5, end = [x + a * reach, y + b * reach];
     const arrow = reach < start + 20 ? "" : `<path d="M${x + a * start} ${y + b * start}L${end[0] - a * 8} ${end[1] - b * 8}"/>` +
       `<path class="tip" d="M${end[0]} ${end[1]}l${-a * 11 - b * 6} ${-b * 11 + a * 6}l${b * 12} ${-a * 12}z"/>`;
-    return `<g class="${upgrade ? "gain" : "loss"}">${arrow}` +
+    return `<g class="${upgrade ? "gain" : "loss"}" style="--link:var(${color})">${arrow}` +
       `<rect x="${left}" y="${v - tall / 2}" width="${wide}" height="${tall}" rx="${tall / 2}"/>` +
       placed(icon, left + wide * (small ? 0.24 : 0.27) - across / 2, v - high / 2, across, high) + `<text x="${left + wide * (small ? 0.72 : 0.7)}" y="${v + 1}">${signed(value)}</text></g>`;
   }).join("");
