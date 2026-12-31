@@ -137,7 +137,10 @@ h2 { font-size: 18px; margin: 0 0 2px; }
 .band0 { --band: #35a04a; } .band1 { --band: #3b82d8; } .band2 { --band: #f2c230; } .band3 { --band: #ee7d22; } .band4 { --band: #d8342b; }
 [class^="band"] { fill: var(--band); }
 .when { container-type: inline-size; min-width: 0; color: var(--mut); font-size: 12px; line-height: 16px; white-space: nowrap; }
-.bars { display: flex; align-items: flex-end; gap: 1px; height: 52px; margin-top: 3px; border-bottom: 1px solid var(--mut); }
+.lasts { color: var(--ink2); }
+.when b { color: var(--ink2); font-weight: 400; margin-right: 4px; }
+.seen .lasts { font-size: 12px; line-height: 16px; }
+.bars { display: flex; align-items: flex-end; gap: 1px; height: var(--bars, 52px); margin-top: 3px; border-bottom: 1px solid var(--mut); }
 .bars i { flex: 1; min-height: 1px; border-radius: 1.5px 1.5px 0 0; background: var(--band); }
 .ticks { position: relative; height: 16px; }
 .ticks span { position: absolute; translate: -50%; }
@@ -209,6 +212,7 @@ h2 { font-size: 18px; margin: 0 0 2px; }
   #detail:not(.held) .dial { width: 150px; grid-area: 2 / 2; }
   #detail:not(.held) .who + div { grid-area: 2 / 1; align-self: center; }
   #detail:not(.held) .when { grid-column: 1 / -1; }
+  .seen { --bars: 38px; }
   .columns { display: grid; grid-template: auto 1fr / minmax(0, 1fr) clamp(390px, 31cqw, 620px); align-items: start; }
   .columns aside { grid-area: 1 / 2 / span 2; }
   .why .split { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 32px; align-items: start; }

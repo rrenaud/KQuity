@@ -1,7 +1,11 @@
-r"""Measure when in a game teams have each formation.
+r"""Measure when in a game teams have each formation, and how many times they get it.
 
 Each formation has the seconds that teams spent in it during each slice of game time. The last
-slice also holds everything later.
+slice also holds everything later. A stay is one unbroken stretch in a formation, until an upgrade,
+a death or the end of the game, so the seconds divided by the stays give how long it lasts.
+
+Progress is how far through the game teams have the formation, on average over that time, in
+percent. Over all formations together it is always 50.
 
 Run with the current KQuity checkout on PYTHONPATH and the game-ID files from
 build_cohorts.py for the same packed QF dataset:
@@ -56,22 +60,30 @@ def add_time(table, formation, start, end):
 
 
 def summarize(entries):
-    totals = np.zeros((len(COHORTS), len(MAPS), len(STATE_INDEX), SLICES))
+    totals = np.zeros((len(COHORTS), len(MAPS), len(STATE_INDEX), SLICES + 2))  # Then stays and progress.
     for game_id, encoded in entries:
         map_idx, _, _ = unpack_header(encoded[0])
         seconds = np.zeros((len(STATE_INDEX), SLICES))
+        stays, moments = np.zeros((2, len(STATE_INDEX), 1))
+        current = [None, None]
         previous = 0
         game = None
         # Each event comes with the state that held since the one before it.
         for timestamp, _, _, game in walk_game_events(encoded):
-            for team in game.teams:
-                add_time(seconds, formation_index(team), max(0, previous), timestamp)
+            for side, team in enumerate(game.teams):
+                if timestamp <= max(0, previous):
+                    continue  # A formation that changes again at once is not a stay.
+                formation = formation_index(team)
+                add_time(seconds, formation, max(0, previous), timestamp)
+                stays[formation] += formation != current[side]
+                moments[formation] += (timestamp ** 2 - max(0, previous) ** 2) / 2  # Seconds x time.
+                current[side] = formation
             previous = timestamp
         if game is None or game.winning_team is None:
             continue
         for cohort, included in enumerate((True, game_id in tournament_ids, game_id in late_ids)):
             if included:
-                totals[cohort, map_idx] += seconds
+                totals[cohort, map_idx] += np.hstack((seconds, stays, moments / previous))
     return totals
 
 
@@ -96,10 +108,15 @@ def main():
     with ProcessPoolExecutor(args.workers, initializer=initialize, initargs=(tournament, late)) as pool:
         for result in pool.map(summarize, batches(entries, 1000)):
             totals = totals + result
-    data = {"slice": SLICE}
+    data = {"slice": SLICE, "stays": {}, "progress": {}}
     for c, cohort in enumerate(COHORTS):
-        data[cohort] = {"overall": totals[c].sum(axis=0), **{name: totals[c, m] for m, name in enumerate(MAPS)}}
-        data[cohort] = {name: np.rint(values).astype(int).tolist() for name, values in data[cohort].items()}
+        views = {"overall": totals[c].sum(axis=0), **{name: totals[c, m] for m, name in enumerate(MAPS)}}
+        for name, values in views.items():
+            seconds, stays, moments = values[:, :SLICES], values[:, SLICES], values[:, SLICES + 1]
+            progress = 100 * moments / np.maximum(seconds.sum(axis=1), 1e-9)
+            data.setdefault(cohort, {})[name] = np.rint(seconds).astype(int).tolist()
+            data["stays"].setdefault(cohort, {})[name] = np.rint(stays).astype(int).tolist()
+            data["progress"].setdefault(cohort, {})[name] = progress.round(1).tolist()
     args.output.write_text("const FORMATION_TIMES = " + json.dumps(data, separators=(",", ":")) + ";\n")
 
 

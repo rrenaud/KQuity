@@ -377,6 +377,21 @@ function rarities(filters) {
   });
 }
 
+// How long a team keeps a formation: its total time over the number of separate stays.
+function lasts(index, { cohort, map }) {
+  const stays = FORMATION_TIMES.stays[cohort][map][index];
+  if (stays < MIN_SAMPLES) return "Lasts: too few samples";
+  return `Lasts ${(FORMATION_TIMES[cohort][map][index].reduce((sum, time) => sum + time, 0) / stays).toFixed(1)} s on average`;
+}
+
+// How far through a game teams have a formation, on average. All formations together average 50%.
+const STAGES = [[42, "Early game"], [47, "Early to mid"], [53, "Mid game"], [58, "Mid to late"], [Infinity, "Late game"]];
+function stageHtml(index, { cohort, map }) {
+  if (FORMATION_TIMES.stays[cohort][map][index] < MIN_SAMPLES) return "Stage: too few samples";
+  const progress = FORMATION_TIMES.progress[cohort][map][index];
+  return `<b>${STAGES.find(([end]) => progress < end)[1]}</b> ${Math.round(progress)}% through`;
+}
+
 // The share of teams still playing that have a formation in each slice of game time, on the same
 // color scale as the dial.
 const clock = slice => `${Math.floor(slice * FORMATION_TIMES.slice / 60)}:${String(slice * FORMATION_TIMES.slice % 60).padStart(2, "0")}`;
@@ -391,8 +406,8 @@ function whenHtml(index, { cohort, map }) {
     return `<i class="band${band < 0 ? RARITY.length - 1 : band}" style="height:${(100 * share / most).toFixed(1)}%" title="${span(slice)}: ${(100 * share).toPrecision(2)}% of teams"></i>`;
   }).join("");
   const ticks = shares.flatMap((_, slice) => slice * FORMATION_TIMES.slice % 60 ? [] : `<span style="left:${100 * slice / shares.length}%">${clock(slice)}${slice === last ? "+" : ""}</span>`).join("");
-  const peak = `Most common ${span(shares.indexOf(most))}`;
-  return `<div class="when" role="img" aria-label="Share of teams by game time. ${peak}"><div>${peak}</div><div class="bars">${bars}</div><div class="ticks">${ticks}</div></div>`;
+  const stage = stageHtml(index, { cohort, map });
+  return `<div class="when" role="img" aria-label="${stage.replace(/<.*?>/g, "")}. Share of teams by game time. Most common ${span(shares.indexOf(most))}"><div>${stage}</div><div class="bars">${bars}</div><div class="ticks">${ticks}</div></div>`;
 }
 function dialHtml(index, filters) {
   const { share, band } = rarities(filters)[index];
@@ -526,7 +541,7 @@ function drawWinRates(links) {
     return;
   }
   detail.innerHTML = `<div class="who">${teamHtml(teams[active], unit)}${dialHtml(active, view())}</div>` +
-    `<div><strong>${data[active][2] ? percent(data[active]) + " wins" : "Too few samples"}</strong></div>` + whenHtml(active, view());
+    `<div><strong>${data[active][2] ? percent(data[active]) + " wins" : "Too few samples"}</strong><div class="lasts">${lasts(active, view())}</div></div>` + whenHtml(active, view());
 }
 
 // Upgrades, then the death that undoes each.
@@ -580,7 +595,7 @@ function drawComparison() {
   detail.innerHTML = `<button type="button" id="release" aria-label="Release" title="Release">×</button>` +
     `<table><thead><tr><th></th>${columns.map(({ name }) => `<th>${changed ? name : "Win %"}</th>`).join("")}${changed ? "<th>Diff</th>" : ""}</tr></thead>` +
     `<tbody>${row("from", teamHtml(teams[start], start === active ? unit : null), describe(formations[start]))}${rows}</tbody></table>` +
-    `<div class="seen">${whenHtml(other ?? start, now)}${dialHtml(other ?? start, now)}</div>`;
+    `<div class="seen"><div><div class="lasts">${lasts(other ?? start, now)}</div>${whenHtml(other ?? start, now)}</div>${dialHtml(other ?? start, now)}</div>`;
 }
 
 function activate(index, type = null) {
