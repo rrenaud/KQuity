@@ -60,6 +60,7 @@ text.level { font-size: 12px; font-weight: 600; fill: var(--ink); paint-order: s
 .spot { fill: transparent; cursor: pointer; outline: none; }
 .spot:is(:focus-visible, .on) { stroke: var(--ink); stroke-width: 2; }
 .held .spot.on { stroke-width: 4; }
+.spot.peek:not(.on) { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 4 3; }
 text.win { fill: var(--ink); font-size: 15px; font-weight: 650; paint-order: stroke; stroke: var(--surface); stroke-width: 3.5px; stroke-opacity: .75; }
 text.win.small { font-size: 12px; }
 text.win.thin { opacity: .45; }
@@ -73,7 +74,7 @@ text.win.thin { opacity: .45; }
 #changes > g > rect { fill: var(--surface); stroke: var(--line); }
 #changes text { fill: var(--ink); font-weight: 650; font-size: 14px; }
 .active text.level, .active text.win:not(.near), .active .contour:not(.even), .active .arrow, .active .arrowhead { opacity: .3; }
-.active text.win.near { opacity: 1; }
+.active text.win:is(.near, .peek) { opacity: 1; }
 .active text.win.covered { opacity: 0; }
 
 /* Icons, as in the periodic table of upgrades. */
@@ -120,6 +121,9 @@ text.win.thin { opacity: .45; }
 #detail .mixes .glyph { height: 17px; margin-right: 1px; vertical-align: middle; }
 #detail .best { font-weight: 700; }
 #detail .mixes .on > * { background: color-mix(in srgb, var(--ink) 12%, transparent); }
+#detail .mixes tbody tr { cursor: pointer; }
+#detail .mixes tbody tr:not(.on):hover > * { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+#detail .mixes button { display: block; width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 #detail .mixes td:last-child { padding-right: 6px; }
 #detail .mixes th:first-child { padding-left: 6px; }
 #reading { font-size: 14px; color: var(--ink2); }

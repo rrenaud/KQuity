@@ -27,6 +27,7 @@ let ground = null; // Heights on screen, which glide from one surface to the nex
 let shares = null; // The shares on screen, which glide from one view to the next.
 // The family being read, as its place in the formations, and the spot it is at. A click holds it.
 let active = null, picked = null, held = false;
+let peeked = null; // A variant under the mouse in the panel, which the map points out.
 let dragging = false;
 let pointing = false; // The mouse is over the drawing.
 let drawn = null; // Surfaces for the current games and map.
@@ -375,7 +376,7 @@ const beside = (s, m, across, up) => [s + across * Math.cos(camera.yaw) + up * M
 // While a family is read, the others step back, except where it can go next.
 function fade(index) {
   if (picked === null) return state.flow ? 0.35 : 1;
-  return index === picked || changes().some(({ to, value }) => to === index && value !== null) ? 1 : 0.25;
+  return index === picked || index === peeked || changes().some(({ to, value }) => to === index && value !== null) ? 1 : 0.25;
 }
 function ink() {
   const families = new Float32Array(75), frames = new Float32Array(300);
@@ -704,7 +705,7 @@ function drawDetail() {
   // The variants keep room for three rows, so the steps below them stay put from lineup to lineup.
   detail.innerHTML = `<div class="who"><div class="big">${wins}</div><div class="team" role="img" aria-label="${describeFamily(picked)}">${teamHtml(teams[picked])}</div>${dialHtml(shares[active] * family.share)}</div>` +
     `<div class="variants"><table class="mixes"><thead><tr><th>Lineup variants</th><th>Seen</th><th>${column}</th></tr></thead><tbody>${here.map(({ index, share }) => ({ index, share, value: familyChance(index) })).map(({ index, share, value }) =>
-      `<tr${index === picked ? ' class="on"' : ""}><th aria-label="${describeFamily(index)}">${teams[index].map(worker => glyph(workerType(worker), false)).join("")}</th><td>${(100 * share).toFixed(0)}%</td><td>${value === null ? "–" : value.toFixed(1) + "%"}</td></tr>`).join("")}</tbody></table></div>` +
+      `<tr data-family="${index}"${index === picked ? ' class="on"' : ""}><th><button type="button" aria-label="${describeFamily(index)}" aria-pressed="${index === picked}">${teams[index].map(worker => glyph(workerType(worker), false)).join("")}</button></th><td>${(100 * share).toFixed(0)}%</td><td>${value === null ? "–" : value.toFixed(1) + "%"}</td></tr>`).join("")}</tbody></table></div>` +
     `<table class="steps"><thead><tr><td></td>${steps.map(({ name, icon, change }) => `<th${change ? "" : ' class="never"'} aria-label="${name}" title="${name}">${icon}</th>`).join("")}</tr></thead><tbody>${row("Swing", "value", signed)}${row("Lineup", "wins", wins => wins.toFixed(0))}</tbody></table>`;
 }
 
@@ -824,6 +825,28 @@ function mark() {
   drawChanges();
   drawDetail();
 }
+// The variants in the panel: pointing at one shows where it is on the map, and a click holds it instead.
+const variantOf = event => { const row = event.target.closest?.(".mixes tr[data-family]"); return row ? Number(row.dataset.family) : null; };
+function peek(family) {
+  if (family === peeked) return;
+  peeked = family;
+  for (const node of svg.querySelectorAll(".spot, text.win")) node.classList.toggle("peek", Number(node.dataset.family) === peeked);
+  for (const node of svg.querySelectorAll(".team")) node.setAttribute("opacity", fade(Number(node.dataset.family)));
+  if (camera.lift > 0) drawColor();
+}
+detail.addEventListener("pointerover", event => { if (event.pointerType === "mouse") peek(variantOf(event)); });
+detail.addEventListener("pointerleave", () => peek(null));
+detail.addEventListener("click", event => {
+  const family = variantOf(event), typed = document.activeElement?.closest(".mixes");
+  if (family === null) return;
+  peek(null);
+  held = true;
+  picked = family;
+  active = pointOf(family);
+  mark();
+  // The panel was drawn again, so give the keyboard its place back.
+  if (typed) detail.querySelector(".mixes .on button").focus({ preventScroll: true });
+});
 // The nearest family in sight under the mouse, measured from the sides of its picture.
 function familyUnder(event) {
   const box = svg.getBoundingClientRect(), x = (event.clientX - box.left) * SIZE / box.width, y = (event.clientY - box.top) * SIZE / box.height;
