@@ -608,7 +608,7 @@ function changes(index = picked) {
 // Around the family being read, each upgrade and death takes over the number of the family it leads to.
 // Labels sit under their families, unless those are too close together on screen. Then they move apart,
 // and off the family being read.
-function spread(labels, wide, tall, [x, y], around, pictures) {
+function spread(labels, wide, tall, gap, [x, y], around, pictures) {
   const push = (a, b, width, height, share) => {
     const dx = b[0] - a[0], dy = b[1] - a[1], across = width - Math.abs(dx), down = height - Math.abs(dy);
     if (across <= 0 || down <= 0) return;
@@ -619,7 +619,7 @@ function spread(labels, wide, tall, [x, y], around, pictures) {
   for (let round = 0; round < 150; round++) {
     labels.forEach((label, i) => {
       for (const other of labels.slice(i + 1)) push(label, other, wide + 3, tall + 3, 0.5);
-      for (const [u, v, width, height] of pictures) if (height) push([u, v], label, (wide + width) / 2, (tall + height) / 2, 1);
+      for (const [u, v, width, height] of pictures) if (height) push([u, v], label, (wide + width) / 2, (tall + height) / 2 + gap, 1);
       push([x, y], label, wide / 2 + around, tall / 2 + around, 1);
       label[0] = Math.min(SIZE / 2 + halfWidth - wide / 2 - 4, Math.max(SIZE / 2 - halfWidth + wide / 2 + 4, label[0]));
       label[1] = Math.max(tall / 2 + 2, label[1]);
@@ -636,12 +636,12 @@ function drawChanges() {
     return;
   }
   const below = phone.matches ? 26 : 16; // Room for a number under a picture.
-  const small = svg.clientWidth < 480, tall = small ? 34 : 24, wide = small ? 106 : 74;
+  const small = svg.clientWidth < 480, tall = small ? 34 : 24, wide = small ? 106 : 74, gap = small ? 9 : 5; // The gap is between a picture and its label.
   const [x, y, start] = ringOf(picked);
   const shown = seen[active] ? changes().filter(({ value, to }) => value !== null && seen[pointOf(to)]) : [];
   // A label goes on the far side of its family: above it, or below it in place of its number.
   const boxes = shown.map(({ to }) => boxOf(to)), above = boxes.map(([, v]) => v < y - 45);
-  const labels = spread(shown.map(({ to }, i) => above[i] && boxes[i][3] ? [boxes[i][0], boxes[i][1] - boxes[i][3] / 2 - tall / 2 - 1] : [...teamNumbers[pointOf(to)].find(({ index }) => index === to).at]), wide, tall, [x, y], start - 2, boxes);
+  const labels = spread(shown.map(({ to }, i) => above[i] && boxes[i][3] ? [boxes[i][0], boxes[i][1] - boxes[i][3] / 2 - tall / 2 - gap] : [...teamNumbers[pointOf(to)].find(({ index }) => index === to).at]), wide, tall, gap, [x, y], start - 2, boxes);
   layer.innerHTML = shown.map(({ icon, color, upgrade, value }, i) => {
     const [u, v] = labels[i];
     const box = icon.match(/viewBox="\S+ \S+ (\S+) (\S+)"/).slice(1).map(Number), high = tall - 6, across = high * box[0] / box[1];
