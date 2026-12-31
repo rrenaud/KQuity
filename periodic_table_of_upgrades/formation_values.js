@@ -5,6 +5,8 @@ const TYPES = ["drone", "speed drone", "warrior", "speed warrior"];
 const CHANGES = ["1-3", "0-2", "0-1", "1-0", "2-0", "3-0"];
 const TYPE_COLORS = ["", "var(--c1)", "var(--c3)", "var(--c2)"];
 const MIN_SAMPLES = 100; // Fewer formation stretches, upgrades or deaths than this is too noisy to show.
+const SWITCH_TIME = 4500; // How long the changes stay up after switching maps or games, in ms.
+const BIG_SWITCH = 8; // A change of this many points gets the full color and height.
 const MAX_STEPS = 4; // Longer routes add up too many small errors to be worth showing.
 // The red burst the game flashes where a piece dies, traced pixel for pixel from gameplay video.
 const BURST_ROWS = [
@@ -103,6 +105,7 @@ const placed = (svg, x, y, width, height = width) => svg.replace("<svg", `<svg x
 
 const selected = { cohort: "qf", map: "overall" };
 let preview = null; // Filters under the mouse while a formation is held.
+let switched = null; // { from, timer } just after switching maps or games: the filters before.
 let active = null; // Formation under the mouse or focus.
 let leaving = 0; // Timer that clears it after the mouse leaves.
 let unit = null; // Type of worker picked out in that formation.
@@ -116,6 +119,7 @@ const blocks = document.querySelector("#blocks");
 const detail = document.querySelector("#detail");
 const chart = document.querySelector("#changes");
 const cells = [];
+let traced = null; // The line in the chart that the mouse was last on.
 let chartScale = null; // { X, Y, width } of the current plot, for marking it without redrawing.
 
 const warriorCount = ([, , w, sw]) => w + sw;
@@ -441,7 +445,9 @@ function drawFormations() {
   const links = shownLinks();
   blocks.classList.toggle("active", point !== null || unit !== null || (held ? compared() : active) !== null);
   detail.classList.toggle("held", held !== null);
-  if (held && !point) drawComparison();
+  if (switched && (held || point || active !== null)) endSwitch();
+  if (switched) drawSwitch();
+  else if (held && !point) drawComparison();
   else drawWinRates(links);
   const bands = rarities(view());
   cells.forEach((cell, i) => {
@@ -454,6 +460,47 @@ function drawFormations() {
   });
   drawHint(links);
   markChart(links);
+}
+
+// Just after a switch, each formation shows how much its win rate changed. Only changes that are
+// clearly not chance get a number.
+function drawSwitch() {
+  const { from } = switched, to = view();
+  const [before, after] = [from, to].map(rates);
+  const key = ({ cohort, map }) => `${cohort} ${map}`;
+  const clear = CLEAR_SWITCHES[`${key(from)}|${key(to)}`] ?? CLEAR_SWITCHES[`${key(to)}|${key(from)}`];
+  let shown = 0, marked = 0;
+  after.forEach((row, i) => {
+    const enough = row[2] && before[i][2], change = 100 * (row[0] - before[i][0]);
+    const isClear = enough && clear[i] === "1";
+    shown += enough;
+    marked += isClear;
+    cells[i].style.setProperty("--size", Math.min(1, Math.abs(change) / BIG_SWITCH));
+    setCell(i, {
+      className: isClear ? (change > 0 ? "rise" : "fall") : "unclear",
+      background: isClear ? tint(change, BIG_SWITCH) : "none",
+      text: isClear ? signed(change) : enough ? "≈" : "–",
+      label: isClear ? `${signed(change)} points` : enough ? "no clear change" : "too few samples",
+    });
+  });
+  detail.innerHTML = `<div><strong>${filterName(from, to)} → ${filterName(to, from)}</strong></div>` +
+    `<div>${marked ? `Win % clearly changes for ${marked} of ${plural(shown, "formation")}.` : "No formation's win % clearly changes."} ≈ could be chance.</div>` +
+    scale(`−${BIG_SWITCH}`, `+${BIG_SWITCH} points or more`);
+}
+
+function endSwitch() {
+  clearTimeout(switched?.timer);
+  switched = null;
+  blocks.classList.remove("switching");
+}
+
+// A held formation already shows its own changes between filters.
+function startSwitch(from) {
+  endSwitch();
+  if (held || (from.cohort === selected.cohort && from.map === selected.map)) return;
+  switched = { from, timer: setTimeout(() => { endSwitch(); drawFormations(); }, SWITCH_TIME) };
+  void blocks.offsetWidth; // Restarts the animation when one switch follows another.
+  blocks.classList.add("switching");
 }
 
 function drawWinRates(links) {
@@ -666,6 +713,16 @@ function drawChart() {
   chart.style.height = height + "px";
   chart.innerHTML = `<g class="lines">${out.join("")}</g>${dots.join("")}<g id="marks"></g>${numbers.join("")}`;
   chartScale = { X, Y, width: width - right };
+  raiseTraced();
+}
+
+// The line that the mouse was last on goes in front, so its dots win where others are close by.
+// The others move back instead, because moving what is under the mouse would lose it.
+function raiseTraced() {
+  if (!traced) return;
+  const lines = chart.querySelector(".lines");
+  lines.after(...chart.querySelectorAll(`.point:not([data-type="${traced}"])`));
+  lines.append(...lines.querySelectorAll(`polyline[data-type="${traced}"]`));
 }
 
 const ring = link => `<circle class="ring${faded(link) ? " faded" : ""}" r="5" cx="${chartScale.X(otherWarriors(link)) + 14}" cy="${chartScale.Y(link.change)}" style="stroke:${linkColor(link)}"/>`;
@@ -751,6 +808,12 @@ function showPoint(node) {
   point = node ? { type: node.dataset.type, warriors: Number(node.dataset.warriors) } : null;
   drawFormations();
 }
+chart.addEventListener("pointerover", event => {
+  const type = pointAt(event)?.dataset.type;
+  if (!type || type === traced) return;
+  traced = type;
+  raiseTraced();
+});
 for (const type of ["pointerover", "focusin", "click"]) {
   chart.addEventListener(type, event => { if (pointAt(event)) showPoint(pointAt(event)); });
 }
@@ -780,8 +843,10 @@ function buildTabs(key, values, name) {
     button.textContent = name(value);
     button.setAttribute("aria-pressed", value === selected[key]);
     button.addEventListener("click", () => {
+      const from = { ...selected };
       selected[key] = value;
       preview = null;
+      startSwitch(from);
       for (const other of tabs.children) other.setAttribute("aria-pressed", other === button);
       update();
     });
@@ -807,6 +872,7 @@ detail.addEventListener("click", event => {
 document.addEventListener("keydown", event => {
   if (event.key === "Escape" && held) release();
 });
+blocks.style.setProperty("--switch-time", SWITCH_TIME + "ms");
 buildBlocks();
 update();
 new ResizeObserver(() => {

@@ -77,6 +77,18 @@ h2 { font-size: 18px; margin: 0 0 2px; }
 }
 .tile { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: space-between; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; outline-offset: -1px; font-size: clamp(13px, var(--cell) * .24, 40px); transition: transform .14s ease-out; }
 .slots { flex: 1; min-height: 0; display: grid; grid-template: 1fr 1fr / 1fr 1fr; background: var(--slots); --glyph: calc(var(--cell) * .33); }
+/* After switching maps or games: gains fill the tile from the bottom, losses from the top. */
+.switching .cell:is(.rise, .fall) .slots { position: relative; }
+.switching .cell:is(.rise, .fall) .slots::before { content: ""; position: absolute; inset: 0; transform: scaleY(var(--size)); animation: fill var(--switch-time) both; }
+.switching .rise .slots::before { transform-origin: bottom; background: color-mix(in oklab, var(--above) 60%, transparent); }
+.switching .fall .slots::before { transform-origin: top; background: color-mix(in oklab, var(--below) 60%, transparent); }
+.switching .slot { position: relative; }
+.switching .unclear > .tile { opacity: .45; }
+@keyframes fill {
+  0% { transform: scaleY(0); }
+  10%, 92% { transform: scaleY(var(--size)); opacity: 1; }
+  100% { transform: scaleY(var(--size)); opacity: 0; }
+}
 .slot { display: grid; place-items: center; min-height: 0; }
 .table .slot .glyph { width: var(--glyph); height: auto; }
 .team { display: flex; justify-content: center; }
@@ -232,4 +244,4 @@ h2 { font-size: 18px; margin: 0 0 2px; }
 #changes .ring { fill: none; stroke-width: 2; pointer-events: none; }
 #chart-note { display: block; font-size: 13px; }
 .note { color: var(--ink2); font-size: 13px; margin: 12px 0 0; }
-@media (prefers-reduced-motion: reduce) { .tile { transition: none; } .hint svg { animation: none; translate: var(--x) var(--y); } }
+@media (prefers-reduced-motion: reduce) { .tile { transition: none; } .switching .cell .slots::before { animation: none; } .hint svg { animation: none; translate: var(--x) var(--y); } }
