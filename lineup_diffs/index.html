@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lineup differences – KQuity</title>
+<link rel="stylesheet" href="../upgrade_landscape/landscape.css">
+<link rel="stylesheet" href="lineup_diffs.css">
+<script defer src="../upgrade_landscape/icons.js"></script>
+<script defer src="../periodic_table_of_upgrades/formation_data.js"></script>
+<script defer src="../periodic_table_of_upgrades/formation_times.js"></script>
+<script defer src="matchups.js"></script>
+<script defer src="surfaces.js"></script>
+<script defer src="lineup_diffs.js"></script>
+</head>
+<body>
+<main>
+  <nav aria-label="KQuity pages"><a href="../">KQuity</a><a href="../worker_state_values/worker_state_values.html">Lineup values</a><a href="../periodic_table_of_upgrades/">Periodic table of upgrades</a><a href="../upgrade_landscape/">Upgrade landscape</a><a href="../lineup_diffs/" aria-current="page">Lineup differences</a></nav>
+  <h1>Lineup differences</h1>
+  <p class="lede" id="lede"></p>
+  <div class="filters">
+    <div id="show" class="tabs" role="group" aria-label="What to compare"></div>
+    <div id="size" class="tabs" role="group" aria-label="How many lineups"></div>
+    <div id="cohort" class="tabs" role="group" aria-label="Games"></div>
+    <div id="map" class="tabs" role="group" aria-label="Map"></div>
+    <div class="sides"><span class="lead you">You have more</span><span class="lead them">They have more</span></div>
+    <div class="scale">Wins 25% <i></i> 75%</div>
+  </div>
+  <div class="columns">
+    <section class="box" aria-label="Win rates"><div id="lead" class="stage" hidden></div><div id="board"></div></section>
+    <aside><section id="detail" class="box" aria-live="polite"></section></aside>
+  </div>
+  <section id="against" class="box" aria-label="Against each typical lineup" hidden></section>
+  <section id="common" class="box" aria-label="What you see in a game"></section>
+  <p class="foot" id="foot"></p>
+</main>
+</body>
+</html>
