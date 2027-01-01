@@ -41,7 +41,7 @@
 /* A number, and then where it could be. */
 #detail table :is(th, td).ranged:not(:first-child) { white-space: nowrap; text-align: left; padding-left: 9px; }
 #detail table :is(th, td):nth-child(2):not(.ranged, [colspan]) { padding-right: 4px; }
-#detail td > span:first-child:not(.lineup) { display: inline-block; min-width: 27px; text-align: right; }
+#detail td > span:first-child:not(.lineup, .count) { display: inline-block; min-width: 27px; text-align: right; }
 .range { position: relative; display: inline-block; width: 43px; height: 14px; margin-left: 6px; vertical-align: middle; }
 #detail table:not(:has(.bar)) .range { width: 84px; }
 .range i { position: absolute; top: 50%; }
@@ -52,6 +52,17 @@
 .range .whisker::before { left: 0; } .range .whisker::after { right: 0; }
 .range .dot { width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: var(--ink); }
 #detail table .lineup svg { width: 19px; height: 16px; }
+#detail .level { cursor: pointer; }
+#detail .level:hover td, #detail .level.open td { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+#detail .level td { padding: 5px 0; }
+#detail .level button { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; display: inline-flex; align-items: center; }
+#detail .level button::before { content: "▸"; width: 13px; color: var(--mut); font-size: 11px; text-align: left; }
+#detail .level.open button::before { content: "▾"; }
+.count { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 4px; color: #fff; }
+.count b { font-size: 15px; line-height: 20px; min-width: 9px; text-align: center; }
+.count svg { display: block; width: 30px; height: 19px; } .count .back { fill: none; } .count .none { stroke: #fff; }
+#detail .split td { padding: 2px 0; color: var(--ink2); }
+#detail .split td:first-child { padding-left: 15px; }
 #detail .ranges { margin: 8px 0 0; font-size: 12px; color: var(--mut); }
 .lineup { display: inline-flex; gap: 1px; padding: 2px 3px; vertical-align: middle; border-radius: 4px; }
 .lineup svg { display: block; height: 17px; width: 26px; }
@@ -118,17 +129,77 @@
 .stage .you { fill: #1f5fb4; } .stage .them { fill: #a8480a; }
 .stage .sign .back { fill: none; }
 .stage .stem { stroke: var(--ink); stroke-width: 1; opacity: .6; }
-.stage .dot, .stage .even { fill: var(--ink); stroke: var(--surface); stroke-width: 1.5; }
+.stage .dot { fill: var(--ink); stroke: var(--surface); stroke-width: 1; }
+.stage .even { fill: var(--surface); stroke: var(--ink); stroke-width: 2.5; }
+.stage .sign.rare { opacity: .6; }
+#dots { display: flex; align-items: center; justify-content: flex-end; gap: 14px; height: 28px; font-size: 12px; color: var(--ink2); }
+#dots span { display: inline-flex; align-items: center; gap: 5px; }
+#dots span:last-child { margin-left: -9px; }
+#dots[hidden] { display: none; }
+#dots circle { fill: var(--ink); }
+#detail .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .stage .ring { fill: none; stroke: var(--ink); stroke-width: 3; paint-order: stroke; }
 #against { margin-top: 16px; }
 #against p { margin: 0 0 8px; color: var(--ink2); font-size: 14px; }
-#against .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 16px; }
+#against .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px 16px; }
 #against figure { margin: 0; min-width: 0; }
 #against figcaption { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; color: var(--ink2); }
-#against .stage { height: 250px; }
-@media (max-width: 900px) { #against .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } }
+#against .stage { height: 266px; }
+#against .stage .name { fill: var(--ink); font-size: 13px; font-weight: 600; text-anchor: start; }
+#against .stage .name.tight { font-size: 11px; }
+@media (max-width: 900px) { #against .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 8px; } }
 @media (max-width: 600px) {
   #lead { height: 300px; }
-  #against .stage { height: 165px; }
+  #against .stage { height: 181px; }
   #against figcaption .lineup svg { width: 20px; }
 }
+
+/* What each upgrade adds */
+#rule { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 16px 40px; margin-bottom: 16px; }
+#rule[hidden] { display: none; }
+#rule h2 { margin: 0; }
+#rule p { margin: 2px 0 10px; color: var(--ink2); font-size: 14px; }
+#rule .both { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; max-width: 760px; }
+#rule h3 { display: flex; align-items: center; gap: 7px; margin: 0; font-size: 13px; }
+#rule h3 .lineup { background: #3f3f3c; }
+.bars { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.bars > div { position: relative; }
+.bars i, .bars b { position: absolute; }
+.bars i { left: 0; right: 0; background: var(--above); border-radius: 3px 3px 0 0; }
+.bars i.down { background: var(--below); border-radius: 0 0 3px 3px; }
+.bars i.reach { left: calc(50% - 1px); right: auto; width: 2px; background: var(--ink); border-radius: 0; }
+.bars b { left: 0; right: 0; text-align: center; font-size: 15px; line-height: 18px; }
+.bars span { position: absolute; bottom: 0; left: 0; right: 0; text-align: center; font-size: 12px; color: var(--mut); line-height: 16px; }
+.bars em { position: absolute; left: 0; right: 0; height: 1px; background: var(--mut); }
+.rate { display: grid; grid-template-columns: 92px 1fr 40px; align-items: center; gap: 8px; height: 30px; font-size: 14px; }
+.rate div { position: relative; height: 18px; }
+.rate i { position: absolute; top: 0; bottom: 0; left: 0; background: var(--above); border-radius: 0 3px 3px 0; }
+.rate:nth-of-type(2) i:first-child { opacity: .6; }
+.rate i.reach { top: 8px; bottom: auto; height: 2px; background: var(--ink); border-radius: 0; opacity: 1; }
+.rate em { position: absolute; top: -4px; bottom: -4px; left: 50%; width: 1px; background: var(--ink); }
+.rate b { text-align: right; font-size: 16px; }
+#rule p.ranges { margin: 6px 0 0; font-size: 12px; color: var(--mut); }
+@media (max-width: 900px) { #rule { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) { #rule .both { gap: 16px; } .bars { gap: 4px; } }
+
+/* Where the lead goes next */
+.stage .arc { fill: none; stroke-linecap: round; }
+.stage .arc.case { stroke: var(--surface); opacity: .85; }
+.stage .arc.you { stroke: #6fb0ff; } .stage .arc.them { stroke: #ff9a4d; }
+.stage .head.you { fill: #6fb0ff; } .stage .head.them { fill: #ff9a4d; }
+.stage .head { stroke: var(--surface); stroke-width: 1.5; paint-order: stroke; }
+.stage .chance text { fill: #fff; font-weight: 700; font-size: 12px; }
+.stage .chance text.small { font-size: 10.5px; }
+.stage .chance rect { stroke: var(--surface); stroke-width: 1.5; }
+.next { margin: 0 0 14px; }
+.next h3 { margin: 0 0 5px; font-size: 13px; color: var(--ink); }
+.next > div { display: flex; gap: 2px; height: 14px; }
+.next > div i { border-radius: 2px; }
+.next i.you { background: #1f5fb4; } .next i.them { background: #a8480a; }
+.next i.won { background: #6fb0ff; } .next i.lost { background: #ff9a4d; }
+#detail .next p { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 5px 0 0; font-size: 12px; }
+.next p span { display: inline-flex; align-items: center; gap: 4px; }
+.next p i { width: 9px; height: 9px; border-radius: 2px; }
+@media (prefers-color-scheme: light) { .stage .arc.you { stroke: #0b3f8a; } .stage .head.you { fill: #0b3f8a; } .stage .arc.them { stroke: #a8480a; } .stage .head.them { fill: #a8480a; } }
+/* Under the surface, the panel keeps room for its longest list, so that what is below it stays put while the mouse moves. */
+@media (max-width: 900px) and (hover: hover) { #detail { min-height: 435px; } }

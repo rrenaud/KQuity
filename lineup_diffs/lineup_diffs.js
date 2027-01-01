@@ -14,16 +14,22 @@ const speed = lineups.map(([, s, , both]) => s + both), warriors = lineups.map((
 const state = { show: "surface", size: "8", cohort: "qf", map: "overall" };
 // What is being read: a square's key, from either table, or a lineup on its own.
 let active = null, held = false, squares = [], pairs = [];
+let opened = null; // The warrior count whose exact lineups are listed, as "spot:warriors".
 
 const key = (s, w) => 9 * (w + 4) + s + 4;
 const signed = n => n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0";
+const total = numbers => numbers.reduce((sum, n) => sum + n, 0);
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+// When they have no warriors and you have two or more, it matters whether you hold all three warrior gates.
+// The data has both cases for each lead, and last for all those with equal speed.
+const lockoutsOf = (view, lead) => view.lockouts.slice(2 * lead, 2 * lead + 2).map(([moments, wins, games, error, seenError], n) => ({ name: n ? "Not locked out" : "Locked out", moments, wins, games, error, seenError })).filter(({ moments }) => moments);
 
 // The matchups at each square. The data holds each pair once, and here it is seen from both sides.
 function collect() {
   const view = views[`${state.cohort} ${state.map}`];
   pairs = lineups.map(() => []);
-  squares = Array.from({ length: 81 }, (_, i) => ({ speed: i % 9 - 4, warriors: Math.floor(i / 9) - 4, moments: 0, wins: 0, games: view.leadGames[i], error: view.leadError[i], matchups: [] }));
+  squares = Array.from({ length: 81 }, (_, i) => ({ speed: i % 9 - 4, warriors: Math.floor(i / 9) - 4, moments: 0, wins: 0, games: view.leadGames[i], error: view.leadError[i], moves: i < 36 ? [] : view.moves[i - 36], matchups: [] }));
   let at = 0;
   const add = (you, them, moments, wins, games) => {
     const error = view.winsError[at], seenError = view.seenError[at];
@@ -37,6 +43,15 @@ function collect() {
     if (!moments) continue;
     add(a, b, moments, wins, games);
     if (a !== b) add(b, a, moments, moments - wins, games);
+  }
+  // Each lead split by how many warriors you have, in the order of the data.
+  let level = 0;
+  for (const square of squares) {
+    square.levels = [];
+    for (let own = Math.max(0, square.warriors); own <= Math.min(4, 4 + square.warriors); own++, level++) {
+      const matchups = square.matchups.filter(({ you }) => warriors[you] === own);
+      if (matchups.length) square.levels.push({ own, other: own - square.warriors, matchups, moments: total(matchups.map(pair => pair.moments)), wins: total(matchups.map(pair => pair.wins)), games: view.levelGames[level], error: view.levelError[level], seenError: view.levelSeenError[level], split: own > 1 && own === square.warriors ? lockoutsOf(view, square.games ? key(square.speed, own) - 54 : 0) : [] });
+    }
   }
   const events = squares.reduce((sum, { moments }) => sum + moments, 0);
   for (const square of squares) {
@@ -60,6 +75,24 @@ const nameOf = lineup => lineups[lineup].map((n, type) => n && plural(n, NAMES[t
 const rateOf = pair => pair && pair.games >= MIN_GAMES ? 100 * pair.wins / pair.moments : null;
 const shown = (rate, digits = 0) => rate === null ? "–" : rate.toFixed(digits);
 const ends = (rate, error) => [Math.max(0, rate - error), Math.min(100, rate + error)];
+// How usual a spot is, on the same dial as on the upgrade landscape. Here it is a share of events.
+const RARITY = [[0.05, "Typical"], [0.02, "Common"], [0.005, "Uncommon"], [0.001, "Rare"], [0.0001, "Very rare"]];
+const DIAL_START = 0.2;
+const onDial = (at, radius) => `${60 - radius * Math.cos(Math.PI * at)} ${58 - radius * Math.sin(Math.PI * at)}`;
+function dialHtml(share) {
+  const found = RARITY.findIndex(([end]) => share >= end), band = found < 0 ? RARITY.length - 1 : found;
+  const high = band ? RARITY[band - 1][0] : DIAL_START, low = RARITY[band][0];
+  const within = share ? Math.min(1, Math.max(0, Math.log(high / share) / Math.log(high / low))) : 1;
+  const needle = (band + 0.06 + 0.88 * within) / RARITY.length;
+  const odds = share > 1e-5 ? `1 in ${Math.round(1 / share).toLocaleString()}` : "Never seen";
+  const wedges = RARITY.map((_, i) => {
+    const from = (i + 0.03) / RARITY.length, to = (i + 0.97) / RARITY.length;
+    return `<path class="band${i}${i === band ? " on" : ""}" d="M${onDial(from, 54)}A54 54 0 0 1 ${onDial(to, 54)}L${onDial(to, 32)}A32 32 0 0 0 ${onDial(from, 32)}z"/>`;
+  }).join("");
+  return `<svg class="dial" viewBox="0 0 120 97" role="img" aria-label="${RARITY[band][1]}: ${odds}">${wedges}` +
+    `<path class="needle" d="M${onDial(needle, 48)}L${onDial(needle + 0.5, 4)}L${onDial(needle - 0.5, 4)}z"/><circle class="needle" cx="60" cy="58" r="5"/>` +
+    `<text x="60" y="77" class="name">${RARITY[band][1]}</text><text x="60" y="94">${odds}</text></svg>`;
+}
 const bigHtml = (rate, error) => `<div class="big">${rate === null ? "–<small>too few games</small>" : `${rate.toFixed(1)}%<small>wins${error ? `, ± ${error.toFixed(1)}` : ""}</small>`}</div>`;
 
 // Win rates with their 95% ranges, all on one scale that also has room for the line to compare them with.
@@ -75,15 +108,16 @@ function winCells(rows, line, digits = 0) {
     return `<td class="ranged" title="${rate.toFixed(1)}%, 95% range ${from.toFixed(1)} to ${to.toFixed(1)}%"><span>${rate.toFixed(digits)}</span><span class="range"><i class="line" style="left:${at(line)}%"></i><i class="whisker" style="left:${at(from)}%;right:${(100 - at(to)).toFixed(1)}%"></i><i class="dot" style="left:${at(rate)}%"></i></span></td>`;
   });
 }
+const whole = share => share < 0.5 ? "&lt;1" : share.toFixed(0);
 // Shares as bars from zero, with their ranges. The longest range fills the width.
 function seenCells(rows) {
   const top = Math.max(...rows.map(({ share, error }) => ends(share, error ?? 0)[1]));
   return rows.map(({ share, error }) => {
     const [from, to] = ends(share, error ?? 0);
-    return `<td class="ranged" title="${share.toFixed(1)}% of this spot${error === null ? "" : `, 95% range ${from.toFixed(1)} to ${to.toFixed(1)}%`}"><span>${share.toFixed(0)}%</span><span class="range"><i class="bar" style="width:${(97 * share / top).toFixed(1)}%"></i>${error === null ? "" : `<i class="whisker" style="left:${(97 * from / top).toFixed(1)}%;right:${(100 - 97 * to / top).toFixed(1)}%"></i>`}</span></td>`;
+    return `<td class="ranged" title="${share.toFixed(1)}% of this spot${error === null ? "" : `, 95% range ${from.toFixed(1)} to ${to.toFixed(1)}%`}"><span>${whole(share)}%</span><span class="range"><i class="bar" style="width:${(97 * share / top).toFixed(1)}%"></i>${error === null ? "" : `<i class="whisker" style="left:${(97 * from / top).toFixed(1)}%;right:${(100 - 97 * to / top).toFixed(1)}%"></i>`}</span></td>`;
   });
 }
-const rangeNote = line => `<p class="ranges">Whiskers are 95% ranges.${line === null ? "" : ` The line is ${line === 50 ? "an even game" : `the ${line.toFixed(1)}% above`}.`}</p>`;
+const rangeNote = (line, more = "") => `<p class="ranges">Whiskers are 95% ranges.${line === null ? "" : ` The line is ${line === 50 ? "an even game" : `the ${line.toFixed(1)}% above`}.`}${more}</p>`;
 
 // The typical lineups, from the one that does worst against the others to the one that does best, over all games.
 collect();
@@ -98,7 +132,6 @@ function secondsPerGame() {
   const { games } = views[`${state.cohort} ${state.map}`];
   return FORMATION_TIMES[state.cohort][state.map].map(slices => slices.reduce((sum, time) => sum + time, 0) / games / 2);
 }
-const total = numbers => numbers.reduce((sum, n) => sum + n, 0);
 const time = seconds => seconds < 0.5 ? "under 1 s" : `${seconds.toFixed(0)} s`;
 const clock = seconds => `${Math.floor(Math.round(seconds) / 60)}:${String(Math.round(seconds) % 60).padStart(2, "0")}`;
 
@@ -125,6 +158,39 @@ function drawTypical() {
     }
   }
   $("#board").innerHTML = html;
+}
+
+// What changes next from a lead, as one bar: for you, for them, or the game ends.
+function nextHtml({ moves }) {
+  const all = total(moves);
+  if (all < MIN_MOVES) return "";
+  const parts = [["won", "You win", moves[9]], ["you", "You gain", total(moves.slice(5, 9))], ["them", "They gain", total(moves.slice(0, 4))], ["lost", "They win", moves[10]]].map(([kind, name, n]) => ({ kind, name, share: 100 * n / all }));
+  return `<div class="next"><h3>What changes next</h3><div>${parts.map(({ kind, name, share }) => `<i class="${kind}" style="width:${share.toFixed(2)}%" title="${name}: ${share.toFixed(1)}%"></i>`).join("")}</div><p>${parts.map(({ kind, name, share }) => `<span><i class="${kind}"></i>${name} ${whole(share)}%</span>`).join("")}</p></div>`;
+}
+
+// What each upgrade adds to an even game, with one scale for all games and maps, and how much a lockout adds.
+const PIXELS = 3.6; // For each point.
+function drawRule() {
+  const box = $("#rule"), view = views[`${state.cohort} ${state.map}`];
+  box.hidden = state.show !== "surface";
+  if (box.hidden) return;
+  // A range as wide as this says little.
+  const known = view.steps.map(step => step && step[1] <= 5 ? step : null);
+  const top = PIXELS * 20 + 18, bottom = PIXELS * Math.max(10, ...known.map(step => step ? step[1] - step[0] : 0));
+  const bars = (name, type, steps) => `<div class="steps"><h3>${name}<span class="lineup">${glyph(type, false)}</span></h3><div class="bars" style="height:${(top + bottom + 38).toFixed(0)}px">${steps.map((step, n) => {
+    const order = ["1st", "2nd", "3rd", "4th"][n];
+    if (!step) return `<div title="Too few games"><b style="top:${top - 20}px">–</b><span>${order}</span></div>`;
+    const [points, error] = step, at = value => top - PIXELS * value;
+    return `<div title="${order} ${type === 1 ? "speed" : "warrior"}: ${points > 0 ? "+" : "−"}${Math.abs(points).toFixed(1)} points, 95% range ${(points - error).toFixed(1).replace("-", "−")} to ${(points + error).toFixed(1).replace("-", "−")}">` +
+      `<i class="${points < 0 ? "down" : ""}" style="top:${Math.min(top, at(points)).toFixed(1)}px;height:${(PIXELS * Math.abs(points)).toFixed(1)}px"></i><i class="reach" style="top:${at(points + error).toFixed(1)}px;height:${(2 * PIXELS * error).toFixed(1)}px"></i>` +
+      `<b style="top:${(points < 0 ? at(points - error) + 2 : at(points + error) - 20).toFixed(1)}px">${points > 0 ? "+" : "−"}${Math.abs(points).toFixed(0)}</b><span>${order}</span></div>`;
+  }).join("")}<em style="top:${top}px"></em></div></div>`;
+  const lockouts = lockoutsOf(view, 27).map((pair, n) => {
+    const rate = rateOf(pair), [from, to] = rate === null ? [] : ends(rate, pair.error);
+    return `<div class="rate"${rate === null ? ' title="Too few games"' : ` title="${rate.toFixed(1)}%, 95% range ${from.toFixed(1)} to ${to.toFixed(1)}%"`}><span>${n ? "Not all gates" : "Locked out"}</span><div>${rate === null ? "" : `<i style="width:${rate.toFixed(1)}%"></i><i class="reach" style="left:${from.toFixed(1)}%;width:${(to - from).toFixed(1)}%"></i>`}<em></em></div><b>${rate === null ? "–" : `${rate.toFixed(0)}%`}</b></div>`;
+  }).join("");
+  box.innerHTML = `<div class="adds"><h2>What each upgrade adds</h2><p>Points of win rate, from an even game. Add up each team’s upgrades and compare.</p><div class="both">${bars("Warriors", 2, known.slice(0, 4))}${bars("Speed", 1, known.slice(4))}</div></div>` +
+    `<div class="lockout"><h2>The exception: lockout</h2><p>They have no warriors and cannot make any: you have two or more, and hold all three warrior gates.</p>${lockouts}<p class="ranges">How often you win at equal speed. The line is an even game.</p></div>`;
 }
 
 function drawBoard() {
@@ -196,24 +262,37 @@ function drawDetail() {
   if (String(active).includes(":")) { $("#detail").innerHTML = againstDetail(); return; }
   if (state.show === "typical") { $("#detail").innerHTML = typicalDetail(); return; }
   if (active === null) {
-    $("#detail").innerHTML = "<h2>Pick a spot</h2><p>Drag to turn the surfaces. Point at a spot to see which lineups end up there. Click to hold it.</p><p>Height and color are how often you win. The thick line is an even game.</p><p>A speed warrior counts as both.</p><p>Behind in warriors? Read it as the other team: if they win 61%, you win 39%.</p>";
+    $("#detail").innerHTML = "<h2>Pick a spot</h2><p>Drag to turn the surfaces. Point at a spot to see which lineups end up there, and where the lead goes next. Click to hold it.</p><p>Height and color are how often you win. The thick line is an even game.</p><p>A speed warrior counts as both.</p><p>Behind in warriors? Read it as the other team: if they win 61%, you win 39%.</p>";
     return;
   }
-  const square = squares[active], { rate, error, games, matchups, moments, share } = square;
-  const common = matchups.filter((pair, n) => n < 3 || pair.moments >= RARE_MATCHUP * moments), rare = matchups.slice(common.length);
-  const sum = (name, pairs) => total(pairs.map(pair => pair[name]));
+  const square = squares[active], { rate, error, games, moments, share } = square;
+  // One row for each warrior count, and the exact lineups under the one that is open. They share their scales.
+  const entries = square.levels.flatMap(level => {
+    const split = level.split.map(pair => ({ pair, name: pair.name }));
+    if (opened !== `${active}:${level.own}`) return [{ level, pair: level }, ...split];
+    const sorted = [...level.matchups].sort((a, b) => b.moments - a.moments);
+    return [{ level, pair: level, open: true }, ...split, ...sorted.filter((pair, n) => n < 3 || pair.moments >= RARE_MATCHUP * level.moments).map(pair => ({ pair })), { rest: sorted.filter((pair, n) => n >= 3 && pair.moments < RARE_MATCHUP * level.moments) }];
+  });
+  const drawn = entries.filter(({ pair }) => pair);
   // Too few games say little about how far off they are.
-  const seen = seenCells(common.map(pair => ({ share: 100 * pair.moments / moments, error: rate === null ? null : pair.seenError })));
-  const wins = winCells(common.map(pair => ({ rate: rateOf(pair), error: pair.error })), rate);
-  const rows = common.map(({ you, them }, n) => `<tr><td>${lineupHtml(you, them, "you")}</td><td>${lineupHtml(them, you, "them")}</td>${seen[n]}${wins[n]}</tr>`).join("");
-  $("#detail").innerHTML = `${bigHtml(rate, error)}<p>${describe(square)}<br>${games.toLocaleString()} games, ${share >= 0.001 ? (100 * share).toFixed(1) : "under 0.1"}% of all events</p>` +
-    `<table><thead><tr><th>You</th><th>Them</th><th class="ranged">Seen</th><th class="ranged">Wins</th></tr></thead><tbody>${rows}${rare.length ? `<tr class="rare"><td colspan="2">${plural(rare.length, "rarer matchup")} together</td><td class="ranged"><span>${(100 * sum("moments", rare) / moments).toFixed(0)}%</span></td><td class="ranged"><span>${shown(rateOf({ games: sum("games", rare), wins: sum("wins", rare), moments: sum("moments", rare) }))}</span></td></tr>` : ""}</tbody></table>${rate === null ? "" : rangeNote(common.some(pair => pair.error) ? rate : null)}`;
+  const seen = seenCells(drawn.map(({ pair }) => ({ share: 100 * pair.moments / moments, error: rate === null ? null : pair.seenError })));
+  const wins = winCells(drawn.map(({ pair }) => ({ rate: rateOf(pair), error: pair.error })), rate);
+  const count = (n, side) => `<span class="count ${side}"><b>${n}</b>${glyph(2, false)}</span>`;
+  const rows = entries.map(({ level, pair, open, rest, name }) => {
+    if (rest) return rest.length ? `<tr class="rare"><td colspan="2">${plural(rest.length, "rarer matchup")}</td><td class="ranged"><span>${whole(100 * total(rest.map(pair => pair.moments)) / moments)}%</span></td><td></td></tr>` : "";
+    const n = drawn.findIndex(entry => entry.pair === pair);
+    if (name) return `<tr class="split"><td colspan="2">${name}</td>${seen[n]}${wins[n]}</tr>`;
+    if (!level) return `<tr class="exact"><td>${lineupHtml(pair.you, pair.them, "you")}</td><td>${lineupHtml(pair.them, pair.you, "them")}</td>${seen[n]}${wins[n]}</tr>`;
+    return `<tr class="level${open ? " open" : ""}" data-level="${level.own}"><td><button type="button" aria-expanded="${!!open}" aria-label="${plural(level.own, "warrior")} against ${level.other}: exact lineups">${count(level.own, "you")}</button></td><td>${count(level.other, "them")}</td>${seen[n]}${wins[n]}</tr>`;
+  }).join("");
+  $("#detail").innerHTML = `<div class="top"><div>${bigHtml(rate, error)}<p>${describe(square)}<br>${games.toLocaleString()} games, ${share >= 0.001 ? (100 * share).toFixed(1) : "under 0.1"}% of events</p></div>${dialHtml(share)}</div>${nextHtml(square)}` +
+    `<table class="levels"><thead><tr><th>Your warriors</th><th>Theirs</th><th class="ranged">Seen</th><th class="ranged">Wins</th></tr></thead><tbody>${rows}</tbody></table>${rate === null ? "" : rangeNote(square.levels.some(level => level.error) ? rate : null, `${square.levels.some(level => level.split.length) ? "<br>Locked out: you hold all three warrior gates." : ""}<br>${held ? "Click a row for its exact lineups." : "Click the spot, then a row, for its exact lineups."}`)}`;
 }
 
 const keyOf = button => button.dataset.i.includes("-") ? button.dataset.i : Number(button.dataset.i);
 const cellOf = event => { const cell = event.target.closest("#board button"); return cell ? keyOf(cell) : null; };
 function mark() {
-  if (state.show === "surface") requestDraw();
+  if (state.show === "surface") label();
   for (const cell of document.querySelectorAll("#board button")) {
     const i = keyOf(cell), part = String(active).split("-");
     cell.classList.toggle("on", i === active);
@@ -245,14 +324,25 @@ const typicalNote = (seconds = secondsPerGame()) => `The <b>${state.size === "8"
 function redraw() {
   collect();
   if (state.show !== "typical" && active !== null && !String(active).includes(":") && !squares[active].moments) active = null, held = false;
-  $("#lede").textContent = state.show === "typical" ? `${state.size === "8" ? "Eight" : "Ten"} typical lineups against each other. Cancel out what both teams have, and see how often what is left wins.` : "How often you win, by how far ahead you are in speed and warriors. Along the thick line, one makes up for the other.";
+  $("#lede").textContent = state.show === "typical" ? `${state.size === "8" ? "Eight" : "Ten"} typical lineups against each other. Cancel out what both teams have, and see how often what is left wins.` : "How often you win, by how far ahead you are in speed and warriors. Bigger dots come up more often. Along the thick line, one makes up for the other.";
+  drawRule();
   drawBoard();
   drawCommon();
   const onTable = state.show === "typical";
-  $("#foot").innerHTML = `From ${views[`${state.cohort} ${state.map}`].games.toLocaleString()} games. ${typicalNote()}<b>Win rate</b> is how often the team with that ${onTable ? "lineup" : "lead"} went on to win, counted at every event of the matchup. Teams with more upgrades are often already ahead in other ways, so a bigger lead does not cause all of the extra wins. ${onTable ? "" : "The ground between spots is filled in. Where there are few games it is faded, and leans toward how those lineups do against everyone. "}A dash means fewer than ${MIN_GAMES} games. The <b>95% ranges</b> treat each game as one result, however many events it has. They do not allow for the same players being in many games, so the true ranges are a little wider. Faint workers in a matchup cancel out: both teams have one. Plain drones are always faint, as they have no upgrade to compare.`;
+  $("#foot").innerHTML = `From ${views[`${state.cohort} ${state.map}`].games.toLocaleString()} games. ${typicalNote()}<b>Win rate</b> is how often the team with that ${onTable ? "lineup" : "lead"} went on to win, counted at every event of the matchup. Teams with more upgrades are often already ahead in other ways, so a bigger lead does not cause all of the extra wins. ${onTable ? "" : "<b>What each upgrade adds</b> is fitted to all matchups at once. Adding it up explains about 99% of how much they differ. A fourth warrior is rare, and leaves nobody for berries or the snail. The ground between spots is filled in. It is faded where a spot is rare. The <b>arcs</b> are the next change in either lead, whichever team it comes from: an upgrade or a death. Where there are few games, its height leans toward how those lineups do against everyone. "}A dash means fewer than ${MIN_GAMES} games. The <b>95% ranges</b> treat each game as one result, however many events it has. They do not allow for the same players being in many games, so the true ranges are a little wider. Faint workers in a matchup cancel out: both teams have one. Plain drones are always faint, as they have no upgrade to compare.`;
 }
 
 $("#key").innerHTML = NAMES.map((name, type) => `<span><span class="lineup"><span class="${type ? "" : "plain"}">${glyph(type, false)}</span></span>${name}</span>`).join("") + "<span>Faint: cancels out</span>";
+
+$("#detail").addEventListener("click", event => {
+  const row = event.target.closest(".level");
+  if (!row) return;
+  const id = `${active}:${row.dataset.level}`, typed = document.activeElement?.closest(".level");
+  opened = opened === id ? null : id;
+  drawDetail();
+  // The row was drawn again, so put the keyboard back on it.
+  if (typed) $(`#detail .level[data-level="${row.dataset.level}"] button`).focus({ preventScroll: true });
+});
 
 $("#board").addEventListener("pointerover", event => { if (event.pointerType === "mouse") pick(cellOf(event)); });
 $("#board").addEventListener("pointerleave", event => { if (event.pointerType === "mouse") pick(null); });
