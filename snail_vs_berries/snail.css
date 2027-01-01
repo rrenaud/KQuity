@@ -1,0 +1,81 @@
+/* Colors match the upgrade pages. */
+:root {
+  color-scheme: light dark;
+  --plane: #f9f9f7; --surface: #fcfcfb; --ink: #0b0b0b; --ink2: #52514e; --mut: #6f6d67; --line: #e1e0d9;
+  --mid: #ecebe6; --blue: #2a78d6; --gold: #ec6a12;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --plane: #0d0d0d; --surface: #1a1a19; --ink: #fff; --ink2: #c3c2b7; --mut: #98968e; --line: #2c2c2a; --mid: #383836; --blue: #0a5bd0; --gold: #b24700; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--plane); color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.5; }
+main { padding: 18px clamp(14px, 3vw, 44px) 60px; max-width: 1400px; }
+nav, .foot { color: var(--mut); font-size: 13px; }
+.foot { margin-top: 24px; max-width: 90ch; }
+.foot b { color: var(--ink2); }
+nav { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-bottom: 6px; }
+nav a { color: var(--ink2); padding: 2px 0; text-decoration: none; }
+nav a:hover { text-decoration: underline; }
+nav a[aria-current] { color: var(--ink); font-weight: 650; box-shadow: 0 2px 0 var(--ink); }
+h1 { font-size: 28px; line-height: 1.25; margin: 8px 0 2px; letter-spacing: -.01em; }
+h2 { font-size: 16px; margin: 0 0 6px; }
+p { margin: 0 0 8px; }
+.lede { color: var(--ink2); font-size: 16px; margin: 0 0 12px; }
+.box { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; }
+.box p { color: var(--ink2); font-size: 14px; }
+.box p b { color: var(--ink); }
+.box p:last-child { margin-bottom: 0; }
+.columns { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+aside { display: grid; gap: 16px; }
+.options { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-bottom: 10px; color: var(--mut); font-size: 13px; }
+.tabs { display: flex; gap: 4px; }
+.tabs[hidden] { display: none; }
+.tabs button { font: inherit; font-size: 13px; padding: 4px 11px; border: 1px solid var(--line); border-radius: 6px; background: none; color: var(--ink2); cursor: pointer; }
+.tabs button:hover:not([aria-pressed="true"]) { border-color: var(--ink); color: var(--ink); }
+.tabs button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--plane); }
+#stage { position: relative; width: min(100%, (100vh - 190px) * 938 / 812); min-width: min(100%, 460px); margin: 0 auto; touch-action: pan-y; user-select: none; }
+#ground { position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; }
+#stage { cursor: crosshair; }
+#stage.solid { cursor: grab; }
+#stage.line { cursor: pointer; }
+#stage.solid:active { cursor: grabbing; }
+#stage.solid #ground { visibility: visible; }
+#plot { position: relative; display: block; width: 100%; }
+#plot:focus { outline: none; }
+#plot:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 6px; }
+#plot text { fill: var(--ink2); font-size: 14px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+#plot .title { fill: var(--ink); font-size: 16px; font-weight: 650; }
+#plot .side { fill: var(--ink); font-size: 19px; font-weight: 700; }
+#plot .level { fill: var(--ink); font-size: 12.5px; font-weight: 600; paint-order: stroke; stroke: var(--surface); stroke-width: 3.5px; stroke-opacity: .8; }
+#plot .even-name { font-size: 16px; font-weight: 750; }
+#plot .hole { fill: #7f93ad; font-size: 17px; font-weight: 650; }
+#plot .hole.in, #plot .hole.last { fill: #fff; }
+#plot .hole.last { font-size: 25px; font-weight: 800; }
+#plot .over { fill: #fff; font-size: 13px; font-weight: 650; }
+.contour { fill: none; stroke: var(--ink); stroke-opacity: .35; stroke-linejoin: round; }
+.contour.even { stroke-opacity: 1; stroke-width: 2.4; }
+.contour.hot { stroke-opacity: .75; stroke-width: 3.2; }
+.contour.held { stroke-opacity: 1; stroke-width: 4.5; }
+#plot .level.held { font-size: 15px; font-weight: 800; }
+.dot { fill: var(--surface); stroke: var(--ink); stroke-width: 2; }
+.error { stroke: var(--ink); stroke-width: 1.5; }
+.guide { fill: none; stroke: var(--ink); stroke-dasharray: 3 4; stroke-width: 1.25; }
+.here { fill: none; stroke: var(--ink); stroke-width: 3; }
+.picture { image-rendering: pixelated; }
+#reading .trade { display: grid; grid-template-columns: auto 1fr; gap: 24px; font-size: 44px; font-weight: 750; line-height: 1.1; letter-spacing: -.02em; margin-bottom: 10px; }
+#reading .trade small { display: block; font-size: 14px; font-weight: 500; color: var(--ink2); letter-spacing: 0; line-height: 1.4; }
+#reading .trade div:first-child { min-width: 74px; }
+#reading p { min-height: 63px; }
+.ends { display: flex; gap: 2px; font-size: 12px; text-align: center; color: var(--ink); }
+.ends span { background: var(--mid); border-radius: 3px; padding: 4px 0; line-height: 1.25; }
+@media (max-width: 900px) { .columns { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) {
+  .box { padding: 12px; }
+  #plot text { font-size: 23px; }
+  #plot .title, #plot .side, #plot .even-name { font-size: 26px; }
+  #plot .level { font-size: 20px; }
+  #plot .level.held { font-size: 23px; }
+  #plot .over { font-size: 21px; }
+  #plot .hole { font-size: 27px; }
+  #plot .hole.last { font-size: 34px; }
+}

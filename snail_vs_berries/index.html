@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snail vs berries – KQuity</title>
+<link rel="stylesheet" href="snail.css">
+<script defer src="surface_data.js"></script>
+<script defer src="snail.js"></script>
+<script defer src="solid.js"></script>
+</head>
+<body>
+<main>
+  <nav aria-label="KQuity pages"><a href="../">KQuity</a><a href="../worker_state_values/worker_state_values.html">Lineup values</a><a href="../periodic_table_of_upgrades/">Periodic table of upgrades</a><a href="../upgrade_landscape/">Upgrade landscape</a><a href="../lineup_diffs/">Lineup differences</a><a href="../snail_vs_berries/" aria-current="page">Snail vs berries</a></nav>
+  <h1>Snail vs berries on Night</h1>
+  <p class="lede">Gold rides the snail. Blue runs berries. When is it even?</p>
+  <div class="columns">
+    <section class="box" aria-label="The map">
+      <div class="options"><div id="view" class="tabs" role="group" aria-label="View" hidden><button type="button" data-view="flat" aria-pressed="true">Flat</button><button type="button" data-view="solid" aria-pressed="false">3D</button></div><span>Click a line to stay on it, and again to let go.</span><span id="hint" hidden>Drag to turn, scroll or pinch to zoom.</span></div>
+      <div id="stage"><canvas id="ground"></canvas><svg id="plot" viewBox="0 0 938 812" tabindex="0" role="application" aria-label="How often Blue wins, by berries in Blue's hive and how far Gold's snail is. Arrow keys move the point. Enter holds it to the nearest line, or lets go."></svg></div>
+    </section>
+    <aside>
+      <section class="box" id="reading" aria-live="polite"></section>
+      <section class="box">
+        <h2>Rule of thumb</h2>
+        <p>After the first few, each berry makes up for <b>a tenth of the track</b>, or about 3½ seconds of riding. With 7 in, Blue is even with a snail that is <b>halfway</b>.</p>
+      </section>
+      <section class="box">
+        <h2>How often games split like this</h2>
+        <p><b>1 in 4</b> Night games end with the snail at least a quarter of the way to one team's net and the other team at least 4 berries ahead.</p>
+        <p>Most of those are still decided by the queens:</p>
+        <div class="ends" role="img" aria-label="64% end by killing queens, 19% by berries, 17% by snail"><span style="flex:64">Queens 64%</span><span style="flex:19">Berries 19%</span><span style="flex:17">Snail 17%</span></div>
+      </section>
+    </aside>
+  </div>
+  <p class="foot">From 71,970 quality-filtered games on Night. The map uses every moment when the snail was on one team's side and the other team had at least as many berries in, from 66,852 games, with either color in either role; the berry team is drawn as Blue. Each game counts once at each spot it passed through. <b>Win rate</b> includes everything else going on, such as queen lives and upgrades; the even line moves by 4 points at most when only games with level queen lives count, and by 5 in tournament games. Bars on the even line's dots show 95% intervals. Lines between whole berries are drawn in, since nobody has half a berry. Riding times are for a drone without speed, and leave out stops to eat. In the split games, 18,767 in all, the berry team won 43%; in 9,182 of them the snail team also did at least 80% of the riding.</p>
+</main>
+</body>
+</html>
