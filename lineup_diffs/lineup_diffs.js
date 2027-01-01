@@ -23,13 +23,14 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 function collect() {
   const view = views[`${state.cohort} ${state.map}`];
   pairs = lineups.map(() => []);
-  squares = Array.from({ length: 81 }, (_, i) => ({ speed: i % 9 - 4, warriors: Math.floor(i / 9) - 4, moments: 0, wins: 0, games: view.leadGames[i], matchups: [] }));
+  squares = Array.from({ length: 81 }, (_, i) => ({ speed: i % 9 - 4, warriors: Math.floor(i / 9) - 4, moments: 0, wins: 0, games: view.leadGames[i], error: view.leadError[i], matchups: [] }));
   let at = 0;
   const add = (you, them, moments, wins, games) => {
+    const error = view.winsError[at], seenError = view.seenError[at];
     const square = squares[key(speed[you] - speed[them], warriors[you] - warriors[them])];
     square.moments += moments;
     square.wins += wins;
-    square.matchups.push(pairs[you][them] = { you, them, moments, wins, games });
+    square.matchups.push(pairs[you][them] = { you, them, moments, wins, games, error, seenError });
   };
   for (let a = 0; a < lineups.length; a++) for (let b = a; b < lineups.length; b++, at++) {
     const moments = view.moments[at], wins = view.wins[at], games = view.matchupGames[at];
@@ -58,6 +59,31 @@ const NAMES = ["drone", "speed drone", "warrior", "speed warrior"];
 const nameOf = lineup => lineups[lineup].map((n, type) => n && plural(n, NAMES[type])).filter(Boolean).join(", ");
 const rateOf = pair => pair && pair.games >= MIN_GAMES ? 100 * pair.wins / pair.moments : null;
 const shown = (rate, digits = 0) => rate === null ? "–" : rate.toFixed(digits);
+const ends = (rate, error) => [Math.max(0, rate - error), Math.min(100, rate + error)];
+const bigHtml = (rate, error) => `<div class="big">${rate === null ? "–<small>too few games</small>" : `${rate.toFixed(1)}%<small>wins${error ? `, ± ${error.toFixed(1)}` : ""}</small>`}</div>`;
+
+// Win rates with their 95% ranges, all on one scale that also has room for the line to compare them with.
+function winCells(rows, line, digits = 0) {
+  const known = rows.filter(({ rate }) => rate !== null).map(({ rate, error }) => ends(rate, error));
+  const low = Math.min(line ?? 100, ...known.map(([from]) => from)), high = Math.max(line ?? 0, ...known.map(([, to]) => to));
+  const at = rate => (high > low ? 3 + 94 * (rate - low) / (high - low) : 50).toFixed(1);
+  return rows.map(({ rate, error }) => {
+    if (rate === null) return '<td class="ranged"><span>–</span></td>';
+    // Two teams with the same lineup win half each, and there is nothing to measure.
+    if (!error) return `<td class="ranged"><span>${rate.toFixed(digits)}</span>${rows.some(row => row.error) ? `<span class="range"><i class="line" style="left:${at(line)}%"></i></span>` : ""}</td>`;
+    const [from, to] = ends(rate, error);
+    return `<td class="ranged" title="${rate.toFixed(1)}%, 95% range ${from.toFixed(1)} to ${to.toFixed(1)}%"><span>${rate.toFixed(digits)}</span><span class="range"><i class="line" style="left:${at(line)}%"></i><i class="whisker" style="left:${at(from)}%;right:${(100 - at(to)).toFixed(1)}%"></i><i class="dot" style="left:${at(rate)}%"></i></span></td>`;
+  });
+}
+// Shares as bars from zero, with their ranges. The longest range fills the width.
+function seenCells(rows) {
+  const top = Math.max(...rows.map(({ share, error }) => ends(share, error ?? 0)[1]));
+  return rows.map(({ share, error }) => {
+    const [from, to] = ends(share, error ?? 0);
+    return `<td class="ranged" title="${share.toFixed(1)}% of this spot${error === null ? "" : `, 95% range ${from.toFixed(1)} to ${to.toFixed(1)}%`}"><span>${share.toFixed(0)}%</span><span class="range"><i class="bar" style="width:${(97 * share / top).toFixed(1)}%"></i>${error === null ? "" : `<i class="whisker" style="left:${(97 * from / top).toFixed(1)}%;right:${(100 - 97 * to / top).toFixed(1)}%"></i>`}</span></td>`;
+  });
+}
+const rangeNote = line => `<p class="ranges">Whiskers are 95% ranges.${line === null ? "" : ` The line is ${line === 50 ? "an even game" : `the ${line.toFixed(1)}% above`}.`}</p>`;
 
 // The typical lineups, from the one that does worst against the others to the one that does best, over all games.
 collect();
@@ -109,9 +135,9 @@ function drawBoard() {
   mark();
 }
 
-// A lineup's workers, upgrades first. Those the other team matches are faint.
+// A lineup's workers, upgrades first. Those the other team matches are faint, and so are plain drones, which have nothing to match.
 function lineupHtml(own, other, side) {
-  const workers = [3, 2, 1, 0].flatMap(type => Array.from({ length: lineups[own][type] }, (_, n) => `<span class="${other !== null && n < lineups[other][type] ? "same" : ""}">${glyph(type, false)}</span>`));
+  const workers = [3, 2, 1, 0].flatMap(type => Array.from({ length: lineups[own][type] }, (_, n) => `<span class="${other === null ? type ? "" : "plain" : !type || n < lineups[other][type] ? "same" : ""}">${glyph(type, false)}</span>`));
   const name = nameOf(own);
   return `<span class="lineup ${side}" role="img" aria-label="${name}" title="${name}">${workers.join("")}</span>`;
 }
@@ -121,17 +147,19 @@ function typicalDetail() {
   const [you, them] = String(active).split("-").map(Number), { games: all } = views[`${state.cohort} ${state.map}`];
   if (them === undefined) {
     const seconds = secondsPerGame();
+    const wins = winCells(typical.map(other => other === you ? { rate: 50, error: 0 } : { rate: rateOf(pairs[you][other]), error: pairs[you][other]?.error }), 50);
     return `<div class="full">${lineupHtml(you, null, "you")}</div><p>${nameOf(you)}<br>A team has this ${(100 * seconds[you] / total(seconds)).toFixed(0)}% of the time.</p>` +
-      `<table><thead><tr><th>Against</th><th>Games</th><th>Wins</th></tr></thead><tbody>${typical.map(other => `<tr><td>${lineupHtml(other, null, "them")}</td><td>${(pairs[you][other]?.games ?? 0).toLocaleString()}</td><td>${other === you ? "50" : shown(rateOf(pairs[you][other]))}</td></tr>`).join("")}</tbody></table>`;
+      `<table><thead><tr><th>Against</th><th>Games</th><th class="ranged">Wins</th></tr></thead><tbody>${typical.map((other, n) => `<tr><td>${lineupHtml(other, null, "them")}</td><td>${(pairs[you][other]?.games ?? 0).toLocaleString()}</td>${wins[n]}</tr>`).join("")}</tbody></table>${rangeNote(50)}`;
   }
   const pair = pairs[you][them], rate = rateOf(pair), at = pairIndex(you, them);
-  const maps = Object.entries(MAP_NAMES).map(([map, name]) => {
+  const rows = Object.entries(MAP_NAMES).map(([map, name]) => {
     const view = views[`${state.cohort} ${map}`], games = view.matchupGames[at], moments = view.moments[at], wins = you < them ? view.wins[at] : moments - view.wins[at];
-    return `<tr${map === state.map ? ' class="on"' : ""}><td>${name}</td><td>${games.toLocaleString()}</td><td>${shown(rateOf({ games, moments, wins }), 1)}</td></tr>`;
-  }).join("");
-  return `<div class="big">${rate === null ? "–<small>too few games</small>" : `${rate.toFixed(1)}%<small>wins</small>`}</div>` +
+    return { map, name, games, rate: rateOf({ games, moments, wins }), error: view.winsError[at] };
+  }), wins = winCells(rows, rate, 1);
+  const maps = rows.map(({ map, name, games }, n) => `<tr${map === state.map ? ' class="on"' : ""}><td>${name}</td><td>${games.toLocaleString()}</td>${wins[n]}</tr>`).join("");
+  return bigHtml(rate, pair?.error) +
     `<div class="full">${lineupHtml(you, them, "you")}<small>vs</small>${lineupHtml(them, you, "them")}</div><p>In ${((pair?.games ?? 0) / all * 100).toFixed(0)}% of games at some point, either way round.</p>` +
-    `<table><thead><tr><th>Map</th><th>Games</th><th>Wins</th></tr></thead><tbody>${maps}</tbody></table>`;
+    `<table><thead><tr><th>Map</th><th>Games</th><th class="ranged">Wins</th></tr></thead><tbody>${maps}</tbody></table>${rangeNote(rate)}`;
 }
 // Where a pair is in the data, which goes row by row through the half with the second no earlier than the first.
 function pairIndex(a, b) {
@@ -171,13 +199,15 @@ function drawDetail() {
     $("#detail").innerHTML = "<h2>Pick a spot</h2><p>Drag to turn the surfaces. Point at a spot to see which lineups end up there. Click to hold it.</p><p>Height and color are how often you win. The thick line is an even game.</p><p>A speed warrior counts as both.</p><p>Behind in warriors? Read it as the other team: if they win 61%, you win 39%.</p>";
     return;
   }
-  const square = squares[active], { rate, games, matchups, moments, share } = square;
+  const square = squares[active], { rate, error, games, matchups, moments, share } = square;
   const common = matchups.filter((pair, n) => n < 3 || pair.moments >= RARE_MATCHUP * moments), rare = matchups.slice(common.length);
   const sum = (name, pairs) => total(pairs.map(pair => pair[name]));
-  const rows = common.map(({ you, them, moments: n, wins, games }) =>
-    `<tr><td>${lineupHtml(you, them, "you")}</td><td>${lineupHtml(them, you, "them")}</td><td>${(100 * n / moments).toFixed(0)}%</td><td>${games < MIN_GAMES ? "–" : (100 * wins / n).toFixed(0)}</td></tr>`).join("");
-  $("#detail").innerHTML = `<div class="big">${rate === null ? "–<small>too few games</small>" : `${rate.toFixed(1)}%<small>wins</small>`}</div><p>${describe(square)}<br>${games.toLocaleString()} games, ${share >= 0.001 ? (100 * share).toFixed(1) : "under 0.1"}% of all events</p>` +
-    `<table><thead><tr><th>You</th><th>Them</th><th>Seen</th><th>Wins</th></tr></thead><tbody>${rows}${rare.length ? `<tr class="rare"><td colspan="2">${plural(rare.length, "rarer matchup")} together</td><td>${(100 * sum("moments", rare) / moments).toFixed(0)}%</td><td>${shown(rateOf({ games: sum("games", rare), wins: sum("wins", rare), moments: sum("moments", rare) }))}</td></tr>` : ""}</tbody></table>`;
+  // Too few games say little about how far off they are.
+  const seen = seenCells(common.map(pair => ({ share: 100 * pair.moments / moments, error: rate === null ? null : pair.seenError })));
+  const wins = winCells(common.map(pair => ({ rate: rateOf(pair), error: pair.error })), rate);
+  const rows = common.map(({ you, them }, n) => `<tr><td>${lineupHtml(you, them, "you")}</td><td>${lineupHtml(them, you, "them")}</td>${seen[n]}${wins[n]}</tr>`).join("");
+  $("#detail").innerHTML = `${bigHtml(rate, error)}<p>${describe(square)}<br>${games.toLocaleString()} games, ${share >= 0.001 ? (100 * share).toFixed(1) : "under 0.1"}% of all events</p>` +
+    `<table><thead><tr><th>You</th><th>Them</th><th class="ranged">Seen</th><th class="ranged">Wins</th></tr></thead><tbody>${rows}${rare.length ? `<tr class="rare"><td colspan="2">${plural(rare.length, "rarer matchup")} together</td><td class="ranged"><span>${(100 * sum("moments", rare) / moments).toFixed(0)}%</span></td><td class="ranged"><span>${shown(rateOf({ games: sum("games", rare), wins: sum("wins", rare), moments: sum("moments", rare) }))}</span></td></tr>` : ""}</tbody></table>${rate === null ? "" : rangeNote(common.some(pair => pair.error) ? rate : null)}`;
 }
 
 const keyOf = button => button.dataset.i.includes("-") ? button.dataset.i : Number(button.dataset.i);
@@ -219,9 +249,10 @@ function redraw() {
   drawBoard();
   drawCommon();
   const onTable = state.show === "typical";
-  $("#foot").innerHTML = `From ${views[`${state.cohort} ${state.map}`].games.toLocaleString()} games. ${typicalNote()}<b>Win rate</b> is how often the team with that ${onTable ? "lineup" : "lead"} went on to win, counted at every event of the matchup. Teams with more upgrades are often already ahead in other ways, so a bigger lead does not cause all of the extra wins. ${onTable ? "" : "The ground between spots is filled in. Where there are few games it is faded, and leans toward how those lineups do against everyone. "}A dash means fewer than ${MIN_GAMES} games. Faint workers in a matchup cancel out: both teams have one.`;
+  $("#foot").innerHTML = `From ${views[`${state.cohort} ${state.map}`].games.toLocaleString()} games. ${typicalNote()}<b>Win rate</b> is how often the team with that ${onTable ? "lineup" : "lead"} went on to win, counted at every event of the matchup. Teams with more upgrades are often already ahead in other ways, so a bigger lead does not cause all of the extra wins. ${onTable ? "" : "The ground between spots is filled in. Where there are few games it is faded, and leans toward how those lineups do against everyone. "}A dash means fewer than ${MIN_GAMES} games. The <b>95% ranges</b> treat each game as one result, however many events it has. They do not allow for the same players being in many games, so the true ranges are a little wider. Faint workers in a matchup cancel out: both teams have one. Plain drones are always faint, as they have no upgrade to compare.`;
 }
 
+$("#key").innerHTML = NAMES.map((name, type) => `<span><span class="lineup"><span class="${type ? "" : "plain"}">${glyph(type, false)}</span></span>${name}</span>`).join("") + "<span>Faint: cancels out</span>";
 
 $("#board").addEventListener("pointerover", event => { if (event.pointerType === "mouse") pick(cellOf(event)); });
 $("#board").addEventListener("pointerleave", event => { if (event.pointerType === "mouse") pick(null); });

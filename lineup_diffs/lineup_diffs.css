@@ -23,9 +23,9 @@
 .head:is(:hover, :focus-visible, .on, .near) { outline-width: 2px; }
 .cell.near { outline-width: 2px; }
 
+.columns { grid-template-columns: minmax(0, 1fr) 400px; }
 #detail { min-height: 520px; }
 #detail .rare td { color: var(--mut); padding-top: 8px; }
-#detail.surface-detail .rare td:nth-child(2) { text-align: right; padding-left: 10px; }
 .full { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 5px; margin: 8px 0 6px; }
 .full small { color: var(--mut); font-size: 12px; }
 .full .lineup svg { height: 20px; width: 27px; }
@@ -38,10 +38,29 @@
 #detail th { text-align: left; font-weight: 600; color: var(--ink2); font-size: 12px; padding: 0 0 4px; }
 #detail td { padding: 3px 0; }
 #detail.surface-detail table :is(td, th):nth-child(2) { text-align: left; padding-left: 0; }
+/* A number, and then where it could be. */
+#detail table :is(th, td).ranged:not(:first-child) { white-space: nowrap; text-align: left; padding-left: 9px; }
+#detail table :is(th, td):nth-child(2):not(.ranged, [colspan]) { padding-right: 4px; }
+#detail td > span:first-child:not(.lineup) { display: inline-block; min-width: 27px; text-align: right; }
+.range { position: relative; display: inline-block; width: 43px; height: 14px; margin-left: 6px; vertical-align: middle; }
+#detail table:not(:has(.bar)) .range { width: 84px; }
+.range i { position: absolute; top: 50%; }
+.range .line { top: -7px; bottom: -7px; width: 1px; background: var(--mut); }
+.range .bar { left: 0; height: 10px; margin-top: -5px; background: var(--mut); opacity: .4; }
+.range .whisker { height: 2px; margin-top: -1px; background: var(--ink); }
+.range .whisker:is(::before, ::after) { content: ""; position: absolute; top: -3px; height: 8px; width: 1.5px; background: var(--ink); }
+.range .whisker::before { left: 0; } .range .whisker::after { right: 0; }
+.range .dot { width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: var(--ink); }
+#detail table .lineup svg { width: 19px; height: 16px; }
+#detail .ranges { margin: 8px 0 0; font-size: 12px; color: var(--mut); }
 .lineup { display: inline-flex; gap: 1px; padding: 2px 3px; vertical-align: middle; border-radius: 4px; }
 .lineup svg { display: block; height: 17px; width: 26px; }
 .lineup .none { stroke: #fff; }
 .lineup .same { opacity: .25; }
+.lineup .plain { opacity: .5; }
+#key { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--ink2); }
+#key > span { display: inline-flex; align-items: center; gap: 5px; }
+#key .lineup { background: #3f3f3c; }
 #detail table :is(td, th):first-child { text-align: left; padding-left: 0; }
 #detail td:nth-child(-n+2) .lineup { margin-right: 6px; gap: 0; }
 
@@ -69,6 +88,8 @@
 .variations .rest { color: var(--mut); font-size: 12px; }
 @media (max-width: 900px) { .columns { grid-template-columns: minmax(0, 1fr); } #detail { min-height: 0; } }
 @media (max-width: 600px) {
+  #detail table .lineup svg { width: 15px; }
+  .range { width: 38px; }
   .box { padding: 10px 8px; }
   .cell { grid-template-rows: 14px 14px 28px; padding: 2px 2px 0; border-radius: 4px; }
   #board { grid-template-columns: 40px repeat(var(--n), minmax(0, 1fr)); gap: 2px; }

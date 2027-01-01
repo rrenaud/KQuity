@@ -268,8 +268,10 @@ function drawSurfaces() {
   requestDraw();
 }
 function againstDetail() {
-  const [them, s, w] = active.split(":").map(Number), { found, games, raw } = againstGrid(them, () => 50)[w][s];
-  const rows = [...found].sort((a, b) => b.moments - a.moments).map(pair => `<tr><td>${lineupHtml(pair.you, them, "you")}</td><td>${pair.games.toLocaleString()}</td><td>${shown(rateOf(pair))}</td></tr>`).join("");
-  return `<div class="big">${raw === null ? "–<small>too few games</small>" : `${raw.toFixed(1)}%<small>wins</small>`}</div><p>You have ${s} speed and ${plural(w, "warrior")}, against ${nameOf(them)}.</p>` +
-    `<table><thead><tr><th>You</th><th>Games</th><th>Wins</th></tr></thead><tbody>${rows}</tbody></table>`;
+  const [them, s, w] = active.split(":").map(Number), { found, raw } = againstGrid(them, () => 50)[w][s];
+  const error = views[`${state.cohort} ${state.map}`].againstError[them][5 * w + s], ordered = [...found].sort((a, b) => b.moments - a.moments);
+  const wins = winCells(ordered.map(pair => ({ rate: rateOf(pair), error: pair.error })), raw);
+  const rows = ordered.map((pair, n) => `<tr><td>${lineupHtml(pair.you, them, "you")}</td><td>${pair.games.toLocaleString()}</td>${wins[n]}</tr>`).join("");
+  return `${bigHtml(raw, error)}<p>You have ${s} speed and ${plural(w, "warrior")}, against ${nameOf(them)}.</p>` +
+    `<table><thead><tr><th>You</th><th>Games</th><th class="ranged">Wins</th></tr></thead><tbody>${rows}</tbody></table>${raw === null ? "" : rangeNote(raw)}`;
 }
