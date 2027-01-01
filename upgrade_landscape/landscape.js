@@ -392,8 +392,11 @@ function ink() {
 const pointOf = index => 5 * (formations[index][2] + formations[index][3]) + formations[index][1] + formations[index][3];
 function boxOf(index) {
   const i = pointOf(index), { x, y, half, stretch } = laid[i].families.find(family => family.index === index);
-  const [s, m] = beside(i % 5, Math.floor(i / 5), x, y), [u, v, , w] = project(s, m, heightAt(s, m)), scale = 2 * half * camera.scale / w / TILE[0];
-  return [u, v, scale * familyWidths[index], scale * familyHeights[index] * stretch * lerp(1, Math.sin(camera.pitch), camera.lift)];
+  const wide = half / TILE[0] * familyWidths[index], high = half / TILE[0] * familyHeights[index] * stretch;
+  // It lies on the ground, so a slope toward the viewer makes it look taller.
+  const spots = [[-1, -1], [-1, 1], [1, -1], [1, 1], [0, 0]].map(([across, up]) => place(...beside(i % 5, Math.floor(i / 5), x + across * wide, y + up * high)));
+  const [left, top] = [0, 1].map(axis => Math.min(...spots.map(spot => spot[axis]))), [right, bottom] = [0, 1].map(axis => Math.max(...spots.map(spot => spot[axis])));
+  return [(left + right) / 2, (top + bottom) / 2, right - left, bottom - top];
 }
 // The circle around a family and its number, clear of both: its middle and radius.
 const phone = matchMedia("(max-width: 600px)");
@@ -488,16 +491,39 @@ function axes() {
     out += text(8, 40, "↑ More warriors", 'class="title side"') + text(8, SIZE - 86, "↓ More speed", 'class="title side"') + "</g>";
   }
   if (camera.lift > 0.7) {
-    // Along the two edges nearest the camera, at the floor.
+    // Along the two edges nearest the camera, at the floor. They keep their distance on screen, however far in
+    // the view is zoomed. Where that is off the drawing, a label slides in, up to the edge of the ground.
     const nearer = (a, b) => project(...a, BASE)[2] > project(...b, BASE)[2];
-    const front = nearer([2, 0], [2, 4]) ? -0.75 : 4.75, side = nearer([0, 2], [4, 2]) ? -0.75 : 4.75;
-    const beyond = at => at < 0 ? at - 0.65 : at + 0.65;
+    const front = nearer([2, 0], [2, 4]), side = nearer([0, 2], [4, 2]);
+    const step = CAMERAS.solid.scale / camera.scale, taken = [], big = phone.matches; // Text is bigger on a phone.
+    const pictures = formations.map((_, index) => index).filter(index => seen[pointOf(index)]).map(boxOf).filter(box => box[3]);
+    const stand = (spot, by, wide, high) => {
+      const at = t => {
+        const [s, m] = spot(-0.5 - by * step * Math.max(0, 1 - t));
+        return project(s, m, t < 1 ? BASE : lerp(BASE, heightAt(Math.min(4, Math.max(0, s)), Math.min(4, Math.max(0, m))), t - 1));
+      };
+      const shows = ([x, y]) => Math.abs(x - SIZE / 2) < halfWidth - wide / 2 - 3 && y > high / 2 + 3 && y < SIZE - high / 2 - 3;
+      const clear = ([x, y]) => ![...taken, ...pictures].some(([u, v, w, h]) => Math.abs(x - u) < (wide + w) / 2 && Math.abs(y - v) < (high + h) / 2);
+      for (let t = 0; t <= 2; t += 0.1) {
+        if (!shows(at(t)) || (t > 0 && !clear(at(t)))) continue;
+        let out = Math.max(0, t - 0.1), good = t;
+        for (let n = 0; t && n < 6; n++) { const middle = (out + good) / 2; if (shows(at(middle)) && clear(at(middle))) good = middle; else out = middle; }
+        const [x, y] = at(good);
+        taken.push([x, y, wide, high]);
+        return [x, y];
+      }
+      return null;
+    };
+    const across = i => t => [i, front ? t : 4 - t], along = i => t => [side ? t : 4 - t, i];
     for (let i = 0; i <= 4; i++) {
-      const [x, y] = project(i, front, BASE), [u, v] = project(side, i, BASE);
-      out += text(x - 8, y, i) + placed(GLYPHS[1], x + 2, y - 11, 13, 21) + text(u - 16, v, i, 'class="end"') + placed(GLYPHS[2], u - 12, v - 10, 32, 20);
+      const speed = stand(across(i), 0.2, big ? 40 : 32, big ? 32 : 24), warriors = stand(along(i), 0.25, big ? 66 : 58, big ? 32 : 24);
+      if (speed) out += text(speed[0] - 8, speed[1], i, 'class="tick"') + placed(GLYPHS[1], speed[0] + 2, speed[1] - 11, 13, 21);
+      if (warriors) out += text(warriors[0] - 16, warriors[1], i, 'class="end tick"') + placed(GLYPHS[2], warriors[0] - 12, warriors[1] - 10, 32, 20);
     }
-    const [x, y] = project(2, beyond(front), BASE), [u, v] = project(beyond(side), 2, BASE);
-    out += text(x, y, "Speed", 'class="title"') + text(u, v, "Warriors", 'class="title"');
+    for (const [name, line, wide] of [["Speed", across, big ? 80 : 50], ["Warriors", along, big ? 116 : 70]]) {
+      const spot = stand(line(2), 0.85, wide, big ? 34 : 22);
+      if (spot) out += text(...spot, name, 'class="title tick"');
+    }
   }
   return out;
 }
